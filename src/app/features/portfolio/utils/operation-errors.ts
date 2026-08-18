@@ -1,0 +1,58 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/**
+ * A API recusa venda acima da custódia com uma mensagem única, em texto:
+ *
+ *   "Venda de 150 excede a custódia disponível (100) nessa corretora/custodiante"
+ *
+ * Traduzimos para algo que diga o que o usuário precisa saber — quanto ele tem,
+ * onde, e quanto tentou vender. Se o formato da mensagem mudar, cai na mensagem
+ * original da API em vez de inventar texto.
+ *
+ * Nada disso é validação prévia: comparar quantidade digitada com custódia
+ * seria cálculo no front, e a autoridade sobre custódia é a API.
+ */
+const CUSTODIA = /Venda de ([\d.,]+) excede a custódia disponível \(([\d.,]+)\)/i;
+
+export interface OperationErrorContext {
+  ticker?: string;
+  custodian?: string;
+}
+
+export function describeOperationError(
+  error: unknown,
+  context: OperationErrorContext = {},
+): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return 'Não foi possível registrar a operação.';
+  }
+
+  if (error.status === 0) {
+    return 'Não foi possível falar com a API. Verifique sua conexão e tente novamente.';
+  }
+
+  const body = error.error as { message?: unknown } | null;
+  const raw = Array.isArray(body?.message)
+    ? body.message.filter((m): m is string => typeof m === 'string').join(' ')
+    : typeof body?.message === 'string'
+      ? body.message
+      : '';
+
+  const custodia = CUSTODIA.exec(raw);
+  if (custodia) {
+    const [, tentou, disponivel] = custodia;
+    const ativo = context.ticker ? ` de ${context.ticker}` : '';
+    const onde = context.custodian ? ` na ${context.custodian}` : ' nesse custodiante';
+    return (
+      `Você tem ${disponivel} cota(s)${ativo}${onde} e tentou vender ${tentou}. ` +
+      'A custódia é contada por custodiante — cotas do mesmo ativo em outra ' +
+      'corretora não entram nesta venda.'
+    );
+  }
+
+  if (error.status === 404) {
+    return 'Ativo ou custodiante não encontrado. Recarregue a página e tente de novo.';
+  }
+
+  return raw || 'Não foi possível registrar a operação.';
+}

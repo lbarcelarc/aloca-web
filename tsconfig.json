@@ -12,6 +12,11 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
+    // ES2023 traz a tipagem do Intl.NumberFormat v3, que aceita string decimal
+    // em format(). É o que permite formatar valor monetário sem passar por
+    // number — ver shared/pipes/money.pipe.ts. Suportado por todos os
+    // navegadores alvo; só a declaração de tipos faltava.
+    "lib": ["ES2023", "DOM"],
     "module": "preserve"
   },
   "angularCompilerOptions": {
