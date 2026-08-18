@@ -1,8 +1,8 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, defer, firstValueFrom, from, of, throwError, timer } from 'rxjs';
-import { catchError, map, retry, shareReplay, tap } from 'rxjs/operators';
+import { Observable, defer, firstValueFrom, from, of, throwError } from 'rxjs';
+import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AuthState } from '../../state/auth.state';
 import {
@@ -16,18 +16,6 @@ import { TokenStorageService } from './token-storage.service';
 
 /** Nome do lock que serializa a renovação entre abas. */
 const REFRESH_LOCK = 'aloca.auth.refresh';
-
-/**
- * Espera antes de repetir uma renovação que falhou com 5xx.
- *
- * A API tem um bug conhecido: se o token novo é emitido no mesmo segundo do
- * token consumido, o payload do JWT fica idêntico (`iat` tem granularidade de
- * segundo e não há `jti`) e o insert bate numa constraint de unicidade,
- * devolvendo 500. Verificado contra produção: a operação é atômica — o refresh
- * token continua válido depois do 500 — então repetir no segundo seguinte
- * resolve. Quando o backend adicionar um `jti`, esta retentativa pode sair.
- */
-const REFRESH_RETRY_DELAY_MS = 1_200;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -171,15 +159,6 @@ export class AuthService {
 
   private performRefresh(refreshToken: string): Observable<string> {
     return this.http.post<AuthTokens>(`${environment.apiUrl}/auth/refresh`, { refreshToken }).pipe(
-      // Só 5xx é repetido: 401 significa token revogado, e insistir nele
-      // seria justamente reenviar um refresh token já consumido.
-      retry({
-        count: 1,
-        delay: (error: unknown) =>
-          error instanceof HttpErrorResponse && error.status >= 500
-            ? timer(REFRESH_RETRY_DELAY_MS)
-            : throwError(() => error),
-      }),
       map((tokens) => {
         // A resposta de /auth/refresh traz só o par de tokens; o usuário
         // corrente é preservado.

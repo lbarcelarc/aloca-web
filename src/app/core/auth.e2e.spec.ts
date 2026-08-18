@@ -135,9 +135,10 @@ describe.runIf(enabled)('autenticação contra a API real', () => {
       // Todas as três se recuperaram do 401 e voltaram com dados.
       for (const profile of results) expect(profile.email).toBe(email);
 
-      // Um único refresh token gasto, mesmo com três 401 simultâneos: é o que
-      // impede reenviar um token já consumido. (A contagem é de tokens
-      // distintos porque uma retentativa por 5xx repete o mesmo token.)
+      // Uma única chamada de renovação, gastando um único refresh token, mesmo
+      // com três 401 simultâneos: é o que impede reenviar um token já
+      // consumido.
+      expect(refreshTokensSent).toHaveLength(1);
       expect(tokensSpent()).toBe(1);
 
       const after = storage.read()!;
