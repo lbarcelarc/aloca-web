@@ -301,8 +301,8 @@ export class ApplicationsComponent {
    * paralelo depois que a tabela já apareceu, cada uma com seu estado; a que
    * falhar deixa a linha com "—" sem afetar as outras.
    *
-   * Só entram aplicações ATIVAS: a API aceita simular uma já resgatada e
-   * devolve números fictícios (ver CLAUDE.md, bugs conhecidos).
+   * Só entram aplicações ATIVAS porque "valor hoje" só existe para elas: a
+   * resgatada mostra o que a API persistiu no resgate, na tabela de baixo.
    */
   private loadCurrentValues(applications: FixedIncomeApplication[]): void {
     const date = today();

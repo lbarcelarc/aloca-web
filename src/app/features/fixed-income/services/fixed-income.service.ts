@@ -30,10 +30,8 @@ export class FixedIncomeService {
    * Simula sem persistir. É `POST` por causa do corpo, mas não altera nada —
    * daí ser seguro chamar para montar o valor de hoje de cada aplicação ativa.
    *
-   * Cuidado: a API **aceita simular uma aplicação já RESGATADA** e devolve
-   * números como se ela seguisse rendendo (ver CLAUDE.md, bugs conhecidos).
-   * Quem chama precisa filtrar por status — este serviço não esconde o
-   * comportamento da API, só o documenta.
+   * Só vale para aplicação ATIVA: a API recusa com 400 a simulação de uma já
+   * resgatada, que está encerrada e não rende mais.
    */
   simulate(id: string, redemptionDate: string): Observable<RedemptionSimulation> {
     return this.http.post<RedemptionSimulation>(`${this.url}/${id}/simulate-redemption`, {
