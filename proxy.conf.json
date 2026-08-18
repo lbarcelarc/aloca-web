@@ -1,0 +1,9 @@
+{
+  "/api-remote": {
+    "target": "https://aloca-api.onrender.com",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "pathRewrite": { "^/api-remote": "" }
+  }
+}
