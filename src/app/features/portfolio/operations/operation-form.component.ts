@@ -7,7 +7,7 @@ import { FieldErrorsComponent } from '../../../shared/components/field-errors.co
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { ASSET_CLASSES } from '../assets/assets.component';
 import { AssetsService } from '../services/assets.service';
-import { CustodiansService } from '../services/custodians.service';
+import { CustodiansService } from '../../../core/services/custodians.service';
 import { OperationsService } from '../services/operations.service';
 import { describeOperationError } from '../utils/operation-errors';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';

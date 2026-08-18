@@ -1,13 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import { Custodian } from '../../../core/models/portfolio.models';
+import { environment } from '../../../environments/environment';
+import { Custodian } from '../models/portfolio.models';
 
 /**
- * Custodiantes (corretoras/exchanges). A lista fica num signal porque três
- * telas dependem dela — posições, operações e o próprio cadastro — e o cold
- * start do Render torna caro recarregar a cada navegação.
+ * Custodiantes (corretoras/exchanges). Mora em `core/` porque não pertence a
+ * uma feature só: carteira e renda fixa registram no mesmo custodiante — ele é
+ * onde o ativo está de fato guardado, seja uma ação ou um CDB.
+ *
+ * A lista fica num signal porque várias telas dependem dela e o cold start do
+ * Render torna caro recarregar a cada navegação.
  */
 @Injectable({ providedIn: 'root' })
 export class CustodiansService {
@@ -17,10 +20,21 @@ export class CustodiansService {
   private readonly custodiansSignal = signal<Custodian[]>([]);
   readonly custodians = this.custodiansSignal.asReadonly();
 
+  private loaded = false;
+
   list(): Observable<Custodian[]> {
-    return this.http
-      .get<Custodian[]>(this.url)
-      .pipe(tap((custodians) => this.custodiansSignal.set(custodians)));
+    return this.http.get<Custodian[]>(this.url).pipe(
+      tap((custodians) => {
+        this.custodiansSignal.set(custodians);
+        this.loaded = true;
+      }),
+    );
+  }
+
+  /** Evita refazer a chamada quando a lista só serve para resolver nomes. */
+  ensureLoaded(): void {
+    if (this.loaded) return;
+    this.list().subscribe({ error: () => undefined });
   }
 
   create(name: string): Observable<Custodian> {

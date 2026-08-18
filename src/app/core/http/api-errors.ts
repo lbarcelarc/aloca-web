@@ -32,6 +32,14 @@ function translate(rule: string, field: string): string {
   if (rule === 'should not be empty') return 'Campo obrigatório.';
   if (rule === 'must be a string') return 'Valor inválido.';
 
+  // Parte da API já valida em português, com a frase inteira pronta:
+  //   "contractedRate deve ser um percentual válido, ex: \"13.65\""
+  // Aí prefixar o nome do campo de novo só atrapalharia — a frase entra como
+  // veio, só com a inicial maiúscula.
+  if (/^(deve|não|informe|use|escolha)\b/i.test(rule)) {
+    return rule.charAt(0).toUpperCase() + rule.slice(1);
+  }
+
   // Regra ainda não mapeada: mostra a frase da API em vez de engolir o erro.
   return `${field} ${rule}`;
 }

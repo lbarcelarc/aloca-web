@@ -1,12 +1,13 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/**
+ * Rota própria, não tela irmã da carteira: aqui não há quantidade nem preço
+ * médio — a aplicação é indivisível e o "preço" é uma taxa contratada.
+ */
 export const FIXED_INCOME_ROUTES: Routes = [
   {
     path: '',
     title: 'Renda fixa · Aloca',
-    data: { title: 'Renda fixa' },
-    loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+    loadComponent: () => import('./applications.component').then((m) => m.ApplicationsComponent),
   },
 ];

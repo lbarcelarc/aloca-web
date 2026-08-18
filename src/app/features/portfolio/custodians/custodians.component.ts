@@ -5,7 +5,7 @@ import { Custodian } from '../../../core/models/portfolio.models';
 import { parseApiError } from '../../../core/http/api-errors';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
-import { CustodiansService } from '../services/custodians.service';
+import { CustodiansService } from '../../../core/services/custodians.service';
 
 @Component({
   selector: 'app-custodians',

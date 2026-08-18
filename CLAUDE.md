@@ -109,6 +109,20 @@ Consequências práticas:
 - **Relatório fiscal é apoio, não declaração.** Deixe claro na tela que o cálculo é
   uma estimativa para conferência, não substitui a apuração oficial.
 
+## Bugs conhecidos da API
+
+Comportamentos da API já observados em produção que o front contorna. O
+contorno na UI é paliativo — a correção certa é no backend, no `aloca-api`.
+
+- **`POST /fixed-income/applications/{id}/simulate-redemption` aceita aplicação
+  já `RESGATADA`.** Em vez de recusar, devolve uma simulação como se o papel
+  seguisse rendendo depois do resgate — números que não correspondem a nada.
+  Verificado em 18/08/2026: uma aplicação resgatada em 18/08 simulada para 01/09
+  devolveu `netValue` maior que o líquido efetivamente registrado. O front não
+  oferece simulação em aplicação resgatada e não a inclui no cálculo do "valor
+  hoje" da lista. **Correção adequada: a API deveria recusar (400) simulação de
+  resgate quando o status é `RESGATADA`.**
+
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).
