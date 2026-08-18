@@ -1,6 +1,7 @@
 /**
- * O mês é o estado que as telas de transações e orçamento compartilham, e ele
- * vive na URL (`?month=2026-08`) para sobreviver a F5 e a troca de aba.
+ * O mês é o estado que várias telas compartilham — transações, orçamento e o
+ * relatório fiscal mensal —, e ele vive na URL (`?month=2026-08`) para
+ * sobreviver a F5 e a troca de aba.
  *
  * Tudo aqui é manipulação de calendário, não de dinheiro: nenhuma função deste
  * arquivo toca em valor monetário.

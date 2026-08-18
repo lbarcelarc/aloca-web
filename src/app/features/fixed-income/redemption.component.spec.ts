@@ -67,7 +67,7 @@ describe('RedemptionComponent', () => {
 
   /** O `Intl` separa "R$" do número com espaço não-quebrável. */
   function text(): string {
-    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\u00a0/g, ' ');
   }
 
   function open(app: FixedIncomeApplication, simulation: RedemptionSimulation): HTMLElement {

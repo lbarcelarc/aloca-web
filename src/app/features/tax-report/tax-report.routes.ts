@@ -1,12 +1,27 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/**
+ * Telas irmãs sob /tax-report. O mensal é a entrada padrão; o ano e o mês
+ * viajam na query string, como no fluxo de caixa.
+ */
 export const TAX_REPORT_ROUTES: Routes = [
   {
     path: '',
-    title: 'Apuração de IR · Aloca',
-    data: { title: 'Apuração de IR' },
     loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+      import('./tax-report-layout.component').then((m) => m.TaxReportLayoutComponent),
+    children: [
+      {
+        path: '',
+        title: 'IR mensal · Aloca',
+        loadComponent: () =>
+          import('./monthly/monthly-report.component').then((m) => m.MonthlyReportComponent),
+      },
+      {
+        path: 'annual',
+        title: 'IR anual · Aloca',
+        loadComponent: () =>
+          import('./annual/annual-report.component').then((m) => m.AnnualReportComponent),
+      },
+    ],
   },
 ];

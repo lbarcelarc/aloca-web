@@ -9,7 +9,7 @@ import {
   UpdateTransactionPayload,
   UpdateTransactionSeriesPayload,
 } from '../../../core/models/cash-flow.models';
-import { toApiMonth } from '../utils/month';
+import { toApiMonth } from '../../../shared/format/month';
 
 /**
  * Transações. Sem cache em signal: a lista é sempre a de um mês específico e

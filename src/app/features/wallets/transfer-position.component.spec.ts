@@ -45,7 +45,7 @@ describe('TransferPositionComponent', () => {
   });
 
   function text(): string {
-    return (element.textContent ?? '').replace(/ /g, ' ');
+    return (element.textContent ?? '').replace(/\u00a0/g, ' ');
   }
 
   it('diz que não é venda nem recompra, e que nada é movimentado', () => {

@@ -23,7 +23,7 @@ import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-i
 import { CategoriesService } from '../services/categories.service';
 import { TransactionsService } from '../services/transactions.service';
 import { describeTransactionError } from '../utils/transaction-errors';
-import { monthOf } from '../utils/month';
+import { monthOf } from '../../../shared/format/month';
 
 /**
  * `create` lança do zero; `edit` altera uma parcela/transação isolada; `series`

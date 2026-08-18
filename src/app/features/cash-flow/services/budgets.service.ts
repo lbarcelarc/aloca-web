@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Budget, UpsertBudgetPayload } from '../../../core/models/cash-flow.models';
-import { toApiMonth } from '../utils/month';
+import { toApiMonth } from '../../../shared/format/month';
 
 /**
  * Orçamentos. Diferente de categorias, não há cache em signal: a lista depende

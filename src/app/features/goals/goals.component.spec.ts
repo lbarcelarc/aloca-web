@@ -56,7 +56,7 @@ describe('GoalsComponent', () => {
 
   /** O `Intl` separa "R$" do número com espaço não-quebrável. */
   function text(element: HTMLElement): string {
-    return (element.textContent ?? '').replace(/ /g, ' ');
+    return (element.textContent ?? '').replace(/\u00a0/g, ' ');
   }
 
   function actions(element: HTMLElement): string[] {

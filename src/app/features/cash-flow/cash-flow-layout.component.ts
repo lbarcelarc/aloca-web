@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
-import { safeMonth } from './utils/month';
+import { safeMonth } from '../../shared/format/month';
 
 /**
  * Casca da feature: telas irmãs de transações, orçamento e categorias, como no
