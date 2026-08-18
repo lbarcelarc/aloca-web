@@ -40,6 +40,31 @@ function tokensSpent(): number {
   return new Set(refreshTokensSent).size;
 }
 
+async function refreshStatus(refreshToken: string): Promise<number> {
+  const response = await fetch(`${API_URL}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+  return response.status;
+}
+
+/**
+ * `AuthService.logout()` encerra a sessão local na hora e dispara a revogação
+ * sem esperar por ela — travar a UI numa chamada de rede para deslogar seria
+ * pior, ainda mais com o cold start do Render. Então o teste espera a
+ * revogação acontecer em vez de assumir que já aconteceu.
+ */
+async function waitForRevocation(refreshToken: string): Promise<number> {
+  const deadline = Date.now() + 30_000;
+  let status = await refreshStatus(refreshToken);
+  while (status !== 401 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    status = await refreshStatus(refreshToken);
+  }
+  return status;
+}
+
 describe.runIf(enabled)('autenticação contra a API real', () => {
   let auth: AuthService;
   let storage: TokenStorageService;
@@ -174,14 +199,12 @@ describe.runIf(enabled)('autenticação contra a API real', () => {
     async () => {
       const session = await firstValueFrom(auth.login({ email, password }));
       auth.logout();
+
+      // A sessão local some imediatamente, sem depender da rede.
       expect(storage.read()).toBeNull();
 
-      const response = await fetch(`${API_URL}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: session.refreshToken }),
-      });
-      expect(response.status).toBe(401);
+      // E o refresh token deixa de valer na API.
+      expect(await waitForRevocation(session.refreshToken)).toBe(401);
     },
     TIMEOUT,
   );
