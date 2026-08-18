@@ -22,9 +22,18 @@ export class WalletsService {
 
   private loaded = false;
 
-  /** A API devolve a Principal primeiro; a ordem é preservada. */
-  list(): Observable<Wallet[]> {
-    return this.http.get<Wallet[]>(this.url).pipe(
+  /**
+   * A API devolve a Principal primeiro; a ordem é preservada.
+   *
+   * `includeTotals` é opt-in **na API por um motivo**: com o param, cada
+   * chamada replaya o ledger inteiro para reconstruir as posições. Só quem
+   * exibe o total pede — o seletor de carteira do cadastro de renda fixa e a
+   * lista de destino da transferência querem apenas nomes, e pagar esse sweep
+   * neles seria desperdício.
+   */
+  list(includeTotals = false): Observable<Wallet[]> {
+    const params = includeTotals ? new HttpParams().set('includeTotals', 'true') : undefined;
+    return this.http.get<Wallet[]>(this.url, { params }).pipe(
       tap((wallets) => {
         this.walletsSignal.set(wallets);
         this.loaded = true;
@@ -32,6 +41,7 @@ export class WalletsService {
     );
   }
 
+  /** Carrega só os nomes, para quem precisa escolher uma carteira. */
   ensureLoaded(): void {
     if (this.loaded) return;
     this.list().subscribe({ error: () => undefined });

@@ -11,6 +11,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../shared/pipes/quantity.pipe';
 import { FixedIncomeService } from '../fixed-income/services/fixed-income.service';
 import { WalletsService } from '../../core/services/wallets.service';
+import { TransferApplicationComponent } from './transfer-application.component';
 import { TransferPositionComponent } from './transfer-position.component';
 import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-content';
 
@@ -23,6 +24,7 @@ import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-co
     MoneyPipe,
     QuantityPipe,
     TransferPositionComponent,
+    TransferApplicationComponent,
   ],
   template: `
     <section class="feature">
@@ -121,6 +123,7 @@ import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-co
                   <th>Papel</th>
                   <th>Aplicado em</th>
                   <th class="numeric">Valor aplicado</th>
+                  <th class="numeric">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -131,21 +134,30 @@ import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-co
                     </td>
                     <td>{{ date(application.applicationDate) }}</td>
                     <td class="numeric">{{ application.principal | money }}</td>
+                    <td class="numeric">
+                      <button
+                        type="button"
+                        class="btn link"
+                        (click)="movingApplication.set(application)"
+                      >
+                        Mover
+                      </button>
+                    </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
-          <p class="muted footnote">
-            A carteira de uma aplicação é definida no cadastro e não pode ser alterada nesta versão
-            da API — não há como movê-la para outra carteira.
-          </p>
         }
+      }
 
-        <p class="pending muted">
-          O total desta carteira não é exibido porque a API não devolve esse valor por carteira, e
-          somar aqui seria fazer cálculo financeiro no front. Cada posição mostra o próprio custo.
-        </p>
+      @if (movingApplication(); as application) {
+        <app-transfer-application
+          [application]="application"
+          [origin]="wallet()!"
+          (moved)="onApplicationMoved($event, application.paperType)"
+          (dismissed)="movingApplication.set(null)"
+        />
       }
 
       @if (transferring(); as item) {
@@ -187,14 +199,10 @@ import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-co
       font-size: 0.75rem;
       font-weight: 400;
     }
-    .footnote,
-    .pending {
+    .footnote {
       margin: 0.5rem 0 0;
       max-width: 46rem;
       font-size: 0.8125rem;
-    }
-    .pending {
-      margin-top: 2rem;
     }
     .moved {
       margin: 0 0 1rem;
@@ -225,6 +233,7 @@ export class WalletDetailComponent {
   protected readonly loadError = signal('');
   protected readonly moved = signal('');
   protected readonly transferring = signal<WalletItem | null>(null);
+  protected readonly movingApplication = signal<FixedIncomeApplication | null>(null);
 
   protected readonly walletId = computed(() => this.params()?.get('id') ?? '');
   protected readonly wallet = computed<Wallet | undefined>(() =>
@@ -275,6 +284,16 @@ export class WalletDetailComponent {
   protected date(value: string): string {
     const [year, month, day] = value.slice(0, 10).split('-');
     return `${day}/${month}/${year}`;
+  }
+
+  /** A confirmação repete que a aplicação não foi resgatada nem reaplicada. */
+  protected onApplicationMoved(destination: Wallet, paperType: string): void {
+    this.movingApplication.set(null);
+    this.moved.set(
+      `A aplicação em ${paperType} agora está em ${destination.name}. ` +
+        'Nada foi resgatado nem reaplicado — o rendimento e o imposto seguem iguais.',
+    );
+    this.load();
   }
 
   /** A confirmação repete que nada foi comprado nem vendido. */

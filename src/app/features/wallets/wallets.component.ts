@@ -9,6 +9,7 @@ import { Wallet, WalletAssignment } from '../../core/models/wallet.models';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { FieldErrorsComponent } from '../../shared/components/field-errors.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { FixedIncomeService } from '../fixed-income/services/fixed-income.service';
 import { WalletsService } from '../../core/services/wallets.service';
 import { WalletCounts, countsOf } from './utils/wallet-content';
@@ -28,6 +29,7 @@ interface WalletRow {
     ColdStartNoticeComponent,
     ModalComponent,
     FieldErrorsComponent,
+    MoneyPipe,
   ],
   template: `
     <section class="feature">
@@ -40,6 +42,14 @@ interface WalletRow {
         Carteira é um jeito de separar o patrimônio por intenção — reserva, aposentadoria, o que
         fizer sentido. Ela não é onde o dinheiro está: quem guarda o papel é o custodiante, e uma
         mesma carteira pode reunir ativos de várias corretoras.
+      </p>
+
+      <!-- A base do total é mista, e dizer isso é obrigação da tela: chamar de
+           "valor de mercado" seria falso — a API não tem cotação. -->
+      <p class="intro muted">
+        O total de cada carteira soma as posições pelo <strong>custo</strong> (o que foi pago por
+        elas, não cotação de mercado) e a renda fixa pelo valor de hoje, com os juros contratados
+        até a data. Nenhuma cotação de bolsa entra nessa conta.
       </p>
 
       <app-cold-start-notice />
@@ -76,13 +86,10 @@ interface WalletRow {
                 }
               </p>
 
-              <!-- O total por carteira não é exibido de propósito: a API não
-                   devolve esse agregado, e somar valores aqui seria fazer
-                   cálculo financeiro no front. Ver a pendência no CLAUDE.md. -->
-              <p class="pending muted">
-                Total da carteira ainda não disponível — a API não devolve esse valor por carteira.
-                Cada posição mostra o próprio custo no conteúdo.
-              </p>
+              <!-- O total vem pronto da API (includeTotals=true). Continua
+                   valendo a regra: o front não soma valor monetário — quem
+                   agrega é o backend. -->
+              <p class="total">{{ row.wallet.totalValue | money }}</p>
 
               <div class="actions">
                 <a class="btn link" [routerLink]="['/wallets', row.wallet.id]">Ver conteúdo</a>
@@ -156,8 +163,8 @@ interface WalletRow {
             </p>
             @if (row.counts.applications > 0) {
               <p class="muted">
-                As aplicações de renda fixa não podem ser movidas entre carteiras nesta versão da
-                API. Enquanto houver uma aqui, esta carteira não poderá ser excluída.
+                As aplicações de renda fixa também são movidas pela tela de conteúdo, uma a uma.
+                Mover não resgata nada: o rendimento e o imposto seguem iguais.
               </p>
             }
             <div class="form-actions">
@@ -237,9 +244,11 @@ interface WalletRow {
       margin: 0 0 0.35rem;
       font-size: 0.9375rem;
     }
-    .pending {
+    .total {
       margin: 0 0 0.75rem;
-      font-size: 0.75rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
     .actions {
       display: flex;
@@ -294,7 +303,8 @@ export class WalletsComponent {
     this.loadError.set('');
     // As três listas são independentes; a contagem só faz sentido com todas.
     forkJoin({
-      wallets: this.service.list(),
+      // Única chamada do app que pede os totais: é aqui que eles aparecem.
+      wallets: this.service.list(true),
       assignments: this.service.assignments(),
       applications: this.fixedIncome.list(),
     }).subscribe({

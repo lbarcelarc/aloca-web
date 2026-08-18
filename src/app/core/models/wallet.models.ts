@@ -13,6 +13,16 @@ export interface Wallet {
   name: string;
   /** A carteira Principal, criada no registro. A API recusa removê-la. */
   isDefault: boolean;
+  /**
+   * Patrimônio da carteira. Só vem em `GET /wallets?includeTotals=true`;
+   * `undefined` nas demais leituras.
+   *
+   * **Base mista, documentada no Swagger:** posições entram a CUSTO (o que foi
+   * pago) e renda fixa a valor de mercado-modelo (principal + juros compostos
+   * até hoje). Não é valor de mercado da carteira — a API não tem cotação — e
+   * a tela precisa dizer isso onde o número aparece.
+   */
+  totalValue?: string;
 }
 
 /**
