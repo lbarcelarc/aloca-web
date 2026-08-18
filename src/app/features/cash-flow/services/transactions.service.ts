@@ -1,0 +1,95 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import {
+  CreateTransactionPayload,
+  Transaction,
+  TransactionFilters,
+  UpdateTransactionPayload,
+  UpdateTransactionSeriesPayload,
+} from '../../../core/models/cash-flow.models';
+import { toApiMonth } from '../utils/month';
+
+/**
+ * Transações. Sem cache em signal: a lista é sempre a de um mês específico e
+ * muda a cada pagamento, edição ou exclusão — quem exibe é dono do estado.
+ */
+@Injectable({ providedIn: 'root' })
+export class TransactionsService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiUrl}/transactions`;
+
+  list(filters: TransactionFilters = {}): Observable<Transaction[]> {
+    let params = new HttpParams();
+    if (filters.month) params = params.set('month', toApiMonth(filters.month));
+    if (filters.status) params = params.set('status', filters.status);
+    if (filters.type) params = params.set('type', filters.type);
+    if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
+    return this.http.get<Transaction[]>(this.url, { params });
+  }
+
+  /**
+   * A API devolve **lista** também no lançamento simples (verificado contra a
+   * produção): um parcelamento em N vezes volta com N registros, e um
+   * lançamento sem parcelamento volta com um registro dentro de uma lista. O
+   * `Array.isArray` abaixo é defensivo — normaliza caso um único objeto
+   * apareça — e deixa quem chama tratar sempre do mesmo jeito.
+   */
+  create(payload: CreateTransactionPayload): Observable<Transaction[]> {
+    return this.http
+      .post<Transaction | Transaction[]>(this.url, payload)
+      .pipe(map((created) => (Array.isArray(created) ? created : [created])));
+  }
+
+  update(id: string, payload: UpdateTransactionPayload): Observable<Transaction> {
+    return this.http.patch<Transaction>(`${this.url}/${id}`, payload);
+  }
+
+  /**
+   * Edita a parcela indicada e as futuras da mesma série. A API só aplica nas
+   * parcelas PENDING — as já pagas não entram na resposta e não são alteradas.
+   */
+  updateSeries(id: string, payload: UpdateTransactionSeriesPayload): Observable<Transaction[]> {
+    return this.http.patch<Transaction[]>(`${this.url}/${id}/series`, payload);
+  }
+
+  markPaid(id: string): Observable<Transaction> {
+    // Sem `paidAt`: a API assume "agora", que é o caso de uso da tela.
+    return this.http.patch<Transaction>(`${this.url}/${id}/pay`, {});
+  }
+
+  cancel(id: string): Observable<Transaction> {
+    return this.http.patch<Transaction>(`${this.url}/${id}/cancel`, {});
+  }
+
+  remove(id: string): Observable<unknown> {
+    return this.http.delete(`${this.url}/${id}`);
+  }
+
+  /**
+   * Todas as parcelas de uma série, da primeira à última.
+   *
+   * Não existe endpoint de série na API, e a listagem por mês nunca traz duas
+   * parcelas do mesmo parcelamento — então a única forma é pedir a lista sem
+   * filtro de mês e recortar pelo id da raiz. É uma chamada cara, feita só sob
+   * demanda, quando o usuário abre "ver série".
+   *
+   * A raiz da série é a **primeira parcela** (ver `cash-flow.models.ts`): ela
+   * entra pelo próprio id, as demais pelo `parentTransactionId`.
+   */
+  series(rootId: string): Observable<Transaction[]> {
+    return this.list().pipe(
+      map((all) =>
+        all
+          .filter((item) => item.id === rootId || item.parentTransactionId === rootId)
+          .sort((a, b) => a.installmentNumber - b.installmentNumber),
+      ),
+    );
+  }
+}
+
+/** Id da raiz da série a que uma parcela pertence. */
+export function seriesRootId(transaction: Transaction): string {
+  return transaction.parentTransactionId ?? transaction.id;
+}

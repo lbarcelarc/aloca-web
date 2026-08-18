@@ -1,12 +1,32 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/**
+ * Telas irmãs sob /cash-flow. Transações é a entrada padrão; o mês em que o
+ * usuário está viaja na query string (ver `cash-flow-layout.component.ts`).
+ */
 export const CASH_FLOW_ROUTES: Routes = [
   {
     path: '',
-    title: 'Fluxo de caixa · Aloca',
-    data: { title: 'Fluxo de caixa' },
     loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+      import('./cash-flow-layout.component').then((m) => m.CashFlowLayoutComponent),
+    children: [
+      {
+        path: '',
+        title: 'Transações · Aloca',
+        loadComponent: () =>
+          import('./transactions/transactions.component').then((m) => m.TransactionsComponent),
+      },
+      {
+        path: 'budget',
+        title: 'Orçamento · Aloca',
+        loadComponent: () => import('./budget/budget.component').then((m) => m.BudgetComponent),
+      },
+      {
+        path: 'categories',
+        title: 'Categorias · Aloca',
+        loadComponent: () =>
+          import('./categories/categories.component').then((m) => m.CategoriesComponent),
+      },
+    ],
   },
 ];

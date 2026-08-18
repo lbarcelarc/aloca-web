@@ -10,7 +10,7 @@ import { AssetsService } from '../services/assets.service';
 import { CustodiansService } from '../services/custodians.service';
 import { OperationsService } from '../services/operations.service';
 import { describeOperationError } from '../utils/operation-errors';
-import { decimalValidator, toApiDecimal } from './decimal-input';
+import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import {
   OPERATION_FIELDS,
   OPERATION_TYPES,
