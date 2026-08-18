@@ -1,12 +1,10 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/** Tela única: a lista com o progresso, e os formulários em modal. */
 export const GOALS_ROUTES: Routes = [
   {
     path: '',
     title: 'Metas · Aloca',
-    data: { title: 'Metas' },
-    loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+    loadComponent: () => import('./goals.component').then((m) => m.GoalsComponent),
   },
 ];
