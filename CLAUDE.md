@@ -109,6 +109,31 @@ Consequências práticas:
 - **Relatório fiscal é apoio, não declaração.** Deixe claro na tela que o cálculo é
   uma estimativa para conferência, não substitui a apuração oficial.
 
+## Pendências de backend
+
+Limitações da API que a UI hoje contorna ou declara na tela. A correção
+adequada é no `aloca-api`; enquanto não sai, a tela diz o que não tem em vez de
+inventar.
+
+- **Não existe patrimônio por carteira.** `GET /wallets` devolve só
+  `{id, name, isDefault}`, e nenhum outro endpoint agrega valor por carteira
+  (`/ai-insights/summary` traz `totalPatrimony`, mas da conta inteira). A tela
+  de carteiras mostra a composição (quantas posições, quantas aplicações) e o
+  custo de cada posição vindo pronto da API, e declara que o total ainda não
+  está disponível — somar os valores no front seria cálculo financeiro, que
+  este projeto não faz. **Correção adequada: `GET /wallets` devolver o total
+  por carteira, na mesma base de custo que a API já usa em `totalPatrimony`.**
+
+- **Não há como mover uma aplicação de renda fixa entre carteiras.**
+  `CreateApplicationDto` aceita `walletId` na criação, mas não existe `PATCH` de
+  aplicação, e `POST /wallets/transfer-position` só serve para posições
+  (ativo + custodiante). Consequência: uma carteira que recebeu uma aplicação
+  ativa **não pode mais ser esvaziada** — e portanto nunca pode ser excluída,
+  já que `DELETE /wallets/{id}` recusa com 409 enquanto houver conteúdo. O
+  cadastro de renda fixa avisa que a escolha da carteira é definitiva, e a tela
+  da carteira explica a limitação. **Correção adequada: um endpoint para
+  reatribuir a carteira de uma aplicação.**
+
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).

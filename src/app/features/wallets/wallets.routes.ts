@@ -1,12 +1,15 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/** Lista e conteúdo: as duas linkáveis, cada uma no seu chunk. */
 export const WALLETS_ROUTES: Routes = [
   {
     path: '',
     title: 'Carteiras · Aloca',
-    data: { title: 'Carteiras' },
-    loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+    loadComponent: () => import('./wallets.component').then((m) => m.WalletsComponent),
+  },
+  {
+    path: ':id',
+    title: 'Conteúdo da carteira · Aloca',
+    loadComponent: () => import('./wallet-detail.component').then((m) => m.WalletDetailComponent),
   },
 ];

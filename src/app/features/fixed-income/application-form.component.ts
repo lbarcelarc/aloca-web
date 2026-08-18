@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { parseApiError } from '../../core/http/api-errors';
 import { IndexType, PaperType } from '../../core/models/fixed-income.models';
 import { CustodiansService } from '../../core/services/custodians.service';
+import { WalletsService } from '../../core/services/wallets.service';
 import { FieldErrorsComponent } from '../../shared/components/field-errors.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../shared/format/decimal-input';
@@ -128,7 +129,23 @@ const INDEX_TYPES: ReadonlyArray<{ value: IndexType; label: string }> = [
           <app-field-errors [messages]="error().fields['contractedRate'] ?? []" />
         </div>
 
-        <p class="muted note">A aplicação entra na carteira Principal.</p>
+        <div class="field">
+          <label for="fi-wallet">Carteira</label>
+          <select id="fi-wallet" formControlName="walletId">
+            @for (wallet of wallets.wallets(); track wallet.id) {
+              <option [value]="wallet.id">{{ wallet.name }}</option>
+            }
+          </select>
+          <!-- A API define a carteira da aplicação na criação e não oferece
+               nenhuma forma de reatribuí-la depois (ver CLAUDE.md, pendências
+               de backend). O aviso evita uma escolha irreversível às cegas. -->
+          <span class="hint">
+            Separa o patrimônio por intenção — não muda onde o papel está guardado.
+            <strong>Esta escolha não poderá ser alterada depois:</strong> a API não permite mover
+            uma aplicação de renda fixa entre carteiras.
+          </span>
+          <app-field-errors [messages]="error().fields['walletId'] ?? []" />
+        </div>
 
         <div class="form-actions">
           <button type="button" class="btn secondary" (click)="dismissed.emit()">Cancelar</button>
@@ -173,6 +190,7 @@ export class ApplicationFormComponent {
   private readonly builder = inject(FormBuilder);
   private readonly service = inject(FixedIncomeService);
   protected readonly custodians = inject(CustodiansService);
+  protected readonly wallets = inject(WalletsService);
 
   protected readonly paperTypes = PAPER_TYPES;
   protected readonly indexTypes = INDEX_TYPES;
@@ -184,6 +202,7 @@ export class ApplicationFormComponent {
     applicationDate: [today(), [Validators.required]],
     indexType: ['CDI' as IndexType, [Validators.required]],
     contractedRate: ['', [Validators.required, decimalValidator]],
+    walletId: [''],
   });
 
   protected readonly custodianForm = this.builder.nonNullable.group({
@@ -197,6 +216,16 @@ export class ApplicationFormComponent {
 
   constructor() {
     this.custodians.ensureLoaded();
+    // A Principal vem primeiro na resposta da API e vira o padrão do campo —
+    // o mesmo destino que a API usaria se `walletId` fosse omitido.
+    this.wallets.list().subscribe({
+      next: (wallets) => {
+        if (!this.form.controls.walletId.value && wallets.length > 0) {
+          this.form.controls.walletId.setValue(wallets[0].id);
+        }
+      },
+      error: () => undefined,
+    });
   }
 
   protected submit(): void {
@@ -214,6 +243,7 @@ export class ApplicationFormComponent {
         contractedRate: toApiDecimal(value.contractedRate),
         principal: toApiDecimal(value.principal),
         applicationDate: value.applicationDate,
+        ...(value.walletId ? { walletId: value.walletId } : {}),
       })
       .subscribe({
         next: () => {
@@ -230,6 +260,7 @@ export class ApplicationFormComponent {
               'contractedRate',
               'principal',
               'applicationDate',
+              'walletId',
             ]),
           );
         },

@@ -6,7 +6,7 @@ import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
 import { ASSET_CLASS_LABELS } from '../assets/assets.component';
 import { AssetsService } from '../services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
-import { PositionsService } from '../services/positions.service';
+import { PositionsService } from '../../../core/services/positions.service';
 
 /**
  * Tela principal da carteira: posições consolidadas por ativo + custodiante.
