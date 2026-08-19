@@ -1,13 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import {
-  Asset,
-  CreateAssetPayload,
-  UpdateAssetPayload,
-} from '../../../core/models/portfolio.models';
+import { environment } from '../../../environments/environment';
+import { Asset, CreateAssetPayload, UpdateAssetPayload } from '../models/portfolio.models';
 
+/**
+ * Ativos. Mora em `core/` pelo mesmo motivo dos demais cadastros de apoio:
+ * além das telas da carteira, o rebalanceamento precisa resolver ticker e
+ * classe a partir do `assetId` que a meta de alocação devolve.
+ */
 @Injectable({ providedIn: 'root' })
 export class AssetsService {
   private readonly http = inject(HttpClient);
@@ -16,8 +17,21 @@ export class AssetsService {
   private readonly assetsSignal = signal<Asset[]>([]);
   readonly assets = this.assetsSignal.asReadonly();
 
+  private loaded = false;
+
   list(): Observable<Asset[]> {
-    return this.http.get<Asset[]>(this.url).pipe(tap((assets) => this.assetsSignal.set(assets)));
+    return this.http.get<Asset[]>(this.url).pipe(
+      tap((assets) => {
+        this.assetsSignal.set(assets);
+        this.loaded = true;
+      }),
+    );
+  }
+
+  /** Evita refazer a chamada quando a lista só serve para resolver tickers. */
+  ensureLoaded(): void {
+    if (this.loaded) return;
+    this.list().subscribe({ error: () => undefined });
   }
 
   create(payload: CreateAssetPayload): Observable<Asset> {

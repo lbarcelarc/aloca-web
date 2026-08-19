@@ -109,6 +109,20 @@ Consequências práticas:
 - **Relatório fiscal é apoio, não declaração.** Deixe claro na tela que o cálculo é
   uma estimativa para conferência, não substitui a apuração oficial.
 
+## Pendências de backend
+
+Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-api`.
+
+- **Meta de alocação duplicada devolve HTTP 500.** `POST /rebalance/targets`
+  para uma classe (ou um ativo) que já tem meta responde
+  `{"statusCode":500,"message":"Internal server error"}` — violação de
+  constraint única vazando como erro genérico. Reproduzido na produção em
+  18/08/2026, com classe e com ativo. A tela previne oferecendo apenas alvos
+  ainda livres, e traduz o 500 para "já existe uma meta para esse alvo", mas
+  isso é paliativo: qualquer cliente que chame a API direto continua vendo erro
+  de servidor onde deveria ver conflito. **Correção adequada: responder 409 com
+  mensagem explicando qual meta já existe.**
+
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).

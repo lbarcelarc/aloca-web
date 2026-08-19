@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Operation, OperationFilters, OperationType } from '../../../core/models/portfolio.models';
 import { formatMoney, formatQuantity } from '../../../shared/format/decimal-format';
-import { AssetsService } from '../services/assets.service';
+import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { OperationsService } from '../services/operations.service';
 import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';

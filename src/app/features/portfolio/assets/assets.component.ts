@@ -5,7 +5,7 @@ import { Asset, AssetClass } from '../../../core/models/portfolio.models';
 import { parseApiError } from '../../../core/http/api-errors';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
-import { AssetsService } from '../services/assets.service';
+import { AssetsService } from '../../../core/services/assets.service';
 
 /** Renda fixa tem feature própria (aplicação, resgate, simulação) e fica fora daqui. */
 export const ASSET_CLASSES: { value: AssetClass; label: string }[] = [

@@ -4,7 +4,7 @@ import { Position } from '../../../core/models/portfolio.models';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
 import { ASSET_CLASS_LABELS } from '../assets/assets.component';
-import { AssetsService } from '../services/assets.service';
+import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { PositionsService } from '../../../core/services/positions.service';
 

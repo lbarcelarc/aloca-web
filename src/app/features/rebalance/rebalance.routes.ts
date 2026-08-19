@@ -1,12 +1,23 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/** Telas irmãs: simular (padrão) e metas de alocação. */
 export const REBALANCE_ROUTES: Routes = [
   {
     path: '',
-    title: 'Rebalanceamento · Aloca',
-    data: { title: 'Rebalanceamento' },
     loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+      import('./rebalance-layout.component').then((m) => m.RebalanceLayoutComponent),
+    children: [
+      {
+        path: '',
+        title: 'Simular aporte · Aloca',
+        loadComponent: () =>
+          import('./simulate/simulate.component').then((m) => m.SimulateComponent),
+      },
+      {
+        path: 'targets',
+        title: 'Metas de alocação · Aloca',
+        loadComponent: () => import('./targets/targets.component').then((m) => m.TargetsComponent),
+      },
+    ],
   },
 ];
