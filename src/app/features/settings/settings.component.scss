@@ -1,0 +1,63 @@
+.feature {
+  padding: 1.5rem 2rem 3rem;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 42rem;
+}
+.block {
+  padding: 1.1rem 1.4rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+dl {
+  margin: 0;
+}
+dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #f1f3f5;
+  font-size: 0.9375rem;
+}
+dl > div:last-child {
+  border-bottom: 0;
+}
+dt {
+  color: #4b5563;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+code {
+  font-size: 0.875rem;
+}
+.note {
+  margin: 0.85rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.block .btn.danger {
+  margin-top: 0.85rem;
+}
+.up {
+  color: #047857;
+  font-weight: 600;
+}
+.down {
+  color: #b3261e;
+  font-weight: 600;
+}
+dd .btn.link {
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
+}

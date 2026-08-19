@@ -1,0 +1,163 @@
+.card {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  max-width: 60rem;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+.card .field {
+  flex: 1 1 11rem;
+  margin-bottom: 0;
+}
+.inputs-note {
+  flex: 1 1 100%;
+  margin: 0.25rem 0 0;
+  color: #4b5563;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.panel {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+.chart {
+  flex: 3 1 24rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+.chart h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+.assumptions {
+  flex: 1 1 18rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+.assumptions h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+}
+.assumptions h3 + dl {
+  margin-bottom: 1rem;
+}
+.assumptions dl {
+  margin: 0;
+}
+.assumptions dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.2rem 0;
+  font-size: 0.875rem;
+}
+.assumptions dt {
+  color: #4b5563;
+}
+.assumptions dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.seed {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+}
+.seed-label {
+  display: block;
+  color: #6b7280;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.seed code {
+  font-size: 0.9375rem;
+}
+.seed-note {
+  display: block;
+  margin-top: 0.35rem;
+  color: #4b5563;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.api-note {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+ul.legend {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: #4b5563;
+}
+ul.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 0.2rem;
+  border-radius: 2px;
+}
+h3.section {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1rem;
+}
+ul.scenarios {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ul.scenarios li {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+ul.scenarios header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+ul.scenarios .title {
+  flex: 1;
+  font-weight: 600;
+}
+ul.scenarios strong {
+  font-variant-numeric: tabular-nums;
+}
+ul.scenarios p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+}

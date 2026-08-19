@@ -1,0 +1,18 @@
+<section class="feature">
+  <nav class="subnav">
+    <a
+      routerLink="/portfolio"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      Posições
+    </a>
+    <a routerLink="/portfolio/operations" routerLinkActive="active">Operações</a>
+    <a routerLink="/portfolio/assets" routerLinkActive="active">Ativos</a>
+    <a routerLink="/portfolio/custodians" routerLinkActive="active">Custodiantes</a>
+  </nav>
+
+  <app-cold-start-notice />
+
+  <router-outlet />
+</section>

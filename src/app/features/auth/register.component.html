@@ -1,0 +1,42 @@
+<main class="auth-page">
+  <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()">
+    <h1>Criar conta</h1>
+
+    <app-cold-start-notice />
+
+    @if (apiError().general.length) {
+      <div class="form-error" role="alert">
+        @for (message of apiError().general; track message) {
+          <p>{{ message }}</p>
+        }
+      </div>
+    }
+
+    <label for="name">Nome</label>
+    <input id="name" type="text" autocomplete="name" formControlName="name" />
+    @if (form.controls.name.touched && form.controls.name.errors) {
+      <app-field-errors [messages]="['Informe seu nome (mínimo 2 caracteres).']" />
+    }
+    <app-field-errors [messages]="apiError().fields['name'] ?? []" />
+
+    <label for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="email" formControlName="email" />
+    @if (form.controls.email.touched && form.controls.email.errors) {
+      <app-field-errors [messages]="['Informe um e-mail válido.']" />
+    }
+    <app-field-errors [messages]="apiError().fields['email'] ?? []" />
+
+    <label for="password">Senha</label>
+    <input id="password" type="password" autocomplete="new-password" formControlName="password" />
+    @if (form.controls.password.touched && form.controls.password.errors) {
+      <app-field-errors [messages]="['A senha deve ter no mínimo 8 caracteres.']" />
+    }
+    <app-field-errors [messages]="apiError().fields['password'] ?? []" />
+
+    <button type="submit" [disabled]="loading()">
+      {{ loading() ? 'Criando conta…' : 'Criar conta' }}
+    </button>
+
+    <p class="auth-switch">Já tem conta? <a routerLink="/login">Entrar</a></p>
+  </form>
+</main>

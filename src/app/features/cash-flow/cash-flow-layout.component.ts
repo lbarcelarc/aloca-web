@@ -18,62 +18,8 @@ import { safeMonth } from '../../shared/format/month';
   selector: 'app-cash-flow-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ColdStartNoticeComponent],
-  template: `
-    <section class="feature">
-      <nav class="subnav">
-        <a
-          routerLink="/cash-flow"
-          [queryParams]="{ month: month() }"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
-          Transações
-        </a>
-        <a
-          routerLink="/cash-flow/budget"
-          [queryParams]="{ month: month() }"
-          routerLinkActive="active"
-        >
-          Orçamento
-        </a>
-        <a
-          routerLink="/cash-flow/categories"
-          [queryParams]="{ month: month() }"
-          routerLinkActive="active"
-        >
-          Categorias
-        </a>
-      </nav>
-
-      <app-cold-start-notice />
-
-      <router-outlet />
-    </section>
-  `,
-  styles: `
-    .feature {
-      padding: 1.5rem 2rem 3rem;
-    }
-    .subnav {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.5rem;
-      border-bottom: 1px solid #e5e7eb;
-    }
-    .subnav a {
-      padding: 0.6rem 0.9rem;
-      color: #4b5563;
-      text-decoration: none;
-      border-bottom: 2px solid transparent;
-      font-size: 0.9375rem;
-    }
-    .subnav a.active {
-      color: #1d4ed8;
-      border-bottom-color: #1d4ed8;
-      font-weight: 600;
-    }
-  `,
+  templateUrl: './cash-flow-layout.component.html',
+  styleUrl: './cash-flow-layout.component.scss',
 })
 export class CashFlowLayoutComponent {
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);

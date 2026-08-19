@@ -1,0 +1,16 @@
+<section class="feature">
+  <nav class="subnav">
+    <a
+      routerLink="/rebalance"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      Simular aporte
+    </a>
+    <a routerLink="/rebalance/targets" routerLinkActive="active">Metas de alocação</a>
+  </nav>
+
+  <app-cold-start-notice />
+
+  <router-outlet />
+</section>

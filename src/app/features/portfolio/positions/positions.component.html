@@ -1,0 +1,82 @@
+<header class="page-header">
+  <h1>Posições</h1>
+  <div class="actions">
+    <label class="inline">
+      <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
+      Mostrar posições zeradas
+    </label>
+    <a class="btn" routerLink="/portfolio/operations/new">Registrar operação</a>
+  </div>
+</header>
+
+@if (loadError()) {
+  <p class="form-error" role="alert">{{ loadError() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Carregando posições…</p>
+} @else if (positions().length === 0) {
+  <div class="empty-state">
+    <h2>Nenhuma posição ainda</h2>
+    @if (missingSetup(); as missing) {
+      <p>
+        Antes de registrar operações, cadastre {{ missing }}. A posição nasce da primeira compra que
+        você registrar.
+      </p>
+      <a class="btn" [routerLink]="setupLink()">{{ setupLabel() }}</a>
+    } @else {
+      <p>
+        Cadastro pronto. Registre a primeira compra para a posição aparecer aqui com quantidade e
+        preço médio.
+      </p>
+      <a class="btn" routerLink="/portfolio/operations/new">Registrar operação</a>
+    }
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ativo</th>
+          <th>Custodiante</th>
+          <th class="numeric">Quantidade</th>
+          <th class="numeric">Preço médio</th>
+          <th class="numeric">Custo total</th>
+          <th class="numeric"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (position of positions(); track position.asset.id + position.custodian.id) {
+          <tr>
+            <td>
+              <strong>{{ position.asset.ticker }}</strong>
+              <span class="badge">{{ classLabel(position.asset.class) }}</span>
+              <div class="muted small">{{ position.asset.name }}</div>
+            </td>
+            <td>{{ position.custodian.name }}</td>
+            <td class="numeric">{{ position.quantity | quantity }}</td>
+            <td class="numeric">{{ position.avgPrice | money: 8 }}</td>
+            <td class="numeric">{{ position.totalCost | money }}</td>
+            <td class="numeric">
+              <a
+                class="btn link"
+                [routerLink]="['/portfolio/operations/new']"
+                [queryParams]="{
+                  type: 'SELL',
+                  assetId: position.asset.id,
+                  custodianId: position.custodian.id,
+                }"
+              >
+                Vender
+              </a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small footnote">
+    Quantidade e preço médio vêm calculados da API. A custódia é contada por custodiante: o mesmo
+    ativo em duas corretoras aparece em duas linhas.
+  </p>
+}

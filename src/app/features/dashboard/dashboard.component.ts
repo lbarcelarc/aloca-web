@@ -34,45 +34,8 @@ import { DashboardStore } from './dashboard.store';
     GoalsBlockComponent,
     InsightBlockComponent,
   ],
-  template: `
-    <section class="dashboard">
-      <header class="page-header">
-        <h1>Olá, {{ state.displayName() || 'bem-vindo' }}</h1>
-      </header>
-
-      <app-cold-start-notice />
-
-      <div class="stack">
-        <app-patrimony-block />
-        <div class="row">
-          <app-attention-block />
-          <app-goals-block />
-        </div>
-        <app-insight-block />
-      </div>
-    </section>
-  `,
-  styles: `
-    .dashboard {
-      padding: 1.5rem 2rem 3rem;
-    }
-    .page-header h1 {
-      font-size: 1.375rem;
-    }
-    .stack {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-    .row {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    .row > * {
-      flex: 1 1 22rem;
-    }
-  `,
+  templateUrl: './dashboard.component.html',
+  styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent {
   protected readonly state = inject(AuthState);

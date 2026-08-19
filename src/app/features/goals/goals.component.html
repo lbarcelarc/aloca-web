@@ -1,0 +1,139 @@
+<section class="feature">
+  <header class="page-header">
+    <h1>Metas</h1>
+    <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
+  </header>
+
+  <app-cold-start-notice />
+
+  @if (actionError()) {
+    <p class="form-error" role="alert">{{ actionError() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando…</p>
+  } @else if (loadError()) {
+    <p class="form-error" role="alert">{{ loadError() }}</p>
+  } @else if (goals().length === 0) {
+    <div class="empty-state">
+      <h2>Nenhuma meta cadastrada</h2>
+      <p>
+        Uma meta acompanha sozinha o quanto você já juntou: em vez de lançar aportes à mão, ela lê o
+        valor de uma fonte — uma carteira, uma classe de ativo, o patrimônio todo — e calcula o
+        progresso a cada consulta.
+      </p>
+      <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
+    </div>
+  } @else {
+    @for (group of groups(); track group.status) {
+      @if (group.items.length > 0) {
+        <h2 class="section">{{ group.label }}</h2>
+
+        @if (group.status === 'CANCELADA') {
+          <!-- Cancelar é arquivar. Se isso não estiver claro, o usuário
+               confunde com excluir e evita usar. -->
+          <p class="muted section-note">
+            Metas arquivadas. Cancelar não apaga nada: o nome, o valor-alvo e a fonte continuam
+            guardados, e reabrir devolve a meta ao acompanhamento de onde parou.
+          </p>
+        }
+
+        <ul class="goals">
+          @for (goal of group.items; track goal.id) {
+            <li [class.archived]="goal.status === 'CANCELADA'">
+              <header>
+                <span class="name">{{ goal.name }}</span>
+                @if (goal.status === 'ATINGIDA') {
+                  <span class="badge achieved">Atingida em {{ date(goal.achievedAt) }}</span>
+                } @else if (goal.progress.overdue) {
+                  <span class="badge overdue">Prazo vencido</span>
+                }
+              </header>
+
+              <p class="source muted">{{ source(goal) }}</p>
+
+              <p class="amounts">
+                <strong>{{ goal.progress.currentAmount | money }}</strong>
+                <span class="muted">de {{ goal.targetAmount | money }}</span>
+              </p>
+
+              <div class="track" role="presentation">
+                <div
+                  class="fill"
+                  [class.achieved]="goal.status === 'ATINGIDA'"
+                  [style.width.%]="width(goal)"
+                ></div>
+              </div>
+              <p class="percent muted">{{ percent(goal) }}</p>
+
+              @if (goal.status === 'ATINGIDA') {
+                <!-- Meta atingida não regride: o valor exibido é o do
+                     momento do atingimento, não o patrimônio de hoje. -->
+                <p class="note muted">
+                  Valor no momento em que foi atingida. Ela continua atingida mesmo que o patrimônio
+                  caia depois.
+                </p>
+              } @else {
+                <p class="note">
+                  Faltam <strong>{{ goal.progress.remainingAmount | money }}</strong>
+                </p>
+
+                @if (monthly(goal)) {
+                  <p class="note muted">
+                    Aporte de
+                    <strong>{{ goal.progress.requiredMonthlyContribution | money }}</strong>
+                    por mês até {{ date(goal.targetDate) }} —
+                    {{ goal.progress.monthsRemaining }}
+                    {{ goal.progress.monthsRemaining === 1 ? 'mês' : 'meses' }}.
+                    <br />
+                    O cálculo não considera rendimento: é o que falta, dividido pelos meses.
+                  </p>
+                } @else if (goal.progress.overdue) {
+                  <p class="note muted">O prazo era {{ date(goal.targetDate) }}.</p>
+                } @else if (!goal.targetDate) {
+                  <p class="note muted">Sem prazo definido.</p>
+                }
+              }
+
+              <div class="actions">
+                <button type="button" class="btn link" (click)="openEdit(goal)">Editar</button>
+                @if (goal.status === 'EM_ANDAMENTO') {
+                  <button type="button" class="btn link" (click)="cancel(goal)">Arquivar</button>
+                } @else if (goal.status === 'CANCELADA') {
+                  <button type="button" class="btn link" (click)="reopen(goal)">Reabrir</button>
+                }
+                <button type="button" class="btn link danger-link" (click)="confirming.set(goal)">
+                  Excluir
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  @if (formOpen()) {
+    <app-goal-form [editing]="editing()" (saved)="onSaved()" (dismissed)="closeForm()" />
+  }
+
+  @if (confirming(); as goal) {
+    <app-modal title="Excluir meta" (dismiss)="confirming.set(null)">
+      <p>
+        Excluir <strong>{{ goal.name }}</strong
+        >? A meta some da lista e o histórico dela é perdido.
+      </p>
+      <p class="muted">
+        Nenhum investimento é afetado — a meta só lê o patrimônio, nunca o movimenta. Se quer apenas
+        tirá-la do acompanhamento, use <strong>Arquivar</strong>: ela fica guardada e pode ser
+        reaberta.
+      </p>
+      <div class="form-actions">
+        <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
+        <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(goal)">
+          Excluir
+        </button>
+      </div>
+    </app-modal>
+  }
+</section>

@@ -1,0 +1,25 @@
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+.small {
+  font-size: 0.8125rem;
+}
+.badge {
+  margin-left: 0.5rem;
+}
+.footnote {
+  margin-top: 0.75rem;
+}
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}

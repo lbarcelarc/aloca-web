@@ -1,0 +1,70 @@
+.subject {
+  margin: 0 0 1rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+}
+.field.date .row {
+  display: flex;
+  gap: 0.5rem;
+}
+.field.date input {
+  flex: 1;
+}
+.exempt {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #a7f3d0;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.875rem;
+}
+dl.cascade {
+  margin: 0 0 1rem;
+}
+dl.cascade > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+dl.cascade dt {
+  font-size: 0.9375rem;
+}
+dl.cascade dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rate,
+.note {
+  display: block;
+  color: #6b7280;
+  font-size: 0.75rem;
+}
+.rate {
+  font-weight: 600;
+  color: #4b5563;
+}
+.subtotal {
+  border-top: 1px solid #e5e7eb;
+  font-weight: 600;
+}
+.deduction dd {
+  color: #b3261e;
+}
+.total {
+  border-top: 2px solid #111827;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.warning {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #f2b8b5;
+  border-radius: 8px;
+  background: #fdeceb;
+  color: #7f1d1d;
+  font-size: 0.875rem;
+}

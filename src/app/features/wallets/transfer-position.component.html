@@ -1,0 +1,52 @@
+<app-modal title="Mover posição para outra carteira" (dismiss)="dismissed.emit()">
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  <p class="subject">
+    <strong>{{ position().asset.ticker }}</strong>
+    {{ position().quantity | quantity }} · {{ position().custodian.name }}
+    <span class="cost">custo {{ position().totalCost | money }}</span>
+  </p>
+
+  <div class="field">
+    <label for="transfer-origin">De</label>
+    <input id="transfer-origin" type="text" [value]="origin().name" disabled />
+  </div>
+
+  <div class="field">
+    <label for="transfer-target">Para</label>
+    <select id="transfer-target" [formControl]="target">
+      <option value="">Selecione…</option>
+      @for (wallet of options(); track wallet.id) {
+        <option [value]="wallet.id">{{ wallet.name }}</option>
+      }
+    </select>
+    @if (options().length === 0) {
+      <span class="hint">Crie outra carteira para ter para onde mover.</span>
+    }
+  </div>
+
+  <div class="explain">
+    <p>
+      <strong>Isto é só reorganização, não é venda nem recompra.</strong>
+      Não gera imposto, não altera o preço médio e não movimenta dinheiro.
+    </p>
+    <p>
+      O papel continua depositado na <strong>{{ position().custodian.name }}</strong> — o que muda é
+      apenas para que você separou esse dinheiro.
+    </p>
+  </div>
+
+  <p class="whole muted">
+    A posição vai inteira: {{ position().quantity | quantity }} {{ position().asset.ticker }} da
+    {{ position().custodian.name }}. A mesma posição não pode ficar dividida entre duas carteiras.
+  </p>
+
+  <div class="form-actions">
+    <button type="button" class="btn secondary" (click)="dismissed.emit()">Cancelar</button>
+    <button type="button" class="btn" [disabled]="target.invalid || saving()" (click)="transfer()">
+      {{ saving() ? 'Movendo…' : 'Mover posição' }}
+    </button>
+  </div>
+</app-modal>

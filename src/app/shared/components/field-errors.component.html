@@ -1,0 +1,7 @@
+@if (messages().length) {
+  <ul class="field-errors">
+    @for (message of messages(); track message) {
+      <li>{{ message }}</li>
+    }
+  </ul>
+}

@@ -1,0 +1,105 @@
+<section class="feature">
+  <header class="page-header"><h1>Configurações</h1></header>
+
+  <app-cold-start-notice />
+
+  <div class="stack">
+    <section class="block">
+      <h2>Perfil</h2>
+
+      @if (profileError()) {
+        <p class="muted">
+          Não foi possível carregar o perfil.
+          <button type="button" class="btn link" (click)="loadProfile()">Tentar de novo</button>
+        </p>
+      } @else if (state.user(); as user) {
+        <dl>
+          <div>
+            <dt>Nome</dt>
+            <dd>{{ user.name }}</dd>
+          </div>
+          <div>
+            <dt>E-mail</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+          @if (user.baseCurrency) {
+            <div>
+              <dt>Moeda base</dt>
+              <dd>{{ user.baseCurrency }}</dd>
+            </div>
+          }
+          @if (user.timezone) {
+            <div>
+              <dt>Fuso horário</dt>
+              <dd>{{ user.timezone }}</dd>
+            </div>
+          }
+          @if (memberSince(user); as since) {
+            <div>
+              <dt>Conta criada em</dt>
+              <dd>{{ since }}</dd>
+            </div>
+          }
+        </dl>
+
+        <p class="note muted">
+          Estes dados ainda não podem ser alterados por aqui: a API não tem endpoint de edição de
+          perfil nem de troca de senha. Está registrado como pendência — quando existir, os campos
+          passam a ser editáveis nesta mesma tela.
+        </p>
+      } @else {
+        <p class="muted">Carregando…</p>
+      }
+    </section>
+
+    <section class="block">
+      <h2>Sessão</h2>
+      <!-- O que o botão faz de fato: revoga o refresh token DESTA sessão.
+           O access token de outros dispositivos segue válido até expirar,
+           e não há endpoint para encerrar todas as sessões. -->
+      <p class="note">
+        Sair encerra <strong>esta</strong> sessão neste navegador. Se você entrou em outro
+        dispositivo, ele continua conectado até o acesso dele expirar — a API não oferece "encerrar
+        todas as sessões".
+      </p>
+      <button type="button" class="btn danger" (click)="logout()">Sair desta sessão</button>
+    </section>
+
+    <section class="block">
+      <h2>Sobre</h2>
+      <dl>
+        <div>
+          <dt>API em uso</dt>
+          <dd>
+            <code>{{ apiUrl }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Disponibilidade</dt>
+          <dd>
+            @switch (health()) {
+              @case ('checking') {
+                <span class="muted">verificando…</span>
+              }
+              @case ('up') {
+                <span class="up">no ar</span>
+                @if (uptime(); as time) {
+                  <span class="muted">· de pé há {{ time }}</span>
+                }
+              }
+              @case ('down') {
+                <span class="down">sem resposta</span>
+              }
+            }
+            <button type="button" class="btn link" (click)="checkHealth()">Verificar</button>
+          </dd>
+        </div>
+      </dl>
+      <p class="note muted">
+        A API roda em plano gratuito e hiberna depois de alguns minutos parada. Uma primeira
+        resposta demorada costuma ser o serviço acordando, não uma falha — este teste ajuda a
+        distinguir uma coisa da outra.
+      </p>
+    </section>
+  </div>
+</section>

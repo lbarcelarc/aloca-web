@@ -1,0 +1,32 @@
+figure {
+  margin: 0;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.grid {
+  stroke: #f1f3f5;
+  stroke-width: 1;
+}
+.axis {
+  stroke: #d1d5db;
+  stroke-width: 1;
+}
+.line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.band {
+  opacity: 0.18;
+}
+figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  color: #6b7280;
+  font-size: 0.75rem;
+}

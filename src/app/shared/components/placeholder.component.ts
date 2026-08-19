@@ -7,22 +7,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-placeholder',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="placeholder">
-      <h2>{{ title() }}</h2>
-      <p>Esta tela ainda não foi construída.</p>
-    </section>
-  `,
-  styles: `
-    .placeholder {
-      padding: 2rem;
-      color: #4b5563;
-    }
-    h2 {
-      margin: 0 0 0.5rem;
-      color: #111827;
-    }
-  `,
+  templateUrl: './placeholder.component.html',
+  styleUrl: './placeholder.component.scss',
 })
 export class PlaceholderComponent {
   readonly title = input.required<string>();

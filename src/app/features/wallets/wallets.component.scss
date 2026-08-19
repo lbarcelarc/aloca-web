@@ -1,0 +1,62 @@
+.feature {
+  padding: 1.5rem 2rem 3rem;
+}
+.intro {
+  margin: -0.5rem 0 1.25rem;
+  max-width: 46rem;
+  font-size: 0.875rem;
+}
+ul.wallets {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ul.wallets li {
+  padding: 1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+ul.wallets header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+ul.wallets header a {
+  color: #111827;
+  font-weight: 600;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+ul.wallets header a:hover {
+  text-decoration: underline;
+}
+.composition {
+  margin: 0 0 0.35rem;
+  font-size: 0.9375rem;
+}
+.total {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+a.btn.link {
+  text-decoration: underline;
+}
+.btn.link.danger-link {
+  color: #b3261e;
+}
+.form-actions a.btn {
+  display: inline-block;
+  text-decoration: none;
+}

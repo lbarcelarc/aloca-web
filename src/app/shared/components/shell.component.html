@@ -1,0 +1,14 @@
+<header class="shell-header">
+  <a class="brand" routerLink="/dashboard">Aloca</a>
+  <nav>
+    @for (item of navigation; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active">{{ item.label }}</a>
+    }
+  </nav>
+  <div class="account">
+    <span>{{ state.displayName() }}</span>
+    <button type="button" (click)="logout()">Sair</button>
+  </div>
+</header>
+
+<router-outlet />

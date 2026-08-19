@@ -1,0 +1,45 @@
+<section class="block hero">
+  @if (state().loading) {
+    <p class="muted">Somando seu patrimônio…</p>
+  } @else if (state().error) {
+    <p class="muted">
+      Não foi possível carregar o patrimônio.
+      <button type="button" class="btn link" (click)="store.loadSummary()">Tentar de novo</button>
+    </p>
+  } @else if (state().data; as summary) {
+    <span class="label">Patrimônio</span>
+    <strong class="total">{{ summary.data.totalPatrimony | money }}</strong>
+
+    @if (composition().length > 0) {
+      <!-- A largura vem do percentage que a API já calculou. -->
+      <div class="bar" role="presentation">
+        @for (item of composition(); track item.assetClass) {
+          <span
+            [style.width.%]="width(item.percentage)"
+            [style.background]="color(item.assetClass)"
+          ></span>
+        }
+      </div>
+      <ul class="legend">
+        @for (item of composition(); track item.assetClass) {
+          <li>
+            <span class="dot" [style.background]="color(item.assetClass)"></span>
+            {{ label(item.assetClass) }}
+            <strong>{{ item.value | money }}</strong>
+            <span class="muted">{{ item.percentage }}%</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted empty">
+        Nada registrado ainda. Cadastre operações ou aplicações para ver seu patrimônio aqui.
+      </p>
+    }
+
+    <!-- Mesma ressalva da tela de carteiras: a base é mista. -->
+    <p class="basis muted">
+      Posições entram pelo <strong>custo</strong> (o que foi pago, não cotação de mercado) e a renda
+      fixa pelo valor de hoje, com os juros contratados. Nenhuma cotação de bolsa entra nessa conta.
+    </p>
+  }
+</section>

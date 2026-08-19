@@ -1,0 +1,43 @@
+<div class="assessment">
+  <header>
+    <h4>{{ title() }}</h4>
+    @if (assessment().isExempt) {
+      <span class="badge exempt">Isento</span>
+    }
+  </header>
+
+  <dl>
+    <div>
+      <dt>Vendido no mês</dt>
+      <dd>{{ assessment().totalSold | money }}</dd>
+    </div>
+    <div>
+      <dt>{{ loss() ? 'Prejuízo' : 'Lucro' }}</dt>
+      <dd [class.negative]="loss()">{{ assessment().grossResult | money }}</dd>
+    </div>
+    @if (carried()) {
+      <div>
+        <dt>Prejuízo compensado</dt>
+        <dd>{{ assessment().lossCarriedForward | money }}</dd>
+      </div>
+    }
+    <div>
+      <dt>Base tributável</dt>
+      <dd>{{ assessment().taxableGain | money }}</dd>
+    </div>
+    <div class="tax">
+      <dt>Imposto devido</dt>
+      <dd>{{ assessment().taxDue | money }}</dd>
+    </div>
+  </dl>
+
+  @if (exemption()) {
+    <p class="note">{{ exemption() }}</p>
+  }
+  @if (carriedNote()) {
+    <p class="note muted">{{ carriedNote() }}</p>
+  }
+  @if (lossForward()) {
+    <p class="note muted">{{ lossForward() }}</p>
+  }
+</div>

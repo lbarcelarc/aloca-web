@@ -1,0 +1,31 @@
+<section class="block">
+  <h2>Precisa da sua atenção</h2>
+
+  @if (loading()) {
+    <p class="muted">Conferindo…</p>
+  } @else if (items().length === 0) {
+    <p class="muted nothing">
+      Nada pendente agora — sem DARF a pagar, orçamento no limite e nenhuma concentração fora do
+      alvo.
+    </p>
+  } @else {
+    <ul>
+      @for (item of items(); track item.key) {
+        <li [class]="item.kind">
+          <span class="text">
+            <strong>{{ item.text }}</strong>
+            <span class="detail">{{ item.detail }}</span>
+          </span>
+          <a [routerLink]="item.link" [queryParams]="item.queryParams ?? {}">Ver</a>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (partial()) {
+    <p class="muted partial">
+      Parte das verificações não pôde ser feita agora.
+      <button type="button" class="btn link" (click)="retry()">Tentar de novo</button>
+    </p>
+  }
+</section>

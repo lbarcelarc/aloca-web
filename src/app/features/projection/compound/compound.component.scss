@@ -1,0 +1,118 @@
+.card {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  max-width: 48rem;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+.card .field {
+  flex: 1 1 12rem;
+  margin-bottom: 0;
+}
+.panel {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+}
+.chart {
+  flex: 3 1 24rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+.chart h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+.assumptions {
+  flex: 1 1 16rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+.assumptions h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+}
+.assumptions dl {
+  margin: 0;
+}
+.assumptions dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+}
+.assumptions dt {
+  color: #4b5563;
+}
+.assumptions dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.assumptions .note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #4b5563;
+}
+ul.legend {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: #4b5563;
+}
+ul.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 0.2rem;
+  border-radius: 2px;
+}
+.swatch.dashed {
+  opacity: 0.6;
+}
+.totals {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.totals > div {
+  flex: 1 1 12rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+.totals .label {
+  display: block;
+  color: #6b7280;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.totals strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+h3.section {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1rem;
+}

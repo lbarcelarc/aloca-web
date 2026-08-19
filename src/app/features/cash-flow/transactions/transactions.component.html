@@ -1,0 +1,188 @@
+<header class="page-header">
+  <div class="month-nav">
+    <button type="button" class="btn secondary" aria-label="Mês anterior" (click)="step(-1)">
+      ‹
+    </button>
+    <h1>{{ label() }}</h1>
+    <button type="button" class="btn secondary" aria-label="Próximo mês" (click)="step(1)">
+      ›
+    </button>
+    <input type="month" [value]="month()" aria-label="Escolher mês" (change)="pick($event)" />
+  </div>
+  <button type="button" class="btn" (click)="openCreate()">Novo lançamento</button>
+</header>
+
+@if (actionError()) {
+  <p class="form-error" role="alert">{{ actionError() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Carregando…</p>
+} @else if (loadError()) {
+  <p class="form-error" role="alert">{{ loadError() }}</p>
+} @else if (items().length === 0) {
+  <div class="empty-state">
+    <h2>Nada lançado em {{ label().toLowerCase() }}</h2>
+    <p>
+      Receitas e despesas aparecem aqui pelo mês de competência. Uma compra parcelada é lançada uma
+      vez e a API a desmembra em parcelas mensais — cada mês mostra só a parcela dele.
+    </p>
+    <button type="button" class="btn" (click)="openCreate()">Novo lançamento</button>
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Venc.</th>
+          <th>Descrição</th>
+          <th>Categoria</th>
+          <th class="numeric">Valor</th>
+          <th>Situação</th>
+          <th class="numeric">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of items(); track item.id) {
+          <tr [class.canceled]="item.status === 'CANCELED'">
+            <td>{{ due(item) }}</td>
+            <td>
+              <span class="description">{{ item.description }}</span>
+              @if (item.installmentTotal > 1) {
+                <button
+                  type="button"
+                  class="badge installment"
+                  [attr.aria-label]="
+                    'Parcela ' +
+                    item.installmentNumber +
+                    ' de ' +
+                    item.installmentTotal +
+                    ' — ver série'
+                  "
+                  (click)="openSeries(item)"
+                >
+                  {{ item.installmentNumber }}/{{ item.installmentTotal }}
+                </button>
+                @if (item.installmentPlanAmount) {
+                  <span class="hint-inline">
+                    plano de {{ item.installmentPlanAmount | money }}
+                  </span>
+                }
+              }
+            </td>
+            <td>{{ item.categoryNameSnapshot }}</td>
+            <td class="numeric" [class.income]="item.type === 'INCOME'">
+              {{ item.type === 'INCOME' ? '+' : '−' }} {{ item.amount | money }}
+            </td>
+            <td>
+              <span class="status" [class]="item.status.toLowerCase()">
+                {{ statusLabel(item.status) }}
+              </span>
+              @if (item.paidAt) {
+                <span class="hint-inline">em {{ paidOn(item) }}</span>
+              }
+            </td>
+            <td class="numeric actions">
+              <!-- Só aparecem as ações que a API aceita neste estado: paga
+                   não edita, não cancela e não exclui. -->
+              @if (item.status === 'PENDING') {
+                <button type="button" class="btn link" (click)="pay(item)">Pagar</button>
+                <button type="button" class="btn link" (click)="openEdit(item)">Editar</button>
+                @if (item.installmentTotal > 1) {
+                  <button type="button" class="btn link" (click)="openSeriesEdit(item)">
+                    Editar série
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn link"
+                  (click)="confirming.set({ action: 'cancel', transaction: item })"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="btn link danger-link"
+                  (click)="confirming.set({ action: 'delete', transaction: item })"
+                >
+                  Excluir
+                </button>
+              } @else if (item.status === 'PAID') {
+                <span class="muted">Paga — não pode ser editada nem excluída</span>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (formMode(); as mode) {
+  <app-transaction-form
+    [mode]="mode"
+    [transaction]="editing()"
+    [month]="month()"
+    (saved)="onSaved()"
+    (dismissed)="closeForm()"
+  />
+}
+
+@if (confirming(); as target) {
+  <app-modal
+    [title]="target.action === 'delete' ? 'Excluir lançamento' : 'Cancelar lançamento'"
+    (dismiss)="confirming.set(null)"
+  >
+    <p>
+      {{ target.action === 'delete' ? 'Excluir' : 'Cancelar' }}
+      <strong>{{ target.transaction.description }}</strong>
+      ({{ target.transaction.amount | money }})?
+    </p>
+    @if (target.transaction.installmentTotal > 1) {
+      <p class="muted">
+        Afeta apenas a parcela {{ target.transaction.installmentNumber }} de
+        {{ target.transaction.installmentTotal }}. As outras parcelas continuam como estão.
+      </p>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn secondary" (click)="confirming.set(null)">Voltar</button>
+      <button type="button" class="btn danger" [disabled]="busy()" (click)="confirm(target)">
+        {{ target.action === 'delete' ? 'Excluir' : 'Cancelar lançamento' }}
+      </button>
+    </div>
+  </app-modal>
+}
+
+@if (seriesOf(); as origin) {
+  <app-modal title="Parcelas da série" (dismiss)="seriesOf.set(null)">
+    <p class="muted">
+      {{ origin.description }} — {{ origin.installmentTotal }} parcelas.
+      @if (planAmount(); as plan) {
+        Total do plano: {{ plan | money }}.
+      }
+    </p>
+    @if (seriesLoading()) {
+      <p class="muted">Carregando parcelas…</p>
+    } @else if (seriesError()) {
+      <p class="form-error" role="alert">{{ seriesError() }}</p>
+    } @else {
+      <ul class="series">
+        @for (parcel of series(); track parcel.id) {
+          <li [class.current]="parcel.id === origin.id">
+            <span class="badge">{{ parcel.installmentNumber }}/{{ parcel.installmentTotal }}</span>
+            <span>{{ due(parcel) }}</span>
+            <span class="numeric">{{ parcel.amount | money }}</span>
+            <span class="status" [class]="parcel.status.toLowerCase()">
+              {{ statusLabel(parcel.status) }}
+            </span>
+          </li>
+        }
+      </ul>
+    }
+    <div class="form-actions">
+      <button type="button" class="btn secondary" (click)="seriesOf.set(null)">Fechar</button>
+    </div>
+  </app-modal>
+}

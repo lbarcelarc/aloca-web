@@ -1,0 +1,190 @@
+<header class="page-header">
+  <h1>Metas de alocação</h1>
+  <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
+</header>
+
+<p class="intro muted">
+  A meta diz quanto do patrimônio você quer em cada coisa. A simulação usa isso para sugerir onde
+  aportar — e nunca sugere venda.
+</p>
+
+@if (actionError()) {
+  <p class="form-error" role="alert">{{ actionError() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Carregando…</p>
+} @else if (loadError()) {
+  <p class="form-error" role="alert">{{ loadError() }}</p>
+} @else if (service.targets().length === 0) {
+  <div class="empty-state">
+    <h2>Nenhuma meta definida</h2>
+    <p>
+      Defina quanto do patrimônio você quer em cada classe ou ativo. A soma pode ficar abaixo de
+      100% — o que sobrar simplesmente não entra na conta do rebalanceamento.
+    </p>
+    <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
+  </div>
+} @else {
+  <p class="allocated">
+    <strong>{{ percent(allocated()) }}</strong> alocado ·
+    <span class="muted">{{ percent(free()) }} livre</span>
+  </p>
+
+  <ul class="groups">
+    @for (group of groups(); track group.assetClass) {
+      <li>
+        <header>
+          <h2>{{ group.label }}</h2>
+          @if (group.classTarget; as target) {
+            <span class="pct">{{ percent(target.targetPercentage) }}</span>
+          } @else {
+            <span class="pct muted">sem meta de classe</span>
+          }
+        </header>
+
+        @if (group.classTarget; as target) {
+          <!-- A precedência é a parte não óbvia: o ativo com meta própria
+               sai do balde da classe. -->
+          @if (group.assetTargets.length > 0) {
+            <p class="precedence">
+              Vale para {{ group.label.toLowerCase() }} <strong>sem meta própria</strong>. Não
+              inclui:
+              @for (item of group.assetTargets; track item.target.id) {
+                {{ ticker(item) }} ({{ percent(item.target.targetPercentage) }}){{
+                  $last ? '' : ', '
+                }}
+              }
+            </p>
+          }
+          <div class="row-actions">
+            <button type="button" class="btn link" (click)="openEdit(target)">
+              Alterar percentual
+            </button>
+            <button type="button" class="btn link danger-link" (click)="confirming.set(target)">
+              Excluir
+            </button>
+          </div>
+        }
+
+        @if (group.assetTargets.length > 0) {
+          <ul class="assets">
+            @for (item of group.assetTargets; track item.target.id) {
+              <li>
+                <span class="ticker">{{ ticker(item) }}</span>
+                <span class="pct">{{ percent(item.target.targetPercentage) }}</span>
+                <span class="row-actions">
+                  <button type="button" class="btn link" (click)="openEdit(item.target)">
+                    Alterar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn link danger-link"
+                    (click)="confirming.set(item.target)"
+                  >
+                    Excluir
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ul>
+}
+
+@if (editing() !== null) {
+  <app-modal
+    [title]="editing()?.id ? 'Alterar percentual' : 'Nova meta de alocação'"
+    (dismiss)="editing.set(null)"
+  >
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (formError()) {
+        <div class="form-error" role="alert">{{ formError() }}</div>
+      }
+
+      @if (!editing()?.id) {
+        <div class="field">
+          <label for="target-kind">Aplicar a</label>
+          <select id="target-kind" formControlName="kind" (change)="syncKind()">
+            <option value="CLASS">Uma classe de ativo</option>
+            <option value="ASSET">Um ativo específico</option>
+          </select>
+        </div>
+
+        @if (kind() === 'CLASS') {
+          <div class="field">
+            <label for="target-class">Classe</label>
+            <select id="target-class" formControlName="assetClass">
+              <option value="">Selecione…</option>
+              @for (item of classes(); track item) {
+                <option [value]="item">{{ label(item) }}</option>
+              }
+            </select>
+            @if (classes().length === 0) {
+              <span class="hint">Todas as classes já têm meta.</span>
+            }
+          </div>
+        } @else {
+          <div class="field">
+            <label for="target-asset">Ativo</label>
+            <select id="target-asset" formControlName="assetId">
+              <option value="">Selecione…</option>
+              @for (asset of assetOptions(); track asset.id) {
+                <option [value]="asset.id">{{ asset.ticker }} — {{ asset.name }}</option>
+              }
+            </select>
+            <span class="hint">
+              Meta por ativo tem precedência: ele sai do balde da classe, e a meta da classe passa a
+              valer só para os demais.
+            </span>
+          </div>
+        }
+      } @else {
+        <p class="target-locked">
+          <strong>{{ describe(editing()!) }}</strong>
+          <span class="hint">O alvo da meta não muda; só o percentual.</span>
+        </p>
+      }
+
+      <div class="field">
+        <label for="target-percentage">Percentual-alvo</label>
+        <input
+          id="target-percentage"
+          type="text"
+          inputmode="decimal"
+          formControlName="targetPercentage"
+        />
+        <span class="hint">
+          Ainda cabem {{ percent(free()) }} nas metas. A soma de todas não pode passar de 100%.
+        </span>
+        @if (form.controls.targetPercentage.touched && form.controls.targetPercentage.errors) {
+          <app-field-errors [messages]="['Informe um percentual válido, como 30 ou 15,5.']" />
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn secondary" (click)="editing.set(null)">Cancelar</button>
+        <button type="submit" class="btn" [disabled]="busy()">
+          {{ busy() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (confirming(); as target) {
+  <app-modal title="Excluir meta" (dismiss)="confirming.set(null)">
+    <p>
+      Excluir a meta de <strong>{{ describe(target) }}</strong
+      >? Nenhum investimento é afetado — a meta só orienta a simulação de aporte.
+    </p>
+    <div class="form-actions">
+      <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
+      <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(target)">
+        Excluir
+      </button>
+    </div>
+  </app-modal>
+}

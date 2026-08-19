@@ -1,0 +1,115 @@
+<app-modal
+  [title]="confirming() ? 'Confirmar resgate' : 'Simular resgate'"
+  (dismiss)="dismissed.emit()"
+>
+  <p class="subject">
+    <span class="badge">{{ application().paperType }}</span>
+    {{ custodianName() }} · aplicado em {{ appliedOn() }} ·
+    {{ application().principal | money }}
+  </p>
+
+  @if (!confirming()) {
+    <div class="field date">
+      <label for="redemption-date">Data do resgate</label>
+      <div class="row">
+        <input
+          id="redemption-date"
+          type="date"
+          [formControl]="date"
+          [min]="minDate()"
+          (change)="simulate()"
+        />
+        <button type="button" class="btn secondary" [disabled]="loading()" (click)="simulate()">
+          Simular
+        </button>
+      </div>
+      <span class="hint">A simulação não altera nada — nada é registrado até você confirmar.</span>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Calculando…</p>
+  } @else if (result(); as simulation) {
+    @if (exemption()) {
+      <p class="exempt">{{ exemption() }}</p>
+    }
+
+    <dl class="cascade">
+      <div>
+        <dt>Principal</dt>
+        <dd>{{ application().principal | money }}</dd>
+      </div>
+      <div>
+        <dt>
+          Rendimento no período
+          <span class="note">{{ simulation.daysElapsed }} dias de aplicação</span>
+        </dt>
+        <dd>{{ simulation.grossYield | money }}</dd>
+      </div>
+      <div class="subtotal">
+        <dt>Valor bruto</dt>
+        <dd>{{ simulation.grossValue | money }}</dd>
+      </div>
+
+      @if (!exempt()) {
+        <div class="deduction">
+          <dt>
+            IOF retido
+            <span class="rate">{{ rate(simulation.iofRate) }} do rendimento</span>
+            <span class="note">{{ iofExplanation() }}</span>
+          </dt>
+          <dd>
+            {{ charged(simulation.iofWithheld) ? '− ' : '' }}{{ simulation.iofWithheld | money }}
+          </dd>
+        </div>
+        <div class="deduction">
+          <dt>
+            IR retido
+            <span class="rate">{{ rate(simulation.irRate) }}</span>
+            <span class="note">{{ irExplanation() }}</span>
+          </dt>
+          <dd>
+            {{ charged(simulation.irWithheld) ? '− ' : '' }}{{ simulation.irWithheld | money }}
+          </dd>
+        </div>
+      }
+
+      <div class="total">
+        <dt>Valor líquido</dt>
+        <dd>{{ simulation.netValue | money }}</dd>
+      </div>
+    </dl>
+
+    @if (confirming()) {
+      <div class="warning" role="alert">
+        <strong>O resgate é irreversível.</strong>
+        A aplicação passa para RESGATADA com os valores acima, na data
+        {{ chosenOn() }}, e não pode voltar a render nem ser excluída.
+      </div>
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="saving()"
+          (click)="confirming.set(false)"
+        >
+          Voltar para a simulação
+        </button>
+        <button type="button" class="btn danger" [disabled]="saving()" (click)="redeem()">
+          {{ saving() ? 'Registrando…' : 'Confirmar resgate' }}
+        </button>
+      </div>
+    } @else {
+      <div class="form-actions">
+        <button type="button" class="btn secondary" (click)="dismissed.emit()">Fechar</button>
+        <button type="button" class="btn" (click)="confirming.set(true)">
+          Registrar resgate nesta data
+        </button>
+      </div>
+    }
+  }
+</app-modal>

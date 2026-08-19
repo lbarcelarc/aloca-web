@@ -1,0 +1,37 @@
+.feature {
+  padding: 1.5rem 2rem 3rem;
+}
+h2.section {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.0625rem;
+}
+h2.section:first-of-type {
+  margin-top: 0;
+}
+.tag {
+  margin-left: 0.5rem;
+  color: #065f46;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.sub {
+  display: block;
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+td.deduction {
+  color: #b3261e;
+}
+td.strong {
+  font-weight: 600;
+}
+td.actions {
+  white-space: nowrap;
+}
+td.actions .btn.link + .btn.link {
+  margin-left: 0.75rem;
+}
+.btn.link.danger-link {
+  color: #b3261e;
+}

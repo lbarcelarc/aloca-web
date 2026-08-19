@@ -1,0 +1,23 @@
+<section class="feature">
+  <div class="disclaimer" role="note">
+    <strong>Simulação, não previsão.</strong>
+    Estas telas mostram o que aconteceria <em>se</em> as premissas que você informar se
+    confirmassem, todos os meses, sem exceção. O sistema não estima retorno nem volatilidade — esses
+    números são seus, e o resultado vale exatamente o quanto eles valerem.
+  </div>
+
+  <nav class="subnav">
+    <a
+      routerLink="/projection"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      Juros compostos
+    </a>
+    <a routerLink="/projection/monte-carlo" routerLinkActive="active">Monte Carlo</a>
+  </nav>
+
+  <app-cold-start-notice />
+
+  <router-outlet />
+</section>
