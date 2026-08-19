@@ -1,6 +1,11 @@
-:host {
-  display: block;
-  margin-bottom: var(--space-4);
+/**
+ * O estilo mora no `<p>`, não no `:host`: o parágrafo só existe enquanto a
+ * requisição está lenta, e o host existe sempre. Estilizar o host desenhava
+ * uma caixa âmbar vazia em toda tela — regressão introduzida e corrigida em
+ * 19/08/2026, durante a passada visual da Fase 1.
+ */
+.cold-start {
+  margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--warning);
   border-radius: var(--radius-md);

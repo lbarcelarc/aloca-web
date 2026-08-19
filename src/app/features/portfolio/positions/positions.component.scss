@@ -15,13 +15,26 @@
 
 .asset {
   display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.asset-id {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
 
 .asset-name {
-  display: block;
   font-size: var(--text-sm);
+}
+
+/* No modo cartão a célula alinha à direita; o bloco do ativo acompanha. */
+@container (max-width: 44rem) {
+  .asset {
+    align-items: flex-end;
+  }
 }
 
 .footnote {

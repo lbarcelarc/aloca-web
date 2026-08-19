@@ -144,11 +144,20 @@
 }
 
 /**
- * Abaixo de 900px a tabela vira lista de cartões: cada linha é um bloco e
- * cada célula ganha o rótulo do cabeçalho (posto pela diretiva appDataTable).
- * Scroll horizontal esconderia justamente a coluna de valor.
+ * A tabela vira lista de cartões quando o ESPAÇO DELA aperta — não quando a
+ * janela aperta. A diferença apareceu na passada visual: numa janela de
+ * 900px a lateral fixa consome 15rem, sobra pouco mais de 600px para uma
+ * tabela de seis colunas, e ela seguia em modo desktop porque a janela ainda
+ * media 900. Container query mede o cartão, que é o espaço que a tabela
+ * realmente tem.
+ *
+ * Requisito: a tabela precisa estar dentro de um `app-card` (ou de qualquer
+ * elemento com `container-type`), que é o contêiner consultado.
+ *
+ * Scroll horizontal continua descartado como mecanismo principal: numa tabela
+ * de sete colunas ele esconde justamente a coluna de valor.
  */
-@include bp.below(bp.$bp-md) {
+@container (max-width: 44rem) {
   .ui-table {
     display: block;
 
@@ -165,10 +174,11 @@
 
     tr {
       padding: var(--space-3) var(--space-4);
-      margin-bottom: var(--space-3);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--surface-card);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 0;
     }
 
     td {

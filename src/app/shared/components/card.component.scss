@@ -1,4 +1,11 @@
 .ui-card {
+  /**
+   * Contêiner de consulta: quem está dentro (a tabela, hoje) se adapta ao
+   * espaço REAL do cartão, não ao da janela. Sem isto, uma tabela larga numa
+   * janela de 900px continuava em modo desktop enquanto o conteúdo tinha só
+   * ~660px por causa da lateral fixa — e ficava cortada.
+   */
+  container-type: inline-size;
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -8,7 +15,9 @@
 
 .ui-card.is-flush {
   padding: 0;
-  overflow: hidden;
+  /* Rede de segurança: entre um corte e outro, conteúdo largo rola em vez
+     de ficar inalcançável. O recorte do raio continua vindo do border-radius. */
+  overflow-x: auto;
 }
 
 .ui-card-header {

@@ -74,7 +74,8 @@
     }
   </nav>
 
-  <main id="conteudo" class="shell-content">
+  <!-- Inerte enquanto a gaveta está aberta: nada atrás do véu recebe foco. -->
+  <main id="conteudo" class="shell-content" [attr.inert]="drawerOpen() ? '' : null">
     <router-outlet />
   </main>
 </div>

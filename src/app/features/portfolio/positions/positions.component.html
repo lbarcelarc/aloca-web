@@ -50,11 +50,16 @@
         @for (position of positions(); track position.asset.id + position.custodian.id) {
           <tr>
             <td>
+              <!-- Um único filho: no modo cartão a célula é flex com
+                   space-between, e dois filhos soltos iriam para cantos
+                   opostos, separando o ticker do nome do ativo. -->
               <span class="asset">
-                <strong>{{ position.asset.ticker }}</strong>
-                <span appBadge="primary">{{ classLabel(position.asset.class) }}</span>
+                <span class="asset-id">
+                  <strong>{{ position.asset.ticker }}</strong>
+                  <span appBadge="primary">{{ classLabel(position.asset.class) }}</span>
+                </span>
+                <span class="asset-name muted">{{ position.asset.name }}</span>
               </span>
-              <span class="asset-name muted">{{ position.asset.name }}</span>
             </td>
             <td>{{ position.custodian.name }}</td>
             <td class="numeric">{{ position.quantity | quantity }}</td>
