@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DashboardStore } from '../dashboard.store';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
 
 /**
  * Leitura interpretativa gerada por LLM.
@@ -12,6 +13,7 @@ import { DashboardStore } from '../dashboard.store';
 @Component({
   selector: 'app-insight-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [BadgeDirective],
   templateUrl: './insight-block.component.html',
   styleUrl: './insight-block.component.scss',
 })

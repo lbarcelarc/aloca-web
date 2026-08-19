@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { AssetClass } from '../../../core/models/portfolio.models';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 const CLASS_LABELS: Record<AssetClass, string> = {
   ACAO: 'Ações',
@@ -20,7 +21,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
 @Component({
   selector: 'app-patrimony-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, ButtonDirective],
   templateUrl: './patrimony-block.component.html',
   styleUrl: './patrimony-block.component.scss',
 })

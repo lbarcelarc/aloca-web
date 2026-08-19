@@ -3,11 +3,11 @@
   color: var(--text);
   font-size: 0.875rem;
 }
-.field.date .row {
+.ui-field.date .row {
   display: flex;
   gap: 0.5rem;
 }
-.field.date input {
+.ui-field.date input {
   flex: 1;
 }
 .exempt {

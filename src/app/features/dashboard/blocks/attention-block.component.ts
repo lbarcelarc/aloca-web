@@ -4,6 +4,7 @@ import { AssetClass } from '../../../core/models/portfolio.models';
 import { formatMoney } from '../../../shared/format/decimal-format';
 import { fullDate, monthLabel } from '../../../shared/format/month';
 import { DashboardStore } from '../dashboard.store';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 const CLASS_LABELS: Record<AssetClass, string> = {
   ACAO: 'Ações',
@@ -30,7 +31,7 @@ function hasValue(value: string | null | undefined): boolean {
 @Component({
   selector: 'app-attention-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, ButtonDirective],
   templateUrl: './attention-block.component.html',
   styleUrl: './attention-block.component.scss',
 })

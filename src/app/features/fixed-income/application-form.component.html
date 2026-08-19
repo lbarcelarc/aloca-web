@@ -1,14 +1,14 @@
 <app-modal title="Nova aplicação" (dismiss)="dismissed.emit()">
   <form [formGroup]="form" (ngSubmit)="submit()">
     @if (error().general.length) {
-      <div class="form-error" role="alert">
+      <div class="ui-alert is-negative" role="alert">
         @for (message of error().general; track message) {
           <p>{{ message }}</p>
         }
       </div>
     }
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-paper">Papel</label>
       <select id="fi-paper" formControlName="paperType">
         @for (option of paperTypes; track option.value) {
@@ -18,7 +18,7 @@
       <app-field-errors [messages]="error().fields['paperType'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-custodian">Custodiante</label>
       <select id="fi-custodian" formControlName="custodianId">
         <option value="">Selecione…</option>
@@ -28,7 +28,7 @@
       </select>
       <span class="hint">
         Onde o papel está guardado — o mesmo cadastro usado pela carteira.
-        <button type="button" class="btn link" (click)="quickCustodian.set(true)">
+        <button type="button" appButton="ghost" size="sm" (click)="quickCustodian.set(true)">
           Cadastrar corretora
         </button>
       </span>
@@ -38,7 +38,7 @@
       <app-field-errors [messages]="error().fields['custodianId'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-principal">Valor aplicado</label>
       <input id="fi-principal" type="text" inputmode="decimal" formControlName="principal" />
       @if (form.controls.principal.touched && form.controls.principal.errors; as errors) {
@@ -53,7 +53,7 @@
       <app-field-errors [messages]="error().fields['principal'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-date">Data da aplicação</label>
       <input id="fi-date" type="date" formControlName="applicationDate" />
       @if (form.controls.applicationDate.touched && form.controls.applicationDate.invalid) {
@@ -62,7 +62,7 @@
       <app-field-errors [messages]="error().fields['applicationDate'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-index">Indexador</label>
       <select id="fi-index" formControlName="indexType">
         @for (option of indexTypes; track option.value) {
@@ -72,7 +72,7 @@
       <app-field-errors [messages]="error().fields['indexType'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-rate">Taxa efetiva anual contratada (% a.a.)</label>
       <input id="fi-rate" type="text" inputmode="decimal" formControlName="contractedRate" />
       <!-- A API não busca CDI nem IPCA de fonte externa nesta versão: quem
@@ -94,7 +94,7 @@
       <app-field-errors [messages]="error().fields['contractedRate'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="fi-wallet">Carteira</label>
       <select id="fi-wallet" formControlName="walletId">
         @for (wallet of wallets.wallets(); track wallet.id) {
@@ -112,9 +112,9 @@
       <app-field-errors [messages]="error().fields['walletId'] ?? []" />
     </div>
 
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="dismissed.emit()">Cancelar</button>
-      <button type="submit" class="btn" [disabled]="saving()">
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>
+      <button type="submit" appButton [disabled]="saving()">
         {{ saving() ? 'Salvando…' : 'Salvar' }}
       </button>
     </div>
@@ -125,17 +125,17 @@
   <app-modal title="Nova corretora" (dismiss)="quickCustodian.set(false)">
     <form [formGroup]="custodianForm" (ngSubmit)="createCustodian()">
       @if (custodianError()) {
-        <div class="form-error" role="alert">{{ custodianError() }}</div>
+        <div class="ui-alert is-negative" role="alert">{{ custodianError() }}</div>
       }
-      <div class="field">
+      <div class="ui-field">
         <label for="fi-quick-custodian">Nome</label>
         <input id="fi-quick-custodian" type="text" formControlName="name" />
       </div>
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="quickCustodian.set(false)">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="quickCustodian.set(false)">
           Cancelar
         </button>
-        <button type="submit" class="btn" [disabled]="custodianForm.invalid">Salvar</button>
+        <button type="submit" appButton [disabled]="custodianForm.invalid">Salvar</button>
       </div>
     </form>
   </app-modal>

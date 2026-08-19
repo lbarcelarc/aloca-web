@@ -1,10 +1,10 @@
-<header class="page-header">
+<header class="ui-page-header">
   <div class="month-nav">
-    <button type="button" class="btn secondary" aria-label="Mês anterior" (click)="step(-1)">
+    <button type="button" appButton="secondary" aria-label="Mês anterior" (click)="step(-1)">
       ‹
     </button>
     <h1>{{ label() }}</h1>
-    <button type="button" class="btn secondary" aria-label="Próximo mês" (click)="step(1)">
+    <button type="button" appButton="secondary" aria-label="Próximo mês" (click)="step(1)">
       ›
     </button>
     <input type="month" [value]="month()" aria-label="Escolher mês" (change)="pick($event)" />
@@ -14,7 +14,7 @@
 @if (loading()) {
   <p class="muted">Apurando o mês…</p>
 } @else if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (report(); as data) {
   <!-- As duas naturezas nunca somam: uma é dívida do usuário, a outra já
        foi descontada na fonte. Só a primeira tem peso visual. -->
@@ -76,8 +76,8 @@
   @if (data.fixedIncome.redemptions.length === 0) {
     <p class="muted">Nenhum resgate neste mês.</p>
   } @else {
-    <div class="table-wrap">
-      <table>
+    <app-card [flush]="true">
+      <table appDataTable>
         <thead>
           <tr>
             <th>Papel</th>
@@ -93,7 +93,7 @@
           @for (item of data.fixedIncome.redemptions; track item.applicationId) {
             <tr>
               <td>
-                <span class="badge">{{ item.paperType }}</span>
+                <span appBadge="primary">{{ item.paperType }}</span>
               </td>
               <td>{{ custodian(item.custodianId) }}</td>
               <td>{{ date(item.redemptionDate) }}</td>
@@ -105,7 +105,7 @@
           }
         </tbody>
       </table>
-    </div>
+    </app-card>
     <p class="note muted">
       O IR destes resgates já foi retido pela instituição — não entra no DARF.
       @if (iof()) {

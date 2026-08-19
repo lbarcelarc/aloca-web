@@ -1,15 +1,15 @@
-<header class="page-header">
+<header class="ui-page-header">
   <div class="month-nav">
-    <button type="button" class="btn secondary" aria-label="Mês anterior" (click)="step(-1)">
+    <button type="button" appButton="secondary" aria-label="Mês anterior" (click)="step(-1)">
       ‹
     </button>
     <h1>{{ label() }}</h1>
-    <button type="button" class="btn secondary" aria-label="Próximo mês" (click)="step(1)">
+    <button type="button" appButton="secondary" aria-label="Próximo mês" (click)="step(1)">
       ›
     </button>
     <input type="month" [value]="month()" aria-label="Escolher mês" (change)="pick($event)" />
   </div>
-  <button type="button" class="btn" [disabled]="candidates().length === 0" (click)="openCreate()">
+  <button type="button" appButton [disabled]="candidates().length === 0" (click)="openCreate()">
     Definir limite
   </button>
 </header>
@@ -20,26 +20,24 @@
 </p>
 
 @if (actionError()) {
-  <p class="form-error" role="alert">{{ actionError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
 }
 
 @if (loading()) {
   <p class="muted">Carregando…</p>
 } @else if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (rows().length === 0) {
-  <div class="empty-state">
-    <h2>Nenhum limite definido em {{ label().toLowerCase() }}</h2>
-    <p>
-      Defina um limite mensal por categoria de despesa para acompanhar quanto do previsto já foi
-      consumido. O limite vale para o mês escolhido.
-    </p>
+  <app-empty-state
+    title="Nenhum limite definido em {{ label().toLowerCase() }}"
+    description="Defina um limite mensal por categoria de despesa para acompanhar quanto do previsto já foi consumido. O limite vale para o mês escolhido."
+  >
     @if (categories.expenses().length === 0) {
       <p class="muted">Cadastre uma categoria de despesa antes de definir limites.</p>
     } @else {
-      <button type="button" class="btn" (click)="openCreate()">Definir limite</button>
+      <button type="button" appButton (click)="openCreate()">Definir limite</button>
     }
-  </div>
+  </app-empty-state>
 } @else {
   <ul class="budgets">
     @for (row of rows(); track row.budget.id) {
@@ -50,11 +48,11 @@
             {{ row.budget.category.name }}
           </span>
           <span class="actions">
-            <button type="button" class="btn link" (click)="openEdit(row.budget)">
+            <button type="button" appButton="ghost" size="sm" (click)="openEdit(row.budget)">
               Alterar limite
             </button>
             &nbsp;·&nbsp;
-            <button type="button" class="btn link" (click)="confirming.set(row.budget)">
+            <button type="button" appButton="ghost" size="sm" (click)="confirming.set(row.budget)">
               Remover
             </button>
           </span>
@@ -80,7 +78,7 @@
   <p class="muted remaining">
     Sem limite neste mês:
     @for (category of candidates(); track category.id) {
-      <button type="button" class="btn link" (click)="openCreate(category.id)">
+      <button type="button" appButton="ghost" size="sm" (click)="openCreate(category.id)">
         {{ category.name }}
       </button>
     }
@@ -94,14 +92,14 @@
   >
     <form [formGroup]="form" (ngSubmit)="save()">
       @if (formError().general.length) {
-        <div class="form-error" role="alert">
+        <div class="ui-alert is-negative" role="alert">
           @for (message of formError().general; track message) {
             <p>{{ message }}</p>
           }
         </div>
       }
 
-      <div class="field">
+      <div class="ui-field">
         <label for="budget-category">Categoria</label>
         <select id="budget-category" formControlName="categoryId">
           <option value="">Selecione…</option>
@@ -116,7 +114,7 @@
         <app-field-errors [messages]="formError().fields['categoryId'] ?? []" />
       </div>
 
-      <div class="field">
+      <div class="ui-field">
         <label for="budget-limit">Limite para {{ label().toLowerCase() }}</label>
         <input id="budget-limit" type="text" inputmode="decimal" formControlName="limitAmount" />
         @if (form.controls.limitAmount.touched && form.controls.limitAmount.errors; as errors) {
@@ -131,9 +129,9 @@
         <app-field-errors [messages]="formError().fields['limitAmount'] ?? []" />
       </div>
 
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="editing.set(null)">Cancelar</button>
-        <button type="submit" class="btn" [disabled]="busy()">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="editing.set(null)">Cancelar</button>
+        <button type="submit" appButton [disabled]="busy()">
           {{ busy() ? 'Salvando…' : 'Salvar' }}
         </button>
       </div>
@@ -147,9 +145,9 @@
       Remover o limite de <strong>{{ target.category.name }}</strong> em
       {{ label().toLowerCase() }}? Os lançamentos da categoria não são afetados.
     </p>
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="confirming.set(null)">Voltar</button>
-      <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(target)">
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Voltar</button>
+      <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(target)">
         Remover
       </button>
     </div>

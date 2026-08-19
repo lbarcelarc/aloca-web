@@ -3,13 +3,14 @@ import { RouterLink } from '@angular/router';
 import { Goal } from '../../../core/models/goal.models';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 const MAX_VISIBLE = 3;
 
 @Component({
   selector: 'app-goals-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MoneyPipe],
+  imports: [RouterLink, MoneyPipe, ButtonDirective],
   templateUrl: './goals-block.component.html',
   styleUrl: './goals-block.component.scss',
 })

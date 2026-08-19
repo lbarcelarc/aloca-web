@@ -1,5 +1,5 @@
 <section class="feature">
-  <header class="page-header">
+  <header class="ui-page-header">
     <div>
       <a class="back" routerLink="/wallets">← Carteiras</a>
       <h1>{{ wallet()?.name ?? 'Carteira' }}</h1>
@@ -15,20 +15,21 @@
   @if (loading()) {
     <p class="muted">Carregando…</p>
   } @else if (loadError()) {
-    <p class="form-error" role="alert">{{ loadError() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
   } @else if (!wallet()) {
-    <div class="empty-state">
-      <h2>Carteira não encontrada</h2>
-      <p>Ela pode ter sido excluída em outra aba.</p>
-      <a class="btn" routerLink="/wallets">Voltar para as carteiras</a>
-    </div>
+    <app-empty-state
+      title="Carteira não encontrada"
+      description="Ela pode ter sido excluída em outra aba."
+    >
+      <a appButton routerLink="/wallets">Voltar para as carteiras</a>
+    </app-empty-state>
   } @else {
     <h2 class="section">Posições</h2>
     @if (items().length === 0) {
       <p class="muted">Nenhuma posição nesta carteira.</p>
     } @else {
-      <div class="table-wrap">
-        <table>
+      <app-card [flush]="true">
+        <table appDataTable>
           <thead>
             <tr>
               <th>Ativo</th>
@@ -60,7 +61,12 @@
                   <td class="numeric">{{ position.avgPrice | money: 8 }}</td>
                   <td class="numeric">{{ position.totalCost | money }}</td>
                   <td class="numeric">
-                    <button type="button" class="btn link" (click)="transferring.set(item)">
+                    <button
+                      type="button"
+                      appButton="ghost"
+                      size="sm"
+                      (click)="transferring.set(item)"
+                    >
                       Mover
                     </button>
                   </td>
@@ -74,7 +80,7 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-card>
       @if (hasZeroed()) {
         <p class="muted footnote">
           Posição zerada é ativo vendido por inteiro. Ela continua atribuída à carteira e ainda
@@ -87,8 +93,8 @@
     @if (applications().length === 0) {
       <p class="muted">Nenhuma aplicação de renda fixa nesta carteira.</p>
     } @else {
-      <div class="table-wrap">
-        <table>
+      <app-card [flush]="true">
+        <table appDataTable>
           <thead>
             <tr>
               <th>Papel</th>
@@ -101,14 +107,15 @@
             @for (application of applications(); track application.id) {
               <tr>
                 <td>
-                  <span class="badge">{{ application.paperType }}</span>
+                  <span appBadge="primary">{{ application.paperType }}</span>
                 </td>
                 <td>{{ date(application.applicationDate) }}</td>
                 <td class="numeric">{{ application.principal | money }}</td>
                 <td class="numeric">
                   <button
                     type="button"
-                    class="btn link"
+                    appButton="ghost"
+                    size="sm"
                     (click)="movingApplication.set(application)"
                   >
                     Mover
@@ -118,7 +125,7 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-card>
     }
   }
 

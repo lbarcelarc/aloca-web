@@ -11,6 +11,10 @@ import {
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ProjectionService } from '../services/projection.service';
+import { CardComponent } from '../../../shared/components/card.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 
 const HORIZONS = [
   { months: 12, label: '1 ano' },
@@ -33,7 +37,16 @@ const SERIES: ChartSeries[] = [
 @Component({
   selector: 'app-compound',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MoneyPipe, FieldErrorsComponent, SeriesChartComponent],
+  imports: [
+    ReactiveFormsModule,
+    MoneyPipe,
+    FieldErrorsComponent,
+    SeriesChartComponent,
+    CardComponent,
+    ButtonDirective,
+    BadgeDirective,
+    DataTableDirective,
+  ],
   templateUrl: './compound.component.html',
   styleUrl: './compound.component.scss',
 })

@@ -1,37 +1,35 @@
-<header class="page-header">
+<header class="ui-page-header">
   <div class="month-nav">
-    <button type="button" class="btn secondary" aria-label="Mês anterior" (click)="step(-1)">
+    <button type="button" appButton="secondary" aria-label="Mês anterior" (click)="step(-1)">
       ‹
     </button>
     <h1>{{ label() }}</h1>
-    <button type="button" class="btn secondary" aria-label="Próximo mês" (click)="step(1)">
+    <button type="button" appButton="secondary" aria-label="Próximo mês" (click)="step(1)">
       ›
     </button>
     <input type="month" [value]="month()" aria-label="Escolher mês" (change)="pick($event)" />
   </div>
-  <button type="button" class="btn" (click)="openCreate()">Novo lançamento</button>
+  <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
 </header>
 
 @if (actionError()) {
-  <p class="form-error" role="alert">{{ actionError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
 }
 
 @if (loading()) {
   <p class="muted">Carregando…</p>
 } @else if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (items().length === 0) {
-  <div class="empty-state">
-    <h2>Nada lançado em {{ label().toLowerCase() }}</h2>
-    <p>
-      Receitas e despesas aparecem aqui pelo mês de competência. Uma compra parcelada é lançada uma
-      vez e a API a desmembra em parcelas mensais — cada mês mostra só a parcela dele.
-    </p>
-    <button type="button" class="btn" (click)="openCreate()">Novo lançamento</button>
-  </div>
+  <app-empty-state
+    title="Nada lançado em {{ label().toLowerCase() }}"
+    description="Receitas e despesas aparecem aqui pelo mês de competência. Uma compra parcelada é lançada uma vez e a API a desmembra em parcelas mensais — cada mês mostra só a parcela dele."
+  >
+    <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
+  </app-empty-state>
 } @else {
-  <div class="table-wrap">
-    <table>
+  <app-card [flush]="true">
+    <table appDataTable>
       <thead>
         <tr>
           <th>Venc.</th>
@@ -51,7 +49,8 @@
               @if (item.installmentTotal > 1) {
                 <button
                   type="button"
-                  class="badge installment"
+                  appBadge="primary"
+                  class="installment"
                   [attr.aria-label]="
                     'Parcela ' +
                     item.installmentNumber +
@@ -86,23 +85,28 @@
               <!-- Só aparecem as ações que a API aceita neste estado: paga
                    não edita, não cancela e não exclui. -->
               @if (item.status === 'PENDING') {
-                <button type="button" class="btn link" (click)="pay(item)">Pagar</button>
-                <button type="button" class="btn link" (click)="openEdit(item)">Editar</button>
+                <button type="button" appButton="ghost" size="sm" (click)="pay(item)">Pagar</button>
+                <button type="button" appButton="ghost" size="sm" (click)="openEdit(item)">
+                  Editar
+                </button>
                 @if (item.installmentTotal > 1) {
-                  <button type="button" class="btn link" (click)="openSeriesEdit(item)">
+                  <button type="button" appButton="ghost" size="sm" (click)="openSeriesEdit(item)">
                     Editar série
                   </button>
                 }
                 <button
                   type="button"
-                  class="btn link"
+                  appButton="ghost"
+                  size="sm"
                   (click)="confirming.set({ action: 'cancel', transaction: item })"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
-                  class="btn link danger-link"
+                  appButton="ghost"
+                  size="sm"
+                  class="is-danger-text"
                   (click)="confirming.set({ action: 'delete', transaction: item })"
                 >
                   Excluir
@@ -117,7 +121,7 @@
         }
       </tbody>
     </table>
-  </div>
+  </app-card>
 }
 
 @if (formMode(); as mode) {
@@ -146,9 +150,9 @@
         {{ target.transaction.installmentTotal }}. As outras parcelas continuam como estão.
       </p>
     }
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="confirming.set(null)">Voltar</button>
-      <button type="button" class="btn danger" [disabled]="busy()" (click)="confirm(target)">
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Voltar</button>
+      <button type="button" appButton="danger" [disabled]="busy()" (click)="confirm(target)">
         {{ target.action === 'delete' ? 'Excluir' : 'Cancelar lançamento' }}
       </button>
     </div>
@@ -166,12 +170,14 @@
     @if (seriesLoading()) {
       <p class="muted">Carregando parcelas…</p>
     } @else if (seriesError()) {
-      <p class="form-error" role="alert">{{ seriesError() }}</p>
+      <p class="ui-alert is-negative" role="alert">{{ seriesError() }}</p>
     } @else {
       <ul class="series">
         @for (parcel of series(); track parcel.id) {
           <li [class.current]="parcel.id === origin.id">
-            <span class="badge">{{ parcel.installmentNumber }}/{{ parcel.installmentTotal }}</span>
+            <span appBadge="primary"
+              >{{ parcel.installmentNumber }}/{{ parcel.installmentTotal }}</span
+            >
             <span>{{ due(parcel) }}</span>
             <span class="numeric">{{ parcel.amount | money }}</span>
             <span class="status" [class]="parcel.status.toLowerCase()">
@@ -181,8 +187,8 @@
         }
       </ul>
     }
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="seriesOf.set(null)">Fechar</button>
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="seriesOf.set(null)">Fechar</button>
     </div>
   </app-modal>
 }

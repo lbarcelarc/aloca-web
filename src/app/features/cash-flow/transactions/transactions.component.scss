@@ -8,7 +8,7 @@
   margin: 0;
   font-size: 1.375rem;
 }
-.month-nav .btn {
+.month-nav .ui-button {
   padding: 0.35rem 0.7rem;
   font-size: 1rem;
 }
@@ -22,7 +22,7 @@
 td .description {
   margin-right: 0.5rem;
 }
-.badge.installment {
+.ui-badge.installment {
   border: 0;
   cursor: pointer;
   font-family: inherit;
@@ -45,10 +45,10 @@ tr.canceled td.actions {
 td.actions {
   white-space: nowrap;
 }
-td.actions .btn.link + .btn.link {
+td.actions .ui-button.is-ghost + .ui-button.is-ghost {
   margin-left: 0.75rem;
 }
-.btn.link.danger-link {
+.ui-button.is-danger-text {
   color: var(--negative);
 }
 .status {

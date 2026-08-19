@@ -19,6 +19,8 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { FixedIncomeService } from './services/fixed-income.service';
 import { exemptionNote, formatRate, hasCharge, iofNote, irNote, isExempt } from './utils/tax-notes';
 import { today } from './application-form.component';
+import { ButtonDirective } from '../../shared/directives/button.directive';
+import { BadgeDirective } from '../../shared/directives/badge.directive';
 
 /**
  * Simulação de resgate e, a partir dela, o resgate efetivo.
@@ -34,7 +36,7 @@ import { today } from './application-form.component';
 @Component({
   selector: 'app-redemption',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, MoneyPipe],
+  imports: [ReactiveFormsModule, ModalComponent, MoneyPipe, ButtonDirective, BadgeDirective],
   templateUrl: './redemption.component.html',
   styleUrl: './redemption.component.scss',
 })

@@ -1,6 +1,6 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Metas de alocação</h1>
-  <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
+  <button type="button" appButton (click)="openCreate()">Nova meta</button>
 </header>
 
 <p class="intro muted">
@@ -9,22 +9,20 @@
 </p>
 
 @if (actionError()) {
-  <p class="form-error" role="alert">{{ actionError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
 }
 
 @if (loading()) {
   <p class="muted">Carregando…</p>
 } @else if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (service.targets().length === 0) {
-  <div class="empty-state">
-    <h2>Nenhuma meta definida</h2>
-    <p>
-      Defina quanto do patrimônio você quer em cada classe ou ativo. A soma pode ficar abaixo de
-      100% — o que sobrar simplesmente não entra na conta do rebalanceamento.
-    </p>
-    <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
-  </div>
+  <app-empty-state
+    title="Nenhuma meta definida"
+    description="Defina quanto do patrimônio você quer em cada classe ou ativo. A soma pode ficar abaixo de 100% — o que sobrar simplesmente não entra na conta do rebalanceamento."
+  >
+    <button type="button" appButton (click)="openCreate()">Nova meta</button>
+  </app-empty-state>
 } @else {
   <p class="allocated">
     <strong>{{ percent(allocated()) }}</strong> alocado ·
@@ -58,10 +56,16 @@
             </p>
           }
           <div class="row-actions">
-            <button type="button" class="btn link" (click)="openEdit(target)">
+            <button type="button" appButton="ghost" size="sm" (click)="openEdit(target)">
               Alterar percentual
             </button>
-            <button type="button" class="btn link danger-link" (click)="confirming.set(target)">
+            <button
+              type="button"
+              appButton="ghost"
+              size="sm"
+              class="is-danger-text"
+              (click)="confirming.set(target)"
+            >
               Excluir
             </button>
           </div>
@@ -74,12 +78,14 @@
                 <span class="ticker">{{ ticker(item) }}</span>
                 <span class="pct">{{ percent(item.target.targetPercentage) }}</span>
                 <span class="row-actions">
-                  <button type="button" class="btn link" (click)="openEdit(item.target)">
+                  <button type="button" appButton="ghost" size="sm" (click)="openEdit(item.target)">
                     Alterar
                   </button>
                   <button
                     type="button"
-                    class="btn link danger-link"
+                    appButton="ghost"
+                    size="sm"
+                    class="is-danger-text"
                     (click)="confirming.set(item.target)"
                   >
                     Excluir
@@ -101,11 +107,11 @@
   >
     <form [formGroup]="form" (ngSubmit)="save()">
       @if (formError()) {
-        <div class="form-error" role="alert">{{ formError() }}</div>
+        <div class="ui-alert is-negative" role="alert">{{ formError() }}</div>
       }
 
       @if (!editing()?.id) {
-        <div class="field">
+        <div class="ui-field">
           <label for="target-kind">Aplicar a</label>
           <select id="target-kind" formControlName="kind" (change)="syncKind()">
             <option value="CLASS">Uma classe de ativo</option>
@@ -114,7 +120,7 @@
         </div>
 
         @if (kind() === 'CLASS') {
-          <div class="field">
+          <div class="ui-field">
             <label for="target-class">Classe</label>
             <select id="target-class" formControlName="assetClass">
               <option value="">Selecione…</option>
@@ -127,7 +133,7 @@
             }
           </div>
         } @else {
-          <div class="field">
+          <div class="ui-field">
             <label for="target-asset">Ativo</label>
             <select id="target-asset" formControlName="assetId">
               <option value="">Selecione…</option>
@@ -148,7 +154,7 @@
         </p>
       }
 
-      <div class="field">
+      <div class="ui-field">
         <label for="target-percentage">Percentual-alvo</label>
         <input
           id="target-percentage"
@@ -164,9 +170,9 @@
         }
       </div>
 
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="editing.set(null)">Cancelar</button>
-        <button type="submit" class="btn" [disabled]="busy()">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="editing.set(null)">Cancelar</button>
+        <button type="submit" appButton [disabled]="busy()">
           {{ busy() ? 'Salvando…' : 'Salvar' }}
         </button>
       </div>
@@ -180,9 +186,9 @@
       Excluir a meta de <strong>{{ describe(target) }}</strong
       >? Nenhum investimento é afetado — a meta só orienta a simulação de aporte.
     </p>
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
-      <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(target)">
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+      <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(target)">
         Excluir
       </button>
     </div>

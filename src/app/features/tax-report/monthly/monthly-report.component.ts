@@ -15,11 +15,22 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TaxService } from '../services/tax.service';
 import { hasValue } from '../utils/tax-notes';
 import { AssessmentBlockComponent } from './assessment-block.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 
 @Component({
   selector: 'app-monthly-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, AssessmentBlockComponent],
+  imports: [
+    MoneyPipe,
+    AssessmentBlockComponent,
+    CardComponent,
+    ButtonDirective,
+    BadgeDirective,
+    DataTableDirective,
+  ],
   templateUrl: './monthly-report.component.html',
   styleUrl: './monthly-report.component.scss',
 })

@@ -10,7 +10,7 @@
 </header>
 
 @if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 }
 
 @if (loading()) {

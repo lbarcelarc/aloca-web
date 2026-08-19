@@ -1,29 +1,26 @@
 <section class="feature">
-  <header class="page-header">
+  <header class="ui-page-header">
     <h1>Metas</h1>
-    <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
+    <button type="button" appButton (click)="openCreate()">Nova meta</button>
   </header>
 
   <app-cold-start-notice />
 
   @if (actionError()) {
-    <p class="form-error" role="alert">{{ actionError() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
   }
 
   @if (loading()) {
     <p class="muted">Carregando…</p>
   } @else if (loadError()) {
-    <p class="form-error" role="alert">{{ loadError() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
   } @else if (goals().length === 0) {
-    <div class="empty-state">
-      <h2>Nenhuma meta cadastrada</h2>
-      <p>
-        Uma meta acompanha sozinha o quanto você já juntou: em vez de lançar aportes à mão, ela lê o
-        valor de uma fonte — uma carteira, uma classe de ativo, o patrimônio todo — e calcula o
-        progresso a cada consulta.
-      </p>
-      <button type="button" class="btn" (click)="openCreate()">Nova meta</button>
-    </div>
+    <app-empty-state
+      title="Nenhuma meta cadastrada"
+      description="Uma meta acompanha sozinha o quanto você já juntou: em vez de lançar aportes à mão, ela lê o valor de uma fonte — uma carteira, uma classe de ativo, o patrimônio todo — e calcula o progresso a cada consulta."
+    >
+      <button type="button" appButton (click)="openCreate()">Nova meta</button>
+    </app-empty-state>
   } @else {
     @for (group of groups(); track group.status) {
       @if (group.items.length > 0) {
@@ -44,9 +41,11 @@
               <header>
                 <span class="name">{{ goal.name }}</span>
                 @if (goal.status === 'ATINGIDA') {
-                  <span class="badge achieved">Atingida em {{ date(goal.achievedAt) }}</span>
+                  <span appBadge="positive" class="achieved"
+                    >Atingida em {{ date(goal.achievedAt) }}</span
+                  >
                 } @else if (goal.progress.overdue) {
-                  <span class="badge overdue">Prazo vencido</span>
+                  <span appBadge="negative" class="overdue">Prazo vencido</span>
                 }
               </header>
 
@@ -96,13 +95,25 @@
               }
 
               <div class="actions">
-                <button type="button" class="btn link" (click)="openEdit(goal)">Editar</button>
+                <button type="button" appButton="ghost" size="sm" (click)="openEdit(goal)">
+                  Editar
+                </button>
                 @if (goal.status === 'EM_ANDAMENTO') {
-                  <button type="button" class="btn link" (click)="cancel(goal)">Arquivar</button>
+                  <button type="button" appButton="ghost" size="sm" (click)="cancel(goal)">
+                    Arquivar
+                  </button>
                 } @else if (goal.status === 'CANCELADA') {
-                  <button type="button" class="btn link" (click)="reopen(goal)">Reabrir</button>
+                  <button type="button" appButton="ghost" size="sm" (click)="reopen(goal)">
+                    Reabrir
+                  </button>
                 }
-                <button type="button" class="btn link danger-link" (click)="confirming.set(goal)">
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  class="is-danger-text"
+                  (click)="confirming.set(goal)"
+                >
                   Excluir
                 </button>
               </div>
@@ -128,9 +139,9 @@
         tirá-la do acompanhamento, use <strong>Arquivar</strong>: ela fica guardada e pode ser
         reaberta.
       </p>
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
-        <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(goal)">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+        <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(goal)">
           Excluir
         </button>
       </div>

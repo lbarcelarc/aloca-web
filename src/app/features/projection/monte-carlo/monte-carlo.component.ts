@@ -12,6 +12,8 @@ import {
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ProjectionService } from '../services/projection.service';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
 
 const HORIZONS = [
   { months: 12, label: '1 ano' },
@@ -64,7 +66,14 @@ const BAND: ChartBand = { upperKey: 'p90', lowerKey: 'p10', color: 'var(--primar
 @Component({
   selector: 'app-monte-carlo',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MoneyPipe, FieldErrorsComponent, SeriesChartComponent],
+  imports: [
+    ReactiveFormsModule,
+    MoneyPipe,
+    FieldErrorsComponent,
+    SeriesChartComponent,
+    ButtonDirective,
+    BadgeDirective,
+  ],
   templateUrl: './monte-carlo.component.html',
   styleUrl: './monte-carlo.component.scss',
 })

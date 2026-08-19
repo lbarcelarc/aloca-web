@@ -1,20 +1,20 @@
 <app-modal title="Mover aplicação para outra carteira" (dismiss)="dismissed.emit()">
   @if (error()) {
-    <p class="form-error" role="alert">{{ error() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ error() }}</p>
   }
 
   <p class="subject">
-    <span class="badge">{{ application().paperType }}</span>
+    <span appBadge="primary">{{ application().paperType }}</span>
     <strong>{{ application().principal | money }}</strong>
     <span class="sub">aplicado em {{ appliedOn() }}</span>
   </p>
 
-  <div class="field">
+  <div class="ui-field">
     <label for="app-origin">De</label>
     <input id="app-origin" type="text" [value]="origin().name" disabled />
   </div>
 
-  <div class="field">
+  <div class="ui-field">
     <label for="app-target">Para</label>
     <select id="app-target" [formControl]="target">
       <option value="">Selecione…</option>
@@ -39,9 +39,9 @@
     </p>
   </div>
 
-  <div class="form-actions">
-    <button type="button" class="btn secondary" (click)="dismissed.emit()">Cancelar</button>
-    <button type="button" class="btn" [disabled]="target.invalid || saving()" (click)="transfer()">
+  <div class="ui-form-actions">
+    <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>
+    <button type="button" appButton [disabled]="target.invalid || saving()" (click)="transfer()">
       {{ saving() ? 'Movendo…' : 'Mover aplicação' }}
     </button>
   </div>

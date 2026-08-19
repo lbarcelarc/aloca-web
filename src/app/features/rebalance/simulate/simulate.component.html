@@ -1,34 +1,32 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Simular aporte</h1>
 </header>
 
 @if (loadingTargets()) {
   <p class="muted">Carregando…</p>
 } @else if (service.targets().length === 0) {
-  <div class="empty-state">
-    <h2>Defina as metas primeiro</h2>
-    <p>
-      A simulação compara o seu patrimônio com as metas de alocação para dizer onde aportar. Sem
-      metas, não há o que comparar.
-    </p>
-    <a class="btn" routerLink="/rebalance/targets">Definir metas de alocação</a>
-  </div>
+  <app-empty-state
+    title="Defina as metas primeiro"
+    description="A simulação compara o seu patrimônio com as metas de alocação para dizer onde aportar. Sem metas, não há o que comparar."
+  >
+    <a appButton routerLink="/rebalance/targets">Definir metas de alocação</a>
+  </app-empty-state>
 } @else {
   <form class="card" [formGroup]="form" (ngSubmit)="simulate()">
-    <div class="field">
+    <div class="ui-field">
       <label for="contribution">Quanto você tem para aportar</label>
       <input id="contribution" type="text" inputmode="decimal" formControlName="amount" />
       @if (form.controls.amount.touched && form.controls.amount.errors) {
         <app-field-errors [messages]="['Informe um valor, como 1000 ou 1.500,00.']" />
       }
     </div>
-    <button type="submit" class="btn" [disabled]="running()">
+    <button type="submit" appButton [disabled]="running()">
       {{ running() ? 'Calculando…' : 'Simular' }}
     </button>
   </form>
 
   @if (error()) {
-    <p class="form-error" role="alert">{{ error() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ error() }}</p>
   }
 
   @if (result(); as data) {

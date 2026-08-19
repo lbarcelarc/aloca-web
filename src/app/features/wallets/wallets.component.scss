@@ -50,13 +50,13 @@ ul.wallets header a:hover {
   gap: 0.75rem;
   align-items: center;
 }
-a.btn.link {
+a.ui-button.is-ghost {
   text-decoration: underline;
 }
-.btn.link.danger-link {
+.ui-button.is-danger-text {
   color: var(--negative);
 }
-.form-actions a.btn {
+.ui-form-actions a.ui-button {
   display: inline-block;
   text-decoration: none;
 }

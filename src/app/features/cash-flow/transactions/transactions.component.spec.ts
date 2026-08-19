@@ -68,7 +68,11 @@ describe('TransactionsComponent', () => {
 
   it('identifica a parcela dentro da série em vez de parecer um lançamento solto', () => {
     const element = render([parcel()]);
-    const chip = element.querySelector('.badge.installment');
+    // O seletor mudou de `.badge.installment` para `.installment` na Fase 2:
+    // o selo passou a ser a diretiva appBadge, que aplica `ui-badge`. A classe
+    // `installment` é o gancho semântico e continua no elemento — o que este
+    // teste verifica (o chip, seu texto e seu rótulo acessível) é o mesmo.
+    const chip = element.querySelector('.installment');
 
     expect(chip?.textContent?.trim()).toBe('3/12');
     expect(chip?.getAttribute('aria-label')).toBe('Parcela 3 de 12 — ver série');
@@ -102,7 +106,7 @@ describe('TransactionsComponent', () => {
   it('esconde "editar série" num lançamento sem parcelamento', () => {
     const element = render([parcel({ installmentTotal: 1, installmentNumber: 1 })]);
 
-    expect(element.querySelector('.badge.installment')).toBeNull();
+    expect(element.querySelector('.installment')).toBeNull();
     expect(actionsOf(element)).toEqual(['Pagar', 'Editar', 'Cancelar', 'Excluir']);
   });
 });

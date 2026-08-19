@@ -14,6 +14,11 @@ import { WalletsService } from '../../core/services/wallets.service';
 import { TransferApplicationComponent } from './transfer-application.component';
 import { TransferPositionComponent } from './transfer-position.component';
 import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-content';
+import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../shared/directives/button.directive';
+import { BadgeDirective } from '../../shared/directives/badge.directive';
+import { DataTableDirective } from '../../shared/directives/data-table.directive';
 
 @Component({
   selector: 'app-wallet-detail',
@@ -25,6 +30,11 @@ import { WalletItem, applicationsOf, isZeroed, itemsOf } from './utils/wallet-co
     QuantityPipe,
     TransferPositionComponent,
     TransferApplicationComponent,
+    CardComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+    BadgeDirective,
+    DataTableDirective,
   ],
   templateUrl: './wallet-detail.component.html',
   styleUrl: './wallet-detail.component.scss',

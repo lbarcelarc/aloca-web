@@ -42,11 +42,11 @@ ul.goals header {
   font-weight: 600;
   font-size: 1.0625rem;
 }
-.badge.achieved {
+.ui-badge.achieved {
   background: var(--positive-soft);
   color: var(--positive);
 }
-.badge.overdue {
+.ui-badge.overdue {
   background: var(--negative-soft);
   color: var(--negative);
 }
@@ -91,6 +91,6 @@ ul.goals header {
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
-.btn.link.danger-link {
+.ui-button.is-danger-text {
   color: var(--negative);
 }

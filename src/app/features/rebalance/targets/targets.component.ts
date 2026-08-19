@@ -18,11 +18,19 @@ import {
   freePercentage,
   groupByClass,
 } from '../utils/allocation';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 @Component({
   selector: 'app-targets',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent],
+  imports: [
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+  ],
   templateUrl: './targets.component.html',
   styleUrl: './targets.component.scss',
 })

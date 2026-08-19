@@ -14,11 +14,20 @@ import {
   showsMonthlyContribution,
   sourceLabel,
 } from './utils/goal-progress';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../shared/directives/button.directive';
 
 @Component({
   selector: 'app-goals',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ColdStartNoticeComponent, ModalComponent, MoneyPipe, GoalFormComponent],
+  imports: [
+    ColdStartNoticeComponent,
+    ModalComponent,
+    MoneyPipe,
+    GoalFormComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+  ],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.scss',
 })

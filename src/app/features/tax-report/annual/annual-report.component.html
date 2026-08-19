@@ -1,26 +1,26 @@
-<header class="page-header">
+<header class="ui-page-header">
   <div class="year-nav">
-    <button type="button" class="btn secondary" aria-label="Ano anterior" (click)="step(-1)">
+    <button type="button" appButton="secondary" aria-label="Ano anterior" (click)="step(-1)">
       ‹
     </button>
     <h1>{{ year() }}</h1>
-    <button type="button" class="btn secondary" aria-label="Próximo ano" (click)="step(1)">
+    <button type="button" appButton="secondary" aria-label="Próximo ano" (click)="step(1)">
       ›
     </button>
   </div>
-  <button type="button" class="btn" [disabled]="downloading()" (click)="exportCsv()">
+  <button type="button" appButton [disabled]="downloading()" (click)="exportCsv()">
     {{ downloading() ? 'Gerando…' : 'Exportar CSV' }}
   </button>
 </header>
 
 @if (downloadError()) {
-  <p class="form-error" role="alert">{{ downloadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ downloadError() }}</p>
 }
 
 @if (loading()) {
   <p class="muted">Apurando o ano…</p>
 } @else if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (report(); as data) {
   <div class="tiles">
     <div class="tile due" [class.zero]="!due()">
@@ -44,8 +44,8 @@
   </div>
 
   <h2 class="section">Por classe</h2>
-  <div class="table-wrap">
-    <table>
+  <app-card [flush]="true">
+    <table appDataTable>
       <thead>
         <tr>
           <th>Classe</th>
@@ -71,7 +71,7 @@
         }
       </tbody>
     </table>
-  </div>
+  </app-card>
   <p class="note muted">
     O prejuízo a compensar atravessa a virada do ano: ele segue abatendo lucros futuros da mesma
     modalidade, sem prazo para vencer.
@@ -81,8 +81,8 @@
   @if (data.fixedIncome.redemptionCount === 0) {
     <p class="muted">Nenhum resgate no ano.</p>
   } @else {
-    <div class="table-wrap">
-      <table>
+    <app-card [flush]="true">
+      <table appDataTable>
         <thead>
           <tr>
             <th class="numeric">Resgates</th>
@@ -104,13 +104,13 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </app-card>
     <p class="note muted">O IOF não é imposto de renda e está fora dos totais de IR desta tela.</p>
   }
 
   <h2 class="section">Mês a mês</h2>
-  <div class="table-wrap">
-    <table>
+  <app-card [flush]="true">
+    <table appDataTable>
       <thead>
         <tr>
           <th>Mês</th>
@@ -138,5 +138,5 @@
         }
       </tbody>
     </table>
-  </div>
+  </app-card>
 }

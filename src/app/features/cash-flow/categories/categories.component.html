@@ -1,29 +1,27 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Categorias</h1>
-  <button type="button" class="btn" (click)="openCreate('EXPENSE')">Nova categoria</button>
+  <button type="button" appButton (click)="openCreate('EXPENSE')">Nova categoria</button>
 </header>
 
 @if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 }
 
 @if (loading()) {
   <p class="muted">Carregando…</p>
 } @else if (service.categories().length === 0) {
-  <div class="empty-state">
-    <h2>Nenhuma categoria cadastrada</h2>
-    <p>
-      Toda transação pertence a uma categoria, e ela é de receita ou de despesa — o tipo do
-      lançamento precisa bater com o tipo da categoria. Cadastre a primeira para começar a lançar.
-    </p>
-    <button type="button" class="btn" (click)="openCreate('EXPENSE')">Nova categoria</button>
-  </div>
+  <app-empty-state
+    title="Nenhuma categoria cadastrada"
+    description="Toda transação pertence a uma categoria, e ela é de receita ou de despesa — o tipo do lançamento precisa bater com o tipo da categoria. Cadastre a primeira para começar a lançar."
+  >
+    <button type="button" appButton (click)="openCreate('EXPENSE')">Nova categoria</button>
+  </app-empty-state>
 } @else {
   @for (group of groups(); track group.type) {
     <section class="group">
       <header>
         <h2>{{ group.label }}</h2>
-        <button type="button" class="btn link" (click)="openCreate(group.type)">
+        <button type="button" appButton="ghost" size="sm" (click)="openCreate(group.type)">
           + Nova categoria de {{ group.noun }}
         </button>
       </header>
@@ -31,8 +29,8 @@
       @if (group.items.length === 0) {
         <p class="muted">Nenhuma categoria de {{ group.noun }}.</p>
       } @else {
-        <div class="table-wrap">
-          <table>
+        <app-card [flush]="true">
+          <table appDataTable>
             <thead>
               <tr>
                 <th>Nome</th>
@@ -47,11 +45,16 @@
                     {{ category.name }}
                   </td>
                   <td class="numeric">
-                    <button type="button" class="btn link" (click)="openEdit(category)">
+                    <button type="button" appButton="ghost" size="sm" (click)="openEdit(category)">
                       Editar
                     </button>
                     &nbsp;·&nbsp;
-                    <button type="button" class="btn link" (click)="confirming.set(category)">
+                    <button
+                      type="button"
+                      appButton="ghost"
+                      size="sm"
+                      (click)="confirming.set(category)"
+                    >
                       Excluir
                     </button>
                   </td>
@@ -59,7 +62,7 @@
               }
             </tbody>
           </table>
-        </div>
+        </app-card>
       }
     </section>
   }
@@ -69,14 +72,14 @@
   <app-modal [title]="target.id ? 'Editar categoria' : 'Nova categoria'" (dismiss)="closeForm()">
     <form [formGroup]="form" (ngSubmit)="save()">
       @if (formError().general.length) {
-        <div class="form-error" role="alert">
+        <div class="ui-alert is-negative" role="alert">
           @for (message of formError().general; track message) {
             <p>{{ message }}</p>
           }
         </div>
       }
 
-      <div class="field">
+      <div class="ui-field">
         <label for="category-name">Nome</label>
         <input id="category-name" type="text" maxlength="80" formControlName="name" />
         @if (form.controls.name.touched && form.controls.name.invalid) {
@@ -85,7 +88,7 @@
         <app-field-errors [messages]="formError().fields['name'] ?? []" />
       </div>
 
-      <div class="field">
+      <div class="ui-field">
         <label for="category-type">Tipo</label>
         <select id="category-type" formControlName="type">
           <option value="EXPENSE">Despesa</option>
@@ -100,15 +103,15 @@
         </span>
       </div>
 
-      <div class="field">
+      <div class="ui-field">
         <label for="category-color">Cor</label>
         <input id="category-color" type="color" formControlName="color" />
         <span class="hint">Usada para identificar a categoria nas listas e no orçamento.</span>
       </div>
 
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="closeForm()">Cancelar</button>
-        <button type="submit" class="btn" [disabled]="saving()">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="closeForm()">Cancelar</button>
+        <button type="submit" appButton [disabled]="saving()">
           {{ saving() ? 'Salvando…' : 'Salvar' }}
         </button>
       </div>
@@ -126,9 +129,9 @@
       Os lançamentos já feitos continuam mostrando o nome que a categoria tinha na época — a API
       guarda esse nome junto da transação.
     </p>
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
-      <button type="button" class="btn danger" [disabled]="saving()" (click)="remove(target)">
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+      <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
         Excluir
       </button>
     </div>

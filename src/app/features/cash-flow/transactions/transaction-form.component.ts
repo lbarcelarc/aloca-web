@@ -24,6 +24,7 @@ import { CategoriesService } from '../services/categories.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { monthOf } from '../../../shared/format/month';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 /**
  * `create` lança do zero; `edit` altera uma parcela/transação isolada; `series`
@@ -40,7 +41,7 @@ const TITLES: Record<TransactionFormMode, string> = {
 @Component({
   selector: 'app-transaction-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent],
+  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent, ButtonDirective],
   templateUrl: './transaction-form.component.html',
   styleUrl: './transaction-form.component.scss',
 })

@@ -4,7 +4,7 @@
 </header>
 
 @if (loadError()) {
-  <p class="form-error" role="alert">{{ loadError() }}</p>
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 }
 
 @if (loading()) {
@@ -53,14 +53,14 @@
   >
     <form [formGroup]="form" (ngSubmit)="save()">
       @if (formError().general.length) {
-        <div class="form-error" role="alert">
+        <div class="ui-alert is-negative" role="alert">
           @for (message of formError().general; track message) {
             <p>{{ message }}</p>
           }
         </div>
       }
 
-      <div class="field">
+      <div class="ui-field">
         <label for="name">Nome</label>
         <input id="name" type="text" formControlName="name" />
         @if (form.controls.name.touched && form.controls.name.invalid) {
@@ -69,7 +69,7 @@
         <app-field-errors [messages]="formError().fields['name'] ?? []" />
       </div>
 
-      <div class="form-actions">
+      <div class="ui-form-actions">
         <button type="button" appButton="secondary" (click)="closeForm()">Cancelar</button>
         <button type="submit" appButton [disabled]="saving()">
           {{ saving() ? 'Salvando…' : 'Salvar' }}
@@ -86,7 +86,7 @@
       >? As operações e posições registradas nessa corretora deixam de aparecer nas telas da
       carteira.
     </p>
-    <div class="form-actions">
+    <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
       <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
         Excluir

@@ -29,9 +29,9 @@ td.strong {
 td.actions {
   white-space: nowrap;
 }
-td.actions .btn.link + .btn.link {
+td.actions .ui-button.is-ghost + .ui-button.is-ghost {
   margin-left: 0.75rem;
 }
-.btn.link.danger-link {
+.ui-button.is-danger-text {
   color: var(--negative);
 }

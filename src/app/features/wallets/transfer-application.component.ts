@@ -15,6 +15,8 @@ import { WalletsService } from '../../core/services/wallets.service';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { FixedIncomeService } from '../fixed-income/services/fixed-income.service';
+import { ButtonDirective } from '../../shared/directives/button.directive';
+import { BadgeDirective } from '../../shared/directives/badge.directive';
 
 /**
  * Mover uma aplicação de renda fixa de carteira.
@@ -27,7 +29,7 @@ import { FixedIncomeService } from '../fixed-income/services/fixed-income.servic
 @Component({
   selector: 'app-transfer-application',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, MoneyPipe],
+  imports: [ReactiveFormsModule, ModalComponent, MoneyPipe, ButtonDirective, BadgeDirective],
   templateUrl: './transfer-application.component.html',
   styleUrl: './transfer-application.component.scss',
 })

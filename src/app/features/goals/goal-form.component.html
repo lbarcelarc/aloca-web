@@ -1,14 +1,14 @@
 <app-modal [title]="editing() ? 'Editar meta' : 'Nova meta'" (dismiss)="dismissed.emit()">
   <form [formGroup]="form" (ngSubmit)="submit()">
     @if (error().general.length) {
-      <div class="form-error" role="alert">
+      <div class="ui-alert is-negative" role="alert">
         @for (message of error().general; track message) {
           <p>{{ message }}</p>
         }
       </div>
     }
 
-    <div class="field">
+    <div class="ui-field">
       <label for="goal-name">Nome</label>
       <input id="goal-name" type="text" formControlName="name" />
       @if (form.controls.name.touched && form.controls.name.invalid) {
@@ -17,7 +17,7 @@
       <app-field-errors [messages]="error().fields['name'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="goal-target">Valor-alvo</label>
       <input id="goal-target" type="text" inputmode="decimal" formControlName="targetAmount" />
       @if (form.controls.targetAmount.touched && form.controls.targetAmount.errors; as errors) {
@@ -32,7 +32,7 @@
       <app-field-errors [messages]="error().fields['targetAmount'] ?? []" />
     </div>
 
-    <div class="field">
+    <div class="ui-field">
       <label for="goal-date">Data-alvo <span class="muted">(opcional)</span></label>
       <input id="goal-date" type="date" formControlName="targetDate" />
       <span class="hint">
@@ -53,7 +53,7 @@
       </div>
 
       @if (goal.source.type === 'MANUAL') {
-        <div class="field">
+        <div class="ui-field">
           <label for="goal-manual">Valor acumulado hoje</label>
           <input id="goal-manual" type="text" inputmode="decimal" formControlName="manualAmount" />
           <span class="hint">Você atualiza este valor à mão; o sistema não o calcula.</span>
@@ -77,7 +77,7 @@
               <span class="source-title">
                 {{ option.label }}
                 @if (option.recommended) {
-                  <span class="badge">recomendada</span>
+                  <span appBadge="primary">recomendada</span>
                 }
               </span>
               <span class="source-description">{{ option.description }}</span>
@@ -136,9 +136,9 @@
       </fieldset>
     }
 
-    <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="dismissed.emit()">Cancelar</button>
-      <button type="submit" class="btn" [disabled]="saving()">
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>
+      <button type="submit" appButton [disabled]="saving()">
         {{ saving() ? 'Salvando…' : 'Salvar' }}
       </button>
     </div>

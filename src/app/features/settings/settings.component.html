@@ -1,5 +1,5 @@
 <section class="feature">
-  <header class="page-header"><h1>Configurações</h1></header>
+  <header class="ui-page-header"><h1>Configurações</h1></header>
 
   <app-cold-start-notice />
 
@@ -10,7 +10,9 @@
       @if (profileError()) {
         <p class="muted">
           Não foi possível carregar o perfil.
-          <button type="button" class="btn link" (click)="loadProfile()">Tentar de novo</button>
+          <button type="button" appButton="ghost" size="sm" (click)="loadProfile()">
+            Tentar de novo
+          </button>
         </p>
       } @else if (state.user(); as user) {
         <dl>
@@ -62,7 +64,7 @@
         dispositivo, ele continua conectado até o acesso dele expirar — a API não oferece "encerrar
         todas as sessões".
       </p>
-      <button type="button" class="btn danger" (click)="logout()">Sair desta sessão</button>
+      <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
     </section>
 
     <section class="block">
@@ -91,7 +93,9 @@
                 <span class="down">sem resposta</span>
               }
             }
-            <button type="button" class="btn link" (click)="checkHealth()">Verificar</button>
+            <button type="button" appButton="ghost" size="sm" (click)="checkHealth()">
+              Verificar
+            </button>
           </dd>
         </div>
       </dl>

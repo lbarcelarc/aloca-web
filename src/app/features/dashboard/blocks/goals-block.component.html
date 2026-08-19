@@ -9,7 +9,9 @@
   } @else if (state().error) {
     <p class="muted">
       Não foi possível carregar as metas.
-      <button type="button" class="btn link" (click)="store.loadGoals()">Tentar de novo</button>
+      <button type="button" appButton="ghost" size="sm" (click)="store.loadGoals()">
+        Tentar de novo
+      </button>
     </p>
   } @else if (visible().length === 0) {
     <p class="muted">

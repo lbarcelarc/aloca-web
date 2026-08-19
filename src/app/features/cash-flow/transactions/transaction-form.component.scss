@@ -7,12 +7,12 @@
   color: var(--warning);
   font-size: 0.875rem;
 }
-.field.checkbox label {
+.ui-field.checkbox label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   font-weight: 500;
 }
-.field.checkbox input {
+.ui-field.checkbox input {
   width: auto;
 }

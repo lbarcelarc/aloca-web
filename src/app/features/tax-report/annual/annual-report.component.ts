@@ -18,6 +18,9 @@ import { monthLabel } from '../../../shared/format/month';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TaxService } from '../services/tax.service';
 import { hasValue, isLoss } from '../utils/tax-notes';
+import { CardComponent } from '../../../shared/components/card.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 
 /** Uma linha do resumo anual por classe fiscal. */
 interface ClassRow {
@@ -28,7 +31,7 @@ interface ClassRow {
 @Component({
   selector: 'app-annual-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MoneyPipe],
+  imports: [RouterLink, MoneyPipe, CardComponent, ButtonDirective, DataTableDirective],
   templateUrl: './annual-report.component.html',
   styleUrl: './annual-report.component.scss',
 })

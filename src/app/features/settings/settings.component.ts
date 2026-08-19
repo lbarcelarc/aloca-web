@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { HealthService } from '../../core/services/health.service';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { AuthState } from '../../state/auth.state';
+import { ButtonDirective } from '../../shared/directives/button.directive';
 
 /**
  * Configurações.
@@ -26,7 +27,7 @@ import { AuthState } from '../../state/auth.state';
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ColdStartNoticeComponent],
+  imports: [ColdStartNoticeComponent, ButtonDirective],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

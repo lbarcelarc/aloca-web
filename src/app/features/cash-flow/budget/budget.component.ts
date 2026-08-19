@@ -20,6 +20,8 @@ import { CategoriesService } from '../services/categories.service';
 import { monthLabel, safeMonth, shiftMonth, toApiMonth } from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { usageBarWidth, usageLabel, usageLevel, usageRatio } from '../utils/budget-usage';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 /** Orçamento já com o que a tela precisa para desenhar a barra. */
 interface BudgetRow {
@@ -32,7 +34,14 @@ interface BudgetRow {
 @Component({
   selector: 'app-budget',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent, MoneyPipe],
+  imports: [
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    MoneyPipe,
+    EmptyStateComponent,
+    ButtonDirective,
+  ],
   templateUrl: './budget.component.html',
   styleUrl: './budget.component.scss',
 })

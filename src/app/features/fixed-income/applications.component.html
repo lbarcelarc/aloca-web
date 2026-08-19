@@ -1,36 +1,33 @@
 <section class="feature">
-  <header class="page-header">
+  <header class="ui-page-header">
     <h1>Renda fixa</h1>
-    <button type="button" class="btn" (click)="creating.set(true)">Nova aplicação</button>
+    <button type="button" appButton (click)="creating.set(true)">Nova aplicação</button>
   </header>
 
   <app-cold-start-notice />
 
   @if (actionError()) {
-    <p class="form-error" role="alert">{{ actionError() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
   }
 
   @if (loading()) {
     <p class="muted">Carregando…</p>
   } @else if (loadError()) {
-    <p class="form-error" role="alert">{{ loadError() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
   } @else if (applications().length === 0) {
-    <div class="empty-state">
-      <h2>Nenhuma aplicação cadastrada</h2>
-      <p>
-        Uma aplicação de renda fixa é indivisível: tem valor aplicado, data e taxa contratada, e
-        rende por juros compostos até o resgate. Cadastre a primeira para acompanhar quanto ela vale
-        hoje e quanto sobraria depois do imposto.
-      </p>
-      <button type="button" class="btn" (click)="creating.set(true)">Nova aplicação</button>
-    </div>
+    <app-empty-state
+      title="Nenhuma aplicação cadastrada"
+      description="Uma aplicação de renda fixa é indivisível: tem valor aplicado, data e taxa contratada, e rende por juros compostos até o resgate. Cadastre a primeira para acompanhar quanto ela vale hoje e quanto sobraria depois do imposto."
+    >
+      <button type="button" appButton (click)="creating.set(true)">Nova aplicação</button>
+    </app-empty-state>
   } @else {
     <h2 class="section">Ativas</h2>
     @if (active().length === 0) {
       <p class="muted">Nenhuma aplicação ativa.</p>
     } @else {
-      <div class="table-wrap">
-        <table>
+      <app-card [flush]="true">
+        <table appDataTable>
           <thead>
             <tr>
               <th>Papel</th>
@@ -46,7 +43,7 @@
             @for (application of active(); track application.id) {
               <tr>
                 <td>
-                  <span class="badge">{{ application.paperType }}</span>
+                  <span appBadge="primary">{{ application.paperType }}</span>
                   @if (exempt(application.paperType)) {
                     <span class="tag">isenta de IR</span>
                   }
@@ -74,12 +71,19 @@
                   }
                 </td>
                 <td class="numeric actions">
-                  <button type="button" class="btn link" (click)="redeeming.set(application)">
+                  <button
+                    type="button"
+                    appButton="ghost"
+                    size="sm"
+                    (click)="redeeming.set(application)"
+                  >
                     Simular resgate
                   </button>
                   <button
                     type="button"
-                    class="btn link danger-link"
+                    appButton="ghost"
+                    size="sm"
+                    class="is-danger-text"
                     (click)="confirming.set(application)"
                   >
                     Excluir
@@ -89,13 +93,13 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-card>
     }
 
     @if (redeemed().length > 0) {
       <h2 class="section">Resgatadas</h2>
-      <div class="table-wrap">
-        <table>
+      <app-card [flush]="true">
+        <table appDataTable>
           <thead>
             <tr>
               <th>Papel</th>
@@ -114,7 +118,7 @@
             @for (application of redeemed(); track application.id) {
               <tr>
                 <td>
-                  <span class="badge">{{ application.paperType }}</span>
+                  <span appBadge="primary">{{ application.paperType }}</span>
                 </td>
                 <td>{{ custodianName(application.custodianId) }}</td>
                 <td>
@@ -130,7 +134,7 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-card>
     }
   }
 
@@ -157,9 +161,9 @@
         Serve para desfazer um cadastro errado. Para registrar a saída do dinheiro, use "Simular
         resgate" — o resgate guarda os valores e o imposto retido.
       </p>
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
-        <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(application)">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+        <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(application)">
           Excluir
         </button>
       </div>

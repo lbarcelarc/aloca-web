@@ -5,17 +5,17 @@
 
 <form class="ui-card form-card" [formGroup]="form" (ngSubmit)="submit()">
   @if (submitError()) {
-    <div class="form-error" role="alert">{{ submitError() }}</div>
+    <div class="ui-alert is-negative" role="alert">{{ submitError() }}</div>
   }
   @if (apiError().general.length) {
-    <div class="form-error" role="alert">
+    <div class="ui-alert is-negative" role="alert">
       @for (message of apiError().general; track message) {
         <p>{{ message }}</p>
       }
     </div>
   }
 
-  <div class="field">
+  <div class="ui-field">
     <label for="type">Tipo de operação</label>
     <select id="type" formControlName="type" (change)="syncFields()">
       @for (option of types; track option.value) {
@@ -27,7 +27,7 @@
     }
   </div>
 
-  <div class="field">
+  <div class="ui-field">
     <label for="assetId">Ativo</label>
     <select id="assetId" formControlName="assetId">
       <option value="">Selecione…</option>
@@ -44,7 +44,7 @@
     <app-field-errors [messages]="apiError().fields['assetId'] ?? []" />
   </div>
 
-  <div class="field">
+  <div class="ui-field">
     <label for="custodianId">Custodiante</label>
     <select id="custodianId" formControlName="custodianId">
       <option value="">Selecione…</option>
@@ -61,7 +61,7 @@
     <app-field-errors [messages]="apiError().fields['custodianId'] ?? []" />
   </div>
 
-  <div class="field">
+  <div class="ui-field">
     <label for="operationDate">Data</label>
     <input id="operationDate" type="date" formControlName="operationDate" />
     <app-field-errors [messages]="apiError().fields['operationDate'] ?? []" />
@@ -70,7 +70,7 @@
   <!-- Campos específicos do tipo: entram e saem do formulário conforme
        OPERATION_FIELDS, em vez de ficarem escondidos no template. -->
   @for (field of fields(); track field.name) {
-    <div class="field">
+    <div class="ui-field">
       <label [for]="field.name">
         {{ field.label }}
         @if (!field.required) {
@@ -88,12 +88,12 @@
     </div>
   }
 
-  <div class="field">
+  <div class="ui-field">
     <label for="notes">Observação <span class="muted">(opcional)</span></label>
     <textarea id="notes" rows="2" formControlName="notes"></textarea>
   </div>
 
-  <div class="form-actions">
+  <div class="ui-form-actions">
     <a appButton="secondary" routerLink="/portfolio/operations">Cancelar</a>
     <button type="submit" appButton [disabled]="saving()">
       {{ saving() ? 'Registrando…' : 'Registrar' }}
@@ -104,11 +104,11 @@
 @if (quickCustodian()) {
   <app-modal title="Nova corretora" (dismiss)="quickCustodian.set(false)">
     <form [formGroup]="custodianForm" (ngSubmit)="createCustodian()">
-      <div class="field">
+      <div class="ui-field">
         <label for="quick-custodian">Nome</label>
         <input id="quick-custodian" type="text" formControlName="name" />
       </div>
-      <div class="form-actions">
+      <div class="ui-form-actions">
         <button type="button" appButton="secondary" (click)="quickCustodian.set(false)">
           Cancelar
         </button>
@@ -121,15 +121,15 @@
 @if (quickAsset()) {
   <app-modal title="Novo ativo" (dismiss)="quickAsset.set(false)">
     <form [formGroup]="assetForm" (ngSubmit)="createAsset()">
-      <div class="field">
+      <div class="ui-field">
         <label for="quick-ticker">Ticker</label>
         <input id="quick-ticker" type="text" formControlName="ticker" />
       </div>
-      <div class="field">
+      <div class="ui-field">
         <label for="quick-name">Nome</label>
         <input id="quick-name" type="text" formControlName="name" />
       </div>
-      <div class="field">
+      <div class="ui-field">
         <label for="quick-class">Classe</label>
         <select id="quick-class" formControlName="class">
           @for (option of assetClasses; track option.value) {
@@ -138,11 +138,11 @@
         </select>
         <span class="hint">Ticker e classe não podem ser alterados depois.</span>
       </div>
-      <div class="field">
+      <div class="ui-field">
         <label for="quick-currency">Moeda</label>
         <input id="quick-currency" type="text" maxlength="3" formControlName="currency" />
       </div>
-      <div class="form-actions">
+      <div class="ui-form-actions">
         <button type="button" appButton="secondary" (click)="quickAsset.set(false)">
           Cancelar
         </button>

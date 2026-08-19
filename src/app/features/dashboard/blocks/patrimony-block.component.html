@@ -4,7 +4,9 @@
   } @else if (state().error) {
     <p class="muted">
       Não foi possível carregar o patrimônio.
-      <button type="button" class="btn link" (click)="store.loadSummary()">Tentar de novo</button>
+      <button type="button" appButton="ghost" size="sm" (click)="store.loadSummary()">
+        Tentar de novo
+      </button>
     </p>
   } @else if (state().data; as summary) {
     <span class="label">Patrimônio</span>

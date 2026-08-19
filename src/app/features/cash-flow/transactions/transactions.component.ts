@@ -22,6 +22,11 @@ import {
 } from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { TransactionFormComponent, TransactionFormMode } from './transaction-form.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 
 const STATUS_LABEL: Record<TransactionStatus, string> = {
   PENDING: 'Pendente',
@@ -38,7 +43,16 @@ interface Confirmation {
 @Component({
   selector: 'app-transactions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalComponent, MoneyPipe, TransactionFormComponent],
+  imports: [
+    ModalComponent,
+    MoneyPipe,
+    TransactionFormComponent,
+    CardComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+    BadgeDirective,
+    DataTableDirective,
+  ],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss',
 })

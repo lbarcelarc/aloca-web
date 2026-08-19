@@ -25,6 +25,8 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../shared/format/decimal-input';
 import { GoalsService } from '../../core/services/goals.service';
 import { sourceLabel } from './utils/goal-progress';
+import { ButtonDirective } from '../../shared/directives/button.directive';
+import { BadgeDirective } from '../../shared/directives/badge.directive';
 
 interface SourceOption {
   value: GoalSourceType;
@@ -81,7 +83,13 @@ const ASSET_CLASSES: ReadonlyArray<{ value: AssetClass; label: string }> = [
 @Component({
   selector: 'app-goal-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent],
+  imports: [
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    ButtonDirective,
+    BadgeDirective,
+  ],
   templateUrl: './goal-form.component.html',
   styleUrl: './goal-form.component.scss',
 })

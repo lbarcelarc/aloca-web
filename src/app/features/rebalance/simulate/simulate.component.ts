@@ -14,11 +14,20 @@ import {
   formatPercentage,
   isAssetTarget,
 } from '../utils/allocation';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 
 @Component({
   selector: 'app-simulate',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, MoneyPipe, FieldErrorsComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MoneyPipe,
+    FieldErrorsComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+  ],
   templateUrl: './simulate.component.html',
   styleUrl: './simulate.component.scss',
 })

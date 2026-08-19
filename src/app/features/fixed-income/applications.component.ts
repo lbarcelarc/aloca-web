@@ -11,6 +11,11 @@ import { ApplicationFormComponent, today } from './application-form.component';
 import { RedemptionComponent } from './redemption.component';
 import { FixedIncomeService } from './services/fixed-income.service';
 import { formatRate, isExempt } from './utils/tax-notes';
+import { CardComponent } from '../../shared/components/card.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state.component';
+import { ButtonDirective } from '../../shared/directives/button.directive';
+import { BadgeDirective } from '../../shared/directives/badge.directive';
+import { DataTableDirective } from '../../shared/directives/data-table.directive';
 
 /** Valor de hoje de uma aplicação ativa, carregado linha a linha. */
 interface CurrentValue {
@@ -27,6 +32,11 @@ interface CurrentValue {
     MoneyPipe,
     ApplicationFormComponent,
     RedemptionComponent,
+    CardComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+    BadgeDirective,
+    DataTableDirective,
   ],
   templateUrl: './applications.component.html',
   styleUrl: './applications.component.scss',

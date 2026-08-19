@@ -3,13 +3,13 @@
   (dismiss)="dismissed.emit()"
 >
   <p class="subject">
-    <span class="badge">{{ application().paperType }}</span>
+    <span appBadge="primary">{{ application().paperType }}</span>
     {{ custodianName() }} · aplicado em {{ appliedOn() }} ·
     {{ application().principal | money }}
   </p>
 
   @if (!confirming()) {
-    <div class="field date">
+    <div class="ui-field date">
       <label for="redemption-date">Data do resgate</label>
       <div class="row">
         <input
@@ -19,7 +19,7 @@
           [min]="minDate()"
           (change)="simulate()"
         />
-        <button type="button" class="btn secondary" [disabled]="loading()" (click)="simulate()">
+        <button type="button" appButton="secondary" [disabled]="loading()" (click)="simulate()">
           Simular
         </button>
       </div>
@@ -28,7 +28,7 @@
   }
 
   @if (error()) {
-    <p class="form-error" role="alert">{{ error() }}</p>
+    <p class="ui-alert is-negative" role="alert">{{ error() }}</p>
   }
 
   @if (loading()) {
@@ -90,23 +90,23 @@
         A aplicação passa para RESGATADA com os valores acima, na data
         {{ chosenOn() }}, e não pode voltar a render nem ser excluída.
       </div>
-      <div class="form-actions">
+      <div class="ui-form-actions">
         <button
           type="button"
-          class="btn secondary"
+          appButton="secondary"
           [disabled]="saving()"
           (click)="confirming.set(false)"
         >
           Voltar para a simulação
         </button>
-        <button type="button" class="btn danger" [disabled]="saving()" (click)="redeem()">
+        <button type="button" appButton="danger" [disabled]="saving()" (click)="redeem()">
           {{ saving() ? 'Registrando…' : 'Confirmar resgate' }}
         </button>
       </div>
     } @else {
-      <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="dismissed.emit()">Fechar</button>
-        <button type="button" class="btn" (click)="confirming.set(true)">
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="dismissed.emit()">Fechar</button>
+        <button type="button" appButton (click)="confirming.set(true)">
           Registrar resgate nesta data
         </button>
       </div>
