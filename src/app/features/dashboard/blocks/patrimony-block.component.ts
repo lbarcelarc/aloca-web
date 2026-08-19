@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AssetClass } from '../../../core/models/portfolio.models';
+import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
@@ -21,7 +22,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
 @Component({
   selector: 'app-patrimony-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, ButtonDirective],
+  imports: [MoneyPipe, ButtonDirective, RouterLink],
   templateUrl: './patrimony-block.component.html',
   styleUrl: './patrimony-block.component.scss',
 })

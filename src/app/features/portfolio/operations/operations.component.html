@@ -6,7 +6,7 @@
 <div class="filters">
   <label>
     Ativo
-    <select [(ngModel)]="filterAsset" (ngModelChange)="load()">
+    <select [ngModel]="filterAsset()" (ngModelChange)="setFilter('assetId', $event)">
       <option value="">Todos</option>
       @for (asset of assets.assets(); track asset.id) {
         <option [value]="asset.id">{{ asset.ticker }}</option>
@@ -15,7 +15,7 @@
   </label>
   <label>
     Corretora
-    <select [(ngModel)]="filterCustodian" (ngModelChange)="load()">
+    <select [ngModel]="filterCustodian()" (ngModelChange)="setFilter('custodianId', $event)">
       <option value="">Todos</option>
       @for (custodian of custodians.custodians(); track custodian.id) {
         <option [value]="custodian.id">{{ custodian.name }}</option>
@@ -24,13 +24,34 @@
   </label>
   <label>
     Tipo
-    <select [(ngModel)]="filterType" (ngModelChange)="load()">
+    <select [ngModel]="filterType()" (ngModelChange)="setFilter('type', $event)">
       <option value="">Todos</option>
       @for (type of types; track type.value) {
         <option [value]="type.value">{{ type.label }}</option>
       }
     </select>
   </label>
+
+  <!-- Quem chegou por link ("ver as operações deste ativo") precisa ver que
+       está olhando um recorte, e sair dele num clique. -->
+  @if (hasFilters()) {
+    <p class="filtered">
+      <span>
+        Mostrando
+        @if (filteredAsset()) {
+          só <strong>{{ filteredAsset() }}</strong>
+        } @else {
+          um recorte
+        }
+        @if (filteredCustodian()) {
+          na <strong>{{ filteredCustodian() }}</strong>
+        }
+      </span>
+      <button type="button" appButton="ghost" size="sm" (click)="clearFilters()">
+        Limpar filtros
+      </button>
+    </p>
+  }
 </div>
 
 @if (loadError()) {
@@ -42,16 +63,31 @@
     <app-skeleton [lines]="6" height="1.25rem" />
   </app-card>
 } @else if (operations().length === 0) {
-  <app-empty-state
-    title="Nenhuma operação encontrada"
-    [description]="
-      hasFilters()
-        ? 'Nenhuma operação corresponde aos filtros escolhidos.'
-        : 'Registre a primeira compra para começar a formar a carteira.'
-    "
-  >
-    <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
-  </app-empty-state>
+  @if (hasFilters()) {
+    <app-empty-state
+      title="Nenhuma operação com esses filtros"
+      description="O recorte que você escolheu não tem nenhuma operação registrada. Outras operações podem existir fora dele."
+    >
+      <button type="button" appButton (click)="clearFilters()">Limpar filtros</button>
+    </app-empty-state>
+  } @else if (missingSetup(); as missing) {
+    <app-empty-state title="Nenhuma operação registrada">
+      <!-- A ação impossível não é oferecida: sem corretora e sem ativo, o
+           formulário de operação não tem o que escolher. -->
+      <p>
+        Antes de registrar operações, cadastre {{ missing }}. Toda operação acontece com um ativo,
+        numa corretora, numa data.
+      </p>
+      <a appButton [routerLink]="setupLink()">{{ setupLabel() }}</a>
+    </app-empty-state>
+  } @else {
+    <app-empty-state
+      title="Nenhuma operação registrada"
+      description="Cadastro pronto. Registre a primeira compra: é dela que nascem a posição, o preço médio e, quando houver venda, a apuração de IR."
+    >
+      <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
+    </app-empty-state>
+  }
 } @else {
   <app-card [flush]="true">
     <table appDataTable>

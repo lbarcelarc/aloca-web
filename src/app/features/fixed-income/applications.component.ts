@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   FixedIncomeApplication,
   RedemptionSimulation,
@@ -34,6 +36,7 @@ interface CurrentValue {
     RedemptionComponent,
     CardComponent,
     EmptyStateComponent,
+    RouterLink,
     ButtonDirective,
     BadgeDirective,
     DataTableDirective,
@@ -43,7 +46,16 @@ interface CurrentValue {
 })
 export class ApplicationsComponent {
   private readonly service = inject(FixedIncomeService);
-  private readonly custodians = inject(CustodiansService);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly custodians = inject(CustodiansService);
+  private readonly params = toSignal(this.route.queryParamMap);
+
+  /**
+   * Aplicação apontada por link (`?application=<id>`) — hoje só a partir do
+   * resgate no relatório de IR. Serve para destacar a linha; nada mais depende
+   * dela, e um id inexistente simplesmente não casa com linha nenhuma.
+   */
+  protected readonly highlighted = computed(() => this.params()?.get('application') ?? '');
 
   protected readonly applications = signal<FixedIncomeApplication[]>([]);
   protected readonly current = signal<Record<string, CurrentValue>>({});

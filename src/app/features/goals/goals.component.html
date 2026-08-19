@@ -17,7 +17,7 @@
   } @else if (goals().length === 0) {
     <app-empty-state
       title="Nenhuma meta cadastrada"
-      description="Uma meta acompanha sozinha o quanto você já juntou: em vez de lançar aportes à mão, ela lê o valor de uma fonte — uma carteira, uma classe de ativo, o patrimônio todo — e calcula o progresso a cada consulta."
+      description="Uma meta acompanha sozinha o quanto você já juntou: em vez de lançar aportes à mão, ela lê o valor de uma fonte e calcula o progresso a cada consulta. A fonte pode ser o patrimônio todo — que já existe desde o primeiro registro — ou algo mais específico: uma carteira, uma corretora, uma classe de ativo."
     >
       <button type="button" appButton (click)="openCreate()">Nova meta</button>
     </app-empty-state>
@@ -49,7 +49,15 @@
                 }
               </header>
 
-              <p class="source muted">{{ source(goal) }}</p>
+              <!-- A fonte tem tela própria quando é carteira ou corretora:
+                   é onde se vê de onde o progresso está saindo. -->
+              <p class="source muted">
+                @if (sourceLink(goal); as link) {
+                  <a [routerLink]="link.path" [queryParams]="link.params">{{ source(goal) }}</a>
+                } @else {
+                  {{ source(goal) }}
+                }
+              </p>
 
               <p class="amounts">
                 <strong>{{ goal.progress.currentAmount | money }}</strong>

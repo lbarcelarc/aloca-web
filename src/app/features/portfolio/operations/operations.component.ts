@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Operation, OperationFilters, OperationType } from '../../../core/models/portfolio.models';
 import { formatMoney, formatQuantity } from '../../../shared/format/decimal-format';
 import { AssetsService } from '../../../core/services/assets.service';
@@ -19,6 +27,11 @@ import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
  * Ledger de operações. Diferente de `/portfolio/positions`, a API devolve aqui
  * só `assetId`/`custodianId`, então o nome é resolvido no cliente a partir das
  * listas já carregadas.
+ *
+ * OS FILTROS VIVEM NA URL (`?assetId=…&custodianId=…&type=…`). Isso os torna
+ * linkáveis — é o que permite "ver as operações deste ativo" a partir da
+ * posição e da carteira — e faz o estado sobreviver ao F5, como o mês do fluxo
+ * de caixa já fazia.
  */
 @Component({
   selector: 'app-operations',
@@ -43,22 +56,75 @@ export class OperationsComponent {
   protected readonly custodians = inject(CustodiansService);
   protected readonly types = OPERATION_TYPES;
 
-  protected filterAsset = '';
-  protected filterCustodian = '';
-  protected filterType = '';
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.queryParamMap);
+
+  protected readonly filterAsset = computed(() => this.params()?.get('assetId') ?? '');
+  protected readonly filterCustodian = computed(() => this.params()?.get('custodianId') ?? '');
+  protected readonly filterType = computed(() => this.params()?.get('type') ?? '');
 
   protected readonly operations = signal<Operation[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
 
   protected readonly hasFilters = computed(
-    () => !!(this.filterAsset || this.filterCustodian || this.filterType),
+    () => !!(this.filterAsset() || this.filterCustodian() || this.filterType()),
+  );
+
+  /** Nome do ativo filtrado, para o aviso de "mostrando só isto". */
+  protected readonly filteredAsset = computed(
+    () => this.assets.assets().find((asset) => asset.id === this.filterAsset())?.ticker ?? '',
+  );
+
+  protected readonly filteredCustodian = computed(
+    () =>
+      this.custodians.custodians().find((item) => item.id === this.filterCustodian())?.name ?? '',
+  );
+
+  /** O que falta cadastrar antes de registrar a primeira operação. */
+  protected readonly missingSetup = computed(() => {
+    const semCorretora = this.custodians.custodians().length === 0;
+    const semAtivo = this.assets.assets().length === 0;
+    if (semCorretora && semAtivo) return 'uma corretora e um ativo';
+    if (semCorretora) return 'uma corretora';
+    if (semAtivo) return 'um ativo';
+    return '';
+  });
+
+  protected readonly setupLink = computed(() =>
+    this.custodians.custodians().length === 0 ? '/portfolio/custodians' : '/portfolio/assets',
+  );
+
+  protected readonly setupLabel = computed(() =>
+    this.custodians.custodians().length === 0 ? 'Cadastrar corretora' : 'Cadastrar ativo',
   );
 
   constructor() {
     this.assets.list().subscribe({ error: () => undefined });
     this.custodians.list().subscribe({ error: () => undefined });
-    this.load();
+    // A URL é a fonte do filtro: mudar de link recarrega sozinho.
+    effect(() => {
+      this.params();
+      this.load();
+    });
+  }
+
+  /** Muda o filtro pela URL, e não por estado local, para continuar linkável. */
+  protected setFilter(key: 'assetId' | 'custodianId' | 'type', value: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [key]: value || null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected clearFilters(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { assetId: null, custodianId: null, type: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   /**
@@ -111,9 +177,9 @@ export class OperationsComponent {
     this.loading.set(true);
     this.loadError.set('');
     const filters: OperationFilters = {};
-    if (this.filterAsset) filters.assetId = this.filterAsset;
-    if (this.filterCustodian) filters.custodianId = this.filterCustodian;
-    if (this.filterType) filters.type = this.filterType as OperationType;
+    if (this.filterAsset()) filters.assetId = this.filterAsset();
+    if (this.filterCustodian()) filters.custodianId = this.filterCustodian();
+    if (this.filterType()) filters.type = this.filterType() as OperationType;
 
     this.service.list(filters).subscribe({
       next: (operations) => {

@@ -29,3 +29,17 @@
   font-family: inherit;
   font-size: var(--text-sm);
 }
+
+/* Aviso de recorte: some junto com os filtros, então não pode ocupar espaço fixo. */
+.filtered {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.filtered strong {
+  color: var(--text-strong);
+}

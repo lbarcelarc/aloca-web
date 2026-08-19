@@ -15,12 +15,22 @@
   } @else if (loadError()) {
     <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
   } @else if (applications().length === 0) {
-    <app-empty-state
-      title="Nenhuma aplicação cadastrada"
-      description="Uma aplicação de renda fixa é indivisível: tem valor aplicado, data e taxa contratada, e rende por juros compostos até o resgate. Cadastre a primeira para acompanhar quanto ela vale hoje e quanto sobraria depois do imposto."
-    >
-      <button type="button" appButton (click)="creating.set(true)">Nova aplicação</button>
-    </app-empty-state>
+    @if (custodians.custodians().length === 0) {
+      <app-empty-state title="Nenhuma aplicação cadastrada">
+        <p>
+          Uma aplicação de renda fixa fica guardada numa corretora, e você ainda não cadastrou
+          nenhuma. Cadastre a primeira e volte aqui.
+        </p>
+        <a appButton routerLink="/portfolio/custodians">Cadastrar corretora</a>
+      </app-empty-state>
+    } @else {
+      <app-empty-state
+        title="Nenhuma aplicação cadastrada"
+        description="Uma aplicação de renda fixa é indivisível: tem valor aplicado, data e taxa contratada, e rende por juros compostos até o resgate. Cadastre a primeira para acompanhar quanto ela vale hoje e quanto sobraria depois do imposto."
+      >
+        <button type="button" appButton (click)="creating.set(true)">Nova aplicação</button>
+      </app-empty-state>
+    }
   } @else {
     <h2 class="section">Ativas</h2>
     @if (active().length === 0) {
@@ -116,7 +126,7 @@
             <!-- Tudo aqui é o que a API persistiu no resgate; nada é
                  recalculado nem simulado de novo. -->
             @for (application of redeemed(); track application.id) {
-              <tr>
+              <tr [class.is-highlighted]="application.id === highlighted()">
                 <td>
                   <span appBadge="primary">{{ application.paperType }}</span>
                 </td>

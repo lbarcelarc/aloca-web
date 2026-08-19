@@ -6,6 +6,20 @@
   <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
 </header>
 
+@if (categoryId()) {
+  <!-- Quem chegou pelo orçamento precisa ver que está olhando um recorte. -->
+  <p class="filtered">
+    <span>
+      Mostrando só
+      <strong>{{ categoryName() || 'uma categoria' }}</strong>
+      em {{ label().toLowerCase() }}
+    </span>
+    <button type="button" appButton="ghost" size="sm" (click)="clearCategory()">
+      Ver todos os lançamentos
+    </button>
+  </p>
+}
+
 @if (actionError()) {
   <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
 }
@@ -14,6 +28,13 @@
   <p class="muted">Carregando…</p>
 } @else if (loadError()) {
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
+} @else if (items().length === 0 && categoryId()) {
+  <app-empty-state
+    title="Nada de {{ categoryName() || 'nesta categoria' }} em {{ label().toLowerCase() }}"
+    description="Esta categoria não tem lançamentos no mês escolhido. Outros lançamentos do mês podem existir."
+  >
+    <button type="button" appButton (click)="clearCategory()">Ver todos os lançamentos</button>
+  </app-empty-state>
 } @else if (items().length === 0) {
   <app-empty-state
     title="Nada lançado em {{ label().toLowerCase() }}"

@@ -55,7 +55,16 @@
                    opostos, separando o ticker do nome do ativo. -->
               <span class="asset">
                 <span class="asset-id">
-                  <strong>{{ position.asset.ticker }}</strong>
+                  <!-- O ticker leva ao ledger daquele ativo: a posição é o
+                       resultado, as operações são a memória de como chegou nele. -->
+                  <a
+                    class="ticker"
+                    [routerLink]="['/portfolio/operations']"
+                    [queryParams]="{ assetId: position.asset.id }"
+                    [attr.aria-label]="'Ver operações de ' + position.asset.ticker"
+                  >
+                    <strong>{{ position.asset.ticker }}</strong>
+                  </a>
                   <span [appBadge]="classTone(position.asset.class)">{{
                     classLabel(position.asset.class)
                   }}</span>

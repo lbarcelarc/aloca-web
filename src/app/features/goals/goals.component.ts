@@ -17,6 +17,7 @@ import {
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { BadgeDirective } from '../../shared/directives/badge.directive';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-goals',
@@ -29,6 +30,7 @@ import { BadgeDirective } from '../../shared/directives/badge.directive';
     EmptyStateComponent,
     ButtonDirective,
     BadgeDirective,
+    RouterLink,
   ],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.scss',
@@ -68,6 +70,22 @@ export class GoalsComponent {
   protected readonly width = (goal: Goal) => barWidth(goal.progress.percentage);
   protected readonly percent = (goal: Goal) => formatPercentage(goal.progress.percentage);
   protected readonly source = (goal: Goal) => sourceLabel(goal.source);
+
+  /**
+   * Para onde a fonte da meta leva, quando existe tela para ela: carteira e
+   * corretora têm; patrimônio total, classe e valor manual não — não há tela
+   * que mostre "a classe RENDA_FIXA", e inventar uma seria pior que não linkar.
+   */
+  protected sourceLink(goal: Goal): { path: unknown[]; params: Record<string, string> } | null {
+    const source = goal.source;
+    if (source.type === 'CARTEIRA' && source.walletId) {
+      return { path: ['/wallets', source.walletId], params: {} };
+    }
+    if (source.type === 'CUSTODIANTE' && source.custodianId) {
+      return { path: ['/portfolio/operations'], params: { custodianId: source.custodianId } };
+    }
+    return null;
+  }
   protected readonly date = goalDate;
   protected readonly monthly = showsMonthlyContribution;
 

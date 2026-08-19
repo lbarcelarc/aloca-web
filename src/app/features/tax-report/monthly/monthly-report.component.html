@@ -37,6 +37,16 @@
     </div>
   </div>
 
+  @if (empty(data)) {
+    <!-- Três "nenhuma venda" seguidos não explicam o que produz IR. -->
+    <p class="ui-alert" role="status">
+      Nada apurado neste mês. O imposto nasce de <strong>venda</strong> de ativo e de
+      <strong>resgate</strong> de renda fixa — compra não gera imposto, e mês sem venda é vazio por
+      definição.
+      <a routerLink="/portfolio/operations">Ver suas operações</a>
+    </p>
+  }
+
   <h2 class="section">Ações e BDR</h2>
   @if (data.stocks.swing || data.stocks.day) {
     <div class="blocks">
@@ -87,7 +97,14 @@
           @for (item of data.fixedIncome.redemptions; track item.applicationId) {
             <tr>
               <td>
-                <span appBadge="primary">{{ item.paperType }}</span>
+                <!-- Do resgate para a aplicação que o originou. -->
+                <a
+                  [routerLink]="['/fixed-income']"
+                  [queryParams]="{ application: item.applicationId }"
+                  [attr.aria-label]="'Ver a aplicação de ' + item.paperType + ' resgatada'"
+                >
+                  <span appBadge="primary">{{ item.paperType }}</span>
+                </a>
               </td>
               <td>{{ custodian(item.custodianId) }}</td>
               <td>{{ date(item.redemptionDate) }}</td>

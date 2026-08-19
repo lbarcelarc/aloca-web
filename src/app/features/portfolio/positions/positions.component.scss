@@ -42,3 +42,11 @@
   max-width: 46rem;
   font-size: var(--text-sm);
 }
+
+.ticker {
+  color: inherit;
+  text-decoration: none;
+}
+.ticker:hover strong {
+  text-decoration: underline;
+}

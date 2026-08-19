@@ -17,12 +17,24 @@
 } @else if (loadError()) {
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (service.targets().length === 0) {
-  <app-empty-state
-    title="Nenhum alvo definido"
-    description="Defina quanto do patrimônio você quer em cada classe ou ativo. A soma pode ficar abaixo de 100% — o que sobrar simplesmente não entra na conta do rebalanceamento."
-  >
-    <button type="button" appButton (click)="openCreate()">Novo alvo</button>
-  </app-empty-state>
+  @if (assets.assets().length === 0) {
+    <app-empty-state title="Nenhum alvo definido">
+      <!-- Alvo compara com o que existe: sem ativo cadastrado não há o que
+           comparar, e o formulário não teria o que oferecer. -->
+      <p>
+        O alvo diz quanto do patrimônio você quer em cada classe ou ativo, e a simulação compara com
+        o que você tem. Você ainda não cadastrou ativo nenhum — comece por ali.
+      </p>
+      <a appButton routerLink="/portfolio/assets">Cadastrar ativo</a>
+    </app-empty-state>
+  } @else {
+    <app-empty-state
+      title="Nenhum alvo definido"
+      description="Defina quanto do patrimônio você quer em cada classe ou ativo. A soma pode ficar abaixo de 100% — o que sobrar simplesmente não entra na conta do rebalanceamento."
+    >
+      <button type="button" appButton (click)="openCreate()">Novo alvo</button>
+    </app-empty-state>
+  }
 } @else {
   <p class="allocated">
     <strong>{{ percent(allocated()) }}</strong> alocado ·

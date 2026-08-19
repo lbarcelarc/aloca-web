@@ -27,7 +27,13 @@
     description="Defina um limite mensal por categoria de despesa para acompanhar quanto do previsto já foi consumido. O limite vale para o mês escolhido."
   >
     @if (categories.expenses().length === 0) {
-      <p class="muted">Cadastre uma categoria de despesa antes de definir limites.</p>
+      <p class="muted">
+        O limite é por categoria de despesa, e você ainda não tem nenhuma.
+        <a [routerLink]="['/cash-flow/categories']" [queryParams]="{ month: month() }">
+          Cadastre a primeira
+        </a>
+        e volte aqui.
+      </p>
     } @else {
       <button type="button" appButton (click)="openCreate()">Definir limite</button>
     }
@@ -42,10 +48,18 @@
             {{ row.budget.category.name }}
           </span>
           <span class="actions">
+            <!-- Do limite para o que o consumiu: é a pergunta seguinte óbvia. -->
+            <a
+              appButton="ghost"
+              size="sm"
+              [routerLink]="['/cash-flow']"
+              [queryParams]="{ month: month(), categoryId: row.budget.categoryId }"
+            >
+              Ver lançamentos
+            </a>
             <button type="button" appButton="ghost" size="sm" (click)="openEdit(row.budget)">
               Alterar limite
             </button>
-            &nbsp;·&nbsp;
             <button type="button" appButton="ghost" size="sm" (click)="confirming.set(row.budget)">
               Excluir
             </button>

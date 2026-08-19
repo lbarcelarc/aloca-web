@@ -69,6 +69,16 @@ export class TransactionsComponent {
   private readonly params = toSignal(this.route.queryParamMap);
   protected readonly month = computed(() => safeMonth(this.params()?.get('month')));
   protected readonly label = computed(() => monthLabel(this.month()));
+  /**
+   * Recorte por categoria, vindo da URL. É o que permite ir do limite
+   * estourado no orçamento direto para os lançamentos que o estouraram.
+   */
+  protected readonly categoryId = computed(() => this.params()?.get('categoryId') ?? '');
+  protected readonly categoryName = computed(
+    () =>
+      this.categories.categories().find((category) => category.id === this.categoryId())?.name ??
+      '',
+  );
 
   protected readonly items = signal<Transaction[]>([]);
   protected readonly loading = signal(true);
@@ -95,15 +105,24 @@ export class TransactionsComponent {
   protected readonly paidOn = (item: Transaction) => fullDate(item.paidAt ?? '');
 
   constructor() {
-    // Trocar de mês pela URL (setas, seletor, voltar do navegador) recarrega.
-    effect(() => this.load(this.month()));
+    // Trocar de mês ou de recorte pela URL (setas, seletor, voltar do
+    // navegador, link de outra tela) recarrega.
+    effect(() => this.load(this.month(), this.categoryId()));
     this.categories.ensureLoaded();
   }
 
-  private load(month: string): void {
+  protected clearCategory(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { categoryId: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  private load(month: string, categoryId = ''): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.service.list({ month }).subscribe({
+    this.service.list({ month, ...(categoryId ? { categoryId } : {}) }).subscribe({
       next: (transactions) => {
         this.items.set(transactions);
         this.loading.set(false);
@@ -116,7 +135,7 @@ export class TransactionsComponent {
   }
 
   private reload(): void {
-    this.load(this.month());
+    this.load(this.month(), this.categoryId());
   }
 
   protected step(delta: number): void {

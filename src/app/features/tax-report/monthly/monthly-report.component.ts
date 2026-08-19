@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MonthlyTaxReport } from '../../../core/models/tax.models';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { fullDate, monthLabel, safeMonth, shiftMonth } from '../../../shared/format/month';
@@ -25,6 +25,7 @@ import { DataTableDirective } from '../../../shared/directives/data-table.direct
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MonthPickerComponent,
+    RouterLink,
     MoneyPipe,
     AssessmentBlockComponent,
     CardComponent,
@@ -80,6 +81,16 @@ export class MonthlyReportComponent {
 
   protected step(delta: number): void {
     this.goTo(shiftMonth(this.month(), delta));
+  }
+
+  /** Mês sem venda e sem resgate: as três seções vazias ao mesmo tempo. */
+  protected empty(data: MonthlyTaxReport): boolean {
+    return (
+      data.stocks.swing === null &&
+      data.stocks.day === null &&
+      data.crypto === null &&
+      data.fixedIncome.redemptions.length === 0
+    );
   }
 
   protected pick(month: string): void {

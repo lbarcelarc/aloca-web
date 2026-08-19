@@ -35,3 +35,8 @@ td.actions .ui-button.is-ghost + .ui-button.is-ghost {
 .ui-button.is-danger-text {
   color: var(--negative);
 }
+
+/* Linha apontada por link (do resgate no IR para a aplicação). */
+tr.is-highlighted {
+  background: var(--primary-soft);
+}

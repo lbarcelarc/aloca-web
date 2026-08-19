@@ -26,7 +26,13 @@
   } @else {
     <h2 class="section">Posições</h2>
     @if (items().length === 0) {
-      <p class="muted">Nenhuma posição nesta carteira.</p>
+      <!-- Carteira não cria posição: ela organiza posições que já existem. -->
+      <app-empty-state
+        title="Nenhuma posição nesta carteira"
+        description="Carteira é organização, não origem: a posição nasce de uma operação e depois é movida para cá. Registre uma compra, ou mova para esta carteira uma posição que já existe."
+      >
+        <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
+      </app-empty-state>
     } @else {
       <app-card [flush]="true">
         <table appDataTable>
@@ -45,7 +51,14 @@
               <tr>
                 @if (item.position; as position) {
                   <td>
-                    <strong>{{ position.asset.ticker }}</strong>
+                    <a
+                      class="ticker"
+                      [routerLink]="['/portfolio/operations']"
+                      [queryParams]="{ assetId: position.asset.id }"
+                      [attr.aria-label]="'Ver operações de ' + position.asset.ticker"
+                    >
+                      <strong>{{ position.asset.ticker }}</strong>
+                    </a>
                     <span class="sub">{{ position.asset.name }}</span>
                   </td>
                   <!-- Ativo e custodiante sempre juntos: o mesmo papel em

@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { AllocationTarget } from '../../../core/models/rebalance.models';
 import { AssetClass } from '../../../core/models/portfolio.models';
+import { RouterLink } from '@angular/router';
 import { AssetsService } from '../../../core/services/assets.service';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
@@ -25,6 +26,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
   selector: 'app-targets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     ReactiveFormsModule,
     ModalComponent,
     FieldErrorsComponent,
@@ -36,7 +38,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 })
 export class TargetsComponent {
   protected readonly service = inject(RebalanceService);
-  private readonly assets = inject(AssetsService);
+  protected readonly assets = inject(AssetsService);
   private readonly builder = inject(FormBuilder);
 
   protected readonly form = this.builder.nonNullable.group({
