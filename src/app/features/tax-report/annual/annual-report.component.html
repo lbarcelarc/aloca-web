@@ -62,8 +62,10 @@
           <tr>
             <td>{{ row.label }}</td>
             <td class="numeric">{{ row.summary.totalSold | money }}</td>
-            <td class="numeric" [class.negative]="negative(row.summary.totalGrossResult)">
-              {{ row.summary.totalGrossResult | money }}
+            <td class="numeric">
+              <!-- "lucro"/"prejuízo" ao lado do número: o cabeçalho diz só
+                   "Resultado", então a palavra é quem carrega o sentido. -->
+              <app-signed-value [value]="row.summary.totalGrossResult" />
             </td>
             <td class="numeric">{{ row.summary.totalTaxDue | money }}</td>
             <td class="numeric">{{ row.summary.lossCarriedRemainingEndOfYear | money }}</td>

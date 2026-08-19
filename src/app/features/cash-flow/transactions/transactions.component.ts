@@ -26,6 +26,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
+import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 
 const STATUS_LABEL: Record<TransactionStatus, string> = {
@@ -52,6 +53,7 @@ interface Confirmation {
     ButtonDirective,
     BadgeDirective,
     DataTableDirective,
+    SignedValueComponent,
   ],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss',

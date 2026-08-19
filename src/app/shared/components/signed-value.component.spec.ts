@@ -48,6 +48,24 @@ describe('SignedValueComponent', () => {
     expect(text(element)).toContain('−');
   });
 
+  it('aceita a natureza vinda de fora, quando o valor não traz sinal', () => {
+    // Fluxo de caixa: a API devolve "100.00" para receita e para despesa, e
+    // quem classifica é o `type` do lançamento.
+    const expense = render('100.00', {
+      sign: 'negative',
+      negativeLabel: 'despesa',
+      positiveLabel: 'receita',
+    });
+    expect(text(expense)).toBe('− R$ 100,00 despesa');
+
+    const income = render('100.00', {
+      sign: 'positive',
+      negativeLabel: 'despesa',
+      positiveLabel: 'receita',
+    });
+    expect(text(income)).toBe('+ R$ 100,00 receita');
+  });
+
   it('o sinal vem do texto da API, sem converter para número', () => {
     // "-0.01" tem o sinal no primeiro caractere; nada de parseFloat.
     expect(text(render('-0.01'))).toContain('− R$ 0,01');

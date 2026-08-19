@@ -32,10 +32,10 @@ td .description {
   color: var(--text-muted);
   font-size: 0.8125rem;
 }
-td.income {
-  color: var(--positive);
-}
 tr.canceled td {
+  /* Cancelado é ruído: o valor esmaece junto com a linha, em vez de
+     continuar verde ou vermelho dentro dela. */
+  --signed-color: var(--text-muted);
   color: var(--text-muted);
   text-decoration: line-through;
 }

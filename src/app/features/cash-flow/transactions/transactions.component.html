@@ -70,8 +70,16 @@
               }
             </td>
             <td>{{ item.categoryNameSnapshot }}</td>
-            <td class="numeric" [class.income]="item.type === 'INCOME'">
-              {{ item.type === 'INCOME' ? '+' : '−' }} {{ item.amount | money }}
+            <td class="numeric">
+              <!-- O sinal não está no valor: a API manda "100.00" nos dois
+                   casos e quem classifica é o `type`. Não há coluna de tipo na
+                   tabela, então a palavra vem junto do número. -->
+              <app-signed-value
+                [value]="item.amount"
+                [sign]="item.type === 'INCOME' ? 'positive' : 'negative'"
+                positiveLabel="receita"
+                negativeLabel="despesa"
+              />
             </td>
             <td>
               <span class="status" [class]="item.status.toLowerCase()">
@@ -179,7 +187,13 @@
               >{{ parcel.installmentNumber }}/{{ parcel.installmentTotal }}</span
             >
             <span>{{ due(parcel) }}</span>
-            <span class="numeric">{{ parcel.amount | money }}</span>
+            <span class="numeric">
+              <app-signed-value
+                [value]="parcel.amount"
+                [sign]="parcel.type === 'INCOME' ? 'positive' : 'negative'"
+                [showLabel]="false"
+              />
+            </span>
             <span class="status" [class]="parcel.status.toLowerCase()">
               {{ statusLabel(parcel.status) }}
             </span>

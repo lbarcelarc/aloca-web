@@ -1,27 +1,36 @@
+/*
+ * Inline de propósito, e não `inline-flex`: numa linha de lançamento
+ * cancelado o risco da linha atravessa texto inline, mas para por fora de uma
+ * caixa flex. O alinhamento pela base já é o comportamento natural do inline.
+ */
 .ui-signed {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * A cor sai por `--signed-color`, e não direto no seletor, para que o contexto
+ * ao redor possa vencê-la: uma linha de lançamento cancelado esmaece a linha
+ * inteira, e o valor não pode continuar verde dentro dela. Estilo do pai não
+ * alcança o interior deste componente (encapsulamento), mas a variável sim.
+ */
 .ui-signed-amount {
-  color: var(--positive);
+  color: var(--signed-color, var(--positive));
   font-weight: 600;
 }
 
 .ui-signed.is-negative .ui-signed-amount {
-  color: var(--negative);
+  color: var(--signed-color, var(--negative));
 }
 
 .ui-signed.is-zero .ui-signed-amount {
-  color: var(--text);
+  color: var(--signed-color, var(--text));
   font-weight: 400;
 }
 
 /* A palavra é o que carrega o significado quando a cor não chega. */
 .ui-signed-label {
-  color: var(--text-muted);
+  margin-left: var(--space-2);
+  color: var(--signed-color, var(--text-muted));
   font-size: var(--text-xs);
   text-transform: lowercase;
 }

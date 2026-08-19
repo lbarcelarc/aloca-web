@@ -13,7 +13,10 @@
     </div>
     <div>
       <dt>{{ loss() ? 'Prejuízo' : 'Lucro' }}</dt>
-      <dd [class.negative]="loss()">{{ assessment().grossResult | money }}</dd>
+      <dd>
+        <!-- A palavra fica no <dt>; aqui o sinal basta para não depender da cor. -->
+        <app-signed-value [value]="assessment().grossResult" [showLabel]="false" />
+      </dd>
     </div>
     @if (carried()) {
       <div>
