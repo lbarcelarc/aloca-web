@@ -30,7 +30,9 @@
     </div>
     <div class="tax">
       <dt>Imposto devido</dt>
-      <dd>{{ assessment().taxDue | money }}</dd>
+      <!-- É o valor que fecha a apuração: leva o fio duplo, e por isso a
+           linha não precisa mais de borda separando. -->
+      <dd class="ui-figure is-closing">{{ assessment().taxDue | money }}</dd>
     </div>
   </dl>
 

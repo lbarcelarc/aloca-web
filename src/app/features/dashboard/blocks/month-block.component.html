@@ -22,20 +22,22 @@
   } @else if (state().data; as data) {
     <dl class="figures">
       <div>
-        <dt>Receitas</dt>
+        <dt class="ui-stamp">Receitas</dt>
         <dd>
           <app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" />
         </dd>
       </div>
       <div>
-        <dt>Despesas</dt>
+        <dt class="ui-stamp">Despesas</dt>
         <dd>
           <app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" />
         </dd>
       </div>
       <div class="balance">
-        <dt>Saldo</dt>
-        <dd>
+        <dt class="ui-stamp">Saldo</dt>
+        <!-- O saldo fecha o mês: é ele que leva o fio duplo, não as parcelas
+             que o compõem. -->
+        <dd class="ui-figure is-closing">
           <app-signed-value
             [value]="data.balance.total"
             positiveLabel="sobrando"

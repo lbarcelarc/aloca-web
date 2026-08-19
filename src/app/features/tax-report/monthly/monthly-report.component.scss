@@ -32,22 +32,17 @@
   background: var(--surface-card);
 }
 .tile-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  align-self: flex-start;
 }
 .tile.due .tile-label {
   color: var(--primary);
   font-weight: 700;
 }
 .tile strong {
-  font-size: 1.75rem;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-2xl);
 }
 .tile.withheld strong {
-  font-size: 1.25rem;
-  color: var(--text);
+  font-size: var(--text-xl);
 }
 .tile-note {
   color: var(--text);

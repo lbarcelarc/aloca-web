@@ -80,7 +80,8 @@
 
       <div class="total">
         <dt>Valor líquido</dt>
-        <dd>{{ simulation.netValue | money }}</dd>
+        <!-- O que cai na conta: é este que fecha a simulação. -->
+        <dd class="ui-figure is-closing">{{ simulation.netValue | money }}</dd>
       </div>
     </dl>
 

@@ -101,15 +101,16 @@
 
   <div class="totals">
     <div>
-      <span class="label">Patrimônio ao fim</span>
-      <strong>{{ data.finalTotalPatrimony | money }}</strong>
+      <!-- Fecha a projeção; os dois ao lado são as partes que a compõem. -->
+      <span class="ui-stamp label">Patrimônio ao fim</span>
+      <strong class="ui-figure is-closing">{{ data.finalTotalPatrimony | money }}</strong>
     </div>
     <div>
-      <span class="label">Do seu bolso</span>
+      <span class="ui-stamp label">Do seu bolso</span>
       <strong class="muted">{{ data.finalContributedAccumulated | money }}</strong>
     </div>
     <div>
-      <span class="label">Rendimento acumulado</span>
+      <span class="ui-stamp label">Rendimento acumulado</span>
       <strong class="muted">{{ data.finalYieldAccumulated | money }}</strong>
     </div>
   </div>

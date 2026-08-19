@@ -1,11 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>AlocaWeb</title>
+    <title>Aloca</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!--
+      A fonte é a identidade da tela: vem antes do CSS descobrir que precisa
+      dela. `crossorigin` é obrigatório mesmo sendo mesma origem — sem ele o
+      preload não casa com a requisição da fonte e o arquivo baixa duas vezes.
+    -->
+    <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <app-root></app-root>

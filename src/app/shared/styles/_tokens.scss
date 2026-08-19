@@ -15,16 +15,29 @@
  * dessa medição: o positivo saiu de #047857 para #0f6c4a e o de atenção saiu
  * de #b45309 para #8a5200 — os antigos ficavam abaixo de 4.5 como texto sobre
  * superfície clara. Ao mexer em qualquer cor, refazer a conta antes.
+ *
+ * IDENTIDADE. O vocabulário visual vem do papel impresso do assunto — nota de
+ * corretagem, DARF, livro razão —, e não de dashboard genérico. Três valores
+ * mudaram por isso, todos remedidos:
+ *
+ *   papel   #f4f4f1  fundo de página (era #f6f7f9, cinza-tela frio)
+ *   tinta   #0f1622  texto forte (era #111827; preto com viés de tinta)
+ *   carimbo #2b3e91  primário (era #1a4fd6, azul de landing page)
+ *
+ * Contrastes recalculados no claro: tinta/papel 16.45, carimbo/papel 8.66,
+ * carimbo/branco 9.54, branco/carimbo 9.54, texto/papel 8.52, muted/papel
+ * 5.29, muted/afundado 5.11, positivo/papel 5.84, negativo/papel 5.98,
+ * atenção/papel 5.85. O escuro não mudou.
  */
 
 :root {
   /* ---- superfícies ---- */
-  --surface-page: #f6f7f9;
+  --surface-page: #f4f4f1;
   --surface-card: #ffffff;
   --surface-sunken: #eef0f4;
 
   /* ---- texto ---- */
-  --text-strong: #111827;
+  --text-strong: #0f1622;
   --text: #3f4753;
   --text-muted: #5c6673;
   --text-on-primary: #ffffff;
@@ -35,9 +48,9 @@
   --border-strong: #cdd2da;
 
   /* ---- intenção ---- */
-  --primary: #1a4fd6;
-  --primary-hover: #163fae;
-  --primary-soft: #eaf0ff;
+  --primary: #2b3e91;
+  --primary-hover: #1f2e70;
+  --primary-soft: #eceef9;
   --positive: #0f6c4a;
   --positive-soft: #e8f6ef;
   --negative: #b3261e;
@@ -58,13 +71,25 @@
    * Não é escala semântica: aqui a cor não significa bom/ruim, só separa
    * categorias. Os quatro tons foram escolhidos com duas contas feitas antes:
    * contraste >= 4,5:1 sobre a própria superfície nos dois temas, e distância
-   * perceptual >= 100 entre eles, para não virarem "três azuis parecidos".
+   * perceptual entre eles, para não virarem "três azuis parecidos".
    *
    * A cor continua sendo REFORÇO: o selo escreve o nome da classe, e a
    * informação sobrevive sem cor nenhuma.
+   *
+   * AÇÃO ACOMPANHOU O CARIMBO. Com o primário virando azul de carimbo, dois
+   * azuis quase iguais dividiriam a mesma tela — a classe é que se alinhou,
+   * porque a identidade é do primário e a cor de classe é funcional. Medido em
+   * ΔE76 (distância perceptual em CIELAB), o par mais próximo MELHOROU:
+   *
+   *   claro, antes:   ação×BDR 26.6 · cripto×RF 74.9 · ação×RF 110.1
+   *   claro, agora:   ação×BDR 35.2 · cripto×RF 74.9 · ação×RF  82.9
+   *   escuro (não mudou): ação×BDR 25.6 é o mínimo
+   *
+   * Contraste de cada classe sobre papel/cartão no claro: ação 8.66/9.54,
+   * BDR 7.91/8.72, cripto 5.68/6.26, RF 5.84/6.43.
    */
-  --class-acao: #1a4fd6;
-  --class-acao-soft: #eaf0ff;
+  --class-acao: #2b3e91;
+  --class-acao-soft: #eceef9;
   --class-bdr: #6b21a8;
   --class-bdr-soft: #f5ecfd;
   --class-cripto: #9a4a00;
@@ -77,8 +102,22 @@
 
   --focus-ring: var(--primary);
 
-  /* ---- tipografia ---- */
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /**
+   * ---- tipografia ----
+   *
+   * Uma família só, Archivo (Omnibus-Type, Buenos Aires), variável nos eixos
+   * de peso e de LARGURA. As três vozes do app saem do eixo de largura, não de
+   * famílias diferentes: carimbo 80%, interface 100%, número 112%.
+   *
+   * A fonte é auto-hospedada (`public/fonts`), instanciada em wght 400–700 e
+   * wdth 78–115 e subsetada para o que o app escreve: 59,7 kB contra 90 kB do
+   * arquivo cheio da Google. A pilha de sistema continua como fallback — se a
+   * fonte não carregar, o app fica exatamente como era antes.
+   */
+  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --width-stamp: 80%;
+  --width-ui: 100%;
+  --width-figure: 112%;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
@@ -108,6 +147,13 @@
 
   /** Véu atrás de modal e gaveta. Escuro nos dois temas, de propósito. */
   --scrim: rgb(9 11 15 / 55%);
+
+  /**
+   * Fio duplo da apuração — o traço que fecha um valor no livro razão e no
+   * resumo da nota de corretagem. É o único ornamento do app, e significa
+   * "daqui não passa: este é o valor apurado".
+   */
+  --rule-figure: rgb(15 22 34 / 62%);
 
   --shadow-sm: 0 1px 2px rgb(17 24 39 / 6%);
   --shadow-md: 0 4px 12px rgb(17 24 39 / 10%);
@@ -153,6 +199,7 @@
   --warning-soft: #2a2110;
 
   --scrim: rgb(0 0 0 / 65%);
+  --rule-figure: rgb(242 244 247 / 55%);
 
   --surface-nav: var(--surface-page);
 

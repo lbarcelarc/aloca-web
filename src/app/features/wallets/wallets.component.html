@@ -55,7 +55,9 @@
           <!-- O total vem pronto da API (includeTotals=true). Continua
                valendo a regra: o front não soma valor monetário — quem
                agrega é o backend. -->
-          <p class="total">{{ row.wallet.totalValue | money }}</p>
+          <p>
+            <span class="ui-figure is-closing total">{{ row.wallet.totalValue | money }}</span>
+          </p>
 
           <div class="actions">
             <a appButton="ghost" size="sm" [routerLink]="['/wallets', row.wallet.id]"

@@ -4,12 +4,29 @@
  * Base e utilitários. Nenhuma cor literal daqui para baixo — só `var(--token)`.
  */
 
+/**
+ * Archivo variável, auto-hospedada. Um arquivo com os dois eixos: o de peso e
+ * o de LARGURA, que é de onde saem as três vozes do app (ver `_tokens.scss`).
+ *
+ * `font-display: swap` porque nenhum número deste app pode ficar invisível
+ * esperando fonte: a pilha de sistema desenha primeiro e a Archivo substitui.
+ */
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-var.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-stretch: 78% 115%;
+  font-style: normal;
+  font-display: swap;
+}
+
 * {
   box-sizing: border-box;
 }
 
 html {
   font-family: var(--font-sans);
+  font-stretch: var(--width-ui);
 }
 
 body {
@@ -50,6 +67,77 @@ th.numeric {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/**
+ * ---- as três vozes ----
+ *
+ * `ui-figure` é a VOZ DO NÚMERO: largura expandida, para o valor apurado ter
+ * mais espaço horizontal, não menos. Vale só para número SOLTO (herói, linha
+ * de fechamento); dentro de uma coluna de tabela a largura tem que ser a mesma
+ * em todas as células, senão o alinhamento que `tabular-nums` garante se perde.
+ */
+.ui-figure {
+  display: inline-block;
+  /* Dentro de um contêiner flex em coluna, um item se estica: sem isto o fio
+     duplo teria a largura do cartão em vez da largura do número. */
+  align-self: flex-start;
+  font-stretch: var(--width-figure);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+
+/**
+ * O fio duplo fecha o valor, como no livro razão. Ele tem a largura do NÚMERO,
+ * nunca a do cartão — é o valor que está sendo fechado, não o bloco.
+ */
+.ui-figure.is-closing {
+  position: relative;
+  padding-bottom: calc(var(--space-2) + 5px);
+}
+
+.ui-figure.is-closing::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--space-1);
+  height: 5px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--rule-figure) 0 2px,
+    transparent 2px 4px,
+    var(--rule-figure) 4px 5px
+  );
+  transform-origin: left center;
+  animation: rule-draw var(--transition) ease-out;
+}
+
+@keyframes rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/**
+ * `ui-stamp` é a VOZ DO CARIMBO: estreita, em caixa alta, para o rótulo que
+ * diz de que o número é feito — a base ("a custo", "valor de hoje"), a
+ * competência, o cabeçalho da coluna. Rótulo, nunca frase.
+ */
+.ui-stamp {
+  display: inline-block;
+  font-stretch: var(--width-stamp);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .muted {

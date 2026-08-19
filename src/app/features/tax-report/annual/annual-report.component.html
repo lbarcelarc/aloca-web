@@ -24,8 +24,8 @@
 } @else if (report(); as data) {
   <div class="tiles">
     <div class="tile due" [class.zero]="!due()">
-      <span class="tile-label">A pagar no ano, via DARF</span>
-      <strong>{{ data.totalTaxDueViaDarf | money }}</strong>
+      <span class="ui-stamp tile-label">A pagar no ano, via DARF</span>
+      <strong class="ui-figure is-closing">{{ data.totalTaxDueViaDarf | money }}</strong>
       <span class="tile-note">Soma do imposto apurado em ações e cripto nos 12 meses.</span>
       <span class="tile-note faint">
         O sistema não registra pagamentos: este total não diminui conforme você paga os DARFs de
@@ -34,8 +34,8 @@
     </div>
 
     <div class="tile withheld">
-      <span class="tile-label">Retido na fonte no ano</span>
-      <strong>{{ data.totalIrWithheldAtSource | money }}</strong>
+      <span class="ui-stamp tile-label">Retido na fonte no ano</span>
+      <strong class="ui-figure is-closing">{{ data.totalIrWithheldAtSource | money }}</strong>
       <span class="tile-note">
         Já descontado nos resgates de renda fixa — informativo para a declaração, não é valor a
         pagar.

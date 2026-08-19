@@ -131,13 +131,9 @@ ul.legend li {
 }
 .totals .label {
   display: block;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .totals strong {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }
 h3.section {
