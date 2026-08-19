@@ -133,6 +133,33 @@ Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-a
   devolvendo totais por tipo (receita/despesa) e por status
   (pago/pendente).**
 
+- **A conta não tem nenhum endpoint de escrita.** A superfície é
+  register/login/refresh/logout e `GET /users/me` — conferido rota a rota em
+  18/08/2026, incluindo as que nem estão no Swagger: `PATCH /users/me`,
+  `PUT /users/me`, `DELETE /users/me`, `POST /auth/change-password`,
+  `PATCH /auth/password`, `POST /auth/forgot-password`, `GET /auth/sessions` e
+  `POST /auth/logout-all` respondem 404. Consequências na tela de
+  configurações, que hoje é só leitura:
+
+  1. **Editar perfil** (nome, moeda base, fuso) — falta `PATCH /users/me`.
+     ⚠️ **Ao implementar, lembrar:** o front formata todo valor em `pt-BR` com
+     `BRL` fixo (`shared/format/decimal-format.ts`). Hoje isso é verdade porque
+     `baseCurrency` é sempre `"BRL"` e não muda. No dia em que ela virar
+     editável, **a formatação precisa passar a respeitá-la na mesma entrega** —
+     senão a tela passa a exibir dólar com cifrão de real, e o erro não aparece
+     em teste nenhum, porque tudo continua "funcionando".
+  2. **Trocar a senha estando logado** — falta um endpoint que receba senha
+     atual e nova. Sem ele não existe caminho nenhum para trocar senha, já que
+     recuperação por e-mail também não existe (e depende de infraestrutura de
+     e-mail que o `aloca-api` declaradamente não tem — 6f fora de escopo).
+  3. **Excluir a conta** — não é só um endpoint: envolve decidir o que fazer
+     com o ledger e com o log de auditoria da fase 6c.
+
+  Fora dessa lista de propósito: encerrar todas as sessões. O `logout` revoga
+  um refresh token e o access token segue válido até expirar — comportamento
+  normal de JWT stateless, e a tela explica isso em vez de prometer o que não
+  há.
+
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).
