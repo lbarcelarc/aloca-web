@@ -23,13 +23,13 @@ ul.goals {
 }
 ul.goals li {
   padding: 1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 ul.goals li.archived {
-  background: #f9fafb;
-  color: #6b7280;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
 }
 ul.goals header {
   display: flex;
@@ -43,12 +43,12 @@ ul.goals header {
   font-size: 1.0625rem;
 }
 .badge.achieved {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--positive-soft);
+  color: var(--positive);
 }
 .badge.overdue {
-  background: #fdeceb;
-  color: #b3261e;
+  background: var(--negative-soft);
+  color: var(--negative);
 }
 .source {
   margin: 0 0 0.6rem;
@@ -68,15 +68,15 @@ ul.goals header {
 .track {
   height: 0.5rem;
   border-radius: 999px;
-  background: #f1f3f5;
+  background: var(--border-subtle);
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  background: #1d4ed8;
+  background: var(--primary);
 }
 .fill.achieved {
-  background: #047857;
+  background: var(--positive);
 }
 .percent {
   margin: 0.35rem 0 0.6rem;
@@ -92,5 +92,5 @@ ul.goals header {
   margin-top: 0.75rem;
 }
 .btn.link.danger-link {
-  color: #b3261e;
+  color: var(--negative);
 }

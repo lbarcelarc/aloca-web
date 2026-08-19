@@ -1,8 +1,8 @@
 .block {
   padding: 1.1rem 1.4rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 header {
   display: flex;

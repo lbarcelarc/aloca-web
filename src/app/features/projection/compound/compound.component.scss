@@ -5,9 +5,9 @@
   flex-wrap: wrap;
   max-width: 48rem;
   padding: 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 .card .field {
   flex: 1 1 12rem;
@@ -22,9 +22,9 @@
 .chart {
   flex: 3 1 24rem;
   padding: 1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 .chart h2 {
   margin: 0 0 0.75rem;
@@ -33,9 +33,9 @@
 .assumptions {
   flex: 1 1 16rem;
   padding: 1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #f9fafb;
+  background: var(--surface-sunken);
 }
 .assumptions h3 {
   margin: 0 0 0.5rem;
@@ -52,7 +52,7 @@
   font-size: 0.875rem;
 }
 .assumptions dt {
-  color: #4b5563;
+  color: var(--text);
 }
 .assumptions dd {
   margin: 0;
@@ -62,7 +62,7 @@
   margin: 0.75rem 0 0;
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: #4b5563;
+  color: var(--text);
 }
 ul.legend {
   display: flex;
@@ -72,7 +72,7 @@ ul.legend {
   padding: 0;
   list-style: none;
   font-size: 0.8125rem;
-  color: #4b5563;
+  color: var(--text);
 }
 ul.legend li {
   display: flex;
@@ -97,13 +97,13 @@ ul.legend li {
 .totals > div {
   flex: 1 1 12rem;
   padding: 0.85rem 1.1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 .totals .label {
   display: block;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;

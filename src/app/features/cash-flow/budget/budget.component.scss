@@ -14,7 +14,7 @@
 }
 .month-nav input {
   padding: 0.4rem 0.5rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   font-family: inherit;
   font-size: 0.875rem;
@@ -34,9 +34,9 @@ ul.budgets {
 }
 ul.budgets li {
   padding: 1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 ul.budgets header {
   display: flex;
@@ -69,18 +69,18 @@ ul.budgets header {
 .track {
   height: 0.5rem;
   border-radius: 999px;
-  background: #f1f3f5;
+  background: var(--border-subtle);
   overflow: hidden;
 }
 .fill {
   height: 100%;
-  background: #1d4ed8;
+  background: var(--primary);
 }
 .fill.near {
-  background: #b45309;
+  background: var(--warning);
 }
 .fill.over {
-  background: #b3261e;
+  background: var(--negative);
 }
 .percent {
   margin: 0.35rem 0 0;

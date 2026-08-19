@@ -16,9 +16,9 @@ ul.wallets {
 }
 ul.wallets li {
   padding: 1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 ul.wallets header {
   display: flex;
@@ -27,7 +27,7 @@ ul.wallets header {
   margin-bottom: 0.35rem;
 }
 ul.wallets header a {
-  color: #111827;
+  color: var(--text-strong);
   font-weight: 600;
   font-size: 1.0625rem;
   text-decoration: none;
@@ -54,7 +54,7 @@ a.btn.link {
   text-decoration: underline;
 }
 .btn.link.danger-link {
-  color: #b3261e;
+  color: var(--negative);
 }
 .form-actions a.btn {
   display: inline-block;

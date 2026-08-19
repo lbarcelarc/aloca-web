@@ -1,6 +1,6 @@
 .subject {
   margin: 0 0 1rem;
-  color: #4b5563;
+  color: var(--text);
   font-size: 0.875rem;
 }
 .field.date .row {
@@ -13,10 +13,10 @@
 .exempt {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #a7f3d0;
+  border: 1px solid var(--positive);
   border-radius: 8px;
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--positive-soft);
+  color: var(--positive);
   font-size: 0.875rem;
 }
 dl.cascade {
@@ -40,31 +40,31 @@ dl.cascade dd {
 .rate,
 .note {
   display: block;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 .rate {
   font-weight: 600;
-  color: #4b5563;
+  color: var(--text);
 }
 .subtotal {
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border);
   font-weight: 600;
 }
 .deduction dd {
-  color: #b3261e;
+  color: var(--negative);
 }
 .total {
-  border-top: 2px solid #111827;
+  border-top: 2px solid var(--text-strong);
   font-size: 1.125rem;
   font-weight: 700;
 }
 .warning {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #f2b8b5;
+  border: 1px solid var(--negative);
   border-radius: 8px;
-  background: #fdeceb;
-  color: #7f1d1d;
+  background: var(--negative-soft);
+  color: var(--negative);
   font-size: 0.875rem;
 }

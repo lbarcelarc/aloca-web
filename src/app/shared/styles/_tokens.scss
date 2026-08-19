@@ -45,6 +45,9 @@
   --warning: #8a5200;
   --warning-soft: #fdf5e6;
 
+  /** Cor de série de gráfico sem equivalente semântico (classe BDR). */
+  --chart-bdr: #7c3aed;
+
   --focus-ring: var(--primary);
 
   /* ---- tipografia ---- */
@@ -123,6 +126,8 @@
   --warning-soft: #2a2110;
 
   --scrim: rgb(0 0 0 / 65%);
+
+  --chart-bdr: #b69cff;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);

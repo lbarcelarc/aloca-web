@@ -20,13 +20,13 @@
     }
 
     @if (bandPath(); as path) {
-      <path [attr.d]="path" [attr.fill]="band()!.color" class="band" />
+      <path [attr.d]="path" [style.fill]="band()!.color" class="band" />
     }
 
     @for (path of paths(); track path.key) {
       <path
         [attr.d]="path.d"
-        [attr.stroke]="path.color"
+        [style.stroke]="path.color"
         [attr.stroke-dasharray]="path.dashed ? '6 4' : null"
         class="line"
       />

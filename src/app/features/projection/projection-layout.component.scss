@@ -4,10 +4,10 @@
 .disclaimer {
   margin-bottom: 1.25rem;
   padding: 0.85rem 1.1rem;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--warning);
   border-radius: 10px;
-  background: #fffbeb;
-  color: #78350f;
+  background: var(--warning-soft);
+  color: var(--warning);
   font-size: 0.9375rem;
   line-height: 1.5;
 }
@@ -16,17 +16,17 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border);
 }
 .subnav a {
   padding: 0.6rem 0.9rem;
-  color: #4b5563;
+  color: var(--text);
   text-decoration: none;
   border-bottom: 2px solid transparent;
   font-size: 0.9375rem;
 }
 .subnav a.active {
-  color: #1d4ed8;
-  border-bottom-color: #1d4ed8;
+  color: var(--primary);
+  border-bottom-color: var(--primary);
   font-weight: 600;
 }

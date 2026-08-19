@@ -4,7 +4,7 @@
 .back {
   display: inline-block;
   margin-bottom: 0.35rem;
-  color: #4b5563;
+  color: var(--text);
   font-size: 0.875rem;
   text-decoration: none;
 }
@@ -20,7 +20,7 @@ h2.section:first-of-type {
 }
 .sub {
   display: block;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 400;
 }
@@ -32,10 +32,10 @@ h2.section:first-of-type {
 .moved {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #a7f3d0;
+  border: 1px solid var(--positive);
   border-radius: 8px;
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--positive-soft);
+  color: var(--positive);
   font-size: 0.875rem;
 }
 a.btn {

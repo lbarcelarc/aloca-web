@@ -14,7 +14,7 @@
 }
 .month-nav input {
   padding: 0.4rem 0.5rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   font-family: inherit;
   font-size: 0.875rem;
@@ -29,14 +29,14 @@ td .description {
 }
 .hint-inline {
   margin-left: 0.5rem;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.8125rem;
 }
 td.income {
-  color: #047857;
+  color: var(--positive);
 }
 tr.canceled td {
-  color: #9ca3af;
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 tr.canceled td.actions {
@@ -49,26 +49,26 @@ td.actions .btn.link + .btn.link {
   margin-left: 0.75rem;
 }
 .btn.link.danger-link {
-  color: #b3261e;
+  color: var(--negative);
 }
 .status {
   font-size: 0.8125rem;
   font-weight: 600;
 }
 .status.pending {
-  color: #b45309;
+  color: var(--warning);
 }
 .status.paid {
-  color: #047857;
+  color: var(--positive);
 }
 .status.canceled {
-  color: #6b7280;
+  color: var(--text-muted);
 }
 ul.series {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 ul.series li {
@@ -77,14 +77,14 @@ ul.series li {
   gap: 0.75rem;
   align-items: center;
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 0.875rem;
 }
 ul.series li:last-child {
   border-bottom: 0;
 }
 ul.series li.current {
-  background: #eff6ff;
+  background: var(--primary-soft);
 }
 ul.series .numeric {
   text-align: right;

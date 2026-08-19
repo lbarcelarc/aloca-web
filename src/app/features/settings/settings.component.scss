@@ -9,9 +9,9 @@
 }
 .block {
   padding: 1.1rem 1.4rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 h2 {
   margin: 0 0 0.75rem;
@@ -25,14 +25,14 @@ dl > div {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.35rem 0;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--border-subtle);
   font-size: 0.9375rem;
 }
 dl > div:last-child {
   border-bottom: 0;
 }
 dt {
-  color: #4b5563;
+  color: var(--text);
 }
 dd {
   margin: 0;
@@ -50,11 +50,11 @@ code {
   margin-top: 0.85rem;
 }
 .up {
-  color: #047857;
+  color: var(--positive);
   font-weight: 600;
 }
 .down {
-  color: #b3261e;
+  color: var(--negative);
   font-weight: 600;
 }
 dd .btn.link {

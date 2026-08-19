@@ -10,18 +10,18 @@ h2.section:first-of-type {
 }
 .tag {
   margin-left: 0.5rem;
-  color: #065f46;
+  color: var(--positive);
   font-size: 0.75rem;
   font-weight: 600;
 }
 .sub {
   display: block;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.75rem;
   font-weight: 400;
 }
 td.deduction {
-  color: #b3261e;
+  color: var(--negative);
 }
 td.strong {
   font-weight: 600;
@@ -33,5 +33,5 @@ td.actions .btn.link + .btn.link {
   margin-left: 0.75rem;
 }
 .btn.link.danger-link {
-  color: #b3261e;
+  color: var(--negative);
 }

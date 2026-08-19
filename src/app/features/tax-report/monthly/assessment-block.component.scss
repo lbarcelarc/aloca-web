@@ -1,9 +1,9 @@
 .assessment {
   flex: 1 1 16rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface-card);
 }
 header {
   display: flex;
@@ -16,8 +16,8 @@ h4 {
   font-size: 0.9375rem;
 }
 .badge.exempt {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--positive-soft);
+  color: var(--positive);
 }
 dl {
   margin: 0;
@@ -30,19 +30,19 @@ dl > div {
   font-size: 0.875rem;
 }
 dt {
-  color: #4b5563;
+  color: var(--text);
 }
 dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 dd.negative {
-  color: #b3261e;
+  color: var(--negative);
 }
 .tax {
   margin-top: 0.35rem;
   padding-top: 0.5rem;
-  border-top: 1px solid #f1f3f5;
+  border-top: 1px solid var(--border-subtle);
   font-weight: 600;
 }
 .note {

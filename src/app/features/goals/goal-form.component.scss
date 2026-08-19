@@ -14,13 +14,13 @@ label.source {
   gap: 0.6rem;
   padding: 0.7rem 0.8rem;
   margin-bottom: 0.5rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 10px;
   cursor: pointer;
 }
 label.source.selected {
-  border-color: #1d4ed8;
-  background: #f8faff;
+  border-color: var(--primary);
+  background: var(--primary-soft);
 }
 label.source input[type='radio'] {
   margin-top: 0.2rem;
@@ -35,14 +35,14 @@ label.source input[type='radio'] {
   font-size: 0.9375rem;
 }
 .source-description {
-  color: #4b5563;
+  color: var(--text);
   font-size: 0.8125rem;
 }
 .source-body select,
 .source-body input[type='text'] {
   margin-top: 0.4rem;
   padding: 0.45rem 0.6rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   font-family: inherit;
   font-size: 0.875rem;
@@ -50,23 +50,23 @@ label.source input[type='radio'] {
 .warning {
   margin: 0.25rem 0 0;
   padding: 0.6rem 0.8rem;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--warning);
   border-radius: 8px;
-  background: #fffbeb;
-  color: #78350f;
+  background: var(--warning-soft);
+  color: var(--warning);
   font-size: 0.8125rem;
 }
 .source-locked {
   margin-bottom: 1rem;
   padding: 0.7rem 0.8rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--surface-sunken);
   font-size: 0.9375rem;
 }
 .source-locked .hint {
   display: block;
   margin-top: 0.25rem;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.8125rem;
 }

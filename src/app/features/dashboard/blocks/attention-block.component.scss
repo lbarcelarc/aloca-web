@@ -1,8 +1,8 @@
 .block {
   padding: 1.1rem 1.4rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 h2 {
   margin: 0 0 0.6rem;
@@ -21,23 +21,23 @@ li {
   padding: 0.6rem 0.75rem;
   margin-bottom: 0.5rem;
   border-radius: 10px;
-  border-left: 3px solid #d1d5db;
-  background: #f9fafb;
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface-sunken);
 }
 li:last-child {
   margin-bottom: 0;
 }
 li.darf {
-  border-left-color: #b3261e;
+  border-left-color: var(--negative);
 }
 li.budget {
-  border-left-color: #b45309;
+  border-left-color: var(--warning);
 }
 li.concentration {
-  border-left-color: #b45309;
+  border-left-color: var(--warning);
 }
 li.pending {
-  border-left-color: #1d4ed8;
+  border-left-color: var(--primary);
 }
 .text {
   display: flex;
@@ -45,11 +45,11 @@ li.pending {
   gap: 0.15rem;
 }
 .detail {
-  color: #4b5563;
+  color: var(--text);
   font-size: 0.8125rem;
 }
 li a {
-  color: #1d4ed8;
+  color: var(--primary);
   font-size: 0.875rem;
   white-space: nowrap;
 }

@@ -25,25 +25,25 @@
   gap: 0.25rem;
   padding: 1rem 1.25rem;
   border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--surface-card);
 }
 .tile.due {
-  border-color: #1d4ed8;
-  background: #f8faff;
+  border-color: var(--primary);
+  background: var(--primary-soft);
 }
 .tile.due.zero {
-  border-color: #e5e7eb;
-  background: #fff;
+  border-color: var(--border);
+  background: var(--surface-card);
 }
 .tile-label {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #6b7280;
+  color: var(--text-muted);
 }
 .tile.due .tile-label {
-  color: #1d4ed8;
+  color: var(--primary);
   font-weight: 700;
 }
 .tile strong {
@@ -52,15 +52,15 @@
 }
 .tile.withheld strong {
   font-size: 1.25rem;
-  color: #4b5563;
+  color: var(--text);
 }
 .tile-note {
-  color: #4b5563;
+  color: var(--text);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 .tile-note.faint {
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.75rem;
 }
 h2.section {
@@ -68,13 +68,13 @@ h2.section {
   font-size: 1.0625rem;
 }
 td.negative {
-  color: #b3261e;
+  color: var(--negative);
 }
 td.strong {
   font-weight: 600;
 }
 tr.empty td {
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 .note {
   margin: 0.75rem 0 0;

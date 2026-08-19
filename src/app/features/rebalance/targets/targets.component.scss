@@ -17,9 +17,9 @@ ul.groups {
 }
 ul.groups > li {
   padding: 1rem 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 ul.groups header {
   display: flex;
@@ -37,14 +37,14 @@ ul.groups h2 {
 }
 .precedence {
   margin: 0.5rem 0 0;
-  color: #4b5563;
+  color: var(--text);
   font-size: 0.8125rem;
   line-height: 1.45;
 }
 ul.assets {
   margin: 0.75rem 0 0;
   padding: 0.5rem 0 0;
-  border-top: 1px solid #f1f3f5;
+  border-top: 1px solid var(--border-subtle);
   list-style: none;
 }
 ul.assets li {
@@ -67,18 +67,18 @@ ul.assets .row-actions {
   margin-top: 0;
 }
 .btn.link.danger-link {
-  color: #b3261e;
+  color: var(--negative);
 }
 .target-locked {
   margin: 0 0 1rem;
   padding: 0.7rem 0.85rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--surface-sunken);
 }
 .target-locked .hint {
   display: block;
   margin-top: 0.2rem;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.8125rem;
 }

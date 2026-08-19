@@ -35,31 +35,31 @@ const SCENARIOS: ReadonlyArray<{
     key: 'p90',
     title: 'Cenário otimista',
     meaning: 'Só 10% das trajetórias simuladas superaram este valor. Não é meta.',
-    color: '#047857',
+    color: 'var(--positive)',
   },
   {
     key: 'p50',
     title: 'Mediana das trajetórias',
     meaning:
       'Metade das trajetórias terminou acima, metade abaixo. Não é "o resultado provável" — é o meio da distribuição.',
-    color: '#1d4ed8',
+    color: 'var(--primary)',
   },
   {
     key: 'p10',
     title: 'Cenário pessimista',
     meaning:
       'Só 10% das trajetórias terminaram abaixo disto. Não é um piso garantido: pode ser pior.',
-    color: '#b45309',
+    color: 'var(--warning)',
   },
 ];
 
 const CHART_SERIES: ChartSeries[] = [
-  { key: 'p90', label: 'Otimista (p90)', color: '#047857', dashed: true },
-  { key: 'p50', label: 'Mediana (p50)', color: '#1d4ed8' },
-  { key: 'p10', label: 'Pessimista (p10)', color: '#b45309', dashed: true },
+  { key: 'p90', label: 'Otimista (p90)', color: 'var(--positive)', dashed: true },
+  { key: 'p50', label: 'Mediana (p50)', color: 'var(--primary)' },
+  { key: 'p10', label: 'Pessimista (p10)', color: 'var(--warning)', dashed: true },
 ];
 
-const BAND: ChartBand = { upperKey: 'p90', lowerKey: 'p10', color: '#1d4ed8' };
+const BAND: ChartBand = { upperKey: 'p90', lowerKey: 'p10', color: 'var(--primary)' };
 
 @Component({
   selector: 'app-monte-carlo',

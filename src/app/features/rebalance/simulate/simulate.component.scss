@@ -4,9 +4,9 @@
   gap: 1rem;
   max-width: 32rem;
   padding: 1.25rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-card);
 }
 .card .field {
   flex: 1;
@@ -35,9 +35,9 @@ ul.recommendations {
 }
 ul.recommendations li {
   padding: 0.9rem 1.1rem;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--primary);
   border-radius: 12px;
-  background: #f8faff;
+  background: var(--primary-soft);
 }
 ul.recommendations header {
   display: flex;
@@ -48,11 +48,11 @@ ul.recommendations header {
 }
 .action {
   font-size: 1rem;
-  color: #1e3a8a;
+  color: var(--primary);
 }
 .target {
   font-size: 0.75rem;
-  color: #4b5563;
+  color: var(--text);
   white-space: nowrap;
 }
 .numbers {
@@ -68,10 +68,10 @@ ul.recommendations header {
 .alerts {
   margin-top: 1.75rem;
   padding: 1rem 1.25rem;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--warning);
   border-radius: 12px;
-  background: #fffbeb;
-  color: #78350f;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 .alerts h2 {
   margin: 0 0 0.6rem;
@@ -84,7 +84,7 @@ ul.recommendations header {
 }
 .alerts li {
   padding: 0.35rem 0;
-  border-bottom: 1px solid #fef3c7;
+  border-bottom: 1px solid var(--warning-soft);
 }
 .alerts li:last-child {
   border-bottom: 0;
@@ -94,12 +94,12 @@ ul.recommendations header {
   font-size: 0.9375rem;
 }
 .alerts .scope {
-  color: #92400e;
+  color: var(--warning);
   font-size: 0.8125rem;
 }
 .alerts .numbers {
   display: block;
-  color: #92400e;
+  color: var(--warning);
 }
 .alerts .explain {
   margin: 0.75rem 0 0;
@@ -110,9 +110,9 @@ ul.recommendations header {
   margin: 1.5rem 0 0;
   max-width: 46rem;
   padding: 0.85rem 1.1rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #f9fafb;
+  background: var(--surface-sunken);
   font-size: 0.875rem;
   line-height: 1.5;
 }

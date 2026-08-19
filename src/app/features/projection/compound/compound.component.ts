@@ -21,8 +21,13 @@ const HORIZONS = [
 ];
 
 const SERIES: ChartSeries[] = [
-  { key: 'totalPatrimony', label: 'Patrimônio projetado', color: '#1d4ed8' },
-  { key: 'contributedAccumulated', label: 'Só os aportes', color: '#6b7280', dashed: true },
+  { key: 'totalPatrimony', label: 'Patrimônio projetado', color: 'var(--primary)' },
+  {
+    key: 'contributedAccumulated',
+    label: 'Só os aportes',
+    color: 'var(--text-muted)',
+    dashed: true,
+  },
 ];
 
 @Component({
