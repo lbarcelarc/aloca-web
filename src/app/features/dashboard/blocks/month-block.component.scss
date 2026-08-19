@@ -1,0 +1,51 @@
+.block {
+  padding: 1.1rem 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: 0.6rem;
+}
+h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+header a {
+  color: var(--primary);
+  font-size: 0.875rem;
+}
+.figures {
+  display: flex;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  margin: 0;
+}
+.figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+dd {
+  margin: 0;
+  font-size: 1.125rem;
+}
+/* O saldo é a resposta da tela; receitas e despesas são a memória do cálculo. */
+.balance dd {
+  font-size: 1.375rem;
+}
+.note {
+  margin: 0.85rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Budget } from '../../core/models/cash-flow.models';
+import { Budget, TransactionsSummary } from '../../core/models/cash-flow.models';
 import { InsightsSummary } from '../../core/models/dashboard.models';
 import { Goal } from '../../core/models/goal.models';
 import { Transaction } from '../../core/models/cash-flow.models';
@@ -21,18 +21,27 @@ function idle<T>(): Block<T> {
   return { loading: true, error: false, data: null };
 }
 
+/** Fonte que só sai quando alguém pede: nem carregando, nem pronta. */
+function untouched<T>(): Block<T> {
+  return { loading: false, error: false, data: null };
+}
+
 /**
  * Estado do dashboard, uma fatia por fonte.
  *
- * As quatro chamadas saem **em paralelo e independentes** — nada de
+ * As chamadas saem **em paralelo e independentes** — nada de
  * `forkJoin`. É a primeira tela da sessão, então provavelmente pega o cold
- * start do Render (até ~50 s), e o resumo com IA custa mais que os outros
- * (0,8–1,5 s contra ~200 ms). Amarrar tudo num único observable faria o bloco
+ * start do Render (até ~50 s). Amarrar tudo num único observable faria o bloco
  * mais lento decidir quando a tela aparece, e uma falha isolada apagaria
  * blocos que já teriam dado certo.
  *
  * Cada bloco expõe `loading`, `error` e `data`, e cada um pode ser recarregado
  * sozinho pelo botão de "tentar de novo" da sua área.
+ *
+ * O TEXTO DA IA É A QUINTA FONTE, e é a única que não sai sozinha: a API só o
+ * gera com `includeInsight=true`, o que significa uma chamada de LLM (0,8–1,5 s
+ * e token gasto) a cada abertura do dashboard. Abrir a tela não é o mesmo que
+ * querer ler a interpretação, então quem dispara é o botão do bloco.
  */
 @Injectable()
 export class DashboardStore {
@@ -42,9 +51,12 @@ export class DashboardStore {
   private readonly goals = inject(GoalsService);
 
   readonly summary = signal<Block<InsightsSummary>>(idle());
+  /** Só sai por clique — ver a nota da classe. */
+  readonly insight = signal<Block<InsightsSummary>>(untouched());
   readonly budgetList = signal<Block<Budget[]>>(idle());
   readonly pending = signal<Block<Transaction[]>>(idle());
   readonly goalList = signal<Block<Goal[]>>(idle());
+  readonly monthSummary = signal<Block<TransactionsSummary>>(idle());
 
   /** Mês corrente, usado pelos blocos de orçamento e pendências. */
   readonly month = currentMonth();
@@ -55,7 +67,8 @@ export class DashboardStore {
       this.summary().loading &&
       this.budgetList().loading &&
       this.pending().loading &&
-      this.goalList().loading,
+      this.goalList().loading &&
+      this.monthSummary().loading,
   );
 
   loadAll(): void {
@@ -63,10 +76,28 @@ export class DashboardStore {
     this.loadBudgets();
     this.loadPending();
     this.loadGoals();
+    this.loadMonthSummary();
   }
 
   loadSummary(): void {
     fill(this.summary, this.insights.summary());
+  }
+
+  /**
+   * Pede o texto interpretativo. A resposta traz os números de novo, e eles
+   * substituem os que estão na tela de propósito: o texto afirma comentar
+   * "os mesmos números que você já viu acima", e essa frase só continua
+   * verdadeira se os dois vierem da mesma resposta.
+   */
+  generateInsight(): void {
+    this.insight.set({ loading: true, error: false, data: null });
+    this.insights.summary({ withInsight: true }).subscribe({
+      next: (data) => {
+        this.insight.set({ loading: false, error: false, data });
+        this.summary.set({ loading: false, error: false, data });
+      },
+      error: () => this.insight.set({ loading: false, error: true, data: null }),
+    });
   }
 
   loadBudgets(): void {
@@ -79,6 +110,10 @@ export class DashboardStore {
 
   loadGoals(): void {
     fill(this.goalList, this.goals.list());
+  }
+
+  loadMonthSummary(): void {
+    fill(this.monthSummary, this.transactions.summary(this.month));
   }
 }
 

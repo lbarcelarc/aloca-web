@@ -1,0 +1,58 @@
+<section class="block">
+  <header>
+    <h2>Este mês</h2>
+    <a routerLink="/cash-flow" [queryParams]="{ month: store.month }">Ver lançamentos</a>
+  </header>
+
+  @if (state().loading) {
+    <p class="muted">Somando o mês…</p>
+  } @else if (state().error) {
+    <p class="muted">
+      Não foi possível carregar o resumo do mês.
+      <button type="button" appButton="ghost" size="sm" (click)="store.loadMonthSummary()">
+        Tentar de novo
+      </button>
+    </p>
+  } @else if (empty()) {
+    <p class="muted">
+      Nada lançado em {{ label() }}.
+      <a routerLink="/cash-flow" [queryParams]="{ month: store.month }">Lance o primeiro</a> para
+      acompanhar receitas e despesas por aqui.
+    </p>
+  } @else if (state().data; as data) {
+    <dl class="figures">
+      <div>
+        <dt>Receitas</dt>
+        <dd>
+          <app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" />
+        </dd>
+      </div>
+      <div>
+        <dt>Despesas</dt>
+        <dd>
+          <app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" />
+        </dd>
+      </div>
+      <div class="balance">
+        <dt>Saldo</dt>
+        <dd>
+          <app-signed-value
+            [value]="data.balance.total"
+            positiveLabel="sobrando"
+            negativeLabel="faltando"
+          />
+        </dd>
+      </div>
+    </dl>
+
+    <!-- Sem isto o número parece caixa realizado, e não é. -->
+    <p class="note muted">
+      @if (hasPending()) {
+        Conta o que está lançado no mês, pago ou não — há pendências aí dentro. Cancelados ficam de
+        fora.
+      } @else {
+        Conta o que está lançado no mês. Cancelados ficam de fora.
+      }
+    </p>
+  }
+</section>

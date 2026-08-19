@@ -6,6 +6,7 @@ import {
   CreateTransactionPayload,
   Transaction,
   TransactionFilters,
+  TransactionsSummary,
   UpdateTransactionPayload,
   UpdateTransactionSeriesPayload,
 } from '../models/cash-flow.models';
@@ -30,6 +31,16 @@ export class TransactionsService {
     if (filters.type) params = params.set('type', filters.type);
     if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
     return this.http.get<Transaction[]>(this.url, { params });
+  }
+
+  /**
+   * Totais do mês somados pelo banco. Existe para o front não precisar somar
+   * dinheiro em JS — antes disso o dashboard só podia contar lançamentos.
+   */
+  summary(month?: string): Observable<TransactionsSummary> {
+    let params = new HttpParams();
+    if (month) params = params.set('month', toApiMonth(month));
+    return this.http.get<TransactionsSummary>(`${this.url}/summary`, { params });
   }
 
   /**

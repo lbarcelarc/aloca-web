@@ -26,7 +26,18 @@ h2 {
   font-size: 0.9375rem;
   line-height: 1.6;
 }
-.when {
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
   margin: 0.75rem 0 0;
   font-size: 0.75rem;
+}
+.status {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.ui-alert {
+  margin-bottom: var(--space-3);
 }

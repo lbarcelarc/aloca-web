@@ -97,6 +97,39 @@ export interface UpdateTransactionSeriesPayload {
   notes?: string;
 }
 
+/**
+ * Totais do mês, agregados PELO BANCO — a razão de o endpoint existir é
+ * justamente o front não poder somar dinheiro (ver CLAUDE.md).
+ *
+ * Duas regras que a tela precisa respeitar ao exibir:
+ * - `total` é `pending + paid`. O cancelado vem no payload para poder ser
+ *   mostrado, mas nunca entra na soma — lançamento cancelado não é dinheiro.
+ * - cada parcela conta como uma linha, no mês de competência dela.
+ */
+export interface TransactionsSummaryTotals {
+  pending: string;
+  paid: string;
+  /** Informativo: fora de `total`, de propósito. */
+  canceled: string;
+  total: string;
+  count: { pending: number; paid: number; canceled: number };
+}
+
+/** Receitas menos despesas, na mesma abertura por status. */
+export interface TransactionsSummaryBalance {
+  pending: string;
+  paid: string;
+  total: string;
+}
+
+export interface TransactionsSummary {
+  /** Primeiro dia do mês consultado, ou null quando o resumo cobre tudo. */
+  referenceMonth: string | null;
+  income: TransactionsSummaryTotals;
+  expense: TransactionsSummaryTotals;
+  balance: TransactionsSummaryBalance;
+}
+
 export interface TransactionFilters {
   /** Qualquer dia do mês desejado; a API filtra por competência. */
   month?: string;

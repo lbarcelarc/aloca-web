@@ -86,6 +86,58 @@ describe('DashboardStore', () => {
     expect(store.summary().error).toBe(false);
   });
 
+  it('não pede o texto da IA ao abrir a tela', () => {
+    store.loadAll();
+    const all = requests();
+
+    // Sem o parâmetro a API não chama o LLM: abrir o dashboard não custa
+    // geração nenhuma.
+    expect(all.summary.request.params.has('includeInsight')).toBe(false);
+    expect(store.insight().loading).toBe(false);
+    expect(store.insight().data).toBeNull();
+    all.summary.flush({ data: {} });
+    all.budgets.flush([]);
+    all.pending.flush([]);
+    all.goals.flush([]);
+  });
+
+  it('a geração do texto também atualiza os números da tela', () => {
+    // O texto afirma comentar "os mesmos números que você já viu acima": os
+    // dois precisam vir da MESMA resposta, senão a frase deixa de ser verdade.
+    store.loadAll();
+    const all = requests();
+    all.summary.flush({ data: { totalPatrimony: '100.00' } });
+    all.budgets.flush([]);
+    all.pending.flush([]);
+    all.goals.flush([]);
+
+    store.generateInsight();
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/ai-insights/summary`)
+      .flush({ data: { totalPatrimony: '250.00' }, insight: 'texto' });
+
+    expect(store.insight().data?.insight).toBe('texto');
+    expect(store.summary().data?.data.totalPatrimony).toBe('250.00');
+  });
+
+  it('falha na geração do texto não derruba os números já carregados', () => {
+    store.loadAll();
+    const all = requests();
+    all.summary.flush({ data: { totalPatrimony: '100.00' } });
+    all.budgets.flush([]);
+    all.pending.flush([]);
+    all.goals.flush([]);
+
+    store.generateInsight();
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/ai-insights/summary`)
+      .error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
+
+    expect(store.insight().error).toBe(true);
+    expect(store.summary().data?.data.totalPatrimony).toBe('100.00');
+    expect(store.summary().error).toBe(false);
+  });
+
   it('pede orçamento e pendências do mês corrente', () => {
     store.loadAll();
     const all = requests();
