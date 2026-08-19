@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CreateOperationPayload, OperationType } from '../../../core/models/portfolio.models';
 import { parseApiError } from '../../../core/http/api-errors';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { ASSET_CLASSES } from '../assets/assets.component';
 import { AssetsService } from '../../../core/services/assets.service';
@@ -21,7 +22,7 @@ import {
 @Component({
   selector: 'app-operation-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ModalComponent, FieldErrorsComponent],
+  imports: [ReactiveFormsModule, RouterLink, ModalComponent, FieldErrorsComponent, ButtonDirective],
   templateUrl: './operation-form.component.html',
   styleUrl: './operation-form.component.scss',
 })

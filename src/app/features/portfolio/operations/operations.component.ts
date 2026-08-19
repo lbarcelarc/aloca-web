@@ -5,6 +5,13 @@ import { Operation, OperationFilters, OperationType } from '../../../core/models
 import { formatMoney, formatQuantity } from '../../../shared/format/decimal-format';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { BadgeDirective, BadgeTone } from '../../../shared/directives/badge.directive';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { ToastService } from '../../../core/services/toast.service';
 import { OperationsService } from '../services/operations.service';
 import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
 
@@ -16,12 +23,22 @@ import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
 @Component({
   selector: 'app-operations',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink],
+  imports: [
+    FormsModule,
+    RouterLink,
+    CardComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
+    BadgeDirective,
+    ButtonDirective,
+    DataTableDirective,
+  ],
   templateUrl: './operations.component.html',
   styleUrl: './operations.component.scss',
 })
 export class OperationsComponent {
   private readonly service = inject(OperationsService);
+  private readonly toasts = inject(ToastService);
   protected readonly assets = inject(AssetsService);
   protected readonly custodians = inject(CustodiansService);
   protected readonly types = OPERATION_TYPES;
@@ -42,6 +59,16 @@ export class OperationsComponent {
     this.assets.list().subscribe({ error: () => undefined });
     this.custodians.list().subscribe({ error: () => undefined });
     this.load();
+  }
+
+  /**
+   * Cor do selo por natureza da operação — reforço visual apenas: o rótulo
+   * ("Compra", "Venda") já diz o que é, e continua legível sem cor nenhuma.
+   */
+  protected tone(type: OperationType): BadgeTone {
+    if (type === 'BUY') return 'positive';
+    if (type === 'SELL') return 'negative';
+    return 'neutral';
   }
 
   protected label(type: OperationType): string {
@@ -102,7 +129,12 @@ export class OperationsComponent {
 
   protected remove(operation: Operation): void {
     this.service.remove(operation.id).subscribe({
-      next: () => this.load(),
+      next: () => {
+        // Confirmação de algo que deu certo e saiu da vista: caso do toast.
+        // O erro continua inline, porque precisa ficar na tela.
+        this.toasts.show(`Operação de ${this.tickerOf(operation)} excluída.`, 'positive');
+        this.load();
+      },
       error: () => this.loadError.set('Não foi possível excluir a operação.'),
     });
   }

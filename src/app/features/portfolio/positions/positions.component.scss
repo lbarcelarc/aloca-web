@@ -1,25 +1,31 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
+
 .inline {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.875rem;
-  color: #4b5563;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
-.small {
-  font-size: 0.8125rem;
+
+.asset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
-.badge {
-  margin-left: 0.5rem;
+
+.asset-name {
+  display: block;
+  font-size: var(--text-sm);
 }
+
 .footnote {
-  margin-top: 0.75rem;
-}
-a.btn {
-  display: inline-block;
-  text-decoration: none;
+  margin-top: var(--space-3);
+  max-width: 46rem;
+  font-size: var(--text-sm);
 }

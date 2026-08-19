@@ -20,12 +20,19 @@ export type ButtonSize = 'sm' | 'md';
   },
 })
 export class ButtonDirective {
-  readonly variant = input<ButtonVariant>('primary', { alias: 'appButton' });
+  /**
+   * `<button appButton>` sem valor chega como string vazia — o transform
+   * garante que o uso mais comum (primário) não precise repetir o nome.
+   */
+  readonly variant = input<ButtonVariant, ButtonVariant | ''>('primary', {
+    alias: 'appButton',
+    transform: (value) => value || 'primary',
+  });
   readonly size = input<ButtonSize>('md');
   /** Deixa o rótulo em espera; quem chama continua responsável pelo disabled. */
   readonly loading = input(false);
 
   protected readonly classes = computed(() =>
-    ['ui-button', `is-${this.variant() || 'primary'}`, `is-${this.size()}`].join(' '),
+    ['ui-button', `is-${this.variant()}`, `is-${this.size()}`].join(' '),
   );
 }

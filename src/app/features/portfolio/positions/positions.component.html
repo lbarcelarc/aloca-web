@@ -1,11 +1,11 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Posições</h1>
   <div class="actions">
     <label class="inline">
       <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
       Mostrar posições zeradas
     </label>
-    <a class="btn" routerLink="/portfolio/operations/new">Registrar operação</a>
+    <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
   </div>
 </header>
 
@@ -14,27 +14,28 @@
 }
 
 @if (loading()) {
-  <p class="muted">Carregando posições…</p>
+  <app-card>
+    <app-skeleton [lines]="5" height="1.25rem" />
+  </app-card>
 } @else if (positions().length === 0) {
-  <div class="empty-state">
-    <h2>Nenhuma posição ainda</h2>
+  <app-empty-state title="Nenhuma posição ainda">
     @if (missingSetup(); as missing) {
       <p>
         Antes de registrar operações, cadastre {{ missing }}. A posição nasce da primeira compra que
         você registrar.
       </p>
-      <a class="btn" [routerLink]="setupLink()">{{ setupLabel() }}</a>
+      <a appButton [routerLink]="setupLink()">{{ setupLabel() }}</a>
     } @else {
       <p>
         Cadastro pronto. Registre a primeira compra para a posição aparecer aqui com quantidade e
         preço médio.
       </p>
-      <a class="btn" routerLink="/portfolio/operations/new">Registrar operação</a>
+      <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
     }
-  </div>
+  </app-empty-state>
 } @else {
-  <div class="table-wrap">
-    <table>
+  <app-card [flush]="true">
+    <table appDataTable>
       <thead>
         <tr>
           <th>Ativo</th>
@@ -42,16 +43,18 @@
           <th class="numeric">Quantidade</th>
           <th class="numeric">Preço médio</th>
           <th class="numeric">Custo total</th>
-          <th class="numeric"></th>
+          <th class="numeric">Ação</th>
         </tr>
       </thead>
       <tbody>
         @for (position of positions(); track position.asset.id + position.custodian.id) {
           <tr>
             <td>
-              <strong>{{ position.asset.ticker }}</strong>
-              <span class="badge">{{ classLabel(position.asset.class) }}</span>
-              <div class="muted small">{{ position.asset.name }}</div>
+              <span class="asset">
+                <strong>{{ position.asset.ticker }}</strong>
+                <span appBadge="primary">{{ classLabel(position.asset.class) }}</span>
+              </span>
+              <span class="asset-name muted">{{ position.asset.name }}</span>
             </td>
             <td>{{ position.custodian.name }}</td>
             <td class="numeric">{{ position.quantity | quantity }}</td>
@@ -59,7 +62,8 @@
             <td class="numeric">{{ position.totalCost | money }}</td>
             <td class="numeric">
               <a
-                class="btn link"
+                appButton="ghost"
+                size="sm"
                 [routerLink]="['/portfolio/operations/new']"
                 [queryParams]="{
                   type: 'SELL',
@@ -74,8 +78,9 @@
         }
       </tbody>
     </table>
-  </div>
-  <p class="muted small footnote">
+  </app-card>
+
+  <p class="footnote muted">
     Quantidade e preço médio vêm calculados da API. A custódia é contada por custodiante: o mesmo
     ativo em duas corretoras aparece em duas linhas.
   </p>

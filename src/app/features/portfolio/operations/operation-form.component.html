@@ -1,9 +1,9 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Registrar operação</h1>
-  <a class="btn secondary" routerLink="/portfolio/operations">Voltar</a>
+  <a appButton="secondary" routerLink="/portfolio/operations">Voltar</a>
 </header>
 
-<form class="card" [formGroup]="form" (ngSubmit)="submit()">
+<form class="ui-card form-card" [formGroup]="form" (ngSubmit)="submit()">
   @if (submitError()) {
     <div class="form-error" role="alert">{{ submitError() }}</div>
   }
@@ -37,7 +37,9 @@
     </select>
     <span class="hint">
       Não está na lista?
-      <button type="button" class="btn link" (click)="quickAsset.set(true)">Cadastrar ativo</button>
+      <button type="button" appButton="ghost" size="sm" (click)="quickAsset.set(true)">
+        Cadastrar ativo
+      </button>
     </span>
     <app-field-errors [messages]="apiError().fields['assetId'] ?? []" />
   </div>
@@ -52,7 +54,7 @@
     </select>
     <span class="hint">
       Não está na lista?
-      <button type="button" class="btn link" (click)="quickCustodian.set(true)">
+      <button type="button" appButton="ghost" size="sm" (click)="quickCustodian.set(true)">
         Cadastrar corretora
       </button>
     </span>
@@ -92,8 +94,8 @@
   </div>
 
   <div class="form-actions">
-    <a class="btn secondary" routerLink="/portfolio/operations">Cancelar</a>
-    <button type="submit" class="btn" [disabled]="saving()">
+    <a appButton="secondary" routerLink="/portfolio/operations">Cancelar</a>
+    <button type="submit" appButton [disabled]="saving()">
       {{ saving() ? 'Registrando…' : 'Registrar' }}
     </button>
   </div>
@@ -107,10 +109,10 @@
         <input id="quick-custodian" type="text" formControlName="name" />
       </div>
       <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="quickCustodian.set(false)">
+        <button type="button" appButton="secondary" (click)="quickCustodian.set(false)">
           Cancelar
         </button>
-        <button type="submit" class="btn" [disabled]="custodianForm.invalid">Salvar</button>
+        <button type="submit" appButton [disabled]="custodianForm.invalid">Salvar</button>
       </div>
     </form>
   </app-modal>
@@ -141,10 +143,10 @@
         <input id="quick-currency" type="text" maxlength="3" formControlName="currency" />
       </div>
       <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="quickAsset.set(false)">
+        <button type="button" appButton="secondary" (click)="quickAsset.set(false)">
           Cancelar
         </button>
-        <button type="submit" class="btn" [disabled]="assetForm.invalid">Salvar</button>
+        <button type="submit" appButton [disabled]="assetForm.invalid">Salvar</button>
       </div>
     </form>
   </app-modal>

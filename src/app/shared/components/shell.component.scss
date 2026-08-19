@@ -122,7 +122,7 @@
   position: fixed;
   inset: var(--header-height) 0 0;
   z-index: 15;
-  background: rgb(0 0 0 / 45%);
+  background: var(--scrim);
 
   @include bp.up(bp.$bp-md) {
     display: none;

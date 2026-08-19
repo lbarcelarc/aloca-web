@@ -1,6 +1,6 @@
 .field-errors {
-  margin: 0.25rem 0 0;
-  padding-left: 1rem;
-  color: #b3261e;
-  font-size: 0.8125rem;
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  color: var(--negative);
+  font-size: var(--text-sm);
 }

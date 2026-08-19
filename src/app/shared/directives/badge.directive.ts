@@ -8,7 +8,11 @@ export type BadgeTone = 'neutral' | 'primary' | 'positive' | 'negative' | 'warni
   host: { '[class]': 'classes()' },
 })
 export class BadgeDirective {
-  readonly tone = input<BadgeTone>('neutral', { alias: 'appBadge' });
+  /** `<span appBadge>` sem valor chega vazio; o transform cai em neutro. */
+  readonly tone = input<BadgeTone, BadgeTone | ''>('neutral', {
+    alias: 'appBadge',
+    transform: (value) => value || 'neutral',
+  });
 
-  protected readonly classes = computed(() => `ui-badge is-${this.tone() || 'neutral'}`);
+  protected readonly classes = computed(() => `ui-badge is-${this.tone()}`);
 }

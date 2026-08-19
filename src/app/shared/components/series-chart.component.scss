@@ -7,11 +7,11 @@ svg {
   height: auto;
 }
 .grid {
-  stroke: #f1f3f5;
+  stroke: var(--border-subtle);
   stroke-width: 1;
 }
 .axis {
-  stroke: #d1d5db;
+  stroke: var(--border-strong);
   stroke-width: 1;
 }
 .line {
@@ -27,6 +27,6 @@ figcaption {
   display: flex;
   justify-content: space-between;
   margin-top: 0.35rem;
-  color: #6b7280;
+  color: var(--text-muted);
   font-size: 0.75rem;
 }

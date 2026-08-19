@@ -76,6 +76,9 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
 
+  /** Véu atrás de modal e gaveta. Escuro nos dois temas, de propósito. */
+  --scrim: rgb(9 11 15 / 55%);
+
   --shadow-sm: 0 1px 2px rgb(17 24 39 / 6%);
   --shadow-md: 0 4px 12px rgb(17 24 39 / 10%);
   --shadow-lg: 0 10px 30px rgb(17 24 39 / 18%);
@@ -118,6 +121,8 @@
   --negative-soft: #301715;
   --warning: #f5c451;
   --warning-soft: #2a2110;
+
+  --scrim: rgb(0 0 0 / 65%);
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);

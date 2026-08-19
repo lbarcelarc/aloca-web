@@ -1,6 +1,6 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Ativos</h1>
-  <button type="button" class="btn" (click)="openCreate()">Novo ativo</button>
+  <button type="button" appButton (click)="openCreate()">Novo ativo</button>
 </header>
 
 @if (loadError()) {
@@ -8,19 +8,19 @@
 }
 
 @if (loading()) {
-  <p class="muted">Carregando…</p>
+  <app-card>
+    <app-skeleton [lines]="4" height="1.25rem" />
+  </app-card>
 } @else if (service.assets().length === 0) {
-  <div class="empty-state">
-    <h2>Nenhum ativo cadastrado</h2>
-    <p>
-      Cadastre os ativos que você tem em carteira — ação, BDR ou cripto. O ticker e a classe não
-      podem ser alterados depois, então confira antes de salvar.
-    </p>
-    <button type="button" class="btn" (click)="openCreate()">Novo ativo</button>
-  </div>
+  <app-empty-state
+    title="Nenhum ativo cadastrado"
+    description="Cadastre os ativos que você tem em carteira — ação, BDR ou cripto. O ticker e a classe não podem ser alterados depois, então confira antes de salvar."
+  >
+    <button type="button" appButton (click)="openCreate()">Novo ativo</button>
+  </app-empty-state>
 } @else {
-  <div class="table-wrap">
-    <table>
+  <app-card [flush]="true">
+    <table appDataTable>
       <thead>
         <tr>
           <th>Ticker</th>
@@ -38,13 +38,14 @@
             </td>
             <td>{{ asset.name }}</td>
             <td>
-              <span class="badge">{{ classLabel(asset.class) }}</span>
+              <span appBadge="primary">{{ classLabel(asset.class) }}</span>
             </td>
             <td>{{ asset.currency }}</td>
             <td class="numeric">
-              <button type="button" class="btn link" (click)="openEdit(asset)">Editar</button>
-              &nbsp;·&nbsp;
-              <button type="button" class="btn link" (click)="confirming.set(asset)">
+              <button type="button" appButton="ghost" size="sm" (click)="openEdit(asset)">
+                Editar
+              </button>
+              <button type="button" appButton="ghost" size="sm" (click)="confirming.set(asset)">
                 Excluir
               </button>
             </td>
@@ -52,7 +53,7 @@
         }
       </tbody>
     </table>
-  </div>
+  </app-card>
 }
 
 @if (editing() !== null) {
@@ -103,8 +104,8 @@
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="closeForm()">Cancelar</button>
-        <button type="submit" class="btn" [disabled]="saving()">
+        <button type="button" appButton="secondary" (click)="closeForm()">Cancelar</button>
+        <button type="submit" appButton [disabled]="saving()">
           {{ saving() ? 'Salvando…' : 'Salvar' }}
         </button>
       </div>
@@ -119,8 +120,8 @@
       >? As operações e posições desse ativo deixam de aparecer nas telas da carteira.
     </p>
     <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
-      <button type="button" class="btn danger" [disabled]="saving()" (click)="remove(target)">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+      <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
         Excluir
       </button>
     </div>

@@ -1,24 +1,31 @@
+@use '../../../shared/styles/breakpoints' as bp;
+
 .filters {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
-  font-size: 0.875rem;
-  color: #4b5563;
+  margin-bottom: var(--space-5);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
+
 .filters label {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-1);
+
+  @include bp.below(bp.$bp-sm) {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
 }
+
 .filters select {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 0.875rem;
-}
-a.btn {
-  display: inline-block;
-  text-decoration: none;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: var(--text-sm);
 }

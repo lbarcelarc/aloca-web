@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Position } from '../../../core/models/portfolio.models';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
 import { ASSET_CLASS_LABELS } from '../assets/assets.component';
@@ -19,7 +25,17 @@ import { PositionsService } from '../../../core/services/positions.service';
 @Component({
   selector: 'app-positions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MoneyPipe, QuantityPipe],
+  imports: [
+    RouterLink,
+    MoneyPipe,
+    QuantityPipe,
+    CardComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
+    BadgeDirective,
+    ButtonDirective,
+    DataTableDirective,
+  ],
   templateUrl: './positions.component.html',
   styleUrl: './positions.component.scss',
 })

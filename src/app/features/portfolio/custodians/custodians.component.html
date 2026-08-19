@@ -1,6 +1,6 @@
-<header class="page-header">
+<header class="ui-page-header">
   <h1>Custodiantes</h1>
-  <button type="button" class="btn" (click)="openCreate()">Nova corretora</button>
+  <button type="button" appButton (click)="openCreate()">Nova corretora</button>
 </header>
 
 @if (loadError()) {
@@ -8,19 +8,19 @@
 }
 
 @if (loading()) {
-  <p class="muted">Carregando…</p>
+  <app-card>
+    <app-skeleton [lines]="3" height="1.25rem" />
+  </app-card>
 } @else if (service.custodians().length === 0) {
-  <div class="empty-state">
-    <h2>Nenhuma corretora cadastrada</h2>
-    <p>
-      O custodiante é onde o ativo fica de fato guardado, e toda operação precisa de um. Cadastre a
-      primeira para começar a registrar a carteira.
-    </p>
-    <button type="button" class="btn" (click)="openCreate()">Nova corretora</button>
-  </div>
+  <app-empty-state
+    title="Nenhuma corretora cadastrada"
+    description="O custodiante é onde o ativo fica de fato guardado, e toda operação precisa de um. Cadastre a primeira para começar a registrar a carteira."
+  >
+    <button type="button" appButton (click)="openCreate()">Nova corretora</button>
+  </app-empty-state>
 } @else {
-  <div class="table-wrap">
-    <table>
+  <app-card [flush]="true">
+    <table appDataTable>
       <thead>
         <tr>
           <th>Nome</th>
@@ -32,9 +32,10 @@
           <tr>
             <td>{{ custodian.name }}</td>
             <td class="numeric">
-              <button type="button" class="btn link" (click)="openEdit(custodian)">Editar</button>
-              &nbsp;·&nbsp;
-              <button type="button" class="btn link" (click)="confirming.set(custodian)">
+              <button type="button" appButton="ghost" size="sm" (click)="openEdit(custodian)">
+                Editar
+              </button>
+              <button type="button" appButton="ghost" size="sm" (click)="confirming.set(custodian)">
                 Excluir
               </button>
             </td>
@@ -42,7 +43,7 @@
         }
       </tbody>
     </table>
-  </div>
+  </app-card>
 }
 
 @if (editing() !== null) {
@@ -69,8 +70,8 @@
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn secondary" (click)="closeForm()">Cancelar</button>
-        <button type="submit" class="btn" [disabled]="saving()">
+        <button type="button" appButton="secondary" (click)="closeForm()">Cancelar</button>
+        <button type="submit" appButton [disabled]="saving()">
           {{ saving() ? 'Salvando…' : 'Salvar' }}
         </button>
       </div>
@@ -86,8 +87,8 @@
       carteira.
     </p>
     <div class="form-actions">
-      <button type="button" class="btn secondary" (click)="confirming.set(null)">Cancelar</button>
-      <button type="button" class="btn danger" [disabled]="saving()" (click)="remove(target)">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+      <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
         Excluir
       </button>
     </div>

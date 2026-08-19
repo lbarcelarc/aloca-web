@@ -4,6 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Asset, AssetClass } from '../../../core/models/portfolio.models';
 import { parseApiError } from '../../../core/http/api-errors';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { AssetsService } from '../../../core/services/assets.service';
 
@@ -24,7 +30,17 @@ export const ASSET_CLASS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-assets',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent],
+  imports: [
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    CardComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
+    BadgeDirective,
+    ButtonDirective,
+    DataTableDirective,
+  ],
   templateUrl: './assets.component.html',
 })
 export class AssetsComponent {

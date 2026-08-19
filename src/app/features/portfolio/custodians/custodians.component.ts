@@ -4,13 +4,27 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Custodian } from '../../../core/models/portfolio.models';
 import { parseApiError } from '../../../core/http/api-errors';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { CustodiansService } from '../../../core/services/custodians.service';
 
 @Component({
   selector: 'app-custodians',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent],
+  imports: [
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    CardComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
+    ButtonDirective,
+    DataTableDirective,
+  ],
   templateUrl: './custodians.component.html',
 })
 export class CustodiansComponent {
