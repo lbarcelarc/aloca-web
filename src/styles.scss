@@ -219,6 +219,10 @@
 
       &::before {
         content: attr(data-label);
+        /* Empurra tudo que vem do dado para a direita, junto: sem isto o
+           `space-between` espalha descrição, selo e nota ao longo da linha,
+           como se fossem colunas. */
+        margin-right: auto;
         color: var(--text-muted);
         font-size: var(--text-xs);
         text-transform: uppercase;

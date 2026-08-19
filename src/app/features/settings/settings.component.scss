@@ -49,6 +49,11 @@ code {
 .block .ui-button.is-danger {
   margin-top: 0.85rem;
 }
+/* O compilador come o espaço entre os dois <span>: o separador precisa do
+   respiro de volta, senão sai "no ar· de pé há 16 min". */
+.uptime {
+  margin-left: var(--space-1);
+}
 .up {
   color: var(--positive);
   font-weight: 600;

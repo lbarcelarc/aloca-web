@@ -1,41 +1,45 @@
 <header class="ui-page-header"><h1>Projeção por juros compostos</h1></header>
 
-<form class="card" [formGroup]="form" (ngSubmit)="run()">
-  <div class="ui-field">
-    <label for="contribution">Aporte mensal</label>
-    <input id="contribution" type="text" inputmode="decimal" formControlName="contribution" />
-    @if (form.controls.contribution.touched && form.controls.contribution.errors) {
-      <app-field-errors [messages]="['Informe um valor, como 500 ou 1.000,00.']" />
-    }
-  </div>
-
-  <div class="ui-field">
-    <label for="rate">Retorno anual que <strong>você</strong> espera (%)</label>
-    <input id="rate" type="text" inputmode="decimal" formControlName="rate" />
-    <!-- A API não busca histórico nem calcula retorno: o número é do
-         usuário, e a tela precisa deixar isso explícito. -->
-    <span class="hint">
-      O sistema não estima essa taxa nem consulta histórico — o número é seu, e a projeção inteira
-      depende dele.
-    </span>
-    @if (form.controls.rate.touched && form.controls.rate.errors) {
-      <app-field-errors [messages]="['Informe um percentual, como 8 ou 10,5.']" />
-    }
-  </div>
-
-  <div class="ui-field">
-    <label for="months">Prazo</label>
-    <select id="months" formControlName="months">
-      @for (option of horizons; track option.months) {
-        <option [value]="option.months">{{ option.label }}</option>
+<app-card class="form-card">
+  <form class="projection-form" [formGroup]="form" (ngSubmit)="run()">
+    <div class="ui-field">
+      <label for="contribution">Aporte mensal</label>
+      <input id="contribution" type="text" inputmode="decimal" formControlName="contribution" />
+      @if (form.controls.contribution.touched && form.controls.contribution.errors) {
+        <app-field-errors [messages]="['Informe um valor, como 500 ou 1.000,00.']" />
       }
-    </select>
-  </div>
+    </div>
 
-  <button type="submit" appButton [disabled]="running()">
-    {{ running() ? 'Calculando…' : 'Projetar' }}
-  </button>
-</form>
+    <div class="ui-field">
+      <label for="rate">Retorno anual que <strong>você</strong> espera (%)</label>
+      <input id="rate" type="text" inputmode="decimal" formControlName="rate" />
+      <!-- A API não busca histórico nem calcula retorno: o número é do
+           usuário, e a tela precisa deixar isso explícito. -->
+      <span class="hint">
+        O sistema não estima essa taxa nem consulta histórico — o número é seu, e a projeção inteira
+        depende dele.
+      </span>
+      @if (form.controls.rate.touched && form.controls.rate.errors) {
+        <app-field-errors [messages]="['Informe um percentual, como 8 ou 10,5.']" />
+      }
+    </div>
+
+    <div class="ui-field">
+      <label for="months">Prazo</label>
+      <select id="months" formControlName="months">
+        @for (option of horizons; track option.months) {
+          <option [value]="option.months">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="ui-form-actions">
+      <button type="submit" appButton [disabled]="running()">
+        {{ running() ? 'Calculando…' : 'Projetar' }}
+      </button>
+    </div>
+  </form>
+</app-card>
 
 @if (error()) {
   <p class="ui-alert is-negative" role="alert">{{ error() }}</p>

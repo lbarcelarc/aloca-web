@@ -1,17 +1,45 @@
-.card {
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-wrap: wrap;
+/*
+ * O formulário era uma linha flex com `align-items: flex-end`. O campo de
+ * taxa carrega uma dica de duas linhas, ficava mais alto que os vizinhos, e
+ * alinhar pelo rodapé empurrava o input dele para cima — os três campos
+ * ficavam em alturas diferentes, e o botão junto.
+ *
+ * Agora cada campo é uma coluna de grade que reaproveita as linhas do pai
+ * (`subgrid`): rótulo na primeira, controle na segunda, dica e erro nas
+ * seguintes. Os rótulos podem quebrar em duas linhas que os controles
+ * continuam alinhados, porque a linha do rótulo tem a mesma altura em todas
+ * as colunas. O botão saiu da linha dos campos e virou `ui-form-actions`.
+ *
+ * `align-self: end` cola o texto do rótulo na base da linha dele. Note que é
+ * no item da grade, e não `display: flex` no próprio <label> — dentro de um
+ * flex o `<strong>` do meio da frase vira item separado e os espaços ao redor
+ * dele somem ("que você espera" colava tudo).
+ */
+app-card.form-card {
+  display: block;
   max-width: 48rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
 }
-.card .ui-field {
-  flex: 1 1 12rem;
+.projection-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-rows: repeat(4, auto);
+  gap: var(--space-4);
+}
+.projection-form .ui-field {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  /* O respiro do pai separa uma faixa de campos da outra quando eles quebram
+     de linha; dentro do campo, rótulo e controle continuam colados. */
+  row-gap: 0;
   margin-bottom: 0;
+}
+.projection-form .ui-field > label {
+  align-self: end;
+}
+.projection-form .ui-form-actions {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 .panel {
   display: flex;

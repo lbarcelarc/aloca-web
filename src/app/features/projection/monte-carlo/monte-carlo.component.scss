@@ -1,24 +1,38 @@
-.card {
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-wrap: wrap;
+/* Mesma correção do juros compostos — a explicação longa está lá. Os campos
+   são colunas de grade com `subgrid`, então os controles alinham mesmo com
+   rótulos de uma e de duas linhas, e o botão saiu da linha deles. */
+app-card.form-card {
+  display: block;
   max-width: 60rem;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
 }
-.card .ui-field {
-  flex: 1 1 11rem;
+.projection-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-rows: repeat(4, auto);
+  gap: var(--space-4);
+}
+.projection-form .ui-field {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  /* O respiro do pai separa uma faixa de campos da outra quando eles quebram
+     de linha; dentro do campo, rótulo e controle continuam colados. */
+  row-gap: 0;
   margin-bottom: 0;
 }
+.projection-form .ui-field > label {
+  align-self: end;
+}
+.projection-form .ui-form-actions {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
 .inputs-note {
-  flex: 1 1 100%;
-  margin: 0.25rem 0 0;
+  grid-column: 1 / -1;
+  margin: 0;
   color: var(--text);
-  font-size: 0.8125rem;
-  line-height: 1.45;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
 }
 .panel {
   display: flex;

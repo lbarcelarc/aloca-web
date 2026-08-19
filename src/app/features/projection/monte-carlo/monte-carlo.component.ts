@@ -13,6 +13,7 @@ import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-i
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ProjectionService } from '../services/projection.service';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { CardComponent } from '../../../shared/components/card.component';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 
 const HORIZONS = [
@@ -73,6 +74,7 @@ const BAND: ChartBand = { upperKey: 'p90', lowerKey: 'p10', color: 'var(--primar
     SeriesChartComponent,
     ButtonDirective,
     BadgeDirective,
+    CardComponent,
   ],
   templateUrl: './monte-carlo.component.html',
   styleUrl: './monte-carlo.component.scss',
