@@ -14,6 +14,7 @@ import { Budget, Category } from '../../../core/models/cash-flow.models';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
+import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { BudgetsService } from '../../../core/services/budgets.service';
 import { CategoriesService } from '../services/categories.service';
@@ -35,6 +36,7 @@ interface BudgetRow {
   selector: 'app-budget',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MonthPickerComponent,
     ReactiveFormsModule,
     ModalComponent,
     FieldErrorsComponent,
@@ -122,8 +124,8 @@ export class BudgetComponent {
     this.goTo(shiftMonth(this.month(), delta));
   }
 
-  protected pick(event: Event): void {
-    this.goTo(safeMonth((event.target as HTMLInputElement).value));
+  protected pick(month: string): void {
+    this.goTo(month);
   }
 
   private goTo(month: string): void {

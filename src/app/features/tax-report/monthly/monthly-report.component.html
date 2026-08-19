@@ -1,13 +1,7 @@
 <header class="ui-page-header">
   <div class="month-nav">
-    <button type="button" appButton="secondary" aria-label="Mês anterior" (click)="step(-1)">
-      ‹
-    </button>
-    <h1>{{ label() }}</h1>
-    <button type="button" appButton="secondary" aria-label="Próximo mês" (click)="step(1)">
-      ›
-    </button>
-    <input type="month" [value]="month()" aria-label="Escolher mês" (change)="pick($event)" />
+    <h1>IR mensal</h1>
+    <app-month-picker [month]="month()" (monthChange)="pick($event)" />
   </div>
 </header>
 

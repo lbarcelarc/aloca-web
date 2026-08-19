@@ -1,0 +1,121 @@
+.ui-month {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-month .ui-button {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+}
+
+/* O gatilho é o rótulo do mês: parece texto, responde como botão. */
+.ui-month-trigger {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 11rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: 1.375rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--border);
+    background: var(--surface-sunken);
+  }
+}
+
+.chevron {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 16rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.years {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.years strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+
+.cell {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-transform: capitalize;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+}
+
+/* Mês corrente: contorno. Selecionado: preenchido. Os dois podem coincidir. */
+.cell.is-today {
+  border-color: var(--primary);
+}
+
+.cell.is-selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-on-primary);
+  font-weight: 600;
+}
+
+.today {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+/*
+ * No estreito o painel ocupa a largura do contêiner e os alvos crescem para o
+ * dedo. Container query, não largura de janela: o seletor mora dentro de um
+ * cabeçalho que pode estar em qualquer coluna.
+ */
+@container (max-width: 30rem) {
+  .panel {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
+  .cell {
+    padding: var(--space-3);
+    font-size: var(--text-base);
+  }
+}

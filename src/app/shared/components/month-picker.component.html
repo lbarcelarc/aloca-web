@@ -1,0 +1,73 @@
+<div class="ui-month">
+  <button type="button" appButton="secondary" aria-label="Mês anterior" (click)="step(-1)">
+    ‹
+  </button>
+
+  <button
+    type="button"
+    class="ui-month-trigger"
+    [attr.aria-expanded]="open()"
+    aria-haspopup="dialog"
+    (click)="toggle()"
+  >
+    {{ label() }}
+    <span class="chevron" aria-hidden="true">▾</span>
+  </button>
+
+  <button type="button" appButton="secondary" aria-label="Próximo mês" (click)="step(1)">›</button>
+
+  @if (open()) {
+    <div
+      class="panel"
+      #panel
+      role="dialog"
+      aria-label="Escolher mês"
+      (keydown.tab)="trap($event)"
+      (keydown)="navigate($event)"
+    >
+      <div class="years">
+        <button
+          type="button"
+          appButton="ghost"
+          size="sm"
+          aria-label="Ano anterior"
+          (click)="stepYear(-1)"
+        >
+          ‹
+        </button>
+        <strong aria-live="polite">{{ year() }}</strong>
+        <button
+          type="button"
+          appButton="ghost"
+          size="sm"
+          aria-label="Próximo ano"
+          (click)="stepYear(1)"
+        >
+          ›
+        </button>
+      </div>
+
+      <div class="grid">
+        @for (cell of cells(); track cell.value) {
+          <button
+            type="button"
+            class="cell"
+            [attr.data-month]="cell.value"
+            [class.is-selected]="cell.value === month()"
+            [class.is-today]="cell.value === today"
+            [attr.aria-current]="cell.value === today ? 'date' : null"
+            [attr.aria-pressed]="cell.value === month()"
+            [tabIndex]="cell.value === cursor() ? 0 : -1"
+            (click)="choose(cell.value)"
+          >
+            {{ cell.label }}
+          </button>
+        }
+      </div>
+
+      <button type="button" appButton="ghost" size="sm" class="today" (click)="chooseToday()">
+        Este mês
+      </button>
+    </div>
+  }
+</div>

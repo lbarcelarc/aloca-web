@@ -10,6 +10,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Transaction, TransactionStatus } from '../../../core/models/cash-flow.models';
 import { ModalComponent } from '../../../shared/components/modal.component';
+import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CategoriesService } from '../services/categories.service';
 import { TransactionsService, seriesRootId } from '../../../core/services/transactions.service';
@@ -45,6 +46,7 @@ interface Confirmation {
   selector: 'app-transactions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MonthPickerComponent,
     ModalComponent,
     MoneyPipe,
     TransactionFormComponent,
@@ -121,8 +123,8 @@ export class TransactionsComponent {
     this.goTo(shiftMonth(this.month(), delta));
   }
 
-  protected pick(event: Event): void {
-    this.goTo(safeMonth((event.target as HTMLInputElement).value));
+  protected pick(month: string): void {
+    this.goTo(month);
   }
 
   private goTo(month: string): void {

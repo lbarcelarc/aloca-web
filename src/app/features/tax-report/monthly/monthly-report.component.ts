@@ -11,12 +11,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MonthlyTaxReport } from '../../../core/models/tax.models';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { fullDate, monthLabel, safeMonth, shiftMonth } from '../../../shared/format/month';
+import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TaxService } from '../services/tax.service';
 import { hasValue } from '../utils/tax-notes';
 import { AssessmentBlockComponent } from './assessment-block.component';
 import { CardComponent } from '../../../shared/components/card.component';
-import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 
@@ -24,10 +24,10 @@ import { DataTableDirective } from '../../../shared/directives/data-table.direct
   selector: 'app-monthly-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MonthPickerComponent,
     MoneyPipe,
     AssessmentBlockComponent,
     CardComponent,
-    ButtonDirective,
     BadgeDirective,
     DataTableDirective,
   ],
@@ -82,8 +82,8 @@ export class MonthlyReportComponent {
     this.goTo(shiftMonth(this.month(), delta));
   }
 
-  protected pick(event: Event): void {
-    this.goTo(safeMonth((event.target as HTMLInputElement).value));
+  protected pick(month: string): void {
+    this.goTo(month);
   }
 
   private goTo(month: string): void {
