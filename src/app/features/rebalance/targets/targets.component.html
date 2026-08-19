@@ -1,10 +1,10 @@
 <header class="ui-page-header">
-  <h1>Metas de alocação</h1>
-  <button type="button" appButton (click)="openCreate()">Nova meta</button>
+  <h1>Alvos de alocação</h1>
+  <button type="button" appButton (click)="openCreate()">Novo alvo</button>
 </header>
 
 <p class="intro muted">
-  A meta diz quanto do patrimônio você quer em cada coisa. A simulação usa isso para sugerir onde
+  O alvo diz quanto do patrimônio você quer em cada coisa. A simulação usa isso para sugerir onde
   aportar — e nunca sugere venda.
 </p>
 
@@ -18,10 +18,10 @@
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (service.targets().length === 0) {
   <app-empty-state
-    title="Nenhuma meta definida"
+    title="Nenhum alvo definido"
     description="Defina quanto do patrimônio você quer em cada classe ou ativo. A soma pode ficar abaixo de 100% — o que sobrar simplesmente não entra na conta do rebalanceamento."
   >
-    <button type="button" appButton (click)="openCreate()">Nova meta</button>
+    <button type="button" appButton (click)="openCreate()">Novo alvo</button>
   </app-empty-state>
 } @else {
   <p class="allocated">
@@ -37,7 +37,7 @@
           @if (group.classTarget; as target) {
             <span class="pct">{{ percent(target.targetPercentage) }}</span>
           } @else {
-            <span class="pct muted">sem meta de classe</span>
+            <span class="pct muted">sem alvo de classe</span>
           }
         </header>
 
@@ -46,7 +46,7 @@
                sai do balde da classe. -->
           @if (group.assetTargets.length > 0) {
             <p class="precedence">
-              Vale para {{ group.label.toLowerCase() }} <strong>sem meta própria</strong>. Não
+              Vale para {{ group.label.toLowerCase() }} <strong>sem alvo próprio</strong>. Não
               inclui:
               @for (item of group.assetTargets; track item.target.id) {
                 {{ ticker(item) }} ({{ percent(item.target.targetPercentage) }}){{
@@ -102,7 +102,7 @@
 
 @if (editing() !== null) {
   <app-modal
-    [title]="editing()?.id ? 'Alterar percentual' : 'Nova meta de alocação'"
+    [title]="editing()?.id ? 'Alterar percentual' : 'Novo alvo de alocação'"
     (dismiss)="editing.set(null)"
   >
     <form [formGroup]="form" (ngSubmit)="save()">
@@ -129,7 +129,7 @@
               }
             </select>
             @if (classes().length === 0) {
-              <span class="hint">Todas as classes já têm meta.</span>
+              <span class="hint">Todas as classes já têm alvo.</span>
             }
           </div>
         } @else {
@@ -142,7 +142,7 @@
               }
             </select>
             <span class="hint">
-              Meta por ativo tem precedência: ele sai do balde da classe, e a meta da classe passa a
+              Alvo por ativo tem precedência: ele sai do balde da classe, e o alvo da classe passa a
               valer só para os demais.
             </span>
           </div>
@@ -150,7 +150,7 @@
       } @else {
         <p class="target-locked">
           <strong>{{ describe(editing()!) }}</strong>
-          <span class="hint">O alvo da meta não muda; só o percentual.</span>
+          <span class="hint">A classe ou o ativo não muda; só o percentual.</span>
         </p>
       }
 
@@ -163,7 +163,7 @@
           formControlName="targetPercentage"
         />
         <span class="hint">
-          Ainda cabem {{ percent(free()) }} nas metas. A soma de todas não pode passar de 100%.
+          Ainda cabem {{ percent(free()) }} nos alvos. A soma de todas não pode passar de 100%.
         </span>
         @if (form.controls.targetPercentage.touched && form.controls.targetPercentage.errors) {
           <app-field-errors [messages]="['Informe um percentual válido, como 30 ou 15,5.']" />
@@ -181,10 +181,10 @@
 }
 
 @if (confirming(); as target) {
-  <app-modal title="Excluir meta" (dismiss)="confirming.set(null)">
+  <app-modal title="Excluir alvo" (dismiss)="confirming.set(null)">
     <p>
-      Excluir a meta de <strong>{{ describe(target) }}</strong
-      >? Nenhum investimento é afetado — a meta só orienta a simulação de aporte.
+      Excluir o alvo de <strong>{{ describe(target) }}</strong
+      >? Nenhum investimento é afetado — o alvo só orienta a simulação de aporte.
     </p>
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>

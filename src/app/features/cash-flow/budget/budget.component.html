@@ -53,7 +53,7 @@
             </button>
             &nbsp;·&nbsp;
             <button type="button" appButton="ghost" size="sm" (click)="confirming.set(row.budget)">
-              Remover
+              Excluir
             </button>
           </span>
         </header>
@@ -140,15 +140,15 @@
 }
 
 @if (confirming(); as target) {
-  <app-modal title="Remover limite" (dismiss)="confirming.set(null)">
+  <app-modal title="Excluir limite" (dismiss)="confirming.set(null)">
     <p>
-      Remover o limite de <strong>{{ target.category.name }}</strong> em
+      Excluir o limite de <strong>{{ target.category.name }}</strong> em
       {{ label().toLowerCase() }}? Os lançamentos da categoria não são afetados.
     </p>
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="confirming.set(null)">Voltar</button>
       <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(target)">
-        Remover
+        Excluir
       </button>
     </div>
   </app-modal>

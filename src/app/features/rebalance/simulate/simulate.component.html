@@ -6,10 +6,10 @@
   <p class="muted">Carregando…</p>
 } @else if (service.targets().length === 0) {
   <app-empty-state
-    title="Defina as metas primeiro"
-    description="A simulação compara o seu patrimônio com as metas de alocação para dizer onde aportar. Sem metas, não há o que comparar."
+    title="Defina os alvos primeiro"
+    description="A simulação compara o seu patrimônio com os alvos de alocação para dizer onde aportar. Sem alvo definido, não há o que comparar."
   >
-    <a appButton routerLink="/rebalance/targets">Definir metas de alocação</a>
+    <a appButton routerLink="/rebalance/targets">Definir alvos de alocação</a>
   </app-empty-state>
 } @else {
   <form class="card" [formGroup]="form" (ngSubmit)="simulate()">
@@ -38,9 +38,7 @@
 
     <h2 class="section">Recomendações de compra</h2>
     @if (data.recommendations.length === 0) {
-      <p class="muted">
-        Nenhuma compra sugerida: nenhuma meta está abaixo do alvo com este aporte.
-      </p>
+      <p class="muted">Nenhuma compra sugerida: nada está abaixo do alvo com este aporte.</p>
     } @else {
       <ul class="recommendations">
         @for (item of data.recommendations; track item.assetClass + (item.assetId ?? '')) {
@@ -71,11 +69,11 @@
             <!-- Meta própria e meta de classe chegam com a mesma forma;
                  só o cruzamento com as metas cadastradas distingue. -->
             @if (ownTarget(item.assetId)) {
-              <p class="note muted">Meta própria deste ativo.</p>
+              <p class="note muted">Alvo próprio deste ativo.</p>
             } @else if (!item.note) {
               <p class="note muted">
-                Meta da classe {{ label(item.assetClass) }}: vale para os ativos
-                <strong>sem meta própria</strong>.
+                Alvo da classe {{ label(item.assetClass) }}: vale para os ativos
+                <strong>sem alvo próprio</strong>.
                 @if (item.assetTicker) {
                   Entre eles, a sugestão aponta {{ item.assetTicker }}.
                 }
@@ -99,7 +97,7 @@
                 {{ alert.assetTicker ?? label(alert.assetClass) }} está
                 <strong>{{ percent(alert.excessPercentage) }} acima do alvo</strong>
                 @if (!alert.assetId && carved(alert.assetClass)) {
-                  <span class="scope">(sem os ativos com meta própria)</span>
+                  <span class="scope">(sem os ativos com alvo próprio)</span>
                 }
               </span>
               <span class="numbers">
@@ -111,7 +109,7 @@
         </ul>
         <p class="explain">
           Não há ação sugerida aqui. Este sistema nunca recomenda venda: vender gera imposto e a
-          decisão é sua. Aportando nas outras metas, a concentração se corrige sozinha com o tempo.
+          decisão é sua. Aportando nos outros alvos, a concentração se corrige sozinha com o tempo.
         </p>
       </section>
     }
@@ -119,9 +117,9 @@
     @if (unallocated()) {
       <p class="unallocated">
         <strong>{{ data.unallocatedAmount | money }}</strong> do aporte ficaram fora das
-        recomendações porque suas metas somam {{ percent(data.totalAllocatedTargetPercentage) }} do
-        patrimônio, não 100%. Esse dinheiro não sumiu: ele simplesmente não tem meta que o direcione
-        — defina metas para os {{ percent(freeSpace(data)) }} restantes se quiser incluí-lo.
+        recomendações porque seus alvos somam {{ percent(data.totalAllocatedTargetPercentage) }} do
+        patrimônio, não 100%. Esse dinheiro não sumiu: ele simplesmente não tem alvo que o direcione
+        — defina alvos para os {{ percent(freeSpace(data)) }} restantes se quiser incluí-lo.
       </p>
     }
   }

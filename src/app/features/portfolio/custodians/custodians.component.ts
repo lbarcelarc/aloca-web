@@ -46,7 +46,7 @@ export class CustodiansComponent {
       next: () => this.loading.set(false),
       error: () => {
         this.loading.set(false);
-        this.loadError.set('Não foi possível carregar os custodiantes.');
+        this.loadError.set('Não foi possível carregar as corretoras.');
       },
     });
   }

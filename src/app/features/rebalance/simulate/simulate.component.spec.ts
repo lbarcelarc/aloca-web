@@ -108,7 +108,7 @@ describe('SimulateComponent', () => {
   it('pede metas antes de oferecer o formulário', () => {
     start([]);
 
-    expect(text()).toContain('Defina as metas primeiro');
+    expect(text()).toContain('Defina os alvos primeiro');
     expect(element.querySelector('#contribution')).toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe('SimulateComponent', () => {
 
     // VALE3 não tem meta própria: a recomendação veio da meta da classe.
     expect(text()).toContain('vale para os ativos');
-    expect(text()).toContain('sem meta própria');
+    expect(text()).toContain('sem alvo próprio');
   });
 
   it('rotula como meta própria quando o ativo tem meta dele', () => {
@@ -171,8 +171,8 @@ describe('SimulateComponent', () => {
       alerts: [],
     });
 
-    expect(text()).toContain('Meta própria deste ativo');
-    expect(text()).not.toContain('sem meta própria');
+    expect(text()).toContain('Alvo próprio deste ativo');
+    expect(text()).not.toContain('sem alvo próprio');
   });
 
   it('explica o dinheiro que ficou fora das recomendações', () => {

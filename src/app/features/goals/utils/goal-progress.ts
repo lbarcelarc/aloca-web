@@ -46,7 +46,7 @@ const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
 const SOURCE_TYPE_LABELS: Record<GoalSourceType, string> = {
   PATRIMONIO_TOTAL: 'Patrimônio total',
   CLASSE_ATIVO: 'Classe de ativo',
-  CUSTODIANTE: 'Custodiante',
+  CUSTODIANTE: 'Corretora',
   CARTEIRA: 'Carteira',
   MANUAL: 'Valor manual',
 };
@@ -62,7 +62,7 @@ export function sourceLabel(source: GoalSource): string {
     case 'CARTEIRA':
       return `Carteira ${source.walletName ?? '—'}`;
     case 'CUSTODIANTE':
-      return `Custodiante ${source.custodianName ?? '—'}`;
+      return `Corretora ${source.custodianName ?? '—'}`;
     case 'CLASSE_ATIVO':
       return source.assetClass ? ASSET_CLASS_LABELS[source.assetClass] : 'Classe de ativo';
     case 'MANUAL':

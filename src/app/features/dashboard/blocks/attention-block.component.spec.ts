@@ -100,7 +100,7 @@ describe('AttentionBlockComponent', () => {
   it('apresenta concentração como informação, sem sugerir venda', () => {
     const content = text(load({ summary: SUMMARY }));
 
-    expect(content).toContain('Cripto acima da meta de alocação');
+    expect(content).toContain('Cripto acima do alvo de alocação');
     expect(content).toContain('o sistema não sugere venda');
     expect(content).not.toContain('Vender');
   });

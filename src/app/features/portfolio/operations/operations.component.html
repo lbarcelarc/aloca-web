@@ -14,7 +14,7 @@
     </select>
   </label>
   <label>
-    Custodiante
+    Corretora
     <select [(ngModel)]="filterCustodian" (ngModelChange)="load()">
       <option value="">Todos</option>
       @for (custodian of custodians.custodians(); track custodian.id) {
@@ -60,7 +60,7 @@
           <th>Data</th>
           <th>Tipo</th>
           <th>Ativo</th>
-          <th>Custodiante</th>
+          <th>Corretora</th>
           <th class="numeric">Quantidade</th>
           <th class="numeric">Preço / valor</th>
           <th class="numeric">Ação</th>

@@ -78,7 +78,7 @@ describe('goal-progress', () => {
         walletId: null,
         walletName: null,
       }),
-    ).toBe('Custodiante XP');
+    ).toBe('Corretora XP');
     expect(
       sourceLabel({
         type: 'CLASSE_ATIVO',

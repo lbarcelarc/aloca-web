@@ -74,7 +74,7 @@ export class TargetsComponent {
       next: () => this.loading.set(false),
       error: () => {
         this.loading.set(false);
-        this.loadError.set('Não foi possível carregar as metas de alocação.');
+        this.loadError.set('Não foi possível carregar os alvos de alocação.');
       },
     });
   }
@@ -123,7 +123,7 @@ export class TargetsComponent {
     if (!target?.id) {
       const alvoInformado = this.kind() === 'CLASS' ? value.assetClass : value.assetId;
       if (!alvoInformado) {
-        this.formError.set('Escolha a classe ou o ativo da meta.');
+        this.formError.set('Escolha a classe ou o ativo do alvo.');
         return;
       }
     }
@@ -145,7 +145,7 @@ export class TargetsComponent {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.formError.set(describe(error, 'Não foi possível salvar a meta.'));
+        this.formError.set(describe(error, 'Não foi possível salvar o alvo.'));
       },
     });
   }
@@ -162,7 +162,7 @@ export class TargetsComponent {
       error: (error: unknown) => {
         this.busy.set(false);
         this.confirming.set(null);
-        this.actionError.set(describe(error, 'Não foi possível excluir a meta.'));
+        this.actionError.set(describe(error, 'Não foi possível excluir o alvo.'));
       },
     });
   }
@@ -173,7 +173,7 @@ function describe(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) return fallback;
   if (error.status === 0) return 'Não foi possível falar com a API. Verifique sua conexão.';
   if (error.status === 500) {
-    return 'Já existe uma meta para esse alvo. Altere a meta existente em vez de criar outra.';
+    return 'Já existe um alvo para essa classe ou ativo. Altere o alvo existente em vez de criar outra.';
   }
   const raw = (error.error as { message?: unknown } | null)?.message;
   if (typeof raw === 'string') return raw;

@@ -35,7 +35,7 @@ export const PORTFOLIO_ROUTES: Routes = [
       },
       {
         path: 'custodians',
-        title: 'Custodiantes · Aloca',
+        title: 'Corretoras · Aloca',
         loadComponent: () =>
           import('./custodians/custodians.component').then((m) => m.CustodiansComponent),
       },

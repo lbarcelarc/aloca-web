@@ -19,7 +19,7 @@
     </div>
 
     <div class="ui-field">
-      <label for="fi-custodian">Custodiante</label>
+      <label for="fi-custodian">Corretora</label>
       <select id="fi-custodian" formControlName="custodianId">
         <option value="">Selecione…</option>
         @for (custodian of custodians.custodians(); track custodian.id) {
@@ -33,7 +33,7 @@
         </button>
       </span>
       @if (form.controls.custodianId.touched && form.controls.custodianId.invalid) {
-        <app-field-errors [messages]="['Escolha o custodiante.']" />
+        <app-field-errors [messages]="['Escolha a corretora.']" />
       }
       <app-field-errors [messages]="error().fields['custodianId'] ?? []" />
     </div>

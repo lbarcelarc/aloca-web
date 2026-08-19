@@ -101,8 +101,8 @@
                     </select>
                   }
                   @case ('CUSTODIANTE') {
-                    <select formControlName="sourceCustodianId" aria-label="Custodiante">
-                      <option value="">Selecione o custodiante…</option>
+                    <select formControlName="sourceCustodianId" aria-label="Corretora">
+                      <option value="">Selecione a corretora…</option>
                       @for (custodian of custodians.custodians(); track custodian.id) {
                         <option [value]="custodian.id">{{ custodian.name }}</option>
                       }

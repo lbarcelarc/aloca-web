@@ -15,7 +15,7 @@ export const REBALANCE_ROUTES: Routes = [
       },
       {
         path: 'targets',
-        title: 'Metas de alocação · Aloca',
+        title: 'Alvos de alocação · Aloca',
         loadComponent: () => import('./targets/targets.component').then((m) => m.TargetsComponent),
       },
     ],

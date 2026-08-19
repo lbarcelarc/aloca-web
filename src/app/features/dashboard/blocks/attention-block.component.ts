@@ -86,7 +86,7 @@ export class AttentionBlockComponent {
       items.push({
         key: `alert-${alert.assetClass}-${alert.assetTicker ?? ''}`,
         kind: 'concentration',
-        text: `${alvo} acima da meta de alocação`,
+        text: `${alvo} acima do alvo de alocação`,
         detail: `${alert.excessPercentage}% acima do alvo. É informativo: o sistema não sugere venda.`,
         link: '/rebalance',
       });

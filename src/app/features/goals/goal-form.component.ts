@@ -62,7 +62,7 @@ const SOURCE_OPTIONS: readonly SourceOption[] = [
   },
   {
     value: 'CUSTODIANTE',
-    label: 'Um custodiante',
+    label: 'Uma corretora',
     description: 'Conta o que está guardado naquela corretora, de qualquer classe.',
   },
   {
@@ -132,7 +132,7 @@ export class GoalFormComponent implements OnInit {
       case 'CLASSE_ATIVO':
         return value.sourceAssetClass ? '' : 'Escolha a classe de ativo.';
       case 'CUSTODIANTE':
-        return value.sourceCustodianId ? '' : 'Escolha o custodiante.';
+        return value.sourceCustodianId ? '' : 'Escolha a corretora.';
       case 'MANUAL':
         return value.manualAmount ? '' : 'Informe o valor acumulado hoje.';
       default:
