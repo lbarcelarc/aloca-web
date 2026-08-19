@@ -1,11 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import { CreateGoalPayload, Goal, UpdateGoalPayload } from '../../../core/models/goal.models';
+import { environment } from '../../../environments/environment';
+import { CreateGoalPayload, Goal, UpdateGoalPayload } from '../models/goal.models';
 
 /**
- * Metas. Sem cache em signal: o progresso é recalculado pela API a cada
+ * Metas. Mora em `core/` porque o dashboard também consome, para o resumo
+ * de progresso.
+ *
+ * Sem cache em signal: o progresso é recalculado pela API a cada
  * leitura e a promoção para ATINGIDA acontece **na própria consulta** —
  * guardar a lista entre navegações mostraria progresso velho.
  */

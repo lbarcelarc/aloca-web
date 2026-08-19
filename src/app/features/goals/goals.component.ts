@@ -6,7 +6,7 @@ import { ColdStartNoticeComponent } from '../../shared/components/cold-start-not
 import { ModalComponent } from '../../shared/components/modal.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { GoalFormComponent } from './goal-form.component';
-import { GoalsService } from './services/goals.service';
+import { GoalsService } from '../../core/services/goals.service';
 import {
   barWidth,
   formatPercentage,

@@ -1,74 +1,85 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { AuthService } from '../../core/services/auth.service';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthState } from '../../state/auth.state';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
+import { AttentionBlockComponent } from './blocks/attention-block.component';
+import { GoalsBlockComponent } from './blocks/goals-block.component';
+import { InsightBlockComponent } from './blocks/insight-block.component';
+import { PatrimonyBlockComponent } from './blocks/patrimony-block.component';
+import { DashboardStore } from './dashboard.store';
 
 /**
- * Dashboard mínimo: confirma quem está logado e permite sair. As telas de
- * negócio (patrimônio, composição por classe) vêm nas próximas sessões.
+ * Primeira tela depois do login, e a única que cruza módulos.
+ *
+ * A ordem dos blocos é a tese da tela: patrimônio em destaque (uma resposta,
+ * não um painel), depois o que pede ação, depois o acompanhamento das metas,
+ * e por último a leitura interpretativa — que é comentário do que já está
+ * acima, não informação nova.
+ *
+ * Ficou de fora, de propósito: saldo do mês (a API não agrega receitas e
+ * despesas, e somar aqui seria cálculo financeiro no front — ver a pendência
+ * no CLAUDE.md), gráficos de projeção, lista de posições e últimas
+ * transações. Tudo isso está a um clique, e aqui só competiria pela atenção.
+ *
+ * O store é provido aqui, não em `root`: o estado morre com a tela, e voltar
+ * ao dashboard recarrega em vez de mostrar número velho.
  */
 @Component({
   selector: 'app-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ColdStartNoticeComponent],
+  providers: [DashboardStore],
+  imports: [
+    ColdStartNoticeComponent,
+    PatrimonyBlockComponent,
+    AttentionBlockComponent,
+    GoalsBlockComponent,
+    InsightBlockComponent,
+  ],
   template: `
     <section class="dashboard">
+      <header class="page-header">
+        <h1>Olá, {{ state.displayName() || 'bem-vindo' }}</h1>
+      </header>
+
       <app-cold-start-notice />
 
-      <h1>Olá, {{ state.displayName() || 'bem-vindo' }}</h1>
-
-      @if (state.user(); as user) {
-        <dl class="profile">
-          <dt>E-mail</dt>
-          <dd>{{ user.email }}</dd>
-          @if (user.baseCurrency) {
-            <dt>Moeda base</dt>
-            <dd>{{ user.baseCurrency }}</dd>
-          }
-          @if (user.timezone) {
-            <dt>Fuso</dt>
-            <dd>{{ user.timezone }}</dd>
-          }
-        </dl>
-      }
-
-      @if (loadError()) {
-        <p class="form-error" role="alert">{{ loadError() }}</p>
-      }
+      <div class="stack">
+        <app-patrimony-block />
+        <div class="row">
+          <app-attention-block />
+          <app-goals-block />
+        </div>
+        <app-insight-block />
+      </div>
     </section>
   `,
   styles: `
     .dashboard {
-      padding: 2rem;
+      padding: 1.5rem 2rem 3rem;
     }
-    h1 {
-      margin: 0 0 1.5rem;
+    .page-header h1 {
+      font-size: 1.375rem;
     }
-    .profile {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 0.35rem 1rem;
-      margin: 0;
-      max-width: 28rem;
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
     }
-    dt {
-      color: #6b7280;
+    .row {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
-    dd {
-      margin: 0;
+    .row > * {
+      flex: 1 1 22rem;
     }
   `,
 })
 export class DashboardComponent {
-  private readonly auth = inject(AuthService);
   protected readonly state = inject(AuthState);
-  protected readonly loadError = signal('');
+  private readonly store = inject(DashboardStore);
 
   constructor() {
-    // Rota protegida: valida na prática o token injetado pelo interceptor e,
-    // se o access token estiver expirado, dispara a renovação.
-    this.auth.loadProfile().subscribe({
-      error: () => this.loadError.set('Não foi possível carregar seu perfil.'),
-    });
+    // Quatro chamadas em paralelo, cada uma dona do seu bloco.
+    this.store.loadAll();
   }
 }

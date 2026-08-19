@@ -23,7 +23,7 @@ import { WalletsService } from '../../core/services/wallets.service';
 import { FieldErrorsComponent } from '../../shared/components/field-errors.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../shared/format/decimal-input';
-import { GoalsService } from './services/goals.service';
+import { GoalsService } from '../../core/services/goals.service';
 import { sourceLabel } from './utils/goal-progress';
 
 interface SourceOption {

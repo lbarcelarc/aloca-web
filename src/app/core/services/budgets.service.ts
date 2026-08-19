@@ -1,12 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import { Budget, UpsertBudgetPayload } from '../../../core/models/cash-flow.models';
-import { toApiMonth } from '../../../shared/format/month';
+import { environment } from '../../../environments/environment';
+import { Budget, UpsertBudgetPayload } from '../models/cash-flow.models';
+import { toApiMonth } from '../../shared/format/month';
 
 /**
- * Orçamentos. Diferente de categorias, não há cache em signal: a lista depende
+ * Orçamentos. Mora em `core/` porque o dashboard também consome: é do
+ * consumo do orçamento que sai o alerta de limite estourado.
+ *
+ * Diferente de categorias, não há cache em signal: a lista depende
  * do mês exibido e traz o `spent` calculado na hora pela API — guardar isso
  * entre navegações mostraria um gasto desatualizado.
  */

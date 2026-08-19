@@ -21,7 +21,7 @@ import { FieldErrorsComponent } from '../../../shared/components/field-errors.co
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import { CategoriesService } from '../services/categories.service';
-import { TransactionsService } from '../services/transactions.service';
+import { TransactionsService } from '../../../core/services/transactions.service';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { monthOf } from '../../../shared/format/month';
 

@@ -1,18 +1,21 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../environments/environment';
 import {
   CreateTransactionPayload,
   Transaction,
   TransactionFilters,
   UpdateTransactionPayload,
   UpdateTransactionSeriesPayload,
-} from '../../../core/models/cash-flow.models';
-import { toApiMonth } from '../../../shared/format/month';
+} from '../models/cash-flow.models';
+import { toApiMonth } from '../../shared/format/month';
 
 /**
- * Transações. Sem cache em signal: a lista é sempre a de um mês específico e
+ * Transações. Mora em `core/` porque o dashboard também consome: ele conta
+ * os lançamentos pendentes do mês (contagem, não soma).
+ *
+ * Sem cache em signal: a lista é sempre a de um mês específico e
  * muda a cada pagamento, edição ou exclusão — quem exibe é dono do estado.
  */
 @Injectable({ providedIn: 'root' })

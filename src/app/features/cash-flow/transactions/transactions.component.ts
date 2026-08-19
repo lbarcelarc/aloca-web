@@ -12,7 +12,7 @@ import { Transaction, TransactionStatus } from '../../../core/models/cash-flow.m
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CategoriesService } from '../services/categories.service';
-import { TransactionsService, seriesRootId } from '../services/transactions.service';
+import { TransactionsService, seriesRootId } from '../../../core/services/transactions.service';
 import {
   fullDate,
   monthLabel,

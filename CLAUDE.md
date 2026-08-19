@@ -123,6 +123,16 @@ Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-a
   de servidor onde deveria ver conflito. **Correção adequada: responder 409 com
   mensagem explicando qual meta já existe.**
 
+- **Não existe agregado mensal do fluxo de caixa.** `GET /transactions?month=`
+  devolve a lista crua e não há endpoint de resumo (`/transactions/summary` cai
+  na rota de `:id` e responde 400). Sem isso o dashboard não pode mostrar
+  receitas, despesas e saldo do mês — somar os lançamentos aqui seria cálculo
+  financeiro no front. Hoje a tela mostra o que vem pronto (consumo do
+  orçamento por categoria) e uma **contagem** de lançamentos pendentes, que não
+  é dinheiro. **Correção adequada: `GET /transactions/summary?month=`
+  devolvendo totais por tipo (receita/despesa) e por status
+  (pago/pendente).**
+
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).
