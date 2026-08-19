@@ -1,0 +1,22 @@
+<div class="ui-field">
+  <label [attr.for]="for()">
+    {{ label() }}
+    @if (optional()) {
+      <span class="ui-field-optional">(opcional)</span>
+    }
+  </label>
+
+  <ng-content />
+
+  @if (hint()) {
+    <span class="ui-field-hint">{{ hint() }}</span>
+  }
+
+  @if (errors().length) {
+    <ul class="ui-field-errors" role="alert">
+      @for (message of errors(); track message) {
+        <li>{{ message }}</li>
+      }
+    </ul>
+  }
+</div>

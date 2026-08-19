@@ -1,0 +1,19 @@
+/**
+ * Larguras de corte. Existem como variável de SCSS porque media query não
+ * aceita custom property — é a única exceção à regra de tokens em CSS.
+ */
+$bp-sm: 40rem; // 640px — telefone deitado
+$bp-md: 56.25rem; // 900px — a partir daqui cabe a navegação lateral
+$bp-lg: 75rem; // 1200px — desktop
+
+@mixin up($size) {
+  @media (min-width: $size) {
+    @content;
+  }
+}
+
+@mixin below($size) {
+  @media (max-width: calc($size - 0.0625rem)) {
+    @content;
+  }
+}

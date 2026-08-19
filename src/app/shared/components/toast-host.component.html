@@ -1,0 +1,6 @@
+@for (toast of service.toasts(); track toast.id) {
+  <div class="ui-toast" [class]="'is-' + toast.tone">
+    <span>{{ toast.text }}</span>
+    <button type="button" aria-label="Fechar aviso" (click)="service.dismiss(toast.id)">×</button>
+  </div>
+}

@@ -1,14 +1,82 @@
+<a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
 <header class="shell-header">
+  <button
+    type="button"
+    class="drawer-toggle"
+    [attr.aria-expanded]="drawerOpen()"
+    aria-controls="navegacao"
+    aria-label="Abrir menu"
+    (click)="toggleDrawer()"
+  >
+    <span aria-hidden="true">☰</span>
+  </button>
+
   <a class="brand" routerLink="/dashboard">Aloca</a>
-  <nav>
-    @for (item of navigation; track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="active">{{ item.label }}</a>
-    }
-  </nav>
+
   <div class="account">
-    <span>{{ state.displayName() }}</span>
-    <button type="button" (click)="logout()">Sair</button>
+    <button
+      type="button"
+      class="theme-toggle"
+      [title]="theme.label()"
+      [attr.aria-label]="theme.label() + ' — alternar'"
+      (click)="theme.cycle()"
+    >
+      <span aria-hidden="true">
+        @switch (theme.preference()) {
+          @case ('light') {
+            ☀
+          }
+          @case ('dark') {
+            ☾
+          }
+          @default {
+            ◐
+          }
+        }
+      </span>
+    </button>
+    <span class="user">{{ state.displayName() }}</span>
+    <button type="button" appButton="secondary" size="sm" (click)="logout()">Sair</button>
   </div>
 </header>
 
-<router-outlet />
+<div class="shell-body">
+  <!-- A gaveta cobre a tela no mobile; a partir de 900px vira lateral fixa. -->
+  @if (drawerOpen()) {
+    <div class="scrim" (click)="toggleDrawer()"></div>
+  }
+
+  <nav
+    id="navegacao"
+    class="sidebar"
+    [class.is-open]="drawerOpen()"
+    aria-label="Navegação principal"
+  >
+    <a
+      class="nav-item is-overview"
+      [routerLink]="overview.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      {{ overview.label }}
+    </a>
+
+    @for (group of groups; track group.label) {
+      <div class="nav-group">
+        <span class="nav-group-label">{{ group.label }}</span>
+        @for (item of group.items; track item.path) {
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active">{{
+            item.label
+          }}</a>
+        }
+      </div>
+    }
+  </nav>
+
+  <main id="conteudo" class="shell-content">
+    <router-outlet />
+  </main>
+</div>
+
+<app-toast-host />

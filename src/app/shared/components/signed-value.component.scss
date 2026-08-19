@@ -1,0 +1,27 @@
+.ui-signed {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-signed-amount {
+  color: var(--positive);
+  font-weight: 600;
+}
+
+.ui-signed.is-negative .ui-signed-amount {
+  color: var(--negative);
+}
+
+.ui-signed.is-zero .ui-signed-amount {
+  color: var(--text);
+  font-weight: 400;
+}
+
+/* A palavra é o que carrega o significado quando a cor não chega. */
+.ui-signed-label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-transform: lowercase;
+}

@@ -1,0 +1,31 @@
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-4);
+
+  label {
+    margin-bottom: var(--space-1);
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+}
+
+.ui-field-optional {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.ui-field-hint {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.ui-field-errors {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  color: var(--negative);
+  font-size: var(--text-sm);
+}

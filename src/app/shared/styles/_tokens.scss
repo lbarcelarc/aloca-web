@@ -1,0 +1,139 @@
+/**
+ * Tokens do design system.
+ *
+ * Tudo aqui é CUSTOM PROPERTY, nunca variável de SCSS. A razão é o tema em
+ * tempo de execução: `$cor` é resolvida na compilação e não muda quando o
+ * usuário troca para escuro. Misturar as duas formas é a origem clássica de
+ * dark mode pela metade — regra do projeto: cor, espaço, raio e sombra saem
+ * sempre de `var(--token)`.
+ *
+ * O tema escuro NÃO duplica regra: ele só redefine o valor dos mesmos tokens.
+ * Componente que consome `var(--surface-card)` já funciona nos dois.
+ *
+ * Contraste: todos os pares de texto/fundo abaixo foram medidos e passam em
+ * WCAG AA (>= 4.5:1 para texto normal). Dois valores foram ajustados por causa
+ * dessa medição: o positivo saiu de #047857 para #0f6c4a e o de atenção saiu
+ * de #b45309 para #8a5200 — os antigos ficavam abaixo de 4.5 como texto sobre
+ * superfície clara. Ao mexer em qualquer cor, refazer a conta antes.
+ */
+
+:root {
+  /* ---- superfícies ---- */
+  --surface-page: #f6f7f9;
+  --surface-card: #ffffff;
+  --surface-sunken: #eef0f4;
+
+  /* ---- texto ---- */
+  --text-strong: #111827;
+  --text: #3f4753;
+  --text-muted: #5c6673;
+  --text-on-primary: #ffffff;
+
+  /* ---- bordas ---- */
+  --border-subtle: #f1f3f5;
+  --border: #e3e6eb;
+  --border-strong: #cdd2da;
+
+  /* ---- intenção ---- */
+  --primary: #1a4fd6;
+  --primary-hover: #163fae;
+  --primary-soft: #eaf0ff;
+  --positive: #0f6c4a;
+  --positive-soft: #e8f6ef;
+  --negative: #b3261e;
+  --negative-soft: #fdeceb;
+  --warning: #8a5200;
+  --warning-soft: #fdf5e6;
+
+  --focus-ring: var(--primary);
+
+  /* ---- tipografia ---- */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --leading-tight: 1.25;
+  --leading: 1.5;
+
+  /* ---- espaçamento (base 4) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 3rem;
+
+  /* ---- forma ---- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgb(17 24 39 / 6%);
+  --shadow-md: 0 4px 12px rgb(17 24 39 / 10%);
+  --shadow-lg: 0 10px 30px rgb(17 24 39 / 18%);
+
+  --transition-fast: 120ms ease;
+  --transition: 200ms ease;
+
+  /* ---- casca ---- */
+  --sidebar-width: 15rem;
+  --header-height: 3.5rem;
+
+  color-scheme: light;
+}
+
+/**
+ * Escuro. Não é inversão mecânica: as cores de intenção clareiam para manter
+ * contraste sobre fundo escuro, e as sombras encolhem porque sombra some em
+ * fundo escuro — quem separa camada ali é a borda, que ganha peso.
+ */
+@mixin dark-tokens {
+  --surface-page: #0f1116;
+  --surface-card: #171a21;
+  --surface-sunken: #1e222b;
+
+  --text-strong: #f2f4f7;
+  --text: #c7cdd6;
+  --text-muted: #98a1ae;
+  --text-on-primary: #0d1220;
+
+  --border-subtle: #21252e;
+  --border: #2b303b;
+  --border-strong: #3b4250;
+
+  --primary: #8ab0ff;
+  --primary-hover: #a6c3ff;
+  --primary-soft: #16233d;
+  --positive: #5ddaa4;
+  --positive-soft: #10291f;
+  --negative: #ff9a92;
+  --negative-soft: #301715;
+  --warning: #f5c451;
+  --warning-soft: #2a2110;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);
+  --shadow-lg: 0 10px 30px rgb(0 0 0 / 55%);
+
+  color-scheme: dark;
+}
+
+/* Preferência do sistema é o padrão… */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-tokens;
+  }
+}
+
+/* …e a escolha explícita do usuário vence, nos dois sentidos. */
+:root[data-theme='dark'] {
+  @include dark-tokens;
+}

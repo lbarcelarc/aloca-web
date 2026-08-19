@@ -1,0 +1,9 @@
+<section class="ui-card" [class.is-flush]="flush()">
+  @if (title()) {
+    <header class="ui-card-header">
+      <h2>{{ title() }}</h2>
+      <ng-content select="[card-actions]" />
+    </header>
+  }
+  <ng-content />
+</section>

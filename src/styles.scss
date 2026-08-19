@@ -1,151 +1,351 @@
-:root {
-  color-scheme: light;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
+@use 'app/shared/styles/tokens';
+@use 'app/shared/styles/base';
+@use 'app/shared/styles/breakpoints' as bp;
+
+/**
+ * Folha global.
+ *
+ * Duas camadas convivem aqui de propósito, durante a migração de design:
+ *
+ * 1. `ui-*` — as classes do design system novo, consumidas pelas diretivas
+ *    (`appButton`, `appBadge`, `appDataTable`) e pelas telas já migradas.
+ * 2. as classes antigas (`.btn`, `.field`, `.table-wrap`, `.badge`…), que
+ *    NOVE features ainda usam. Elas foram religadas aos mesmos tokens, então
+ *    já respondem ao tema escuro; o que falta nelas é forma, não cor.
+ *
+ * A camada antiga sai na Fase 2, tela a tela. Enquanto existir, nenhuma das
+ * duas pode ter cor literal — só `var(--token)`.
+ */
+
+/* ---------- camada nova ---------- */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  &:disabled,
+  &[aria-busy='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &.is-sm {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  &.is-secondary {
+    background: var(--surface-card);
+    border-color: var(--border-strong);
+    color: var(--text-strong);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-sunken);
+    }
+  }
+
+  &.is-ghost {
+    background: none;
+    color: var(--primary);
+    padding-inline: var(--space-2);
+
+    &:hover:not(:disabled) {
+      background: var(--primary-soft);
+    }
+  }
+
+  &.is-danger {
+    background: var(--surface-card);
+    border-color: var(--negative);
+    color: var(--negative);
+
+    &:hover:not(:disabled) {
+      background: var(--negative-soft);
+    }
+  }
 }
 
-body {
-  margin: 0;
-  background: #f7f8fa;
-  color: #111827;
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+
+  &.is-primary {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  &.is-positive {
+    background: var(--positive-soft);
+    color: var(--positive);
+  }
+
+  &.is-negative {
+    background: var(--negative-soft);
+    color: var(--negative);
+  }
+
+  &.is-warning {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
 }
+
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  th {
+    color: var(--text-muted);
+    background: var(--surface-sunken);
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+/**
+ * Abaixo de 900px a tabela vira lista de cartões: cada linha é um bloco e
+ * cada célula ganha o rótulo do cabeçalho (posto pela diretiva appDataTable).
+ * Scroll horizontal esconderia justamente a coluna de valor.
+ */
+@include bp.below(bp.$bp-md) {
+  .ui-table {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    tr,
+    td {
+      display: block;
+      width: 100%;
+    }
+
+    tr {
+      padding: var(--space-3) var(--space-4);
+      margin-bottom: var(--space-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-card);
+    }
+
+    td {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-1) 0;
+      border: 0;
+      text-align: right;
+
+      &::before {
+        content: attr(data-label);
+        color: var(--text-muted);
+        font-size: var(--text-xs);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        text-align: left;
+      }
+
+      &:empty {
+        display: none;
+      }
+    }
+  }
+}
+
+.ui-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    font-size: var(--text-xl);
+  }
+}
+
+.ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---------- camada antiga, religada aos tokens ---------- */
 
 .auth-page {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 1.5rem;
+  padding: var(--space-6);
 }
 
 .auth-card {
   width: min(24rem, 100%);
   display: flex;
   flex-direction: column;
-  padding: 2rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  padding: var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
 
   h1 {
-    margin: 0 0 1.5rem;
-    font-size: 1.375rem;
+    margin: 0 0 var(--space-6);
+    font-size: var(--text-xl);
   }
 
   label {
-    margin-top: 1rem;
-    margin-bottom: 0.35rem;
-    font-size: 0.875rem;
+    margin-top: var(--space-4);
+    margin-bottom: var(--space-1);
+    font-size: var(--text-sm);
     font-weight: 600;
   }
 
   input {
-    padding: 0.6rem 0.75rem;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font-size: 1rem;
-
-    &:focus-visible {
-      outline: 2px solid #1d4ed8;
-      outline-offset: 1px;
-    }
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    color: var(--text-strong);
+    font-size: var(--text-md);
 
     &[aria-invalid='true'] {
-      border-color: #b3261e;
+      border-color: var(--negative);
     }
   }
 
   button[type='submit'] {
-    margin-top: 1.75rem;
-    padding: 0.7rem 1rem;
+    margin-top: var(--space-6);
+    padding: var(--space-3) var(--space-4);
     border: 0;
-    border-radius: 8px;
-    background: #1d4ed8;
-    color: #fff;
-    font-size: 1rem;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: var(--text-on-primary);
+    font-size: var(--text-md);
     font-weight: 600;
     cursor: pointer;
 
     &:disabled {
-      background: #94a3b8;
+      opacity: 0.6;
       cursor: progress;
     }
   }
 }
 
 .auth-switch {
-  margin: 1rem 0 0;
-  font-size: 0.875rem;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
   text-align: center;
-  color: #4b5563;
+  color: var(--text-muted);
 }
 
 .form-error {
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #f2b8b5;
-  border-radius: 8px;
-  background: #fdeceb;
-  color: #b3261e;
-  font-size: 0.875rem;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--negative);
+  border-radius: var(--radius-md);
+  background: var(--negative-soft);
+  color: var(--negative);
+  font-size: var(--text-sm);
 
   p {
     margin: 0;
   }
 }
 
-/* ---- padrões reutilizados pelas telas de negócio ---- */
-
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-5);
 
   h1 {
     margin: 0;
-    font-size: 1.375rem;
+    font-size: var(--text-xl);
   }
 }
 
 .btn {
-  padding: 0.55rem 1rem;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: #1d4ed8;
-  color: #fff;
-  font-size: 0.9375rem;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font-family: inherit;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    background: #94a3b8;
+    opacity: 0.6;
     cursor: progress;
   }
 
   &.secondary {
-    background: #fff;
-    color: #1f2937;
-    border-color: #d1d5db;
+    background: var(--surface-card);
+    color: var(--text-strong);
+    border-color: var(--border-strong);
   }
 
   &.danger {
-    background: #fff;
-    color: #b3261e;
-    border-color: #f2b8b5;
+    background: var(--surface-card);
+    color: var(--negative);
+    border-color: var(--negative);
   }
 
   &.link {
     padding: 0;
     border: 0;
     background: none;
-    color: #1d4ed8;
+    color: var(--primary);
     font-weight: 500;
     text-decoration: underline;
     cursor: pointer;
@@ -154,30 +354,30 @@ body {
 
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9375rem;
+  font-size: var(--text-base);
 
   th,
   td {
-    padding: 0.75rem 1rem;
+    padding: var(--space-3) var(--space-4);
     text-align: left;
-    border-bottom: 1px solid #f1f3f5;
+    border-bottom: 1px solid var(--border-subtle);
     white-space: nowrap;
   }
 
   th {
-    font-size: 0.8125rem;
+    font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #6b7280;
-    background: #fafafa;
+    color: var(--text-muted);
+    background: var(--surface-sunken);
   }
 
   tr:last-child td {
@@ -192,21 +392,21 @@ table {
 }
 
 .empty-state {
-  padding: 2.5rem 1.5rem;
-  border: 1px dashed #d1d5db;
-  border-radius: 12px;
-  background: #fff;
+  padding: var(--space-10) var(--space-6);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
   text-align: center;
-  color: #4b5563;
+  color: var(--text-muted);
 
   h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.0625rem;
-    color: #111827;
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-lg);
+    color: var(--text-strong);
   }
 
   p {
-    margin: 0 auto 1rem;
+    margin: 0 auto var(--space-4);
     max-width: 34rem;
   }
 }
@@ -214,59 +414,52 @@ table {
 .field {
   display: flex;
   flex-direction: column;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 
   label {
-    margin-bottom: 0.35rem;
-    font-size: 0.875rem;
+    margin-bottom: var(--space-1);
+    color: var(--text-strong);
+    font-size: var(--text-sm);
     font-weight: 600;
   }
 
   input,
   select,
   textarea {
-    padding: 0.55rem 0.7rem;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font-size: 0.9375rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    color: var(--text-strong);
+    font-size: var(--text-base);
     font-family: inherit;
-    background: #fff;
-
-    &:focus-visible {
-      outline: 2px solid #1d4ed8;
-      outline-offset: 1px;
-    }
 
     &:disabled {
-      background: #f3f4f6;
-      color: #6b7280;
+      background: var(--surface-sunken);
+      color: var(--text-muted);
     }
   }
 
   .hint {
-    margin-top: 0.3rem;
-    font-size: 0.8125rem;
-    color: #6b7280;
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
   }
 }
 
 .form-actions {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   justify-content: flex-end;
-  margin-top: 1.5rem;
-}
-
-.muted {
-  color: #6b7280;
+  margin-top: var(--space-6);
 }
 
 .badge {
   display: inline-block;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  background: #eef2ff;
-  color: #3730a3;
-  font-size: 0.75rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
