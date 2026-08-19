@@ -10,6 +10,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
+import { assetClassTone } from '../asset-class-tone';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { AssetsService } from '../../../core/services/assets.service';
 
@@ -74,6 +75,9 @@ export class AssetsComponent {
   protected isEdit(): boolean {
     return !!this.editing();
   }
+
+  /** Tom categórico do selo — ver `asset-class-tone.ts`. */
+  protected readonly classTone = assetClassTone;
 
   protected classLabel(value: string): string {
     return ASSET_CLASS_LABELS[value] ?? value;

@@ -45,6 +45,33 @@
   --warning: #8a5200;
   --warning-soft: #fdf5e6;
 
+  /**
+   * Superfície da navegação. No claro ela é o cartão (branco), destacada da
+   * página; no escuro recua para o fundo de página, e é o CONTEÚDO que
+   * avança — hierarquia invertida de propósito entre os temas.
+   */
+  --surface-nav: var(--surface-card);
+
+  /**
+   * Paleta CATEGÓRICA das classes de ativo.
+   *
+   * Não é escala semântica: aqui a cor não significa bom/ruim, só separa
+   * categorias. Os quatro tons foram escolhidos com duas contas feitas antes:
+   * contraste >= 4,5:1 sobre a própria superfície nos dois temas, e distância
+   * perceptual >= 100 entre eles, para não virarem "três azuis parecidos".
+   *
+   * A cor continua sendo REFORÇO: o selo escreve o nome da classe, e a
+   * informação sobrevive sem cor nenhuma.
+   */
+  --class-acao: #1a4fd6;
+  --class-acao-soft: #eaf0ff;
+  --class-bdr: #6b21a8;
+  --class-bdr-soft: #f5ecfd;
+  --class-cripto: #9a4a00;
+  --class-cripto-soft: #fdf0e3;
+  --class-renda-fixa: #0f6c4a;
+  --class-renda-fixa-soft: #e8f6ef;
+
   /** Cor de série de gráfico sem equivalente semântico (classe BDR). */
   --chart-bdr: #7c3aed;
 
@@ -126,6 +153,17 @@
   --warning-soft: #2a2110;
 
   --scrim: rgb(0 0 0 / 65%);
+
+  --surface-nav: var(--surface-page);
+
+  --class-acao: #8ab0ff;
+  --class-acao-soft: #16233d;
+  --class-bdr: #d0a5ff;
+  --class-bdr-soft: #2a1b3d;
+  --class-cripto: #f5a04f;
+  --class-cripto-soft: #33200f;
+  --class-renda-fixa: #5ddaa4;
+  --class-renda-fixa-soft: #10291f;
 
   --chart-bdr: #b69cff;
 

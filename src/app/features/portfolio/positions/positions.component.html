@@ -56,7 +56,9 @@
               <span class="asset">
                 <span class="asset-id">
                   <strong>{{ position.asset.ticker }}</strong>
-                  <span appBadge="primary">{{ classLabel(position.asset.class) }}</span>
+                  <span [appBadge]="classTone(position.asset.class)">{{
+                    classLabel(position.asset.class)
+                  }}</span>
                 </span>
                 <span class="asset-name muted">{{ position.asset.name }}</span>
               </span>

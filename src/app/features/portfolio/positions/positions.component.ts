@@ -10,6 +10,7 @@ import { DataTableDirective } from '../../../shared/directives/data-table.direct
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
 import { ASSET_CLASS_LABELS } from '../assets/assets.component';
+import { assetClassTone } from '../asset-class-tone';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { PositionsService } from '../../../core/services/positions.service';
@@ -73,6 +74,9 @@ export class PositionsComponent {
     this.assets.list().subscribe({ error: () => undefined });
     this.custodians.list().subscribe({ error: () => undefined });
   }
+
+  /** Tom categórico do selo — ver `asset-class-tone.ts`. */
+  protected readonly classTone = assetClassTone;
 
   protected classLabel(value: string): string {
     return ASSET_CLASS_LABELS[value] ?? value;

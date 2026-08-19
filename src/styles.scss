@@ -116,6 +116,27 @@
     background: var(--warning-soft);
     color: var(--warning);
   }
+
+  /* Categóricos: separam classes de ativo, não qualificam nada. */
+  &.is-acao {
+    background: var(--class-acao-soft);
+    color: var(--class-acao);
+  }
+
+  &.is-bdr {
+    background: var(--class-bdr-soft);
+    color: var(--class-bdr);
+  }
+
+  &.is-cripto {
+    background: var(--class-cripto-soft);
+    color: var(--class-cripto);
+  }
+
+  &.is-renda-fixa {
+    background: var(--class-renda-fixa-soft);
+    color: var(--class-renda-fixa);
+  }
 }
 
 .ui-table {

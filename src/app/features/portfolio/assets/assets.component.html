@@ -38,7 +38,7 @@
             </td>
             <td>{{ asset.name }}</td>
             <td>
-              <span appBadge="primary">{{ classLabel(asset.class) }}</span>
+              <span [appBadge]="classTone(asset.class)">{{ classLabel(asset.class) }}</span>
             </td>
             <td>{{ asset.currency }}</td>
             <td class="numeric">
