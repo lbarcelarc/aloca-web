@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TaxAssessment } from '../../../core/models/tax.models';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { SignedValueComponent } from '../../../shared/components/signed-value.component';
+import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import {
   ExemptionScope,
   carriedForwardNote,
@@ -20,7 +22,7 @@ import {
 @Component({
   selector: 'app-assessment-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, SignedValueComponent, BadgeDirective],
   templateUrl: './assessment-block.component.html',
   styleUrl: './assessment-block.component.scss',
 })

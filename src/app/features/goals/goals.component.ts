@@ -16,6 +16,7 @@ import {
 } from './utils/goal-progress';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
+import { BadgeDirective } from '../../shared/directives/badge.directive';
 
 @Component({
   selector: 'app-goals',
@@ -27,6 +28,7 @@ import { ButtonDirective } from '../../shared/directives/button.directive';
     GoalFormComponent,
     EmptyStateComponent,
     ButtonDirective,
+    BadgeDirective,
   ],
   templateUrl: './goals.component.html',
   styleUrl: './goals.component.scss',
