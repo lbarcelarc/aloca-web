@@ -1,12 +1,24 @@
 import { Routes } from '@angular/router';
 
-/** Placeholder: a feature já tem rota e lazy loading, falta o conteúdo. */
+/** Telas irmãs: juros compostos (padrão) e Monte Carlo. */
 export const PROJECTION_ROUTES: Routes = [
   {
     path: '',
-    title: 'Projeção · Aloca',
-    data: { title: 'Projeção' },
     loadComponent: () =>
-      import('../../shared/components/placeholder.component').then((m) => m.PlaceholderComponent),
+      import('./projection-layout.component').then((m) => m.ProjectionLayoutComponent),
+    children: [
+      {
+        path: '',
+        title: 'Projeção · Aloca',
+        loadComponent: () =>
+          import('./compound/compound.component').then((m) => m.CompoundComponent),
+      },
+      {
+        path: 'monte-carlo',
+        title: 'Monte Carlo · Aloca',
+        loadComponent: () =>
+          import('./monte-carlo/monte-carlo.component').then((m) => m.MonteCarloComponent),
+      },
+    ],
   },
 ];
