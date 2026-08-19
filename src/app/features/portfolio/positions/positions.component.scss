@@ -43,10 +43,17 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * O ticker é link para o ledger daquele ativo. Sublinhado discreto de
+ * propósito: sem nenhuma marca ele não se anuncia como clicável, e pintado de
+ * primário brigaria com o selo de classe ao lado.
+ */
 .ticker {
   color: inherit;
-  text-decoration: none;
-}
-.ticker:hover strong {
   text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.ticker:hover {
+  text-decoration-color: var(--primary);
 }
