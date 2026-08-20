@@ -29,9 +29,8 @@
     @if (categories.expenses().length === 0) {
       <p class="muted">
         O limite é por categoria de despesa, e você ainda não tem nenhuma.
-        <a [routerLink]="['/cash-flow/categories']" [queryParams]="{ month: month() }">
-          Cadastre a primeira
-        </a>
+        <!-- Sem mês na query: em Ajustes a tela é cadastro, não período. -->
+        <a routerLink="/ajustes/categorias">Cadastre a primeira</a>
         e volte aqui.
       </p>
     } @else {

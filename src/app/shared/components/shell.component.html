@@ -36,6 +36,15 @@
         }
       </span>
     </button>
+    <a
+      class="settings-link"
+      routerLink="/ajustes"
+      routerLinkActive="active"
+      title="Ajustes"
+      aria-label="Ajustes"
+    >
+      <span aria-hidden="true">⚙</span>
+    </a>
     <span class="user">{{ state.displayName() }}</span>
     <button type="button" appButton="secondary" size="sm" (click)="logout()">Sair</button>
   </div>

@@ -93,7 +93,7 @@ export class OperationsComponent {
   });
 
   protected readonly setupLink = computed(() =>
-    this.custodians.custodians().length === 0 ? '/portfolio/custodians' : '/portfolio/assets',
+    this.custodians.custodians().length === 0 ? '/ajustes/corretoras' : '/ajustes/ativos',
   );
 
   protected readonly setupLabel = computed(() =>

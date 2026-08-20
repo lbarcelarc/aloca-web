@@ -2,7 +2,8 @@ import { Routes } from '@angular/router';
 
 /**
  * Telas irmãs sob /portfolio: cada uma é linkável, sobrevive a F5 e carrega
- * sob demanda. Posições é a entrada padrão.
+ * sob demanda. Posições é a entrada padrão. Ativos e corretoras saíram daqui
+ * para Ajustes — são cadastro de apoio, não leitura de investimento.
  */
 export const PORTFOLIO_ROUTES: Routes = [
   {
@@ -27,17 +28,6 @@ export const PORTFOLIO_ROUTES: Routes = [
         title: 'Registrar operação · Aloca',
         loadComponent: () =>
           import('./operations/operation-form.component').then((m) => m.OperationFormComponent),
-      },
-      {
-        path: 'assets',
-        title: 'Ativos · Aloca',
-        loadComponent: () => import('./assets/assets.component').then((m) => m.AssetsComponent),
-      },
-      {
-        path: 'custodians',
-        title: 'Corretoras · Aloca',
-        loadComponent: () =>
-          import('./custodians/custodians.component').then((m) => m.CustodiansComponent),
       },
     ],
   },

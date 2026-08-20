@@ -57,7 +57,6 @@ export class ShellComponent {
     },
     { label: 'Planejamento', items: [{ path: '/projection', label: 'Projeção' }] },
     { label: 'Impostos', items: [{ path: '/tax-report', label: 'IR' }] },
-    { label: 'Conta', items: [{ path: '/settings', label: 'Configurações' }] },
   ];
 
   /** Gaveta do mobile. Fechada por padrão; a lateral fixa aparece a partir de 900px. */

@@ -9,8 +9,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
-import { ASSET_CLASS_LABELS } from '../assets/assets.component';
-import { assetClassTone } from '../asset-class-tone';
+import { ASSET_CLASS_LABELS, assetClassTone } from '../../../shared/format/asset-class';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { PositionsService } from '../../../core/services/positions.service';
@@ -63,7 +62,7 @@ export class PositionsComponent {
   });
 
   protected readonly setupLink = computed(() =>
-    this.custodians.custodians().length === 0 ? '/portfolio/custodians' : '/portfolio/assets',
+    this.custodians.custodians().length === 0 ? '/ajustes/corretoras' : '/ajustes/ativos',
   );
 
   protected readonly setupLabel = computed(() =>

@@ -10,24 +10,15 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
-import { assetClassTone } from '../asset-class-tone';
+import {
+  ASSET_CLASSES,
+  ASSET_CLASS_LABELS,
+  assetClassTone,
+} from '../../../shared/format/asset-class';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { AssetsService } from '../../../core/services/assets.service';
 
 /** Renda fixa tem feature própria (aplicação, resgate, simulação) e fica fora daqui. */
-export const ASSET_CLASSES: { value: AssetClass; label: string }[] = [
-  { value: 'ACAO', label: 'Ação' },
-  { value: 'BDR', label: 'BDR' },
-  { value: 'CRIPTO', label: 'Cripto' },
-];
-
-export const ASSET_CLASS_LABELS: Record<string, string> = {
-  ACAO: 'Ação',
-  BDR: 'BDR',
-  CRIPTO: 'Cripto',
-  RENDA_FIXA: 'Renda fixa',
-};
-
 @Component({
   selector: 'app-assets',
   changeDetection: ChangeDetectionStrategy.OnPush,

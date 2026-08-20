@@ -3,12 +3,11 @@ import { environment } from '../../../environments/environment';
 import { User } from '../../core/models/auth.models';
 import { AuthService } from '../../core/services/auth.service';
 import { HealthService } from '../../core/services/health.service';
-import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { AuthState } from '../../state/auth.state';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 
 /**
- * Configurações.
+ * Perfil, dentro de Ajustes.
  *
  * A tela é pequena porque a API é pequena aqui: a superfície de conta tem
  * cinco endpoints (register, login, refresh, logout e `GET /users/me`) e
@@ -27,7 +26,7 @@ import { ButtonDirective } from '../../shared/directives/button.directive';
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ColdStartNoticeComponent, ButtonDirective],
+  imports: [ButtonDirective],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

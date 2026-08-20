@@ -1,0 +1,14 @@
+<section class="feature">
+  <nav class="subnav" aria-label="Seções dos ajustes">
+    <a routerLink="/ajustes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      Perfil
+    </a>
+    <a routerLink="/ajustes/categorias" routerLinkActive="active">Categorias</a>
+    <a routerLink="/ajustes/corretoras" routerLinkActive="active">Corretoras</a>
+    <a routerLink="/ajustes/ativos" routerLinkActive="active">Ativos</a>
+  </nav>
+
+  <app-cold-start-notice />
+
+  <router-outlet />
+</section>

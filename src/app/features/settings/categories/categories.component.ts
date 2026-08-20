@@ -6,7 +6,7 @@ import { parseApiError } from '../../../core/http/api-errors';
 import { CashFlowType, Category } from '../../../core/models/cash-flow.models';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
-import { CategoriesService } from '../services/categories.service';
+import { CategoriesService } from '../../../core/services/categories.service';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';

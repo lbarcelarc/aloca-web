@@ -48,10 +48,24 @@ export const routes: Routes = [
           import('./features/projection/projection.routes').then((m) => m.PROJECTION_ROUTES),
       },
       {
-        path: 'settings',
+        path: 'ajustes',
         loadChildren: () =>
           import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
+
+      /**
+       * Rotas antigas. Cada uma aponta para a sucessora, não para a Início:
+       * um favorito de `/settings` cair na primeira tela seria perda
+       * gratuita. Só o que não tem sucessora nenhuma — as rotas das features
+       * removidas no Bloco 1 — cai no `**` lá embaixo.
+       *
+       * `redirectTo` preserva a query string sozinho; o que ele não preserva
+       * é parâmetro de rota, e não há nenhum aqui.
+       */
+      { path: 'settings', redirectTo: 'ajustes' },
+      { path: 'cash-flow/categories', redirectTo: 'ajustes/categorias' },
+      { path: 'portfolio/assets', redirectTo: 'ajustes/ativos' },
+      { path: 'portfolio/custodians', redirectTo: 'ajustes/corretoras' },
     ],
   },
   { path: '**', redirectTo: '' },

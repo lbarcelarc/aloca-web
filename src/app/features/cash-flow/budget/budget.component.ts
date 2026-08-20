@@ -17,7 +17,7 @@ import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-i
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { BudgetsService } from '../../../core/services/budgets.service';
-import { CategoriesService } from '../services/categories.service';
+import { CategoriesService } from '../../../core/services/categories.service';
 import { monthLabel, safeMonth, shiftMonth, toApiMonth } from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { usageBarWidth, usageLabel, usageLevel, usageRatio } from '../utils/budget-usage';

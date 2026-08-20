@@ -21,12 +21,6 @@ export const CASH_FLOW_ROUTES: Routes = [
         title: 'Orçamento · Aloca',
         loadComponent: () => import('./budget/budget.component').then((m) => m.BudgetComponent),
       },
-      {
-        path: 'categories',
-        title: 'Categorias · Aloca',
-        loadComponent: () =>
-          import('./categories/categories.component').then((m) => m.CategoriesComponent),
-      },
     ],
   },
 ];

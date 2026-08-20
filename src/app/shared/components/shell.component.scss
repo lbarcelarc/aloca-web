@@ -82,7 +82,11 @@
   }
 }
 
-.theme-toggle {
+.theme-toggle,
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
   border: 1px solid var(--border);
@@ -90,11 +94,20 @@
   background: var(--surface-card);
   color: var(--text-strong);
   font-size: var(--text-md);
+  text-decoration: none;
   cursor: pointer;
 
   &:hover {
     background: var(--surface-sunken);
   }
+}
+
+/* Ajustes saiu do menu lateral e virou canto do cabeçalho: é destino de
+   manutenção, não de uso diário. O estado ativo existe para que, estando
+   lá dentro, a origem não fique invisível. */
+.settings-link.active {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .shell-body {

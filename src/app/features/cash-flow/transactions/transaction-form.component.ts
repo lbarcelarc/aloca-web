@@ -20,7 +20,7 @@ import {
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
-import { CategoriesService } from '../services/categories.service';
+import { CategoriesService } from '../../../core/services/categories.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { monthOf } from '../../../shared/format/month';

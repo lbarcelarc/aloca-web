@@ -6,7 +6,7 @@ import { parseApiError } from '../../../core/http/api-errors';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { ModalComponent } from '../../../shared/components/modal.component';
-import { ASSET_CLASSES } from '../assets/assets.component';
+import { ASSET_CLASSES } from '../../../shared/format/asset-class';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { OperationsService } from '../services/operations.service';
