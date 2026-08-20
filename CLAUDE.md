@@ -7,12 +7,16 @@ repositório `aloca-api`, que está completa e em produção.
 
 A API cobre: autenticação, fluxo de caixa (transações, parcelamento, orçamento),
 carteira de investimentos (ativos, custodiantes, operações, posições, renda fixa),
-múltiplas carteiras (potes de patrimônio), apuração completa de IR brasileiro,
-metas financeiras e projeção patrimonial.
+apuração completa de IR brasileiro e projeção patrimonial.
 
-**Bloco 1 de remoções, primeiro grupo (20/08/2026):** rebalanceamento, Monte Carlo,
-leitura por IA e auditoria saíram do produto — nas duas pontas. O front foi ajustado
-ANTES da API, para que nenhuma tela ficasse chamando rota removida.
+**Bloco 1 de remoções (20/08/2026), nas duas pontas.** O front sai ANTES da API em
+cada grupo, para que nenhuma tela fique chamando rota removida.
+
+- **Primeiro grupo:** rebalanceamento, Monte Carlo, leitura por IA e auditoria.
+- **Segundo grupo:** carteiras (potes de patrimônio) e metas financeiras. As duas
+  andavam juntas — `Goal.sourceWalletId` existia porque meta contra patrimônio
+  total conta o mesmo dinheiro duas vezes, então manter metas sem carteiras
+  devolveria o problema de earmarking que as carteiras resolviam.
 
 O front está construído e publicado na Vercel; consome a API de produção.
 
@@ -54,8 +58,6 @@ src/app/
 │   ├── cash-flow/       # transações, parcelas, orçamento
 │   ├── portfolio/       # ativos, custodiantes, operações, posições
 │   ├── fixed-income/    # aplicações de renda fixa, simulação de resgate
-│   ├── wallets/         # carteiras (potes de patrimônio)
-│   ├── goals/           # metas financeiras
 │   ├── tax-report/      # apuração de IR mensal e anual, exportação CSV
 │   ├── projection/      # projeção patrimonial por juros compostos
 │   └── settings/
@@ -103,13 +105,10 @@ Consequências práticas:
   contra uma meta de alocação, e o rebalanceamento saiu. Uma regra sem alvo ("classe
   acima de X% do patrimônio") é possível, mas escolher o X é decisão de produto ainda
   não tomada — a nota está em `blocks/attention-block.component.ts`.
-- **Carteira é organizacional, custodiante é fato.** Transferir uma posição entre
-  carteiras não é evento financeiro — a UI não deve sugerir que gera imposto ou
-  movimenta dinheiro.
-- **Uma posição (ativo + custodiante) pertence a uma carteira só.** Não ofereça
-  interface para dividir a mesma posição entre carteiras — a API recusa.
-- **Meta atingida não regride.** Se o patrimônio cair depois, a meta continua
-  atingida; a UI deve refletir isso, não recalcular.
+- **Custodiante é o único eixo de "onde está".** Não existe camada organizacional
+  por cima da corretora — as carteiras (potes) saíram no segundo grupo do Bloco 1.
+  Não reintroduza um rótulo que compita com ela: era exatamente a confusão que
+  motivou a remoção.
 - **Relatório fiscal é apoio, não declaração.** Deixe claro na tela que o cálculo é
   uma estimativa para conferência, não substitui a apuração oficial.
 

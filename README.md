@@ -9,9 +9,9 @@ individual. Une três coisas que normalmente moram em ferramentas separadas:
 - **Imposto de renda** — apuração mensal e anual pelas regras da Receita Federal,
   com DARF, isenção, prejuízo a compensar e exportação em CSV.
 
-O diferencial não é agregar dado: é **calcular certo**. Preço médio, IR, onde
-aportar para chegar na alocação-alvo. O público é quem leva o próprio dinheiro a
-sério e quer ver o número certo — não um app que promete enriquecimento.
+O diferencial não é agregar dado: é **calcular certo**. Preço médio, IR, projeção
+patrimonial. O público é quem leva o próprio dinheiro a sério e quer ver o número
+certo — não um app que promete enriquecimento.
 
 Este repositório é só a interface. Todo cálculo vive na API
 ([`aloca-api`](https://github.com/lbarcelarc/aloca-api)) — ver
@@ -122,7 +122,7 @@ src/app/
 │   └── styles/         # _tokens.scss, _base.scss, breakpoints
 ├── features/           # uma pasta por área, todas lazy
 │   ├── auth/  dashboard/  cash-flow/  portfolio/  fixed-income/
-│   ├── wallets/  goals/  tax-report/  projection/  settings/
+│   ├── tax-report/  projection/  settings/
 ├── state/              # signals compartilhados entre features
 └── app.routes.ts       # lazy loading por feature
 ```
@@ -145,7 +145,7 @@ detalhes que não são acidentais:
 
 - Estado local de tela: `signal()` no componente.
 - Estado compartilhado entre telas: serviço com `signal` privado + `asReadonly()`
-  (ativos, corretoras, carteiras, categorias, tema, toasts).
+  (ativos, corretoras, categorias, tema, toasts).
 - Estado de tela composta: um *store* provido pela própria rota
   (`DashboardStore`), que morre junto com a tela — voltar ao dashboard recarrega em
   vez de mostrar número velho.
@@ -171,11 +171,11 @@ A única tela que cruza módulos. A ordem dos blocos é a tese dela:
    a tela explica isso em vez de deixar o número inexplicado.
 3. **Precisa da sua atenção** — DARF a pagar, orçamento estourado e lançamentos
    pendentes. Cada item leva à tela que resolve.
-4. **Metas** em andamento.
 
 Os números vêm de `GET /dashboard/summary`, uma resposta só, sem LLM e sem token
-gasto. Havia um quinto bloco, de leitura interpretativa por IA; saiu no primeiro
-grupo do Bloco 1 de remoções, junto com o módulo `ai-insights` da API.
+gasto. Havia um bloco de leitura interpretativa por IA, que saiu no primeiro grupo
+do Bloco 1 de remoções junto com o módulo `ai-insights` da API, e um de metas, que
+saiu no segundo.
 
 ### Fluxo de caixa — `/cash-flow`
 
@@ -203,19 +203,6 @@ Aplicações ativas com o valor de hoje calculado linha a linha, simulação de 
 (IOF dos primeiros 30 dias, IR pela tabela regressiva, valor líquido) e o resgate
 propriamente dito. Aplicação resgatada continua listada, com os valores que a API
 persistiu no momento do resgate — nada é recalculado depois.
-
-### Carteiras — `/wallets`
-
-Carteira separa patrimônio por **intenção** (reserva, aposentadoria). Não é onde o
-dinheiro está: quem guarda o papel é a corretora. Uma carteira reúne posições de
-várias corretoras; transferir uma posição entre carteiras é troca de rótulo.
-
-### Metas — `/goals`
-
-A meta lê o valor acumulado de uma fonte — patrimônio total, classe de ativo,
-corretora, carteira, ou valor manual — em vez de exigir lançamento de aporte. Tem
-progresso, prazo, aporte mensal necessário, e pode ser cancelada (arquivada) e
-reaberta.
 
 ### Projeção — `/projection`
 
@@ -249,13 +236,10 @@ dinheiro.
 - **Não há alerta de concentração.** Ele dependia de metas de alocação, e o
   rebalanceamento foi removido; refazê-lo sem alvo exige escolher um limite, que é
   decisão de produto ainda não tomada.
-- **Carteira é organizacional; corretora é fato.** Transferir posição entre
-  carteiras não gera imposto nem movimenta dinheiro, e a interface não sugere que
-  gere.
-- **Uma posição (ativo + corretora) pertence a uma carteira só.** Não existe tela
-  para dividir a mesma posição entre carteiras — a API recusaria.
-- **Meta atingida não regride.** Se o patrimônio cair depois, a meta continua
-  atingida, com o valor congelado do momento em que foi batida.
+- **Onde o papel está guardado é fato, e a corretora é o único eixo.** Não há
+  camada organizacional por cima dela: os potes de patrimônio (carteiras) saíram
+  no segundo grupo do Bloco 1, e com eles a única abstração que competia com a
+  corretora pelo mesmo nome.
 - **Relatório fiscal é apoio, não declaração.**
 
 ---
@@ -405,7 +389,7 @@ servidor. Apontar para `dist/aloca-web` publica um diretório que só contém a 
 `browser`, e o site responde 404 em tudo.
 
 **O rewrite de SPA é obrigatório.** Sem ele, recarregar `/portfolio/operations` ou
-abrir `/wallets/:id` por link devolve 404: esses caminhos não existem como arquivo,
+abrir `/tax-report` por link devolve 404: esses caminhos não existem como arquivo,
 quem resolve é o router no cliente. O `vercel.json` manda todo caminho não-arquivo
 para o `index.html` — e como a Vercel aplica *rewrites* só depois de tentar o
 sistema de arquivos, os assets (JS, CSS, fonte, favicon) continuam sendo servidos
