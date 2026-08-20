@@ -52,7 +52,7 @@ export class ShellComponent {
       label: 'Investimentos',
       items: [{ path: '/investimentos', label: 'Investimentos' }],
     },
-    { label: 'Impostos', items: [{ path: '/tax-report', label: 'IR' }] },
+    { label: 'Impostos', items: [{ path: '/fiscal', label: 'Fiscal' }] },
   ];
 
   /** Gaveta do mobile. Fechada por padrão; a lateral fixa aparece a partir de 900px. */

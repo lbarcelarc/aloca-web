@@ -67,7 +67,7 @@ export class AttentionBlockComponent {
         kind: 'darf',
         text: `DARF de ${formatMoney(tax.totalTaxDueViaDarf)} a pagar`,
         detail: `Apuração de ${monthLabel(tax.referenceMonth.slice(0, 7))}, vence em ${fullDate(tax.darfDueDate)}.`,
-        link: '/tax-report',
+        link: '/fiscal',
         queryParams: { month: tax.referenceMonth.slice(0, 7) },
       });
     }

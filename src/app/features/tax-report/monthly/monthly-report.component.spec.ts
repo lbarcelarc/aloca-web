@@ -45,6 +45,9 @@ describe('MonthlyReportComponent', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     fixture = TestBed.createComponent(MonthlyReportComponent);
+    // O mês vem por input desde que o Fiscal virou uma tela só: o seletor é
+    // da tela, e este componente só apura e mostra.
+    fixture.componentRef.setInput('month', '2026-03');
     http = TestBed.inject(HttpTestingController);
   });
 

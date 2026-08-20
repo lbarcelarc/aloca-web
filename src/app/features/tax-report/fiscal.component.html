@@ -1,0 +1,72 @@
+<section class="feature">
+  <header class="ui-page-header">
+    <h1>Fiscal</h1>
+  </header>
+
+  <div class="disclaimer" role="note">
+    <strong>Estimativa para conferência.</strong>
+    Este relatório não substitui a apuração oficial e não gera DARF. Confira os números com seu
+    contador antes de pagar qualquer coisa.
+  </div>
+
+  <div class="controls">
+    <div class="mode" role="group" aria-label="Recorte da apuração">
+      <button
+        type="button"
+        class="mode-option"
+        [class.active]="!annual()"
+        [attr.aria-pressed]="!annual()"
+        (click)="showMonth()"
+      >
+        Mês
+      </button>
+      <button
+        type="button"
+        class="mode-option"
+        [class.active]="annual()"
+        [attr.aria-pressed]="annual()"
+        (click)="showYear()"
+      >
+        Ano
+      </button>
+    </div>
+
+    @if (annual()) {
+      <div class="year-nav">
+        <button type="button" appButton="secondary" aria-label="Ano anterior" (click)="stepYear(-1)">
+          ‹
+        </button>
+        <strong aria-live="polite">{{ year() }}</strong>
+        <button type="button" appButton="secondary" aria-label="Próximo ano" (click)="stepYear(1)">
+          ›
+        </button>
+      </div>
+    } @else {
+      <app-month-picker [month]="month()" (monthChange)="pickMonth($event)" />
+    }
+
+    <!-- Diz o ano em vez de "Exportar CSV": a API só gera CSV anual, e o
+         rótulo genérico prometeria o arquivo do mês que está na tela. -->
+    <button
+      type="button"
+      class="export"
+      appButton
+      [disabled]="downloading()"
+      (click)="exportCsv()"
+    >
+      {{ downloading() ? 'Gerando…' : 'Exportar ' + year() }}
+    </button>
+  </div>
+
+  @if (downloadError()) {
+    <p class="ui-alert is-negative" role="alert">{{ downloadError() }}</p>
+  }
+
+  <app-cold-start-notice />
+
+  @if (annual()) {
+    <app-annual-report [year]="year()" />
+  } @else {
+    <app-monthly-report [month]="month()" />
+  }
+</section>

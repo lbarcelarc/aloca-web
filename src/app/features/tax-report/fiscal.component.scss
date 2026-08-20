@@ -1,0 +1,67 @@
+@use '../../shared/styles/breakpoints' as bp;
+
+.feature {
+  padding: var(--space-6) var(--space-5) var(--space-10);
+
+  @include bp.up(bp.$bp-md) {
+    padding: var(--space-6) var(--space-8) var(--space-10);
+  }
+}
+
+.disclaimer {
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+
+/* Mês e ano são o MESMO recorte visto de longe ou de perto, não duas telas:
+   por isso alternador colado no seletor, e não aba. */
+.mode {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.mode-option {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: var(--surface-card);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+
+  &.active {
+    background: var(--primary);
+    color: var(--text-on-primary);
+    font-weight: 600;
+  }
+}
+
+.year-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.export {
+  margin-left: auto;
+}

@@ -28,7 +28,7 @@ export const routes: Routes = [
           import('./features/investments/investments.routes').then((m) => m.INVESTMENTS_ROUTES),
       },
       {
-        path: 'tax-report',
+        path: 'fiscal',
         loadChildren: () =>
           import('./features/tax-report/tax-report.routes').then((m) => m.TAX_REPORT_ROUTES),
       },
@@ -53,6 +53,8 @@ export const routes: Routes = [
       { path: 'portfolio/operations/new', redirectTo: 'investimentos/operacoes/nova' },
       { path: 'fixed-income', redirectTo: 'investimentos/renda-fixa' },
       { path: 'projection', redirectTo: 'investimentos' },
+      { path: 'tax-report', redirectTo: 'fiscal' },
+      { path: 'tax-report/annual', redirectTo: 'fiscal' },
       { path: 'cash-flow/categories', redirectTo: 'ajustes/categorias' },
       { path: 'portfolio/assets', redirectTo: 'ajustes/ativos' },
       { path: 'portfolio/custodians', redirectTo: 'ajustes/corretoras' },

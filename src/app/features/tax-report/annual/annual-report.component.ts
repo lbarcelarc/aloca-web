@@ -4,10 +4,10 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import {
   AnnualClassSummary,
   AnnualTaxReport,
@@ -19,7 +19,6 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TaxService } from '../services/tax.service';
 import { hasValue } from '../utils/tax-notes';
 import { CardComponent } from '../../../shared/components/card.component';
-import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { TermComponent } from '../../../shared/components/term.component';
@@ -38,7 +37,6 @@ interface ClassRow {
     RouterLink,
     MoneyPipe,
     CardComponent,
-    ButtonDirective,
     DataTableDirective,
     SignedValueComponent,
   ],
@@ -47,17 +45,13 @@ interface ClassRow {
 })
 export class AnnualReportComponent {
   private readonly service = inject(TaxService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
 
-  private readonly params = toSignal(this.route.queryParamMap);
-  protected readonly year = computed(() => safeYear(this.params()?.get('year')));
+  /** Ano apurado. Vem por input: o seletor é da tela do Fiscal. */
+  readonly year = input.required<number>();
 
   protected readonly report = signal<AnnualTaxReport | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
-  protected readonly downloading = signal(false);
-  protected readonly downloadError = signal('');
 
   protected readonly due = computed(() => hasValue(this.report()?.totalTaxDueViaDarf));
 
@@ -87,14 +81,6 @@ export class AnnualReportComponent {
         this.loading.set(false);
         this.loadError.set('Não foi possível apurar este ano.');
       },
-    });
-  }
-
-  protected step(delta: number): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { year: this.year() + delta },
-      queryParamsHandling: 'merge',
     });
   }
 
@@ -133,36 +119,4 @@ export class AnnualReportComponent {
     return `${day}/${month}/${year}`;
   }
 
-  protected exportCsv(): void {
-    if (this.downloading()) return;
-    this.downloading.set(true);
-    this.downloadError.set('');
-    this.service.annualCsv(this.year()).subscribe({
-      next: ({ blob, filename }) => {
-        this.downloading.set(false);
-        saveBlob(blob, filename);
-      },
-      error: () => {
-        this.downloading.set(false);
-        this.downloadError.set('Não foi possível gerar o CSV.');
-      },
-    });
-  }
-}
-
-/** Ano válido da URL, ou o corrente. */
-function safeYear(value: string | null | undefined): number {
-  const year = Number(value);
-  if (Number.isInteger(year) && year >= 2000 && year <= 2999) return year;
-  return new Date().getFullYear();
-}
-
-/** Entrega o arquivo ao navegador a partir do blob autenticado. */
-function saveBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }

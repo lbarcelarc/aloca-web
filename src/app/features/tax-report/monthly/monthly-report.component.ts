@@ -4,14 +4,13 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MonthlyTaxReport } from '../../../core/models/tax.models';
 import { CustodiansService } from '../../../core/services/custodians.service';
-import { fullDate, monthLabel, safeMonth, shiftMonth } from '../../../shared/format/month';
-import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
+import { fullDate } from '../../../shared/format/month';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TaxService } from '../services/tax.service';
 import { hasValue } from '../utils/tax-notes';
@@ -26,7 +25,6 @@ import { TermComponent } from '../../../shared/components/term.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TermComponent,
-    MonthPickerComponent,
     RouterLink,
     MoneyPipe,
     AssessmentBlockComponent,
@@ -40,12 +38,12 @@ import { TermComponent } from '../../../shared/components/term.component';
 export class MonthlyReportComponent {
   private readonly service = inject(TaxService);
   private readonly custodians = inject(CustodiansService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
 
-  private readonly params = toSignal(this.route.queryParamMap);
-  protected readonly month = computed(() => safeMonth(this.params()?.get('month')));
-  protected readonly label = computed(() => monthLabel(this.month()));
+  /**
+   * Mês apurado, `YYYY-MM`. Vem por input, e não da URL: quem lê a URL é a
+   * tela do Fiscal, dona do seletor — aqui só se apura e se mostra.
+   */
+  readonly month = input.required<string>();
 
   protected readonly report = signal<MonthlyTaxReport | null>(null);
   protected readonly loading = signal(true);
@@ -81,10 +79,6 @@ export class MonthlyReportComponent {
     return this.custodians.custodians().find((item) => item.id === id)?.name ?? '—';
   }
 
-  protected step(delta: number): void {
-    this.goTo(shiftMonth(this.month(), delta));
-  }
-
   /** Mês sem venda e sem resgate: as três seções vazias ao mesmo tempo. */
   protected empty(data: MonthlyTaxReport): boolean {
     return (
@@ -95,15 +89,4 @@ export class MonthlyReportComponent {
     );
   }
 
-  protected pick(month: string): void {
-    this.goTo(month);
-  }
-
-  private goTo(month: string): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { month },
-      queryParamsHandling: 'merge',
-    });
-  }
 }

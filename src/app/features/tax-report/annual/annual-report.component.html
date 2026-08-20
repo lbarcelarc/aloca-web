@@ -1,22 +1,3 @@
-<header class="ui-page-header">
-  <div class="year-nav">
-    <button type="button" appButton="secondary" aria-label="Ano anterior" (click)="step(-1)">
-      ‹
-    </button>
-    <h1>{{ year() }}</h1>
-    <button type="button" appButton="secondary" aria-label="Próximo ano" (click)="step(1)">
-      ›
-    </button>
-  </div>
-  <button type="button" appButton [disabled]="downloading()" (click)="exportCsv()">
-    {{ downloading() ? 'Gerando…' : 'Exportar CSV' }}
-  </button>
-</header>
-
-@if (downloadError()) {
-  <p class="ui-alert is-negative" role="alert">{{ downloadError() }}</p>
-}
-
 @if (loading()) {
   <p class="muted">Apurando o ano…</p>
 } @else if (loadError()) {
@@ -128,7 +109,9 @@
         @for (month of data.months; track month.month) {
           <tr [class.empty]="!moved(month)">
             <td>
-              <a [routerLink]="['/tax-report']" [queryParams]="{ month: monthParam(month) }">{{
+              <!-- Sem `year` na query: a ausência do parâmetro é o que
+                   devolve a tela ao modo mês, no mesmo lugar. -->
+              <a [routerLink]="['/fiscal']" [queryParams]="{ month: monthParam(month) }">{{
                 shortMonth(month)
               }}</a>
             </td>
