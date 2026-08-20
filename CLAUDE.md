@@ -8,10 +8,13 @@ repositório `aloca-api`, que está completa e em produção.
 A API cobre: autenticação, fluxo de caixa (transações, parcelamento, orçamento),
 carteira de investimentos (ativos, custodiantes, operações, posições, renda fixa),
 múltiplas carteiras (potes de patrimônio), apuração completa de IR brasileiro,
-rebalanceamento, metas financeiras, projeção patrimonial, Monte Carlo, AI Insights
-e auditoria.
+metas financeiras e projeção patrimonial.
 
-Este repositório está vazio — nada foi construído ainda.
+**Bloco 1 de remoções, primeiro grupo (20/08/2026):** rebalanceamento, Monte Carlo,
+leitura por IA e auditoria saíram do produto — nas duas pontas. O front foi ajustado
+ANTES da API, para que nenhuma tela ficasse chamando rota removida.
+
+O front está construído e publicado na Vercel; consome a API de produção.
 
 ## API
 
@@ -35,7 +38,8 @@ erro de CORS.
 - Angular (standalone components, sem NgModules)
 - Angular Signals para estado (sem NgRx — projeto solo não justifica o boilerplate)
 - Lazy loading por feature
-- ngx-charts ou ApexCharts para gráficos (projeção, Monte Carlo, alocação)
+- Gráfico de projeção em SVG escrito à mão (`shared/components/series-chart`); a
+  comparação com ngx-charts/ApexCharts está no docblock do componente
 - HttpClient com interceptor de autenticação (JWT)
 
 ## Organização de pastas
@@ -53,8 +57,7 @@ src/app/
 │   ├── wallets/         # carteiras (potes de patrimônio)
 │   ├── goals/           # metas financeiras
 │   ├── tax-report/      # apuração de IR mensal e anual, exportação CSV
-│   ├── rebalance/       # metas de alocação e simulação de aporte
-│   ├── projection/      # projeção patrimonial + Monte Carlo
+│   ├── projection/      # projeção patrimonial por juros compostos
 │   └── settings/
 ├── state/               # signals compartilhados de estado global
 └── app.routes.ts        # lazy loading por feature
@@ -91,14 +94,15 @@ Consequências práticas:
   consumido.
 - Erros de validação da API são retornados por campo (class-validator) e devem ser
   exibidos de forma específica no formulário, não como mensagem genérica.
-- Gráficos de projeção e Monte Carlo devem exibir as premissas usadas (retorno
-  esperado, volatilidade, número de cenários) visíveis na tela. A API devolve isso
-  num bloco `assumptions` justamente para não ficarem escondidas.
+- O gráfico de projeção exibe a premissa usada (a taxa de retorno informada) visível
+  na tela, ao lado do resultado — nunca escondida atrás da curva.
 
 ## Regras de produto que a UI precisa respeitar
 
-- **O rebalanceamento nunca sugere vendas.** Alertas de concentração são
-  informativos; não ofereça ação de venda a partir deles.
+- **Não existe alerta de concentração, e a ausência é deliberada.** Ele era calculado
+  contra uma meta de alocação, e o rebalanceamento saiu. Uma regra sem alvo ("classe
+  acima de X% do patrimônio") é possível, mas escolher o X é decisão de produto ainda
+  não tomada — a nota está em `blocks/attention-block.component.ts`.
 - **Carteira é organizacional, custodiante é fato.** Transferir uma posição entre
   carteiras não é evento financeiro — a UI não deve sugerir que gera imposto ou
   movimenta dinheiro.
@@ -113,25 +117,11 @@ Consequências práticas:
 
 Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-api`.
 
-- **Meta de alocação duplicada devolve HTTP 500.** `POST /rebalance/targets`
-  para uma classe (ou um ativo) que já tem meta responde
-  `{"statusCode":500,"message":"Internal server error"}` — violação de
-  constraint única vazando como erro genérico. Reproduzido na produção em
-  18/08/2026, com classe e com ativo. A tela previne oferecendo apenas alvos
-  ainda livres, e traduz o 500 para "já existe uma meta para esse alvo", mas
-  isso é paliativo: qualquer cliente que chame a API direto continua vendo erro
-  de servidor onde deveria ver conflito. **Correção adequada: responder 409 com
-  mensagem explicando qual meta já existe.**
-
-- **Não existe agregado mensal do fluxo de caixa.** `GET /transactions?month=`
-  devolve a lista crua e não há endpoint de resumo (`/transactions/summary` cai
-  na rota de `:id` e responde 400). Sem isso o dashboard não pode mostrar
-  receitas, despesas e saldo do mês — somar os lançamentos aqui seria cálculo
-  financeiro no front. Hoje a tela mostra o que vem pronto (consumo do
-  orçamento por categoria) e uma **contagem** de lançamentos pendentes, que não
-  é dinheiro. **Correção adequada: `GET /transactions/summary?month=`
-  devolvendo totais por tipo (receita/despesa) e por status
-  (pago/pendente).**
+Duas pendências que estavam aqui foram FECHADAS na API e saíram desta lista: o 500 em
+meta de alocação duplicada (o módulo inteiro foi removido, e o `UniqueViolationFilter`
+que nasceu dali continua traduzindo unique em 409 para o resto) e a ausência de
+agregado mensal do fluxo de caixa — `GET /transactions/summary?month=` existe e o
+dashboard consome.
 
 - **A conta tem escrita parcial; falta excluir e falta encerrar sessões.**
   Conferido rota a rota em 18/08/2026, quando a superfície era só
@@ -164,11 +154,11 @@ Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-a
   O que ainda é pendência de backend:
 
   1. **Excluir a conta** — nenhum endpoint (`DELETE /users/me`,
-     `/users/me/delete`, `/auth/delete-account` e `/account`, todos 404). Não é
-     só um endpoint: envolve decidir o que fazer com o ledger e com o log de
-     auditoria da fase 6c. Consequência prática: **conta de teste criada contra
-     a produção não tem como ser apagada** — toda validação de ponta a ponta
-     deixa um usuário órfão no banco.
+     `/users/me/delete`, `/auth/delete-account` e `/account`, todos 404). Com a
+     remoção da auditoria caiu o impedimento de FK que a travava, mas continua
+     faltando a decisão sobre o ledger — e o endpoint. Consequência prática:
+     **conta de teste criada contra a produção não tem como ser apagada** —
+     toda validação de ponta a ponta deixa um usuário órfão no banco.
   2. **Recuperar senha por e-mail** — `POST /auth/forgot-password` segue 404, e
      depende de infraestrutura de e-mail que o `aloca-api` declaradamente não
      tem (6f, fora de escopo). Deixou de bloquear a troca de senha, já que
@@ -187,8 +177,8 @@ Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-a
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).
-- Não fazer nenhum cálculo financeiro no front — preço médio, IR, rebalanceamento e
-  projeção são responsabilidade exclusiva da API. O front só exibe o que recebe.
+- Não fazer nenhum cálculo financeiro no front — preço médio, IR e projeção são
+  responsabilidade exclusiva da API. O front só exibe o que recebe.
 - Não converter valores monetários para `number`.
 - Não chamar nenhuma API externa diretamente (cotação, câmbio, LLM) — tudo passa
   pelo backend.

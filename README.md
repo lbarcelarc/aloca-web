@@ -44,7 +44,7 @@ Este repositório é só a interface. Todo cálculo vive na API
 | Estado | **Angular Signals** | sem NgRx: projeto solo não paga o boilerplate |
 | Carregamento | lazy loading por feature | uma feature por chunk, via `loadChildren` |
 | HTTP | `HttpClient` + interceptors funcionais | auth com refresh rotacionado, e status global |
-| Gráficos | **componente SVG próprio** (`series-chart`) | sem ngx-charts/ApexCharts: duas séries e uma faixa não pagam 300 kB de dependência |
+| Gráficos | **componente SVG próprio** (`series-chart`) | sem ngx-charts/ApexCharts: duas séries não pagam 300 kB de dependência |
 | Estilo | SCSS + custom properties | tema em tempo de execução, zero cor literal fora de `_tokens.scss` |
 | Tipografia | Archivo variável, auto-hospedada | 59,7 kB, subsetada e instanciada — ver [Design system](#design-system-e-identidade) |
 | Testes | Vitest + `@angular/core/testing` | 191 passando; 4 de integração atrás de flag |
@@ -122,7 +122,7 @@ src/app/
 │   └── styles/         # _tokens.scss, _base.scss, breakpoints
 ├── features/           # uma pasta por área, todas lazy
 │   ├── auth/  dashboard/  cash-flow/  portfolio/  fixed-income/
-│   ├── wallets/  goals/  tax-report/  rebalance/  projection/  settings/
+│   ├── wallets/  goals/  tax-report/  projection/  settings/
 ├── state/              # signals compartilhados entre features
 └── app.routes.ts       # lazy loading por feature
 ```
@@ -157,7 +157,7 @@ detalhes que não são acidentais:
 
 ## As telas
 
-Dez áreas, todas com carregamento sob demanda.
+Todas as áreas com carregamento sob demanda.
 
 ### Visão geral — `/dashboard`
 
@@ -169,13 +169,13 @@ A única tela que cruza módulos. A ordem dos blocos é a tese dela:
 2. **Este mês** — receitas, despesas e saldo, todos agregados pela API
    (`GET /transactions/summary`). O total é pendente + pago; cancelado fica fora, e
    a tela explica isso em vez de deixar o número inexplicado.
-3. **Precisa da sua atenção** — DARF a pagar, orçamento estourado, concentração
-   acima do alvo e lançamentos pendentes. Cada item leva à tela que resolve.
+3. **Precisa da sua atenção** — DARF a pagar, orçamento estourado e lançamentos
+   pendentes. Cada item leva à tela que resolve.
 4. **Metas** em andamento.
-5. **Leitura do seu momento** — texto interpretativo gerado por LLM, **sob
-   demanda**: abrir o dashboard traz os números; o texto só sai no clique. O aviso
-   de que aquilo reescreve o que já está na tela, não consulta mercado e não é
-   recomendação fica visível antes e depois de gerar.
+
+Os números vêm de `GET /dashboard/summary`, uma resposta só, sem LLM e sem token
+gasto. Havia um quinto bloco, de leitura interpretativa por IA; saiu no primeiro
+grupo do Bloco 1 de remoções, junto com o módulo `ai-insights` da API.
 
 ### Fluxo de caixa — `/cash-flow`
 
@@ -217,18 +217,11 @@ corretora, carteira, ou valor manual — em vez de exigir lançamento de aporte.
 progresso, prazo, aporte mensal necessário, e pode ser cancelada (arquivada) e
 reaberta.
 
-### Rebalanceamento — `/rebalance`
-
-- **Simular aporte** — dado um valor, a API responde onde comprar para aproximar a
-  alocação dos alvos. **Nunca sugere venda.**
-- **Alvos de alocação** — por classe ou por ativo específico, com a precedência
-  explicada na tela: alvo de ativo recorta o ativo do balde da classe.
-
 ### Projeção — `/projection`
 
-Juros compostos e Monte Carlo (percentis 10/50/90). As premissas — retorno,
-volatilidade, número de cenários — ficam **visíveis na tela**, porque são input do
-usuário: o sistema não estima retorno nem mede volatilidade de carteira.
+Juros compostos sobre o patrimônio atual, com aporte mensal. A premissa — a taxa de
+retorno — fica **visível na tela**, porque é input do usuário: o sistema não estima
+retorno. O aviso de "simulação, não previsão" é permanente na área.
 
 ### IR — `/tax-report`
 
@@ -253,8 +246,9 @@ Perfil, sessão e diagnóstico da API (com teste de disponibilidade que distingu
 Não são detalhes de UI: mudar qualquer uma altera o que a pessoa entende do próprio
 dinheiro.
 
-- **O rebalanceamento nunca sugere venda.** Alerta de concentração é informativo, e
-  o texto diz isso.
+- **Não há alerta de concentração.** Ele dependia de metas de alocação, e o
+  rebalanceamento foi removido; refazê-lo sem alvo exige escolher um limite, que é
+  decisão de produto ainda não tomada.
 - **Carteira é organizacional; corretora é fato.** Transferir posição entre
   carteiras não gera imposto nem movimenta dinheiro, e a interface não sugere que
   gere.
@@ -263,9 +257,6 @@ dinheiro.
 - **Meta atingida não regride.** Se o patrimônio cair depois, a meta continua
   atingida, com o valor congelado do momento em que foi batida.
 - **Relatório fiscal é apoio, não declaração.**
-- **O texto da IA não traz informação nova.** Ele reescreve números que já estão na
-  tela — e os números exibidos vêm da mesma resposta que gerou o texto, senão a
-  frase deixaria de ser verdade.
 
 ---
 
@@ -435,8 +426,14 @@ então a Vercel pode cachear à vontade.
 
 ## Estado atual e limitações
 
-As dez áreas estão implementadas, com design system, temas claro e escuro,
+As áreas do produto estão implementadas, com design system, temas claro e escuro,
 responsividade, acessibilidade e identidade visual aplicados.
+
+**Bloco 1 de remoções, primeiro grupo (20/08/2026):** saíram do front o
+rebalanceamento (`/rebalance`), o Monte Carlo (`/projection/monte-carlo`) e o bloco
+de leitura por IA do dashboard. As rotas removidas caem no catch-all e voltam para o
+Início — nenhuma URL órfã fica acessível. O front foi ajustado antes da API, para que
+nenhuma tela ficasse chamando endpoint que deixaria de existir.
 
 **O que a API já oferece e esta interface ainda não usa** (a tela de configurações
 foi escrita quando esses endpoints não existiam):
