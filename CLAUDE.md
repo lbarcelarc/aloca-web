@@ -46,6 +46,39 @@ erro de CORS.
   comparação com ngx-charts/ApexCharts está no docblock do componente
 - HttpClient com interceptor de autenticação (JWT)
 
+## Arquitetura de informação
+
+Quatro destinos no menu, mais Ajustes na engrenagem do cabeçalho. Esta é a
+estrutura do produto, não um detalhe de layout — mexer nela é mexer no que o
+app diz que faz.
+
+| Destino | Rota | Conteúdo |
+|---|---|---|
+| Início | `/inicio` | Patrimônio, mês corrente, o que pede ação |
+| Lançamentos | `/lancamentos` | Abas: Lançamentos e Orçamento |
+| Investimentos | `/investimentos` | Abas: Variável e Renda fixa, mais o bloco de projeção |
+| Fiscal | `/fiscal` | Uma tela: alternador Mês/Ano, resultado, exportar |
+| Ajustes | `/ajustes` | Perfil, Categorias, Corretoras, Ativos |
+
+Sub-rotas: `/lancamentos/orcamento`, `/investimentos/renda-fixa`,
+`/investimentos/operacoes` (+ `/nova`), `/investimentos/novo` (porta única),
+`/ajustes/{categorias,corretoras,ativos}`.
+
+Três decisões que a lista não explica:
+
+- **Operações não é aba.** É o ledger por trás de uma posição, alcançado pelo
+  ticker; vira aba e passa a parecer um terceiro tipo de investimento.
+- **A projeção é bloco, fora das abas**, porque projeta o patrimônio inteiro.
+  Dentro de uma aba, diria que é sobre metade do dinheiro.
+- **Mês e ano do Fiscal são o mesmo recorte**, então são alternador e não
+  abas. O modo vive na PRESENÇA de `year` na query string, com `month`
+  preservado nos dois — alternar ida e volta devolve o mesmo mês.
+
+**As rotas são em português; os nomes de pasta seguem em inglês.** A URL é
+superfície do produto e é lida por quem usa; pasta é código. Toda rota antiga
+redireciona para a sucessora em `app.routes.ts`, e a ordem daquela lista é
+obrigatória: `redirectTo` casa por prefixo.
+
 ## Organização de pastas
 
 ```
@@ -54,13 +87,14 @@ src/app/
 ├── shared/             # componentes reutilizáveis (cards, gráficos, tabelas)
 ├── features/
 │   ├── auth/            # login e registro
-│   ├── dashboard/       # patrimônio, composição por classe
-│   ├── cash-flow/       # transações, parcelas, orçamento
-│   ├── portfolio/       # ativos, custodiantes, operações, posições
+│   ├── dashboard/       # Início: patrimônio, mês, o que pede ação
+│   ├── cash-flow/       # Lançamentos: transações, parcelas, orçamento
+│   ├── investments/     # casca de Investimentos (abas) e a porta única
+│   ├── portfolio/       # operações e posições — renda variável
 │   ├── fixed-income/    # aplicações de renda fixa, simulação de resgate
-│   ├── tax-report/      # apuração de IR mensal e anual, exportação CSV
-│   ├── projection/      # projeção patrimonial por juros compostos
-│   └── settings/
+│   ├── tax-report/      # Fiscal: apuração mensal e anual, exportação CSV
+│   ├── projection/      # projeção por juros compostos (bloco)
+│   └── settings/        # Ajustes: perfil e os cadastros de apoio
 ├── state/               # signals compartilhados de estado global
 └── app.routes.ts        # lazy loading por feature
 ```

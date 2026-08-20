@@ -121,8 +121,8 @@ src/app/
 │   ├── format/         # decimal, mês, entrada decimal
 │   └── styles/         # _tokens.scss, _base.scss, breakpoints
 ├── features/           # uma pasta por área, todas lazy
-│   ├── auth/  dashboard/  cash-flow/  portfolio/  fixed-income/
-│   ├── tax-report/  projection/  settings/
+│   ├── auth/  dashboard/  cash-flow/  investments/  portfolio/
+│   ├── fixed-income/  tax-report/  projection/  settings/
 ├── state/              # signals compartilhados entre features
 └── app.routes.ts       # lazy loading por feature
 ```
@@ -150,16 +150,25 @@ detalhes que não são acidentais:
   (`DashboardStore`), que morre junto com a tela — voltar ao dashboard recarrega em
   vez de mostrar número velho.
 - Estado que precisa sobreviver a F5 e a link compartilhado vai para a **URL**:
-  mês do fluxo de caixa e do IR, ano do IR anual, filtros do ledger de operações
-  (`assetId`, `custodianId`, `type`) e o recorte por categoria das transações.
+  mês dos lançamentos e do Fiscal, filtros do ledger de operações (`assetId`,
+  `custodianId`, `type`) e o recorte por categoria dos lançamentos. No Fiscal, a
+  PRESENÇA de `year` é o que diz que o recorte é anual — `month` fica na URL nos
+  dois modos, então alternar mês → ano → mês devolve o mesmo mês.
 
 ---
 
 ## As telas
 
-Todas as áreas com carregamento sob demanda.
+Quatro destinos no menu, mais Ajustes na engrenagem do cabeçalho. A lista é a
+arquitetura de informação do produto: Início responde *quanto eu tenho*,
+Lançamentos *o que entra e sai*, Investimentos *onde o dinheiro está*, Fiscal
+*quanto eu devo*.
 
-### Visão geral — `/dashboard`
+As rotas são em português porque a URL é superfície do produto. Toda rota antiga
+redireciona para a sucessora, e o que não tem sucessora cai na Início. Todas as
+áreas carregam sob demanda.
+
+### Início — `/inicio`
 
 A única tela que cruza módulos. A ordem dos blocos é a tese dela:
 
@@ -177,54 +186,72 @@ gasto. Havia um bloco de leitura interpretativa por IA, que saiu no primeiro gru
 do Bloco 1 de remoções junto com o módulo `ai-insights` da API, e um de metas, que
 saiu no segundo.
 
-### Fluxo de caixa — `/cash-flow`
+### Lançamentos — `/lancamentos`
 
-- **Transações** — lançamentos do mês de competência, com parcelamento. Uma compra
-  parcelada é lançada uma vez e a API a desmembra: cada mês mostra só a parcela
-  dele, e o chip `3/12` abre a série inteira. As ações oferecidas dependem do
-  estado: paga não edita, não cancela e não exclui.
+Duas abas, que compartilham o mês da query string: trocar de aba não perde o
+período, porque é o mesmo recorte visto de dois ângulos.
+
+- **Lançamentos** — do mês de competência, com parcelamento. Uma compra parcelada
+  é lançada uma vez e a API a desmembra: cada mês mostra só a parcela dele, e o
+  chip `3/12` abre a série inteira. As ações dependem do estado: paga não edita,
+  não cancela e não exclui.
 - **Orçamento** — limite mensal por categoria de despesa, com o consumo já
   calculado pela API (inclui pendente). Cada linha leva aos lançamentos daquela
   categoria no mês.
+
+### Investimentos — `/investimentos`
+
+Duas abas e um bloco. Por baixo continuam sendo dois módulos com modelos
+diferentes — quantidade e preço médio de um lado, valor aplicado e taxa contratada
+do outro —, e é assim que tem de ser: juntar os modelos quebraria preço médio e
+apuração de IR. O que se unificou é a leitura.
+
+- **Variável** — posições: quantidade, preço médio e custo total por par ativo +
+  corretora. O ticker leva ao ledger daquele ativo
+  (`/investimentos/operacoes`), que também tem atalho na barra da aba. O ledger
+  cobre compra, venda, desdobramento, grupamento, bonificação, dividendo e JCP,
+  com filtros na URL, então o recorte é linkável.
+- **Renda fixa** — aplicações ativas com o valor de hoje calculado linha a linha,
+  simulação de resgate (IOF dos primeiros 30 dias, IR pela tabela regressiva,
+  valor líquido) e o resgate. Aplicação resgatada continua listada com os valores
+  que a API persistiu — nada é recalculado depois.
+- **Projeção** (bloco, abaixo das abas) — juros compostos sobre o patrimônio
+  atual, com aporte mensal. Fica fora das abas porque projeta o patrimônio
+  inteiro. A premissa — a taxa de retorno — é **visível na tela**, porque é input
+  do usuário: o sistema não estima retorno, e o aviso de "simulação, não previsão"
+  acompanha o bloco.
+
+`/investimentos/novo` é a porta única: pergunta em português o que aconteceu e
+encaminha para o cadastro certo.
+
+### Fiscal — `/fiscal`
+
+Uma tela. O alternador **Mês | Ano** troca o recorte sem trocar de lugar, e o
+seletor muda de forma com ele.
+
+- **Mês** — apuração por modalidade (swing, day trade, cripto), isenção, prejuízo
+  compensado e a compensar, resgates de renda fixa e a data-limite do DARF. Swing
+  e day trade nunca se somam; o IOF nunca entra em total de IR.
+- **Ano** — totais por classe fiscal e os doze meses navegáveis; clicar num mês
+  volta ao recorte mensal, na mesma tela.
+
+O botão de exportar diz o ano (**"Exportar 2026"**) porque a API só gera CSV
+anual — um rótulo genérico prometeria o arquivo do mês que está na tela.
+
+Aviso permanente: **é estimativa para conferência**, não substitui a apuração
+oficial.
+
+### Ajustes — `/ajustes`
+
+Engrenagem no canto do cabeçalho, fora do menu: ninguém abre o app para gerenciar
+corretora, e o caminho normal de criação é inline, dentro dos formulários.
+
+- **Perfil** — dados da conta, sessão e diagnóstico da API (com teste que distingue
+  "caiu" de "está acordando"). Somente leitura — ver
+  [Estado atual](#estado-atual-e-limitações).
 - **Categorias** — receita e despesa; o tipo é imutável depois de criada.
-
-### Ativos e operações — `/portfolio`
-
-- **Posições** — quantidade, preço médio e custo total por par ativo + corretora.
-  O ticker leva ao ledger daquele ativo.
-- **Operações** — o ledger: compra, venda, desdobramento, grupamento, bonificação,
-  dividendo e JCP. Filtros vivem na URL, então o recorte é linkável.
-- **Ativos** e **Corretoras** — cadastros de apoio. Ticker e classe do ativo são
+- **Corretoras** e **Ativos** — cadastros de apoio. Ticker e classe do ativo são
   imutáveis depois de criados.
-
-### Renda fixa — `/fixed-income`
-
-Aplicações ativas com o valor de hoje calculado linha a linha, simulação de resgate
-(IOF dos primeiros 30 dias, IR pela tabela regressiva, valor líquido) e o resgate
-propriamente dito. Aplicação resgatada continua listada, com os valores que a API
-persistiu no momento do resgate — nada é recalculado depois.
-
-### Projeção — `/projection`
-
-Juros compostos sobre o patrimônio atual, com aporte mensal. A premissa — a taxa de
-retorno — fica **visível na tela**, porque é input do usuário: o sistema não estima
-retorno. O aviso de "simulação, não previsão" é permanente na área.
-
-### IR — `/tax-report`
-
-- **Mensal** — apuração por modalidade (swing, day trade, cripto), isenção,
-  prejuízo compensado e a compensar, resgates de renda fixa e a data-limite do
-  DARF. Swing e day trade nunca se somam; o IOF nunca entra em total de IR.
-- **Anual** — totais por classe fiscal, mês a mês navegável e exportação em CSV.
-
-Em toda a área existe um aviso permanente: **é estimativa para conferência**, não
-substitui a apuração oficial.
-
-### Configurações — `/settings`
-
-Perfil, sessão e diagnóstico da API (com teste de disponibilidade que distingue
-"caiu" de "está acordando"). Hoje é somente leitura — ver
-[Estado atual](#estado-atual-e-limitações).
 
 ---
 
@@ -388,8 +415,8 @@ O `outputDirectory` tem o `/browser` no fim porque é assim que o builder
 servidor. Apontar para `dist/aloca-web` publica um diretório que só contém a pasta
 `browser`, e o site responde 404 em tudo.
 
-**O rewrite de SPA é obrigatório.** Sem ele, recarregar `/portfolio/operations` ou
-abrir `/tax-report` por link devolve 404: esses caminhos não existem como arquivo,
+**O rewrite de SPA é obrigatório.** Sem ele, recarregar `/investimentos/operacoes`
+ou abrir `/fiscal` por link devolve 404: esses caminhos não existem como arquivo,
 quem resolve é o router no cliente. O `vercel.json` manda todo caminho não-arquivo
 para o `index.html` — e como a Vercel aplica *rewrites* só depois de tentar o
 sistema de arquivos, os assets (JS, CSS, fonte, favicon) continuam sendo servidos
@@ -413,11 +440,19 @@ então a Vercel pode cachear à vontade.
 As áreas do produto estão implementadas, com design system, temas claro e escuro,
 responsividade, acessibilidade e identidade visual aplicados.
 
-**Bloco 1 de remoções, primeiro grupo (20/08/2026):** saíram do front o
-rebalanceamento (`/rebalance`), o Monte Carlo (`/projection/monte-carlo`) e o bloco
-de leitura por IA do dashboard. As rotas removidas caem no catch-all e voltam para o
-Início — nenhuma URL órfã fica acessível. O front foi ajustado antes da API, para que
-nenhuma tela ficasse chamando endpoint que deixaria de existir.
+**Bloco 1 de remoções (20/08/2026).** O front saiu antes da API em cada grupo, para
+que nenhuma tela ficasse chamando endpoint que deixaria de existir.
+
+1. Rebalanceamento, Monte Carlo e o bloco de leitura por IA do dashboard.
+2. Carteiras (potes de patrimônio) e metas financeiras.
+3. Arquitetura de informação: nove itens de menu em cinco grupos viraram quatro
+   destinos, mais Ajustes no cabeçalho. Renda fixa virou aba de Investimentos, a
+   projeção virou bloco, o Fiscal virou uma tela só e os cadastros de apoio saíram
+   da navegação.
+
+Rota removida sem sucessora cai no catch-all e volta para o Início; rota que só
+mudou de lugar redireciona para a sucessora, preservando a query string. Nenhuma
+URL órfã fica acessível.
 
 **O que a API já oferece e esta interface ainda não usa** (a tela de configurações
 foi escrita quando esses endpoints não existiam):
