@@ -13,7 +13,6 @@ function application(overrides: Partial<FixedIncomeApplication> = {}): FixedInco
   return {
     id: 'app-1',
     custodianId: 'cus-1',
-    walletId: 'wal-1',
     paperType: 'CDB',
     indexType: 'CDI',
     contractedRate: '13.2000',

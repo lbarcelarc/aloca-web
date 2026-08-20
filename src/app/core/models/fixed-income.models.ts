@@ -16,7 +16,6 @@ export type ApplicationStatus = 'ATIVA' | 'RESGATADA';
 export interface FixedIncomeApplication {
   id: string;
   custodianId: string;
-  walletId: string;
   paperType: PaperType;
   indexType: IndexType;
   /** Taxa efetiva anual, em % a.a. Vem com 4 casas: `"13.6500"`. */
@@ -44,7 +43,6 @@ export interface CreateApplicationPayload {
   contractedRate: string;
   principal: string;
   applicationDate: string;
-  walletId?: string;
 }
 
 /**

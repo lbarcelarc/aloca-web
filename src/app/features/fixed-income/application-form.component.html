@@ -95,24 +95,6 @@
       <app-field-errors [messages]="error().fields['contractedRate'] ?? []" />
     </div>
 
-    <div class="ui-field">
-      <label for="fi-wallet">Carteira</label>
-      <select id="fi-wallet" formControlName="walletId">
-        @for (wallet of wallets.wallets(); track wallet.id) {
-          <option [value]="wallet.id">{{ wallet.name }}</option>
-        }
-      </select>
-      <!-- A API define a carteira da aplicação na criação e não oferece
-           nenhuma forma de reatribuí-la depois (ver CLAUDE.md, pendências
-           de backend). O aviso evita uma escolha irreversível às cegas. -->
-      <span class="hint">
-        Separa o patrimônio por intenção — não muda onde o papel está guardado.
-        <strong>Esta escolha não poderá ser alterada depois:</strong> a API não permite mover uma
-        aplicação de renda fixa entre carteiras.
-      </span>
-      <app-field-errors [messages]="error().fields['walletId'] ?? []" />
-    </div>
-
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>
       <button type="submit" appButton [disabled]="saving()">

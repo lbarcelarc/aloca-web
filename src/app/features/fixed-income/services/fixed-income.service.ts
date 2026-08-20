@@ -39,19 +39,6 @@ export class FixedIncomeService {
     });
   }
 
-  /**
-   * Move a aplicação para outra carteira. Mesma semântica da transferência de
-   * posição: troca de rótulo organizacional, não evento financeiro — não
-   * altera rendimento, IOF, IR nem a apuração fiscal.
-   *
-   * Só vale para aplicação ATIVA: a API recusa a resgatada com 400.
-   */
-  transferWallet(id: string, targetWalletId: string): Observable<FixedIncomeApplication> {
-    return this.http.post<FixedIncomeApplication>(`${this.url}/${id}/transfer-wallet`, {
-      targetWalletId,
-    });
-  }
-
   /** Irreversível: persiste os valores e muda o status para RESGATADA. */
   redeem(id: string, redemptionDate: string): Observable<FixedIncomeApplication> {
     return this.http.post<FixedIncomeApplication>(`${this.url}/${id}/redeem`, { redemptionDate });

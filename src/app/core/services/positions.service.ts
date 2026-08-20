@@ -5,10 +5,10 @@ import { environment } from '../../../environments/environment';
 import { Position } from '../models/portfolio.models';
 
 /**
- * Mora em `core/` pelo mesmo motivo de `CustodiansService`: carteira e a tela
- * de posições consomem a mesma lista — a carteira precisa dela para montar o
- * próprio conteúdo, já que `/wallets/assignments` só devolve os ids do par
- * ativo+custodiante.
+ * Mora em `core/`, e não na feature de portfolio, pelo mesmo motivo de
+ * `CustodiansService`: posição é leitura de domínio, não de tela. Hoje o único
+ * consumidor é a tela de posições — antes havia um segundo, a tela de
+ * carteiras (potes), que saiu do produto.
  */
 @Injectable({ providedIn: 'root' })
 export class PositionsService {

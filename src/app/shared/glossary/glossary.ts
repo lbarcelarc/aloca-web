@@ -51,13 +51,6 @@ export const GLOSSARY = {
       '(BTC). No app o ativo é cadastrado uma vez e reaproveitado em todas as ' +
       'operações — ticker e classe não mudam depois.',
   },
-  carteira: {
-    term: 'carteira',
-    definition:
-      'Um jeito de separar o patrimônio por intenção: reserva, aposentadoria, o ' +
-      'que fizer sentido. Não é onde o dinheiro está — quem guarda o papel é a ' +
-      'corretora —, então mover algo entre carteiras não é evento financeiro.',
-  },
   competencia: {
     term: 'competência',
     definition:

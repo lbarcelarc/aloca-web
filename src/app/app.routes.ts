@@ -38,11 +38,6 @@ export const routes: Routes = [
           import('./features/fixed-income/fixed-income.routes').then((m) => m.FIXED_INCOME_ROUTES),
       },
       {
-        path: 'wallets',
-        loadChildren: () =>
-          import('./features/wallets/wallets.routes').then((m) => m.WALLETS_ROUTES),
-      },
-      {
         path: 'tax-report',
         loadChildren: () =>
           import('./features/tax-report/tax-report.routes').then((m) => m.TAX_REPORT_ROUTES),

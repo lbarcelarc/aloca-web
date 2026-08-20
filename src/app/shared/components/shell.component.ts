@@ -21,10 +21,11 @@ interface NavGroup {
  * (investimentos), do que se olha para decidir (planejamento) e do que se
  * olha uma vez por ano (impostos).
  *
- * O portfolio aparece como "Ativos e operações", e não "Carteira": o menu
- * tinha "Carteira" e "Carteiras" a uma letra de distância significando coisas
- * diferentes — carteira de investimentos e pote de patrimônio. O rótulo agora
- * diz o que a tela tem; as rotas não mudaram.
+ * O portfolio aparece como "Ativos e operações", e não "Carteira". O rótulo
+ * nasceu para desfazer a colisão com os potes de patrimônio, que ficavam a
+ * uma letra de distância no mesmo menu; os potes saíram do produto, mas o
+ * rótulo fica, porque diz o que a tela tem em vez de nomear o módulo. A rota
+ * segue `/portfolio`.
  */
 @Component({
   selector: 'app-shell',
@@ -52,7 +53,6 @@ export class ShellComponent {
       items: [
         { path: '/portfolio', label: 'Ativos e operações' },
         { path: '/fixed-income', label: 'Renda fixa' },
-        { path: '/wallets', label: 'Carteiras' },
       ],
     },
     { label: 'Planejamento', items: [{ path: '/projection', label: 'Projeção' }] },
