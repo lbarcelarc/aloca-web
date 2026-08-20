@@ -58,7 +58,7 @@
       @if (!exempt()) {
         <div class="deduction">
           <dt>
-            IOF retido
+            <app-termo key="iof" /> retido
             <span class="rate">{{ rate(simulation.iofRate) }} do rendimento</span>
             <span class="note">{{ iofExplanation() }}</span>
           </dt>
@@ -68,7 +68,7 @@
         </div>
         <div class="deduction">
           <dt>
-            IR retido
+            IR retido pela <app-termo key="tabela-regressiva" />
             <span class="rate">{{ rate(simulation.irRate) }}</span>
             <span class="note">{{ irExplanation() }}</span>
           </dt>

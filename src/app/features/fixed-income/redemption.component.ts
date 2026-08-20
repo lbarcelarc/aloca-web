@@ -21,6 +21,7 @@ import { exemptionNote, formatRate, hasCharge, iofNote, irNote, isExempt } from 
 import { today } from './application-form.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { BadgeDirective } from '../../shared/directives/badge.directive';
+import { TermComponent } from '../../shared/components/term.component';
 
 /**
  * Simulação de resgate e, a partir dela, o resgate efetivo.
@@ -36,7 +37,14 @@ import { BadgeDirective } from '../../shared/directives/badge.directive';
 @Component({
   selector: 'app-redemption',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, MoneyPipe, ButtonDirective, BadgeDirective],
+  imports: [
+    TermComponent,
+    ReactiveFormsModule,
+    ModalComponent,
+    MoneyPipe,
+    ButtonDirective,
+    BadgeDirective,
+  ],
   templateUrl: './redemption.component.html',
   styleUrl: './redemption.component.scss',
 })

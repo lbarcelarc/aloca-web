@@ -9,6 +9,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../shared/format/decimal-input';
 import { FixedIncomeService } from './services/fixed-income.service';
 import { ButtonDirective } from '../../shared/directives/button.directive';
+import { TermComponent } from '../../shared/components/term.component';
 
 const PAPER_TYPES: ReadonlyArray<{ value: PaperType; label: string }> = [
   { value: 'CDB', label: 'CDB — Certificado de Depósito Bancário' },
@@ -29,7 +30,13 @@ const INDEX_TYPES: ReadonlyArray<{ value: IndexType; label: string }> = [
 @Component({
   selector: 'app-application-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, FieldErrorsComponent, ButtonDirective],
+  imports: [
+    TermComponent,
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    ButtonDirective,
+  ],
   templateUrl: './application-form.component.html',
   styleUrl: './application-form.component.scss',
 })

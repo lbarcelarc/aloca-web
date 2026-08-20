@@ -57,9 +57,55 @@ export class DashboardStore {
   readonly pending = signal<Block<Transaction[]>>(idle());
   readonly goalList = signal<Block<Goal[]>>(idle());
   readonly monthSummary = signal<Block<TransactionsSummary>>(idle());
+  /**
+   * Resumo SEM mês — "essa pessoa já lançou alguma coisa alguma vez?".
+   *
+   * Existe só para o cartão de primeiros passos saber se a trilha do fluxo de
+   * caixa já foi cumprida: quem lançou em julho e não lançou em agosto não é
+   * usuário novo, e não pode voltar a receber orientação de primeira vez.
+   *
+   * Sai apenas quando o mês corrente vem VAZIO — quem já tem lançamento no mês
+   * não gera requisição nenhuma.
+   */
+  readonly allTimeSummary = signal<Block<TransactionsSummary>>(untouched());
 
   /** Mês corrente, usado pelos blocos de orçamento e pendências. */
   readonly month = currentMonth();
+
+  /**
+   * ---- estado de "conta nova" ----
+   *
+   * As duas trilhas dos primeiros passos, cada uma com a sua condição. Moram
+   * aqui, e não no cartão, porque o bloco de atenção e o de IA precisam da
+   * mesma leitura: enquanto falta trilha, "nada pendente agora" seria mentira
+   * e gerar texto de IA seria falar sobre o vazio.
+   */
+  readonly hasInvestment = computed(
+    () => (this.summary().data?.data.compositionByClass ?? []).length > 0,
+  );
+
+  readonly hasEntry = computed(() => {
+    const month = this.monthSummary().data;
+    if (month && !isEmptySummary(month)) return true;
+    const allTime = this.allTimeSummary().data;
+    return !!allTime && !isEmptySummary(allTime);
+  });
+
+  /** Fontes respondidas: sem isto o cartão pisca antes de saber a resposta. */
+  readonly startReady = computed(() => {
+    const patrimony = this.summary();
+    const month = this.monthSummary();
+    const allTime = this.allTimeSummary();
+    if (patrimony.loading || month.loading || allTime.loading) return false;
+    return !patrimony.error && !month.error;
+  });
+
+  readonly startPending = computed(
+    () => this.startReady() && !(this.hasInvestment() && this.hasEntry()),
+  );
+
+  /** Conta sem absolutamente nada: nem investimento, nem lançamento. */
+  readonly empty = computed(() => this.startReady() && !this.hasInvestment() && !this.hasEntry());
 
   /** Nenhum bloco pronto ainda — usado só para o aviso de cold start. */
   readonly allLoading = computed(
@@ -113,8 +159,26 @@ export class DashboardStore {
   }
 
   loadMonthSummary(): void {
-    fill(this.monthSummary, this.transactions.summary(this.month));
+    this.monthSummary.set({ loading: true, error: false, data: null });
+    this.transactions.summary(this.month).subscribe({
+      next: (data) => {
+        this.monthSummary.set({ loading: false, error: false, data });
+        if (isEmptySummary(data)) this.loadAllTimeSummary();
+      },
+      error: () => this.monthSummary.set({ loading: false, error: true, data: null }),
+    });
   }
+
+  private loadAllTimeSummary(): void {
+    fill(this.allTimeSummary, this.transactions.summary());
+  }
+}
+
+/** Nenhum lançamento no período — nem receita, nem despesa, nem cancelado. */
+export function isEmptySummary(data: TransactionsSummary): boolean {
+  return [data.income.count, data.expense.count].every(
+    (count) => count.pending + count.paid + count.canceled === 0,
+  );
 }
 
 /** Liga um observable a um bloco, sem que o erro escape para os vizinhos. */

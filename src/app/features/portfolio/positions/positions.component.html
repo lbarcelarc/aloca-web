@@ -5,7 +5,7 @@
       <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
       Mostrar posições zeradas
     </label>
-    <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
+    <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
   </div>
 </header>
 
@@ -97,7 +97,8 @@
   </app-card>
 
   <p class="footnote muted">
-    Quantidade e preço médio vêm calculados da API. A custódia é contada por custodiante: o mesmo
-    ativo em duas corretoras aparece em duas linhas.
+    Quantidade e <app-termo key="preco-medio" /> vêm calculados pela API. A
+    <app-termo key="custodia" /> é contada por corretora: o mesmo ativo em duas aparece em duas
+    linhas.
   </p>
 }

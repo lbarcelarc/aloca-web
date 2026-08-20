@@ -1,0 +1,38 @@
+<section class="feature">
+  <header class="ui-page-header">
+    <h1>Adicionar investimento</h1>
+  </header>
+
+  <app-card class="chooser">
+    <p class="lead">O que você quer registrar?</p>
+
+    <ul class="options">
+      <li>
+        <a
+          class="option"
+          [routerLink]="['/portfolio/operations/new']"
+          [queryParams]="{ type: 'BUY' }"
+        >
+          <strong>Comprei um ativo</strong>
+          <span class="what">Ação, BDR ou cripto — algo que você compra em quantidade.</span>
+          <span class="example">Ex.: 100 ações da Petrobras (PETR4) na XP.</span>
+        </a>
+      </li>
+
+      <li>
+        <a class="option" [routerLink]="['/fixed-income']" [queryParams]="{ novo: 1 }">
+          <strong>Apliquei em renda fixa</strong>
+          <span class="what">CDB, LCI ou LCA — dinheiro que rende uma taxa até você resgatar.</span>
+          <span class="example">Ex.: CDB do Nubank a 110% do CDI.</span>
+        </a>
+      </li>
+    </ul>
+
+    <!-- O ledger completo continua acessível, sem disputar a atenção de quem
+         está registrando o primeiro investimento. -->
+    <p class="ledger muted">
+      Já registrei antes e quero lançar outro evento — venda, dividendo, JCP, desdobramento.
+      <a routerLink="/portfolio/operations/new">Registrar operação</a>
+    </p>
+  </app-card>
+</section>

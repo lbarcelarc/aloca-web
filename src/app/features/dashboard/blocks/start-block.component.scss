@@ -1,0 +1,35 @@
+.block {
+  padding: 1.1rem 1.4rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-card);
+}
+h2 {
+  margin: 0 0 var(--space-4);
+}
+ul.paths {
+  display: flex;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ul.paths li {
+  flex: 1 1 20rem;
+}
+ul.paths strong {
+  display: block;
+  color: var(--text-strong);
+  font-size: var(--text-md);
+}
+ul.paths p {
+  margin: var(--space-1) 0 var(--space-3);
+  max-width: 34rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}

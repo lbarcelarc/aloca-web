@@ -1,0 +1,31 @@
+<section class="block">
+  <h2 class="ui-stamp">{{ title() }}</h2>
+
+  <ul class="paths">
+    @if (!hasInvestment()) {
+      <li>
+        <strong>Registrar o que você já tem</strong>
+        <p>
+          Suas ações, BDRs, cripto ou CDBs. A partir daí o app calcula preço médio, imposto e
+          alocação — nada disso precisa ser feito na mão.
+        </p>
+        <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
+      </li>
+    }
+
+    @if (!hasEntry()) {
+      <li>
+        <strong>Acompanhar o mês</strong>
+        <p>
+          Receitas e despesas do dia a dia, com parcelas e limite por categoria. Independe dos
+          investimentos.
+        </p>
+        <a appButton="secondary" routerLink="/cash-flow">Lançar a primeira despesa</a>
+      </li>
+    }
+  </ul>
+
+  @if (bothOpen()) {
+    <p class="note muted">Não precisa fazer os dois. Comece pelo que te trouxe aqui.</p>
+  }
+</section>

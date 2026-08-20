@@ -19,11 +19,13 @@ import { AssessmentBlockComponent } from './assessment-block.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { TermComponent } from '../../../shared/components/term.component';
 
 @Component({
   selector: 'app-monthly-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TermComponent,
     MonthPickerComponent,
     RouterLink,
     MoneyPipe,

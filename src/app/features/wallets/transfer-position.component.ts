@@ -16,6 +16,7 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../shared/pipes/quantity.pipe';
 import { WalletsService } from '../../core/services/wallets.service';
 import { ButtonDirective } from '../../shared/directives/button.directive';
+import { TermComponent } from '../../shared/components/term.component';
 
 /**
  * Mover uma posição de carteira.
@@ -32,7 +33,14 @@ import { ButtonDirective } from '../../shared/directives/button.directive';
 @Component({
   selector: 'app-transfer-position',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, MoneyPipe, QuantityPipe, ButtonDirective],
+  imports: [
+    TermComponent,
+    ReactiveFormsModule,
+    ModalComponent,
+    MoneyPipe,
+    QuantityPipe,
+    ButtonDirective,
+  ],
   templateUrl: './transfer-position.component.html',
   styleUrl: './transfer-position.component.scss',
 })

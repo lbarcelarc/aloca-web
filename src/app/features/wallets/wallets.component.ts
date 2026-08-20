@@ -15,6 +15,7 @@ import { WalletsService } from '../../core/services/wallets.service';
 import { WalletCounts, countsOf } from './utils/wallet-content';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { BadgeDirective } from '../../shared/directives/badge.directive';
+import { TermComponent } from '../../shared/components/term.component';
 
 /** Carteira com o que a tela precisa mostrar sem somar nada. */
 interface WalletRow {
@@ -26,6 +27,7 @@ interface WalletRow {
   selector: 'app-wallets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TermComponent,
     RouterLink,
     ReactiveFormsModule,
     ColdStartNoticeComponent,

@@ -8,10 +8,25 @@
   <div class="stack">
     <app-patrimony-block />
     <app-month-block />
+
+    <!-- Enquanto falta trilha, o cartão de primeiros passos ocupa o lugar do
+         bloco de atenção: "nada pendente agora" numa conta vazia não é boa
+         notícia, é uma frase falsa com três jargões dentro. -->
+    @if (store.startPending()) {
+      <app-start-block />
+    }
+
     <div class="row">
-      <app-attention-block />
+      @if (!store.startPending()) {
+        <app-attention-block />
+      }
       <app-goals-block />
     </div>
-    <app-insight-block />
+
+    <!-- Sem nada registrado, gerar a leitura seria gastar uma chamada de LLM
+         para dizer que não há o que ler. -->
+    @if (!store.empty()) {
+      <app-insight-block />
+    }
   </div>
 </section>

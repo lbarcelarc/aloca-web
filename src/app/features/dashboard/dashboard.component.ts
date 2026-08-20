@@ -5,6 +5,7 @@ import { AttentionBlockComponent } from './blocks/attention-block.component';
 import { GoalsBlockComponent } from './blocks/goals-block.component';
 import { InsightBlockComponent } from './blocks/insight-block.component';
 import { MonthBlockComponent } from './blocks/month-block.component';
+import { StartBlockComponent } from './blocks/start-block.component';
 import { PatrimonyBlockComponent } from './blocks/patrimony-block.component';
 import { DashboardStore } from './dashboard.store';
 
@@ -15,6 +16,9 @@ import { DashboardStore } from './dashboard.store';
  * não um painel), depois o mês corrente — a outra pergunta de todo dia —,
  * depois o que pede ação, o acompanhamento das metas, e por último a leitura
  * interpretativa, que é comentário do que já está acima e nem sai sozinha.
+ *
+ * Numa conta que ainda não tem nada, o terceiro lugar é dos primeiros passos:
+ * é o único momento em que a tela orienta em vez de informar.
  *
  * Ficou de fora, de propósito: gráficos de projeção, lista de posições e
  * últimas transações. Tudo isso está a um clique, e aqui só competiria pela
@@ -31,6 +35,7 @@ import { DashboardStore } from './dashboard.store';
     ColdStartNoticeComponent,
     PatrimonyBlockComponent,
     MonthBlockComponent,
+    StartBlockComponent,
     AttentionBlockComponent,
     GoalsBlockComponent,
     InsightBlockComponent,
@@ -40,7 +45,7 @@ import { DashboardStore } from './dashboard.store';
 })
 export class DashboardComponent {
   protected readonly state = inject(AuthState);
-  private readonly store = inject(DashboardStore);
+  protected readonly store = inject(DashboardStore);
 
   constructor() {
     // Chamadas em paralelo, cada uma dona do seu bloco. O texto da IA não

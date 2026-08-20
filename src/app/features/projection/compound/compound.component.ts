@@ -15,6 +15,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { TermComponent } from '../../../shared/components/term.component';
 
 const HORIZONS = [
   { months: 12, label: '1 ano' },
@@ -38,6 +39,7 @@ const SERIES: ChartSeries[] = [
   selector: 'app-compound',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TermComponent,
     ReactiveFormsModule,
     MoneyPipe,
     FieldErrorsComponent,

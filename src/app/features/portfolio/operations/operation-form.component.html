@@ -16,7 +16,7 @@
   }
 
   <div class="ui-field">
-    <label for="type">Tipo de operação</label>
+    <label for="type">O que aconteceu</label>
     <select id="type" formControlName="type" (change)="syncFields()">
       @for (option of types; track option.value) {
         <option [value]="option.value">{{ option.label }}</option>
@@ -28,7 +28,7 @@
   </div>
 
   <div class="ui-field">
-    <label for="assetId">Ativo</label>
+    <label for="assetId">Qual <app-termo key="ativo" /></label>
     <select id="assetId" formControlName="assetId">
       <option value="">Selecione…</option>
       @for (asset of assets.assets(); track asset.id) {
@@ -45,7 +45,7 @@
   </div>
 
   <div class="ui-field">
-    <label for="custodianId">Corretora</label>
+    <label for="custodianId">Onde está guardado</label>
     <select id="custodianId" formControlName="custodianId">
       <option value="">Selecione…</option>
       @for (custodian of custodians.custodians(); track custodian.id) {
@@ -53,7 +53,7 @@
       }
     </select>
     <span class="hint">
-      Não está na lista?
+      A <app-termo key="corretora" /> onde o ativo fica. Não está na lista?
       <button type="button" appButton="ghost" size="sm" (click)="quickCustodian.set(true)">
         Cadastrar corretora
       </button>
@@ -62,7 +62,7 @@
   </div>
 
   <div class="ui-field">
-    <label for="operationDate">Data</label>
+    <label for="operationDate">Data em que aconteceu</label>
     <input id="operationDate" type="date" formControlName="operationDate" />
     <app-field-errors [messages]="apiError().fields['operationDate'] ?? []" />
   </div>

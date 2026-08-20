@@ -18,11 +18,19 @@ import {
   OPERATION_TYPE_HINTS,
   OperationFieldSpec,
 } from './operation-fields';
+import { TermComponent } from '../../../shared/components/term.component';
 
 @Component({
   selector: 'app-operation-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ModalComponent, FieldErrorsComponent, ButtonDirective],
+  imports: [
+    TermComponent,
+    ReactiveFormsModule,
+    RouterLink,
+    ModalComponent,
+    FieldErrorsComponent,
+    ButtonDirective,
+  ],
   templateUrl: './operation-form.component.html',
   styleUrl: './operation-form.component.scss',
 })

@@ -9,7 +9,7 @@
     }
 
     <div class="ui-field">
-      <label for="fi-paper">Papel</label>
+      <label for="fi-paper">Tipo de papel</label>
       <select id="fi-paper" formControlName="paperType">
         @for (option of paperTypes; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>
@@ -19,7 +19,7 @@
     </div>
 
     <div class="ui-field">
-      <label for="fi-custodian">Corretora</label>
+      <label for="fi-custodian">Onde está guardado</label>
       <select id="fi-custodian" formControlName="custodianId">
         <option value="">Selecione…</option>
         @for (custodian of custodians.custodians(); track custodian.id) {
@@ -63,7 +63,7 @@
     </div>
 
     <div class="ui-field">
-      <label for="fi-index">Indexador</label>
+      <label for="fi-index">Como rende (<app-termo key="indexador" />)</label>
       <select id="fi-index" formControlName="indexType">
         @for (option of indexTypes; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>
@@ -73,7 +73,7 @@
     </div>
 
     <div class="ui-field">
-      <label for="fi-rate">Taxa efetiva anual contratada (% a.a.)</label>
+      <label for="fi-rate">Taxa contratada</label>
       <input id="fi-rate" type="text" inputmode="decimal" formControlName="contractedRate" />
       <!-- A API não busca CDI nem IPCA de fonte externa nesta versão: quem
            resolve a taxa é o usuário, e a tela precisa dizer isso. -->

@@ -14,6 +14,7 @@ import { assetClassTone } from '../asset-class-tone';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { PositionsService } from '../../../core/services/positions.service';
+import { TermComponent } from '../../../shared/components/term.component';
 
 /**
  * Tela principal da carteira: posições consolidadas por ativo + custodiante.
@@ -27,6 +28,7 @@ import { PositionsService } from '../../../core/services/positions.service';
   selector: 'app-positions',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TermComponent,
     RouterLink,
     MoneyPipe,
     QuantityPipe,

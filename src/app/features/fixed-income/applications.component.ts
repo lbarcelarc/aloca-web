@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -57,6 +64,9 @@ export class ApplicationsComponent {
    */
   protected readonly highlighted = computed(() => this.params()?.get('application') ?? '');
 
+  /** Quem chegou por "Adicionar investimento" já entra com o formulário aberto. */
+  private readonly openByLink = computed(() => this.params()?.get('novo') === '1');
+
   protected readonly applications = signal<FixedIncomeApplication[]>([]);
   protected readonly current = signal<Record<string, CurrentValue>>({});
   protected readonly loading = signal(true);
@@ -64,6 +74,11 @@ export class ApplicationsComponent {
   protected readonly actionError = signal('');
   protected readonly busy = signal(false);
 
+  /**
+   * `?novo=1` abre o formulário direto — é assim que a porta única de
+   * "Adicionar investimento" entrega quem escolheu renda fixa, sem obrigar a
+   * pessoa a achar o botão na tela.
+   */
   protected readonly creating = signal(false);
   protected readonly redeeming = signal<FixedIncomeApplication | null>(null);
   protected readonly confirming = signal<FixedIncomeApplication | null>(null);
@@ -81,6 +96,11 @@ export class ApplicationsComponent {
   constructor() {
     this.custodians.ensureLoaded();
     this.load();
+    // A porta única entrega aqui com o formulário já aberto: quem escolheu
+    // "apliquei em renda fixa" não deveria ter de achar o botão de novo.
+    effect(() => {
+      if (this.openByLink()) this.creating.set(true);
+    });
   }
 
   private load(): void {

@@ -138,6 +138,97 @@ describe('DashboardStore', () => {
     expect(store.summary().error).toBe(false);
   });
 
+  /** Resumo com N lançamentos, no formato que a API devolve. */
+  function summaryWith(entries: number) {
+    const totals = {
+      pending: '0.00',
+      paid: '0.00',
+      canceled: '0.00',
+      total: '0.00',
+      count: { pending: entries, paid: 0, canceled: 0 },
+    };
+    return {
+      referenceMonth: '2026-08-01',
+      income: totals,
+      expense: { ...totals, count: { pending: 0, paid: 0, canceled: 0 } },
+      balance: { pending: '0.00', paid: '0.00', total: '0.00' },
+    };
+  }
+
+  /** Responde as quatro fontes; o mês vem vazio ou com lançamento. */
+  function loadAll(options: { classes: number; monthEntries: number }) {
+    store.loadAll();
+    const all = requests();
+    all.summary.flush({
+      data: {
+        totalPatrimony: '0.00',
+        compositionByClass: Array.from({ length: options.classes }, () => ({
+          assetClass: 'ACAO',
+          value: '1.00',
+          percentage: '100.0000',
+        })),
+      },
+    });
+    all.budgets.flush([]);
+    all.pending.flush([]);
+    all.goals.flush([]);
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
+      .flush(summaryWith(options.monthEntries));
+  }
+
+  it('mês vazio dispara o resumo de todos os meses; mês com lançamento não', () => {
+    // A pergunta é "já lançou ALGUMA vez": quem lançou em julho e não lançou em
+    // agosto não é usuário novo. Mas quem já tem lançamento no mês não precisa
+    // da segunda consulta.
+    loadAll({ classes: 1, monthEntries: 0 });
+    const semMes = http.expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`);
+    expect(semMes.request.params.has('month')).toBe(false);
+    semMes.flush(summaryWith(0));
+
+    expect(store.hasEntry()).toBe(false);
+  });
+
+  it('não consulta todos os meses quando o mês corrente já tem lançamento', () => {
+    loadAll({ classes: 1, monthEntries: 2 });
+
+    http.expectNone((r) => r.url === `${environment.apiUrl}/transactions/summary`);
+    expect(store.hasEntry()).toBe(true);
+  });
+
+  it('as duas trilhas dos primeiros passos são independentes', () => {
+    // Com investimento e sem lançamento, o cartão continua — quem registrou só
+    // uma despesa não pode perder a orientação sobre investimentos, e
+    // vice-versa.
+    loadAll({ classes: 1, monthEntries: 0 });
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
+      .flush(summaryWith(0));
+
+    expect(store.hasInvestment()).toBe(true);
+    expect(store.hasEntry()).toBe(false);
+    expect(store.startPending()).toBe(true);
+    // "Conta vazia" é outra coisa: aqui já existe investimento.
+    expect(store.empty()).toBe(false);
+  });
+
+  it('o cartão some quando as duas trilhas foram cumpridas', () => {
+    loadAll({ classes: 2, monthEntries: 1 });
+
+    expect(store.startPending()).toBe(false);
+    expect(store.empty()).toBe(false);
+  });
+
+  it('conta sem nada é conta vazia', () => {
+    loadAll({ classes: 0, monthEntries: 0 });
+    http
+      .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
+      .flush(summaryWith(0));
+
+    expect(store.empty()).toBe(true);
+    expect(store.startPending()).toBe(true);
+  });
+
   it('pede orçamento e pendências do mês corrente', () => {
     store.loadAll();
     const all = requests();

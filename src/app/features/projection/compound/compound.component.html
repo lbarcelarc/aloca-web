@@ -3,7 +3,7 @@
 <app-card class="form-card">
   <form class="projection-form" [formGroup]="form" (ngSubmit)="run()">
     <div class="ui-field">
-      <label for="contribution">Aporte mensal</label>
+      <label for="contribution"><app-termo key="aporte" label="Aporte" /> mensal</label>
       <input id="contribution" type="text" inputmode="decimal" formControlName="contribution" />
       @if (form.controls.contribution.touched && form.controls.contribution.errors) {
         <app-field-errors [messages]="['Informe um valor, como 500 ou 1.000,00.']" />
@@ -16,8 +16,8 @@
       <!-- A API não busca histórico nem calcula retorno: o número é do
            usuário, e a tela precisa deixar isso explícito. -->
       <span class="hint">
-        O sistema não estima essa taxa nem consulta histórico — o número é seu, e a projeção inteira
-        depende dele.
+        O número é seu. Uma referência para pensar: a poupança rende cerca de 70% do CDI, e a renda
+        fixa conservadora costuma ficar perto do CDI.
       </span>
       @if (form.controls.rate.touched && form.controls.rate.errors) {
         <app-field-errors [messages]="['Informe um percentual, como 8 ou 10,5.']" />

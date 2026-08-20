@@ -22,6 +22,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
+import { TermComponent } from '../../../shared/components/term.component';
 
 /** Uma linha do resumo anual por classe fiscal. */
 interface ClassRow {
@@ -33,6 +34,7 @@ interface ClassRow {
   selector: 'app-annual-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TermComponent,
     RouterLink,
     MoneyPipe,
     CardComponent,

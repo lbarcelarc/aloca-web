@@ -1,0 +1,87 @@
+:host {
+  position: relative;
+  display: inline;
+}
+
+/**
+ * O termo continua parecendo texto: mesma cor, mesmo peso. O que o anuncia
+ * como clicável é o pontilhado — marca de "isto tem explicação" que não
+ * compete com link nem com valor.
+ */
+.ui-term-trigger {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: help;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    text-decoration-color: var(--primary);
+  }
+}
+
+.ui-term-pop {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 30;
+  display: block;
+  width: max-content;
+  /* Nunca mais largo que a tela, mesmo com o termo colado na borda direita. */
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-stretch: var(--width-ui);
+  line-height: var(--leading);
+  text-align: left;
+  white-space: normal;
+}
+
+.ui-term-name {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--text-strong);
+  text-transform: lowercase;
+}
+
+/* Fechado: invisível para os olhos, presente para o leitor de tela. */
+.ui-term-pop.is-closed {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  box-shadow: none;
+}
+
+/**
+ * No estreito o balão para de flutuar e entra no fluxo do texto.
+ *
+ * Aqui é `@media`, e não container query como nas tabelas: a pergunta não é
+ * "quanto espaço tem o cartão", é "o balão cabe na tela" — e balão flutuante
+ * num telefone acaba metade fora da viewport, independente do contêiner.
+ */
+@media (max-width: 30rem) {
+  .ui-term-pop:not(.is-closed) {
+    position: static;
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: var(--space-2) 0;
+  }
+}

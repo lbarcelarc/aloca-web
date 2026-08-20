@@ -21,11 +21,13 @@ import {
 } from '../utils/allocation';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { TermComponent } from '../../../shared/components/term.component';
 
 @Component({
   selector: 'app-targets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TermComponent,
     RouterLink,
     ReactiveFormsModule,
     ModalComponent,
