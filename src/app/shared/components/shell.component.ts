@@ -6,6 +6,7 @@ import { ThemeService } from '../../core/services/theme.service';
 import { AuthState } from '../../state/auth.state';
 import { ButtonDirective } from '../directives/button.directive';
 import { ToastHostComponent } from './toast-host.component';
+import { BrandLogoComponent } from './brand-logo.component';
 
 /** Um destino da navegação lateral. */
 interface NavItem {
@@ -35,7 +36,14 @@ interface NavItem {
     '(document:keydown.escape)': 'onEscape()',
     '(window:resize)': 'onResize()',
   },
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonDirective, ToastHostComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    ButtonDirective,
+    ToastHostComponent,
+    BrandLogoComponent,
+  ],
 })
 export class ShellComponent {
   private readonly auth = inject(AuthService);

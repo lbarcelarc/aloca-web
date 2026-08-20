@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aloca | Identidade visual</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --base:#1B2A4A; --mid:#2C3E63; --apex:#C8862A;
+    --paper:#FBFBFA; --ink:#16171A; --ink-muted:#6B6F76; --line:#E6E5E1;
+    --positive:#1F7A5A; --negative:#B3402F; --attention:#A8751D;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:'Public Sans',system-ui,sans-serif;line-height:1.55;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:56px 24px 96px}
+  h1{font-family:'Instrument Serif',Georgia,serif;font-size:clamp(34px,6vw,52px);
+     font-weight:400;letter-spacing:-.02em;margin:0 0 6px}
+  h2{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px;
+     letter-spacing:-.01em;margin:0 0 4px}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+           color:var(--ink-muted);font-weight:600;margin:0 0 10px}
+  p{margin:0 0 14px;color:var(--ink-muted);max-width:62ch}
+  section{margin-top:56px;padding-top:32px;border-top:1px solid var(--line)}
+  .grid{display:grid;gap:16px;margin-top:22px}
+  @media(min-width:640px){ .cols-2{grid-template-columns:1fr 1fr} .cols-3{grid-template-columns:repeat(3,1fr)} }
+  .card{border:1px solid var(--line);border-radius:10px;padding:26px;background:#fff;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:150px}
+  .card.dark{background:var(--base);border-color:#2C3E63}
+  .caption{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted);font-weight:600}
+  .card.dark .caption{color:#8E9BB8}
+  .sizes{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap;margin-top:22px}
+  .sizes figure{margin:0;text-align:center}
+  .sizes figcaption{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-muted);margin-top:8px}
+  .sw{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .sw .chip{height:78px}
+  .sw .meta{padding:10px 12px;font-size:12px;background:#fff}
+  .sw .name{font-weight:600;display:block}
+  .sw .hex{font-family:'IBM Plex Mono',monospace;color:var(--ink-muted);font-size:11px}
+  .ui{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:22px;background:#fff}
+  .bar{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .bar b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:20px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row small{display:block;color:var(--ink-muted);font-size:12px}
+  .num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;font-size:14px}
+  .hero{padding:22px 16px;border-bottom:1px solid var(--line)}
+  .hero .lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-muted);font-weight:600}
+  .hero .val{font-family:'Instrument Serif',Georgia,serif;font-size:44px;letter-spacing:-.02em;
+             font-variant-numeric:tabular-nums;margin-top:2px}
+  .hero .val span{font-size:26px;color:var(--ink-muted)}
+  .pos{color:var(--positive)} .neg{color:var(--negative)}
+  ul{padding-left:18px;color:var(--ink-muted);max-width:62ch}
+  li{margin-bottom:7px}
+  code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:#F2F1ED;padding:2px 5px;border-radius:4px;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">Identidade visual</p>
+  <h1>Aloca</h1>
+  <p>A marca é uma pilha de alocação: três faixas de larguras proporcionais, empilhadas da base ao topo. Lê-se como distribuição de patrimônio, como o vértice de um <em>A</em>, e como a única operação que o produto realmente faz, que é dividir um todo em partes na proporção certa.</p>
+
+  <section>
+    <p class="eyebrow">Marca principal</p>
+    <h2>Sobre claro e sobre escuro</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <svg viewBox="0 0 240 64" width="220" role="img" aria-label="Aloca">
+          <rect x="22" y="12" width="20" height="10" rx="2.5" fill="#C8862A"/>
+          <rect x="15" y="27" width="34" height="10" rx="2.5" fill="#2C3E63"/>
+          <rect x="8"  y="42" width="48" height="10" rx="2.5" fill="#1B2A4A"/>
+          <text x="78" y="43" font-family="Instrument Serif, Georgia, serif" font-size="38" fill="#1B2A4A">Aloca</text>
+        </svg>
+        <span class="caption">Lockup horizontal</span>
+      </div>
+      <div class="card dark">
+        <svg viewBox="0 0 240 64" width="220" role="img" aria-label="Aloca">
+          <rect x="22" y="12" width="20" height="10" rx="2.5" fill="#E0A245"/>
+          <rect x="15" y="27" width="34" height="10" rx="2.5" fill="#8E9BB8"/>
+          <rect x="8"  y="42" width="48" height="10" rx="2.5" fill="#F4F5F7"/>
+          <text x="78" y="43" font-family="Instrument Serif, Georgia, serif" font-size="38" fill="#F4F5F7">Aloca</text>
+        </svg>
+        <span class="caption">Inversão para tema escuro</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Símbolo isolado</p>
+    <h2>Redução</h2>
+    <p>O símbolo sozinho é o que vai para favicon, ícone de PWA e avatar. Testado nos tamanhos reais de uso.</p>
+    <div class="sizes">
+      <figure>
+        <svg viewBox="0 0 64 64" width="88" height="88"><rect width="64" height="64" rx="14" fill="#1B2A4A"/><rect x="25" y="16" width="14" height="8" rx="2" fill="#C8862A"/><rect x="20" y="28" width="24" height="8" rx="2" fill="#8E9BB8"/><rect x="15" y="40" width="34" height="8" rx="2" fill="#F4F5F7"/></svg>
+        <figcaption>88px</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 64 64" width="48" height="48"><rect width="64" height="64" rx="14" fill="#1B2A4A"/><rect x="25" y="16" width="14" height="8" rx="2" fill="#C8862A"/><rect x="20" y="28" width="24" height="8" rx="2" fill="#8E9BB8"/><rect x="15" y="40" width="34" height="8" rx="2" fill="#F4F5F7"/></svg>
+        <figcaption>48px</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="7" fill="#1B2A4A"/><rect x="12.5" y="7" width="7" height="5" rx="1.2" fill="#C8862A"/><rect x="9.5" y="14" width="13" height="5" rx="1.2" fill="#8E9BB8"/><rect x="6.5" y="21" width="19" height="5" rx="1.2" fill="#F4F5F7"/></svg>
+        <figcaption>32px</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 32 32" width="16" height="16"><rect width="32" height="32" rx="7" fill="#1B2A4A"/><rect x="12.5" y="7" width="7" height="5" rx="1.2" fill="#C8862A"/><rect x="9.5" y="14" width="13" height="5" rx="1.2" fill="#8E9BB8"/><rect x="6.5" y="21" width="19" height="5" rx="1.2" fill="#F4F5F7"/></svg>
+        <figcaption>16px</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 64 64" width="72" height="72" style="color:#16171A"><g fill="currentColor"><rect x="22" y="12" width="20" height="10" rx="2.5"/><rect x="15" y="27" width="34" height="10" rx="2.5"/><rect x="8" y="42" width="48" height="10" rx="2.5"/></g></svg>
+        <figcaption>monocromático</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Cor</p>
+    <h2>Marca e semântica são paletas separadas</h2>
+    <p>Marinho e âmbar identificam o produto. Verde e terracota nunca decoram nada: eles só aparecem quando um número é positivo ou negativo. Se a cor da marca fosse verde, todo número positivo passaria a parecer parte da interface e o sinal se perderia.</p>
+    <div class="grid cols-3">
+      <div class="sw"><div class="chip" style="background:#1B2A4A"></div><div class="meta"><span class="name">Marinho profundo</span><span class="hex">#1B2A4A</span></div></div>
+      <div class="sw"><div class="chip" style="background:#2C3E63"></div><div class="meta"><span class="name">Marinho</span><span class="hex">#2C3E63</span></div></div>
+      <div class="sw"><div class="chip" style="background:#C8862A"></div><div class="meta"><span class="name">Âmbar</span><span class="hex">#C8862A</span></div></div>
+      <div class="sw"><div class="chip" style="background:#FBFBFA;border-bottom:1px solid var(--line)"></div><div class="meta"><span class="name">Papel</span><span class="hex">#FBFBFA</span></div></div>
+      <div class="sw"><div class="chip" style="background:#16171A"></div><div class="meta"><span class="name">Tinta</span><span class="hex">#16171A</span></div></div>
+      <div class="sw"><div class="chip" style="background:#6B6F76"></div><div class="meta"><span class="name">Tinta suave</span><span class="hex">#6B6F76</span></div></div>
+      <div class="sw"><div class="chip" style="background:#1F7A5A"></div><div class="meta"><span class="name">Positivo</span><span class="hex">#1F7A5A</span></div></div>
+      <div class="sw"><div class="chip" style="background:#B3402F"></div><div class="meta"><span class="name">Negativo</span><span class="hex">#B3402F</span></div></div>
+      <div class="sw"><div class="chip" style="background:#A8751D"></div><div class="meta"><span class="name">Atenção</span><span class="hex">#A8751D</span></div></div>
+    </div>
+    <p class="note" style="margin-top:18px;font-size:14px;line-height:1.6;color:var(--ink-soft)">
+      <strong>Os três valores semânticos acima são referência de identidade, não os tokens do app.</strong>
+      A implementação usa uma paleta medida em WCAG AA sobre as superfícies reais do produto, e ela diverge:
+      positivo <code>#0f6c4a</code> (5.84 sobre papel, contra 4.78 do valor acima),
+      negativo <code>#b3261e</code> (5.93 contra 5.16) e
+      atenção <code>#8a5200</code> (5.80 contra <strong>3.65 — o valor de identidade reprova em AA</strong>).
+      O marinho e o âmbar, que são marca e não sinal, valem exatamente como estão aqui.
+    </p>
+  </section>
+
+  <section>
+    <p class="eyebrow">Aplicação</p>
+    <h2>Como fica na interface</h2>
+    <div class="ui">
+      <div class="bar">
+        <svg viewBox="0 0 64 64" width="26" height="26"><rect x="22" y="12" width="20" height="10" rx="2.5" fill="#C8862A"/><rect x="15" y="27" width="34" height="10" rx="2.5" fill="#2C3E63"/><rect x="8" y="42" width="48" height="10" rx="2.5" fill="#1B2A4A"/></svg>
+        <b>Aloca</b>
+      </div>
+      <div class="hero">
+        <div class="lbl">Saldo em contas</div>
+        <div class="val">R$ 18.420<span>,75</span></div>
+      </div>
+      <div class="row"><div>Mercado<small>Alimentação · 18 ago</small></div><div class="num neg">− 342,90</div></div>
+      <div class="row"><div>Salário<small>Receita · 05 ago</small></div><div class="num pos">+ 9.800,00</div></div>
+      <div class="row"><div>Aporte MDNE3<small>Transferência · 12 ago</small></div><div class="num">− 2.500,00</div></div>
+    </div>
+    <p style="margin-top:16px">O âmbar da marca não aparece em nenhum dado. Ele fica reservado para o cabeçalho, o estado ativo do menu e o botão principal, e é isso que mantém verde e vermelho legíveis como sinal.</p>
+  </section>
+
+  <section>
+    <p class="eyebrow">Uso</p>
+    <h2>Regras</h2>
+    <ul>
+      <li>Área de respiro mínima ao redor do símbolo igual à altura de uma faixa.</li>
+      <li>Abaixo de 24px, use a versão em quadrado arredondado. As faixas soltas somem em fundo claro.</li>
+      <li>Não gire, não incline, não aplique gradiente e não altere as proporções das faixas.</li>
+      <li>Sobre foto ou fundo colorido, use o monocromático em branco ou tinta.</li>
+      <li><strong>A palavra do lockup é Georgia, por decisão (20/08/2026).</strong> O desenho pedia Instrument Serif, que nunca foi embarcada no projeto — na prática o lockup já renderizava em Georgia, o terceiro item da pilha. Entre carregar mais um arquivo de fonte no caminho crítico por cinco glifos e assumir uma serifada presente em todo sistema, ficou a segunda: decisão explícita em vez de dependência escondida. A pilha em uso é <code>Georgia, 'Instrument Serif', 'Times New Roman', serif</code>.</li>
+      <li><strong>A marca é aplicada inline, nunca por <code>&lt;img&gt;</code>.</strong> Dentro de <code>&lt;img&gt;</code> o SVG é documento isolado: as variáveis de tema da página não atravessam, o arquivo cai no <em>fallback</em> marinho e no tema escuro a palavra dá 1.33:1 contra a página. O componente <code>app-brand-logo</code> serve o cabeçalho e a tela de entrada.</li>
+    </ul>
+  </section>
+
+</div>
+</body>
+</html>

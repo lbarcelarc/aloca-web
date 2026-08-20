@@ -1,0 +1,14 @@
+:host {
+  display: inline-flex;
+}
+
+/**
+ * Georgia primeiro, por decisão: a Instrument Serif do lockup original não
+ * está embarcada, e família não embarcada troca de desenho por máquina. A
+ * pilha mantém as alternativas depois dela para quem tiver.
+ */
+.word {
+  font-family: Georgia, 'Instrument Serif', 'Times New Roman', serif;
+  font-size: 38px;
+  letter-spacing: -0.5px;
+}

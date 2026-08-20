@@ -5,7 +5,38 @@
     <title>Aloca</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Aloca — fluxo de caixa, carteira de investimentos e apuração de imposto de renda no mesmo lugar, com o número calculado certo."
+    />
+
+    <!--
+      Três ícones, e cada um existe por um motivo diferente:
+      · SVG é o que navegador moderno usa, e escala sem serrilhar;
+      · o PNG de 32 é `alternate` porque Safari antigo ignora SVG em favicon;
+      · o .ico fecha a cauda de navegador que só olha para a raiz.
+    -->
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="alternate icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" href="icons/aloca-appicon-192.png" />
+
+    <!--
+      Dois `theme-color`: a barra do navegador acompanha o tema. Um só, no
+      marinho da marca, deixaria a barra clara contra uma página escura.
+    -->
+    <meta name="theme-color" content="#1B2A4A" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1116" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aloca" />
+    <meta property="og:title" content="Aloca" />
+    <meta
+      property="og:description"
+      content="Fluxo de caixa, carteira de investimentos e imposto de renda no mesmo lugar."
+    />
+    <meta property="og:image" content="icons/aloca-appicon-512.png" />
+    <meta name="twitter:card" content="summary" />
     <!--
       A fonte é a identidade da tela: vem antes do CSS descobrir que precisa
       dela. `crossorigin` é obrigatório mesmo sendo mesma origem — sem ele o

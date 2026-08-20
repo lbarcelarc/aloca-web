@@ -365,6 +365,12 @@
   background: var(--surface-card);
   box-shadow: var(--shadow-sm);
 
+  /* O lockup abre o cartão; o h1 abaixo dele fica menor, porque a marca já
+     ocupa o posto de título visual. */
+  .mark {
+    margin-bottom: var(--space-4);
+  }
+
   h1 {
     margin: 0 0 var(--space-6);
     font-size: var(--text-xl);

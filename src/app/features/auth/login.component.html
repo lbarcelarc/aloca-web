@@ -1,5 +1,11 @@
 <main class="auth-page">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()">
+    <!-- Lockup INLINE, não <img>: dentro de <img> o SVG é documento isolado,
+         as variáveis do tema não chegam e a palavra ficaria marinho sobre
+         página escura — 1.33:1. Altura explícita reserva o espaço, então não
+         há layout shift. -->
+    <app-brand-logo class="mark" variant="lockup" [height]="44" />
+
     <h1>Entrar na Aloca</h1>
 
     <app-cold-start-notice />

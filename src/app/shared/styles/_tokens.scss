@@ -47,6 +47,46 @@
   --border: #e3e6eb;
   --border-strong: #cdd2da;
 
+  /**
+   * ---- marca ----
+   *
+   * PALETA SEPARADA DA SEMÂNTICA, e a separação é a regra, não arrumação:
+   * marinho e âmbar identificam o produto; verde e vermelho só aparecem
+   * quando um número é positivo ou negativo. Se a marca fosse verde, todo
+   * número positivo pareceria cromo da interface e o verde perderia força
+   * como sinal.
+   *
+   * A marca é uma pilha de alocação — três faixas de larguras proporcionais,
+   * da mais larga na base à mais estreita no topo. Ver `docs/aloca-marca.html`.
+   *
+   * NENHUM DADO CONSOME ESTES TOKENS. O âmbar em especial fica restrito a
+   * dois lugares, os dois cromo: a faixa do topo do símbolo e a barra do item
+   * ativo da navegação. A razão é medida, não estética — no tema escuro
+   * `#E0A245` está a ΔE76 10.7 do laranja da classe cripto (`#f5a04f`), e o
+   * piso da paleta categórica é 25.6. Âmbar em botão principal colocaria
+   * cromo e dado na mesma cor, que é o que esta separação existe para
+   * impedir. O botão principal segue no carimbo (`--primary`).
+   *
+   * Contraste (claro / escuro), sobre papel e sobre página escura:
+   * base 12.91 / 17.31 · mid 9.64 / 6.77 · apex 2.76 / 8.47.
+   * O âmbar claro reprova como elemento gráfico solto sobre papel — dentro do
+   * símbolo isso é coberto pela isenção de logotipo da WCAG 1.4.11, e fora
+   * dele o âmbar só aparece sobre a superfície da navegação (3.04 no claro).
+   */
+  --brand-base: #1b2a4a;
+  --brand-mid: #2c3e63;
+  --brand-apex: #c8862a;
+  --brand-word: #1b2a4a;
+
+  /**
+   * Os SVGs entregues em `public/brand/` referenciam `--aloca-*` com fallback
+   * embutido. O alias evita editar asset de marca só para renomear variável.
+   */
+  --aloca-base: var(--brand-base);
+  --aloca-mid: var(--brand-mid);
+  --aloca-apex: var(--brand-apex);
+  --aloca-word: var(--brand-word);
+
   /* ---- intenção ---- */
   --primary: #2b3e91;
   --primary-hover: #1f2e70;
@@ -200,6 +240,12 @@
 
   --scrim: rgb(0 0 0 / 65%);
   --rule-figure: rgb(242 244 247 / 55%);
+
+  /* A marca inverte: as faixas clareiam e o âmbar sobe de tom. */
+  --brand-base: #f4f5f7;
+  --brand-mid: #8e9bb8;
+  --brand-apex: #e0a245;
+  --brand-word: #f4f5f7;
 
   --surface-nav: var(--surface-page);
 

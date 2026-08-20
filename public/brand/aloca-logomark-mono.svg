@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Aloca">
+  <title>Aloca</title>
+  <g fill="currentColor">
+    <rect x="22" y="12" width="20" height="10" rx="2.5"/>
+    <rect x="15" y="27" width="34" height="10" rx="2.5"/>
+    <rect x="8"  y="42" width="48" height="10" rx="2.5"/>
+  </g>
+</svg>

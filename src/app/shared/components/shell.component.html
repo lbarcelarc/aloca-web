@@ -12,7 +12,10 @@
     <span aria-hidden="true">☰</span>
   </button>
 
-  <a class="brand" routerLink="/inicio">Aloca</a>
+  <a class="brand" routerLink="/inicio" aria-label="Aloca — ir para a Início">
+    <app-brand-logo [height]="26" label="" />
+    <span>Aloca</span>
+  </a>
 
   <div class="account">
     <button
