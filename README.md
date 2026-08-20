@@ -47,8 +47,10 @@ Este repositório é só a interface. Todo cálculo vive na API
 | Gráficos | **componente SVG próprio** (`series-chart`) | sem ngx-charts/ApexCharts: duas séries não pagam 300 kB de dependência |
 | Estilo | SCSS + custom properties | tema em tempo de execução, zero cor literal fora de `_tokens.scss` |
 | Tipografia | Archivo variável, auto-hospedada | 59,7 kB, subsetada e instanciada — ver [Design system](#design-system-e-identidade) |
-| Testes | Vitest + `@angular/core/testing` | 191 passando; 4 de integração atrás de flag |
+| Testes | Vitest + `@angular/core/testing` | 150 passando; 4 de integração atrás de flag |
 | Formatação | Prettier | `npm run format` no fluxo normal |
+
+| PWA | `@angular/service-worker` | instalável; casca em cache, resposta de API nunca |
 
 Dependências de runtime: `@angular/*`, `rxjs`, `tslib`. Só.
 
@@ -304,6 +306,31 @@ tema. O tema escuro **não duplica regra**: redefine o valor dos mesmos tokens.
 Componentes base: cartão, campo, botão (diretiva), selo (diretiva), tabela
 responsiva (diretiva), modal com foco preso, estado vazio, skeleton, toast,
 seletor de mês e `signed-value`.
+
+### A marca
+
+Uma **pilha de alocação**: três faixas de larguras proporcionais, da mais larga na
+base à mais estreita no topo. Lê-se como distribuição de patrimônio, como o vértice
+de um *A*, e como a operação que o produto faz em todos os módulos — dividir um todo
+em partes na proporção certa. O documento de identidade completo está em
+`docs/aloca-marca.html`.
+
+**Marca e semântica são paletas separadas.** Marinho e âmbar identificam o produto;
+verde e vermelho nunca decoram nada, só aparecem quando um número é positivo ou
+negativo. Se a marca fosse verde, todo número positivo pareceria cromo da interface.
+
+Três consequências práticas, todas medidas:
+
+- **O âmbar não vai ao botão principal.** No tema escuro ele está a ΔE76 **10.7** do
+  laranja da classe cripto, com o piso da paleta categórica em 25.6 — cromo e dado
+  na mesma cor. Ele fica na faixa do topo do símbolo e na barra do item ativo do
+  menu, só. O primário segue o azul de carimbo.
+- **A marca é inline, nunca `<img>`.** Dentro de `<img>` o SVG é documento isolado:
+  as variáveis do tema não atravessam e a palavra cai no marinho — **1.33:1** contra
+  a página escura, invisível. Um componente serve o cabeçalho e a tela de entrada.
+- **A palavra do lockup é Georgia, por decisão.** O desenho pedia Instrument Serif,
+  que nunca esteve embarcada; na prática já renderizava em Georgia. Decisão
+  explícita em vez de dependência escondida.
 
 ### Identidade
 

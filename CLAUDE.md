@@ -99,6 +99,60 @@ src/app/
 └── app.routes.ts        # lazy loading por feature
 ```
 
+## Marca e cor
+
+Duas paletas, e a separação é regra: **marca e semântica não se misturam**.
+Marinho (`--brand-base`, `--brand-mid`) e âmbar (`--brand-apex`) identificam o
+produto; verde e vermelho só aparecem quando um número é positivo ou negativo.
+Se a marca fosse verde, todo número positivo pareceria cromo e o verde perderia
+força como sinal.
+
+- **Nenhum dado consome `--brand-*`.** O âmbar em especial vive em dois lugares,
+  ambos cromo: a faixa do topo do símbolo e a barra do item ativo da navegação.
+- **O botão principal NÃO é âmbar**, e a razão é medida: no tema escuro o âmbar
+  está a ΔE76 10.7 do laranja da classe cripto, com o piso da paleta categórica
+  em 25.6 — cromo e dado ficariam na mesma cor. Como fundo, o âmbar ainda exige
+  rótulo escuro (branco dá 3.04 no claro). O primário segue `#2b3e91`.
+- **A marca é aplicada inline** (`app-brand-logo`), nunca por `<img>`: dentro de
+  `<img>` o SVG é documento isolado, as variáveis do tema não atravessam e a
+  palavra cai no marinho — 1.33:1 sobre a página escura.
+- **A palavra do lockup é Georgia, por decisão.** Instrument Serif nunca esteve
+  embarcada. Ver `docs/aloca-marca.html`, que também registra que a paleta
+  semântica de identidade dele diverge da do app (o "Atenção" de lá reprova em
+  AA sobre o papel daqui).
+
+Ao mexer em qualquer cor, refazer a conta de contraste antes — é o que está
+escrito em `shared/styles/_tokens.scss`, e vale para as duas paletas.
+
+## Navegação e toque
+
+- Quatro destinos, **lateral a partir de 900px e barra inferior abaixo disso**.
+  A mesma lista alimenta as duas; `display: none` na que não vale é o que impede
+  dois marcos de navegação na árvore de acessibilidade.
+- `env(safe-area-inset-bottom)` na barra e no `padding-bottom` do conteúdo.
+- **Botão flutuante só na Início e em Lançamentos**, e só no mobile: nas outras
+  telas a ação principal já mora no cabeçalho.
+- **44px de alvo de toque** por `pointer: coarse` e abaixo de 900px — não no
+  ponteiro, onde ficaria desproporcional.
+- Campo de valor usa `appDecimalMask` (máscara pt-BR **textual**, sem conversão
+  para `number`). Rótulo sempre acima do campo; o app não tem `placeholder`
+  fazendo papel de rótulo.
+
+## PWA
+
+Instalável, com service worker só em produção.
+
+- O manifest aponta para os appicons que já existiam, com **`purpose: "any"`**.
+  Nada de `maskable` enquanto não existir variante com fundo sangrando até a
+  borda — o Android come ~20% da borda e cortaria os cantos arredondados.
+- **Nenhum `dataGroup` no `ngsw-config.json`.** A casca é cacheada; resposta de
+  API, nunca. Saldo e apuração vindos de cache sem data visível seriam pior do
+  que a tela vazia.
+- **`@angular/service-worker` tem versão fixa** (`22.1.2`, sem circunflexo): o
+  peer exige `@angular/core` exato. Ao subir o Angular, subir este junto.
+- Mexeu em dependência: `npm run lock:regen` e `npm run lock:verify` antes do
+  push.
+
 ## Formatação de valores — importante
 
 A API já devolve todo valor monetário como **string com escala fixa**, resolvida
