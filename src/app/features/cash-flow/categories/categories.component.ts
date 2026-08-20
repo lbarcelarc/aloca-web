@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { parseApiError } from '../../../core/http/api-errors';
@@ -44,6 +45,12 @@ export class CategoriesComponent {
   protected readonly editing = signal<Partial<Category> | null>(null);
   protected readonly confirming = signal<Category | null>(null);
   protected readonly formError = signal(parseApiError(null));
+  /**
+   * Recusa da API ao excluir: categoria padrão, ou categoria com histórico. A
+   * mensagem vem pronta da API dizendo qual é o caso — e o caminho é sempre o
+   * mesmo, arquivar, então o próprio aviso oferece o botão.
+   */
+  protected readonly blocked = signal('');
 
   /** Despesa vem primeiro: é onde o uso do dia a dia acontece. */
   protected readonly groups = computed(() => [
@@ -56,8 +63,12 @@ export class CategoriesComponent {
     { type: 'INCOME' as const, label: 'Receitas', noun: 'receita', items: this.service.incomes() },
   ]);
 
+  /** Arquivadas ficam juntas, dos dois tipos: é uma lista de resgate. */
+  protected readonly archived = this.service.archived;
+
   constructor() {
-    this.service.list().subscribe({
+    // Esta é a única tela que pede as arquivadas: é aqui que se desarquiva.
+    this.service.list(true).subscribe({
       next: () => this.loading.set(false),
       error: () => {
         this.loading.set(false);
@@ -115,27 +126,72 @@ export class CategoriesComponent {
 
   protected remove(category: Category): void {
     this.saving.set(true);
+    this.blocked.set('');
     this.service.remove(category.id).subscribe({
       next: () => {
         this.saving.set(false);
         this.confirming.set(null);
       },
-      error: () => {
+      error: (error: unknown) => {
         this.saving.set(false);
+        // 409 não é falha: é a API dizendo por que aquele registro precisa
+        // continuar existindo. A mensagem dela nomeia o caso e o modal passa
+        // a oferecer o arquivamento, que é a saída.
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.blocked.set(messageOf(error));
+          return;
+        }
         this.confirming.set(null);
         this.loadError.set('Não foi possível excluir a categoria.');
       },
     });
   }
 
-  /** 409 é nome repetido dentro do mesmo tipo — erro do campo, não do formulário. */
+  protected archive(category: Category): void {
+    this.run(this.service.archive(category.id), 'Não foi possível arquivar a categoria.');
+  }
+
+  protected unarchive(category: Category): void {
+    this.run(this.service.unarchive(category.id), 'Não foi possível desarquivar a categoria.');
+  }
+
+  /** Arquivar/desarquivar não tem confirmação: são reversíveis um no outro. */
+  private run(request: Observable<Category>, failure: string): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.loadError.set('');
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.confirming.set(null);
+        this.blocked.set('');
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.loadError.set(
+          error instanceof HttpErrorResponse && error.status === 409 ? messageOf(error) : failure,
+        );
+      },
+    });
+  }
+
+  /**
+   * 409 é nome repetido dentro do mesmo tipo — erro do campo, não do
+   * formulário. A mensagem vem da API porque ela distingue os dois casos: se
+   * quem ocupa o nome está arquivada, o caminho é desarquivar, e inventar aqui
+   * uma frase genérica esconderia justamente essa saída.
+   */
   private describe(error: unknown) {
     if (error instanceof HttpErrorResponse && error.status === 409) {
-      return {
-        fields: { name: ['Já existe uma categoria com esse nome para esse tipo.'] },
-        general: [],
-      };
+      return { fields: { name: [messageOf(error)] }, general: [] };
     }
     return parseApiError(error, ['name']);
   }
+}
+
+/** A mensagem que a API escreveu, que é mais específica que qualquer genérica. */
+function messageOf(error: HttpErrorResponse): string {
+  const body = error.error as { message?: string | string[] } | null;
+  const message = Array.isArray(body?.message) ? body?.message[0] : body?.message;
+  return message ?? 'A API recusou a operação.';
 }

@@ -44,19 +44,31 @@
                     <span class="dot" [style.background]="category.color ?? '#9ca3af'"></span>
                     {{ category.name }}
                   </td>
-                  <td class="numeric">
+                  <td class="numeric actions">
                     <button type="button" appButton="ghost" size="sm" (click)="openEdit(category)">
                       Editar
                     </button>
-                    &nbsp;·&nbsp;
                     <button
                       type="button"
                       appButton="ghost"
                       size="sm"
-                      (click)="confirming.set(category)"
+                      [disabled]="saving()"
+                      (click)="archive(category)"
                     >
-                      Excluir
+                      Arquivar
                     </button>
+                    <!-- Categoria padrão não é excluível: a API responde 409, e
+                         oferecer o botão seria oferecer um caminho fechado. -->
+                    @if (!category.isDefault) {
+                      <button
+                        type="button"
+                        appButton="ghost"
+                        size="sm"
+                        (click)="confirming.set(category)"
+                      >
+                        Excluir
+                      </button>
+                    }
                   </td>
                 </tr>
               }
@@ -64,6 +76,52 @@
           </table>
         </app-card>
       }
+    </section>
+  }
+
+  @if (archived().length > 0) {
+    <section class="group archived">
+      <header>
+        <h2>Arquivadas</h2>
+      </header>
+      <p class="muted section-note">
+        Não aparecem ao lançar, e continuam valendo no que já foi lançado — inclusive no orçamento e
+        no histórico. Desarquive para voltar a usá-las.
+      </p>
+
+      <app-card [flush]="true">
+        <table appDataTable>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Tipo</th>
+              <th class="numeric">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (category of archived(); track category.id) {
+              <tr>
+                <td>
+                  <span class="dot" [style.background]="category.color ?? '#9ca3af'"></span>
+                  {{ category.name }}
+                </td>
+                <td>{{ category.type === 'EXPENSE' ? 'Despesa' : 'Receita' }}</td>
+                <td class="numeric actions">
+                  <button
+                    type="button"
+                    appButton="ghost"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="unarchive(category)"
+                  >
+                    Desarquivar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
     </section>
   }
 }
@@ -120,20 +178,36 @@
 }
 
 @if (confirming(); as target) {
-  <app-modal title="Excluir categoria" (dismiss)="confirming.set(null)">
-    <p>
-      Excluir <strong>{{ target.name }}</strong
-      >? Ela deixa de aparecer ao lançar e o orçamento dela é descartado.
-    </p>
-    <p class="muted">
-      Os lançamentos já feitos continuam mostrando o nome que a categoria tinha na época — a API
-      guarda esse nome junto da transação.
-    </p>
-    <div class="ui-form-actions">
-      <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
-      <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
-        Excluir
-      </button>
-    </div>
+  <app-modal
+    [title]="blocked() ? 'Não dá para excluir' : 'Excluir categoria'"
+    (dismiss)="confirming.set(null); blocked.set('')"
+  >
+    @if (blocked(); as reason) {
+      <p class="ui-alert" role="status">{{ reason }}</p>
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="confirming.set(null); blocked.set('')">
+          Voltar
+        </button>
+        <button type="button" appButton [disabled]="saving()" (click)="archive(target)">
+          Arquivar
+        </button>
+      </div>
+    } @else {
+      <p>
+        Excluir <strong>{{ target.name }}</strong
+        >? Ela deixa de aparecer ao lançar e o orçamento dela é descartado.
+      </p>
+      <p class="muted">
+        Os lançamentos já feitos continuam mostrando o nome que a categoria tinha na época — a API
+        guarda esse nome junto da transação. Se ela já tiver histórico, a exclusão é recusada e o
+        caminho passa a ser arquivar.
+      </p>
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+        <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
+          Excluir
+        </button>
+      </div>
+    }
   </app-modal>
 }

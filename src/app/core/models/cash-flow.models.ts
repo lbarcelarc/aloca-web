@@ -16,6 +16,17 @@ export interface Category {
   type: CashFlowType;
   color: string | null;
   icon: string | null;
+  /**
+   * Semeada no cadastro da conta. A API recusa excluí-la com 409 — o caminho
+   * é arquivar, então a tela nem oferece a exclusão.
+   */
+  isDefault: boolean;
+  /**
+   * Quando foi arquivada, ou `null` se está ativa. Arquivada não aparece na
+   * seleção de lançamento novo (a API nem a devolve sem `includeArchived`) e
+   * continua valendo no histórico já lançado.
+   */
+  archivedAt: string | null;
 }
 
 export interface CreateCategoryPayload {
