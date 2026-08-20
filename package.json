@@ -7,7 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "start:remote": "ng serve --configuration remote"
+    "start:remote": "ng serve --configuration remote",
+    "lock:regen": "npx -y npm@10 install --package-lock-only",
+    "lock:verify": "npx -y npm@10 ci --dry-run --os=linux --cpu=x64"
   },
   "private": true,
   "packageManager": "npm@11.6.2",
@@ -18,6 +20,7 @@
     "@angular/forms": "^22.1.0",
     "@angular/platform-browser": "^22.1.0",
     "@angular/router": "^22.1.0",
+    "@angular/service-worker": "22.1.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

@@ -1,0 +1,27 @@
+{
+  "name": "Aloca",
+  "short_name": "Aloca",
+  "description": "Fluxo de caixa, carteira de investimentos e imposto de renda no mesmo lugar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "./",
+  "start_url": "./",
+  "background_color": "#f4f4f1",
+  "theme_color": "#1B2A4A",
+  "icons": [
+    {
+      "src": "icons/aloca-appicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/aloca-appicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

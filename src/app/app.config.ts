@@ -5,12 +5,14 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
   inject,
+  isDevMode,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
 import { requestStatusInterceptor } from './core/interceptors/request-status.interceptor';
 import { routes } from './app.routes';
+import { provideServiceWorker } from '@angular/service-worker';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -25,5 +27,24 @@ export const appConfig: ApplicationConfig = {
     // protegida faz o guard rodar com o estado ainda vazio e expulsar para o
     // login mesmo com sessão válida.
     provideAppInitializer(() => void inject(AuthService)),
+
+    /**
+     * Service worker só no build de produção — em desenvolvimento ele
+     * serviria arquivo velho e faria parecer que a mudança não subiu.
+     *
+     * O QUE ELE NÃO FAZ, de propósito: nenhum `dataGroup`. A casca do app é
+     * cacheada; resposta de API, nunca. Este é um app de dinheiro, e saldo,
+     * posição e apuração servidos de cache sem a pessoa saber a data seriam
+     * pior do que a tela vazia — sobretudo com a API hibernando no free tier,
+     * onde a espera já é esperada e o número velho passaria por atual.
+     *
+     * `registerWhenStable:30000` espera o app estabilizar para registrar, e
+     * desiste em 30s. Com o cold start de até 50 segundos do Render, registrar
+     * cedo competiria com a primeira chamada pela banda do aparelho.
+     */
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 };
