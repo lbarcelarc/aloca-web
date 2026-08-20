@@ -133,32 +133,56 @@ Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-a
   devolvendo totais por tipo (receita/despesa) e por status
   (pago/pendente).**
 
-- **A conta não tem nenhum endpoint de escrita.** A superfície é
-  register/login/refresh/logout e `GET /users/me` — conferido rota a rota em
-  18/08/2026, incluindo as que nem estão no Swagger: `PATCH /users/me`,
-  `PUT /users/me`, `DELETE /users/me`, `POST /auth/change-password`,
-  `PATCH /auth/password`, `POST /auth/forgot-password`, `GET /auth/sessions` e
-  `POST /auth/logout-all` respondem 404. Consequências na tela de
-  configurações, que hoje é só leitura:
+- **A conta tem escrita parcial; falta excluir e falta encerrar sessões.**
+  Conferido rota a rota em 18/08/2026, quando a superfície era só
+  register/login/refresh/logout e `GET /users/me` — tudo o mais respondia 404.
+  Reconferido na produção em 20/08/2026: dois endpoints passaram a existir
+  nesse intervalo. Nenhum dos dois está no Swagger.
 
-  1. **Editar perfil** (nome, moeda base, fuso) — falta `PATCH /users/me`.
-     ⚠️ **Ao implementar, lembrar:** o front formata todo valor em `pt-BR` com
-     `BRL` fixo (`shared/format/decimal-format.ts`). Hoje isso é verdade porque
-     `baseCurrency` é sempre `"BRL"` e não muda. No dia em que ela virar
-     editável, **a formatação precisa passar a respeitá-la na mesma entrega** —
-     senão a tela passa a exibir dólar com cifrão de real, e o erro não aparece
-     em teste nenhum, porque tudo continua "funcionando".
-  2. **Trocar a senha estando logado** — falta um endpoint que receba senha
-     atual e nova. Sem ele não existe caminho nenhum para trocar senha, já que
-     recuperação por e-mail também não existe (e depende de infraestrutura de
-     e-mail que o `aloca-api` declaradamente não tem — 6f fora de escopo).
-  3. **Excluir a conta** — não é só um endpoint: envolve decidir o que fazer
-     com o ledger e com o log de auditoria da fase 6c.
+  **Existem hoje** (conferidos em 20/08/2026):
+
+  - `PATCH /users/me` → 200. Aceita **`name` e `timezone`**, e só. Corpo vazio
+    responde 400 `"Informe ao menos um campo para atualizar (name ou
+    timezone)"`. Devolve o usuário inteiro.
+  - `POST /auth/change-password` → 200. Recebe `currentPassword` e
+    `newPassword` (8 a 72 caracteres) e devolve um **par novo de tokens** —
+    quem consumir precisa trocar a sessão pelo par devolvido, não seguir com o
+    antigo.
+
+  ⚠️ **`baseCurrency` continua não editável** — `PATCH /users/me` com esse
+  campo responde 400 `"property baseCurrency should not exist"`. Por isso o
+  front pode seguir formatando todo valor em `pt-BR` com `BRL` fixo
+  (`shared/format/decimal-format.ts`). **O alerta continua válido para o dia em
+  que a API aceitar `baseCurrency`:** a formatação precisa passar a respeitá-la
+  na mesma entrega — senão a tela exibe dólar com cifrão de real, e o erro não
+  aparece em teste nenhum, porque tudo continua "funcionando".
+
+  **Continuam 404** (conferidos em 20/08/2026): `PUT /users/me`,
+  `DELETE /users/me`, `PATCH /auth/password`, `POST /auth/forgot-password`,
+  `GET /auth/sessions` e `POST /auth/logout-all`.
+
+  O que ainda é pendência de backend:
+
+  1. **Excluir a conta** — nenhum endpoint (`DELETE /users/me`,
+     `/users/me/delete`, `/auth/delete-account` e `/account`, todos 404). Não é
+     só um endpoint: envolve decidir o que fazer com o ledger e com o log de
+     auditoria da fase 6c. Consequência prática: **conta de teste criada contra
+     a produção não tem como ser apagada** — toda validação de ponta a ponta
+     deixa um usuário órfão no banco.
+  2. **Recuperar senha por e-mail** — `POST /auth/forgot-password` segue 404, e
+     depende de infraestrutura de e-mail que o `aloca-api` declaradamente não
+     tem (6f, fora de escopo). Deixou de bloquear a troca de senha, já que
+     `change-password` existe; hoje só falta para quem esqueceu a senha.
 
   Fora dessa lista de propósito: encerrar todas as sessões. O `logout` revoga
   um refresh token e o access token segue válido até expirar — comportamento
   normal de JWT stateless, e a tela explica isso em vez de prometer o que não
   há.
+
+  **A tela de Configurações consumir esses dois endpoints é feature nova, não
+  conserto** — está prevista para o **Bloco 2 do plano de mudanças**. A tela
+  hoje é só leitura, e isso deixou de ser contorno de limitação da API: é
+  trabalho ainda não feito.
 
 ## Não fazer
 
