@@ -39,28 +39,38 @@ export const routes: Routes = [
       },
 
       /**
-       * Rotas antigas. Cada uma aponta para a sucessora, não para a Início:
+       * Rotas antigas. Cada uma aponta para a SUCESSORA, não para a Início:
        * um favorito de `/settings` cair na primeira tela seria perda
        * gratuita. Só o que não tem sucessora nenhuma — as rotas das features
-       * removidas no Bloco 1 — cai no `**` lá embaixo.
+       * removidas nos grupos anteriores do Bloco 1 — cai no `**` lá embaixo.
        *
-       * `redirectTo` preserva a query string sozinho; o que ele não preserva
-       * é parâmetro de rota, e não há nenhum aqui.
+       * A ORDEM AQUI É OBRIGATÓRIA, não estética. `redirectTo` casa por
+       * PREFIXO por padrão: sem `pathMatch: 'full'`, a entrada de `portfolio`
+       * também casaria `/portfolio/operations` e redirigiria para
+       * `investimentos/operations` — o resto do caminho é reaproveitado como
+       * está, e "operations" não existe em português. Por isso as filhas vêm
+       * primeiro e as raízes casam exato.
+       *
+       * A query string é preservada pelo próprio router; o que ele não
+       * preserva é parâmetro de rota, e não há nenhum aqui.
        */
-      { path: 'dashboard', redirectTo: 'inicio' },
-      { path: 'settings', redirectTo: 'ajustes' },
-      { path: 'portfolio', redirectTo: 'investimentos' },
-      { path: 'portfolio/operations', redirectTo: 'investimentos/operacoes' },
       { path: 'portfolio/operations/new', redirectTo: 'investimentos/operacoes/nova' },
-      { path: 'fixed-income', redirectTo: 'investimentos/renda-fixa' },
-      { path: 'projection', redirectTo: 'investimentos' },
-      { path: 'tax-report', redirectTo: 'fiscal' },
-      { path: 'tax-report/annual', redirectTo: 'fiscal' },
-      { path: 'cash-flow', redirectTo: 'lancamentos' },
-      { path: 'cash-flow/budget', redirectTo: 'lancamentos/orcamento' },
-      { path: 'cash-flow/categories', redirectTo: 'ajustes/categorias' },
+      { path: 'portfolio/operations', redirectTo: 'investimentos/operacoes' },
       { path: 'portfolio/assets', redirectTo: 'ajustes/ativos' },
       { path: 'portfolio/custodians', redirectTo: 'ajustes/corretoras' },
+      { path: 'portfolio', pathMatch: 'full', redirectTo: 'investimentos' },
+
+      { path: 'cash-flow/budget', redirectTo: 'lancamentos/orcamento' },
+      { path: 'cash-flow/categories', redirectTo: 'ajustes/categorias' },
+      { path: 'cash-flow', pathMatch: 'full', redirectTo: 'lancamentos' },
+
+      { path: 'tax-report/annual', redirectTo: 'fiscal' },
+      { path: 'tax-report', pathMatch: 'full', redirectTo: 'fiscal' },
+
+      { path: 'fixed-income', redirectTo: 'investimentos/renda-fixa' },
+      { path: 'projection', redirectTo: 'investimentos' },
+      { path: 'dashboard', redirectTo: 'inicio' },
+      { path: 'settings', redirectTo: 'ajustes' },
     ],
   },
   { path: '**', redirectTo: '' },
