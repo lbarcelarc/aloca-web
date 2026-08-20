@@ -28,7 +28,7 @@
   </div>
 
   <div class="ui-field">
-    <label for="assetId">Qual <app-termo key="ativo" /></label>
+    <label for="assetId">Qual ativo</label>
     <select id="assetId" formControlName="assetId">
       <option value="">Selecione…</option>
       @for (asset of assets.assets(); track asset.id) {
@@ -36,7 +36,7 @@
       }
     </select>
     <span class="hint">
-      Não está na lista?
+      Um <app-termo key="ativo" /> que você já cadastrou. Não está na lista?
       <button type="button" appButton="ghost" size="sm" (click)="quickAsset.set(true)">
         Cadastrar ativo
       </button>

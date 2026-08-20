@@ -63,12 +63,13 @@
     </div>
 
     <div class="ui-field">
-      <label for="fi-index">Como rende (<app-termo key="indexador" />)</label>
+      <label for="fi-index">Como rende</label>
       <select id="fi-index" formControlName="indexType">
         @for (option of indexTypes; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>
         }
       </select>
+      <span class="hint">O <app-termo key="indexador" /> do papel.</span>
       <app-field-errors [messages]="error().fields['indexType'] ?? []" />
     </div>
 

@@ -3,8 +3,9 @@
 <app-card class="form-card">
   <form class="projection-form" [formGroup]="form" (ngSubmit)="run()">
     <div class="ui-field">
-      <label for="contribution"><app-termo key="aporte" label="Aporte" /> mensal</label>
+      <label for="contribution">Aporte mensal</label>
       <input id="contribution" type="text" inputmode="decimal" formControlName="contribution" />
+      <span class="hint">Quanto de <app-termo key="aporte" /> novo por mês.</span>
       @if (form.controls.contribution.touched && form.controls.contribution.errors) {
         <app-field-errors [messages]="['Informe um valor, como 500 ou 1.000,00.']" />
       }

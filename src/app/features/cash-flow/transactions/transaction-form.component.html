@@ -87,14 +87,15 @@
 
     @if (mode() === 'create') {
       <div class="ui-field">
-        <label for="tx-competence">Mês a que pertence (<app-termo key="competencia" />)</label>
+        <label for="tx-competence">Mês a que pertence</label>
         <input id="tx-competence" type="month" formControlName="competenceMonth" />
         <span class="hint">
-          {{
-            installmentsOn()
-              ? 'Mês da primeira parcela; as demais seguem nos meses seguintes.'
-              : 'Mês a que o lançamento pertence no fluxo de caixa.'
-          }}
+          @if (installmentsOn()) {
+            Mês da primeira parcela; as demais seguem nos meses seguintes.
+          } @else {
+            É a <app-termo key="competencia" /> do lançamento — nem sempre o mês em que o dinheiro
+            sai.
+          }
         </span>
         <app-field-errors [messages]="apiError().fields['competenceDate'] ?? []" />
       </div>
