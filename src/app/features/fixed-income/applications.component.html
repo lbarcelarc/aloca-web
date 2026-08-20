@@ -1,182 +1,173 @@
-<section class="feature">
-  <header class="ui-page-header">
-    <h1>Renda fixa</h1>
-    <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
-  </header>
+@if (actionError()) {
+  <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
+}
 
-  <app-cold-start-notice />
-
-  @if (actionError()) {
-    <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
-  }
-
-  @if (loading()) {
-    <p class="muted">Carregando…</p>
-  } @else if (loadError()) {
-    <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
-  } @else if (applications().length === 0) {
-    @if (custodians.custodians().length === 0) {
-      <app-empty-state title="Nenhuma aplicação cadastrada">
-        <p>
-          Uma aplicação de renda fixa fica guardada numa corretora, e você ainda não cadastrou
-          nenhuma. Cadastre a primeira e volte aqui.
-        </p>
-        <a appButton routerLink="/ajustes/corretoras">Cadastrar corretora</a>
-      </app-empty-state>
-    } @else {
-      <app-empty-state
-        title="Nenhuma aplicação cadastrada"
-        description="Uma aplicação de renda fixa é indivisível: tem valor aplicado, data e taxa contratada, e rende por juros compostos até o resgate. Cadastre a primeira para acompanhar quanto ela vale hoje e quanto sobraria depois do imposto."
-      >
-        <button type="button" appButton (click)="creating.set(true)">Nova aplicação</button>
-      </app-empty-state>
-    }
-  } @else {
-    <h2 class="section">Ativas</h2>
-    @if (active().length === 0) {
-      <p class="muted">Nenhuma aplicação ativa.</p>
-    } @else {
-      <app-card [flush]="true">
-        <table appDataTable>
-          <thead>
-            <tr>
-              <th>Papel</th>
-              <th>Corretora</th>
-              <th>Aplicado em</th>
-              <th class="numeric">Valor aplicado</th>
-              <th class="numeric">Taxa</th>
-              <th class="numeric">Valor hoje</th>
-              <th class="numeric">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (application of active(); track application.id) {
-              <tr>
-                <td>
-                  <span appBadge="primary">{{ application.paperType }}</span>
-                  @if (exempt(application.paperType)) {
-                    <span class="tag">isenta de IR</span>
-                  }
-                </td>
-                <td>{{ custodianName(application.custodianId) }}</td>
-                <td>{{ date(application.applicationDate) }}</td>
-                <td class="numeric">{{ application.principal | money }}</td>
-                <td class="numeric">
-                  {{ rate(application.contractedRate) }}
-                  <span class="sub">{{ application.indexType }}</span>
-                </td>
-                <td class="numeric">
-                  <!-- A lista da API não traz valor acumulado: cada linha
-                       pede a própria simulação com a data de hoje, em
-                       paralelo, e uma falha isolada não derruba a tabela. -->
-                  @if (current()[application.id]; as value) {
-                    @if (value.loading) {
-                      <span class="muted">calculando…</span>
-                    } @else if (value.simulation; as simulation) {
-                      {{ simulation.grossValue | money }}
-                      <span class="sub"> líquido hoje: {{ simulation.netValue | money }} </span>
-                    } @else {
-                      <span class="muted" title="Não foi possível calcular agora">—</span>
-                    }
-                  }
-                </td>
-                <td class="numeric actions">
-                  <button
-                    type="button"
-                    appButton="ghost"
-                    size="sm"
-                    (click)="redeeming.set(application)"
-                  >
-                    Simular resgate
-                  </button>
-                  <button
-                    type="button"
-                    appButton="ghost"
-                    size="sm"
-                    class="is-danger-text"
-                    (click)="confirming.set(application)"
-                  >
-                    Excluir
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </app-card>
-    }
-
-    @if (redeemed().length > 0) {
-      <h2 class="section">Resgatadas</h2>
-      <app-card [flush]="true">
-        <table appDataTable>
-          <thead>
-            <tr>
-              <th>Papel</th>
-              <th>Corretora</th>
-              <th>Período</th>
-              <th class="numeric">Valor aplicado</th>
-              <th class="numeric">Bruto</th>
-              <th class="numeric">IOF</th>
-              <th class="numeric">IR</th>
-              <th class="numeric">Líquido</th>
-            </tr>
-          </thead>
-          <tbody>
-            <!-- Tudo aqui é o que a API persistiu no resgate; nada é
-                 recalculado nem simulado de novo. -->
-            @for (application of redeemed(); track application.id) {
-              <tr [class.is-highlighted]="application.id === highlighted()">
-                <td>
-                  <span appBadge="primary">{{ application.paperType }}</span>
-                </td>
-                <td>{{ custodianName(application.custodianId) }}</td>
-                <td>
-                  {{ date(application.applicationDate) }} →
-                  {{ date(application.redemptionDate) }}
-                </td>
-                <td class="numeric">{{ application.principal | money }}</td>
-                <td class="numeric">{{ application.grossRedemptionValue | money }}</td>
-                <td class="numeric deduction">{{ application.iofWithheld | money }}</td>
-                <td class="numeric deduction">{{ application.irWithheld | money }}</td>
-                <td class="numeric strong">{{ application.netRedemptionValue | money }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </app-card>
-    }
-  }
-
-  @if (creating()) {
-    <app-application-form (saved)="onCreated()" (dismissed)="creating.set(false)" />
-  }
-
-  @if (redeeming(); as application) {
-    <app-redemption
-      [application]="application"
-      [custodianName]="custodianName(application.custodianId)"
-      (redeemed)="onRedeemed()"
-      (dismissed)="redeeming.set(null)"
-    />
-  }
-
-  @if (confirming(); as application) {
-    <app-modal title="Excluir aplicação" (dismiss)="confirming.set(null)">
+@if (loading()) {
+  <p class="muted">Carregando…</p>
+} @else if (loadError()) {
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
+} @else if (applications().length === 0) {
+  @if (custodians.custodians().length === 0) {
+    <app-empty-state title="Nenhuma aplicação cadastrada">
       <p>
-        Excluir a aplicação de {{ application.principal | money }} em
-        <strong>{{ application.paperType }}</strong> ({{ custodianName(application.custodianId) }})?
+        Uma aplicação de renda fixa fica guardada numa corretora, e você ainda não cadastrou
+        nenhuma. Cadastre a primeira e volte aqui.
       </p>
-      <p class="muted">
-        Serve para desfazer um cadastro errado. Para registrar a saída do dinheiro, use "Simular
-        resgate" — o resgate guarda os valores e o imposto retido.
-      </p>
-      <div class="ui-form-actions">
-        <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
-        <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(application)">
-          Excluir
-        </button>
-      </div>
-    </app-modal>
+      <a appButton routerLink="/ajustes/corretoras">Cadastrar corretora</a>
+    </app-empty-state>
+  } @else {
+    <app-empty-state
+      title="Nenhuma aplicação cadastrada"
+      description="Uma aplicação de renda fixa é indivisível: tem valor aplicado, data e taxa contratada, e rende por juros compostos até o resgate. Cadastre a primeira para acompanhar quanto ela vale hoje e quanto sobraria depois do imposto."
+    >
+      <button type="button" appButton (click)="creating.set(true)">Nova aplicação</button>
+    </app-empty-state>
   }
-</section>
+} @else {
+  <h2 class="section">Ativas</h2>
+  @if (active().length === 0) {
+    <p class="muted">Nenhuma aplicação ativa.</p>
+  } @else {
+    <app-card [flush]="true">
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Papel</th>
+            <th>Corretora</th>
+            <th>Aplicado em</th>
+            <th class="numeric">Valor aplicado</th>
+            <th class="numeric">Taxa</th>
+            <th class="numeric">Valor hoje</th>
+            <th class="numeric">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (application of active(); track application.id) {
+            <tr>
+              <td>
+                <span appBadge="primary">{{ application.paperType }}</span>
+                @if (exempt(application.paperType)) {
+                  <span class="tag">isenta de IR</span>
+                }
+              </td>
+              <td>{{ custodianName(application.custodianId) }}</td>
+              <td>{{ date(application.applicationDate) }}</td>
+              <td class="numeric">{{ application.principal | money }}</td>
+              <td class="numeric">
+                {{ rate(application.contractedRate) }}
+                <span class="sub">{{ application.indexType }}</span>
+              </td>
+              <td class="numeric">
+                <!-- A lista da API não traz valor acumulado: cada linha
+                     pede a própria simulação com a data de hoje, em
+                     paralelo, e uma falha isolada não derruba a tabela. -->
+                @if (current()[application.id]; as value) {
+                  @if (value.loading) {
+                    <span class="muted">calculando…</span>
+                  } @else if (value.simulation; as simulation) {
+                    {{ simulation.grossValue | money }}
+                    <span class="sub"> líquido hoje: {{ simulation.netValue | money }} </span>
+                  } @else {
+                    <span class="muted" title="Não foi possível calcular agora">—</span>
+                  }
+                }
+              </td>
+              <td class="numeric actions">
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  (click)="redeeming.set(application)"
+                >
+                  Simular resgate
+                </button>
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  class="is-danger-text"
+                  (click)="confirming.set(application)"
+                >
+                  Excluir
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-card>
+  }
+
+  @if (redeemed().length > 0) {
+    <h2 class="section">Resgatadas</h2>
+    <app-card [flush]="true">
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Papel</th>
+            <th>Corretora</th>
+            <th>Período</th>
+            <th class="numeric">Valor aplicado</th>
+            <th class="numeric">Bruto</th>
+            <th class="numeric">IOF</th>
+            <th class="numeric">IR</th>
+            <th class="numeric">Líquido</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Tudo aqui é o que a API persistiu no resgate; nada é
+               recalculado nem simulado de novo. -->
+          @for (application of redeemed(); track application.id) {
+            <tr [class.is-highlighted]="application.id === highlighted()">
+              <td>
+                <span appBadge="primary">{{ application.paperType }}</span>
+              </td>
+              <td>{{ custodianName(application.custodianId) }}</td>
+              <td>
+                {{ date(application.applicationDate) }} →
+                {{ date(application.redemptionDate) }}
+              </td>
+              <td class="numeric">{{ application.principal | money }}</td>
+              <td class="numeric">{{ application.grossRedemptionValue | money }}</td>
+              <td class="numeric deduction">{{ application.iofWithheld | money }}</td>
+              <td class="numeric deduction">{{ application.irWithheld | money }}</td>
+              <td class="numeric strong">{{ application.netRedemptionValue | money }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-card>
+  }
+}
+
+@if (creating()) {
+  <app-application-form (saved)="onCreated()" (dismissed)="creating.set(false)" />
+}
+
+@if (redeeming(); as application) {
+  <app-redemption
+    [application]="application"
+    [custodianName]="custodianName(application.custodianId)"
+    (redeemed)="onRedeemed()"
+    (dismissed)="redeeming.set(null)"
+  />
+}
+
+@if (confirming(); as application) {
+  <app-modal title="Excluir aplicação" (dismiss)="confirming.set(null)">
+    <p>
+      Excluir a aplicação de {{ application.principal | money }} em
+      <strong>{{ application.paperType }}</strong> ({{ custodianName(application.custodianId) }})?
+    </p>
+    <p class="muted">
+      Serve para desfazer um cadastro errado. Para registrar a saída do dinheiro, use "Simular
+      resgate" — o resgate guarda os valores e o imposto retido.
+    </p>
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+      <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(application)">
+        Excluir
+      </button>
+    </div>
+  </app-modal>
+}

@@ -50,12 +50,8 @@ export class ShellComponent {
     { label: 'Dia a dia', items: [{ path: '/cash-flow', label: 'Fluxo de caixa' }] },
     {
       label: 'Investimentos',
-      items: [
-        { path: '/portfolio', label: 'Ativos e operações' },
-        { path: '/fixed-income', label: 'Renda fixa' },
-      ],
+      items: [{ path: '/investimentos', label: 'Investimentos' }],
     },
-    { label: 'Planejamento', items: [{ path: '/projection', label: 'Projeção' }] },
     { label: 'Impostos', items: [{ path: '/tax-report', label: 'IR' }] },
   ];
 

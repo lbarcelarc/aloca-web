@@ -23,29 +23,14 @@ export const routes: Routes = [
           import('./features/cash-flow/cash-flow.routes').then((m) => m.CASH_FLOW_ROUTES),
       },
       {
-        path: 'portfolio',
-        loadChildren: () =>
-          import('./features/portfolio/portfolio.routes').then((m) => m.PORTFOLIO_ROUTES),
-      },
-      {
         path: 'investimentos',
         loadChildren: () =>
           import('./features/investments/investments.routes').then((m) => m.INVESTMENTS_ROUTES),
       },
       {
-        path: 'fixed-income',
-        loadChildren: () =>
-          import('./features/fixed-income/fixed-income.routes').then((m) => m.FIXED_INCOME_ROUTES),
-      },
-      {
         path: 'tax-report',
         loadChildren: () =>
           import('./features/tax-report/tax-report.routes').then((m) => m.TAX_REPORT_ROUTES),
-      },
-      {
-        path: 'projection',
-        loadChildren: () =>
-          import('./features/projection/projection.routes').then((m) => m.PROJECTION_ROUTES),
       },
       {
         path: 'ajustes',
@@ -63,6 +48,11 @@ export const routes: Routes = [
        * é parâmetro de rota, e não há nenhum aqui.
        */
       { path: 'settings', redirectTo: 'ajustes' },
+      { path: 'portfolio', redirectTo: 'investimentos' },
+      { path: 'portfolio/operations', redirectTo: 'investimentos/operacoes' },
+      { path: 'portfolio/operations/new', redirectTo: 'investimentos/operacoes/nova' },
+      { path: 'fixed-income', redirectTo: 'investimentos/renda-fixa' },
+      { path: 'projection', redirectTo: 'investimentos' },
       { path: 'cash-flow/categories', redirectTo: 'ajustes/categorias' },
       { path: 'portfolio/assets', redirectTo: 'ajustes/ativos' },
       { path: 'portfolio/custodians', redirectTo: 'ajustes/corretoras' },

@@ -36,3 +36,27 @@
     font-weight: 600;
   }
 }
+
+/* O bloco é subordinado às abas, e a separação diz isso: a régua marca onde
+   termina "o que eu tenho" e começa "para onde isso vai". */
+.projection {
+  margin-top: var(--space-10);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+
+.projection > h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+}
+
+.disclaimer {
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}

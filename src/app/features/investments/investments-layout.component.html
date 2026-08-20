@@ -1,0 +1,30 @@
+<section class="feature">
+  <header class="ui-page-header">
+    <h1>Investimentos</h1>
+    <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
+  </header>
+
+  <nav class="subnav" aria-label="Tipos de investimento">
+    <a routerLink="/investimentos" [class.active]="onVariable()">Variável</a>
+    <a routerLink="/investimentos/renda-fixa" [class.active]="onFixedIncome()">Renda fixa</a>
+  </nav>
+
+  <app-cold-start-notice />
+
+  <router-outlet />
+
+  @if (!onLedger()) {
+    <section class="projection">
+      <h2>Projeção</h2>
+
+      <div class="disclaimer" role="note">
+        <strong>Simulação, não previsão.</strong>
+        O bloco mostra o que aconteceria <em>se</em> a premissa que você informar se confirmasse,
+        todos os meses, sem exceção. O sistema não estima retorno — esse número é seu, e o
+        resultado vale exatamente o quanto ele valer.
+      </div>
+
+      <app-compound />
+    </section>
+  }
+</section>

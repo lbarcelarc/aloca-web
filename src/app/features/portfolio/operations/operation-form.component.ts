@@ -141,7 +141,7 @@ export class OperationFormComponent {
     this.operations.create(this.buildPayload()).subscribe({
       next: () => {
         this.saving.set(false);
-        void this.router.navigate(['/portfolio']);
+        void this.router.navigate(['/investimentos']);
       },
       error: (error: unknown) => {
         this.saving.set(false);

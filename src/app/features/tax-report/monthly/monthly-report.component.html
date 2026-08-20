@@ -45,7 +45,7 @@
       Nada apurado neste mês. O imposto nasce de <strong>venda</strong> de ativo e de
       <strong>resgate</strong> de renda fixa — compra não gera imposto, e mês sem venda é vazio por
       definição.
-      <a routerLink="/portfolio/operations">Ver suas operações</a>
+      <a routerLink="/investimentos/operacoes">Ver suas operações</a>
     </p>
   }
 
@@ -102,7 +102,7 @@
               <td>
                 <!-- Do resgate para a aplicação que o originou. -->
                 <a
-                  [routerLink]="['/fixed-income']"
+                  [routerLink]="['/investimentos/renda-fixa']"
                   [queryParams]="{ application: item.applicationId }"
                   [attr.aria-label]="'Ver a aplicação de ' + item.paperType + ' resgatada'"
                 >

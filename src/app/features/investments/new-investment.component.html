@@ -10,7 +10,7 @@
       <li>
         <a
           class="option"
-          [routerLink]="['/portfolio/operations/new']"
+          [routerLink]="['/investimentos/operacoes/nova']"
           [queryParams]="{ type: 'BUY' }"
         >
           <strong>Comprei um ativo</strong>
@@ -20,7 +20,7 @@
       </li>
 
       <li>
-        <a class="option" [routerLink]="['/fixed-income']" [queryParams]="{ novo: 1 }">
+        <a class="option" [routerLink]="['/investimentos/renda-fixa']" [queryParams]="{ novo: 1 }">
           <strong>Apliquei em renda fixa</strong>
           <span class="what">CDB, LCI ou LCA — dinheiro que rende uma taxa até você resgatar.</span>
           <span class="example">Ex.: CDB do Nubank a 110% do CDI.</span>
@@ -32,7 +32,7 @@
          está registrando o primeiro investimento. -->
     <p class="ledger muted">
       Já registrei antes e quero lançar outro evento — venda, dividendo, JCP, desdobramento.
-      <a routerLink="/portfolio/operations/new">Registrar operação</a>
+      <a routerLink="/investimentos/operacoes/nova">Registrar operação</a>
     </p>
   </app-card>
 </section>

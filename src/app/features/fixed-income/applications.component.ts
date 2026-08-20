@@ -13,7 +13,6 @@ import {
   RedemptionSimulation,
 } from '../../core/models/fixed-income.models';
 import { CustodiansService } from '../../core/services/custodians.service';
-import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { ApplicationFormComponent, today } from './application-form.component';
@@ -36,7 +35,6 @@ interface CurrentValue {
   selector: 'app-applications',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ColdStartNoticeComponent,
     ModalComponent,
     MoneyPipe,
     ApplicationFormComponent,

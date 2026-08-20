@@ -1,6 +1,8 @@
+<!-- h2, não h1: o h1 da página é "Investimentos", na casca. Este é o ledger
+     por trás das posições, alcançado pelo ticker ou pelo atalho da aba. -->
 <header class="ui-page-header">
-  <h1>Operações</h1>
-  <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
+  <h2>Operações</h2>
+  <a appButton routerLink="/investimentos/operacoes/nova">Registrar operação</a>
 </header>
 
 <div class="filters">
@@ -85,7 +87,7 @@
       title="Nenhuma operação registrada"
       description="Cadastro pronto. Registre a primeira compra: é dela que nascem a posição, o preço médio e, quando houver venda, a apuração de IR."
     >
-      <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
+      <a appButton routerLink="/investimentos/operacoes/nova">Registrar operação</a>
     </app-empty-state>
   }
 } @else {

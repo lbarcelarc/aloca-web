@@ -1,13 +1,13 @@
-<header class="ui-page-header">
-  <h1>Posições</h1>
-  <div class="actions">
-    <label class="inline">
-      <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
-      Mostrar posições zeradas
-    </label>
-    <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
-  </div>
-</header>
+<!-- Sem cabeçalho próprio: o título e o "Adicionar investimento" são da
+     casca de Investimentos, compartilhados com a aba de renda fixa. Aqui fica
+     só o que é desta aba. -->
+<div class="toolbar">
+  <label class="inline">
+    <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
+    Mostrar posições zeradas
+  </label>
+  <a class="ledger-link" routerLink="/investimentos/operacoes">Ver todas as operações</a>
+</div>
 
 @if (loadError()) {
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
@@ -30,7 +30,7 @@
         Cadastro pronto. Registre a primeira compra para a posição aparecer aqui com quantidade e
         preço médio.
       </p>
-      <a appButton routerLink="/portfolio/operations/new">Registrar operação</a>
+      <a appButton routerLink="/investimentos/operacoes/nova">Registrar operação</a>
     }
   </app-empty-state>
 } @else {
@@ -59,7 +59,7 @@
                        resultado, as operações são a memória de como chegou nele. -->
                   <a
                     class="ticker"
-                    [routerLink]="['/portfolio/operations']"
+                    [routerLink]="['/investimentos/operacoes']"
                     [queryParams]="{ assetId: position.asset.id }"
                     [attr.aria-label]="'Ver operações de ' + position.asset.ticker"
                   >
@@ -80,7 +80,7 @@
               <a
                 appButton="ghost"
                 size="sm"
-                [routerLink]="['/portfolio/operations/new']"
+                [routerLink]="['/investimentos/operacoes/nova']"
                 [queryParams]="{
                   type: 'SELL',
                   assetId: position.asset.id,
