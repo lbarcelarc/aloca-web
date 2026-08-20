@@ -86,6 +86,13 @@ export class TransactionsComponent {
   protected readonly actionError = signal('');
   protected readonly busy = signal(false);
 
+  /**
+   * `?novo=1` abre o formulário direto — é como o botão flutuante do mobile
+   * entrega quem tocou em "novo lançamento", sem obrigar a pessoa a achar o
+   * botão na tela. Mesmo contrato do `?novo=1` da renda fixa.
+   */
+  private readonly openByLink = computed(() => this.params()?.get('novo') === '1');
+
   protected readonly formMode = signal<TransactionFormMode | null>(null);
   protected readonly editing = signal<Transaction | null>(null);
   protected readonly confirming = signal<Confirmation | null>(null);
@@ -108,6 +115,10 @@ export class TransactionsComponent {
     // Trocar de mês ou de recorte pela URL (setas, seletor, voltar do
     // navegador, link de outra tela) recarrega.
     effect(() => this.load(this.month(), this.categoryId()));
+    // Quem chegou pelo botão flutuante já entra com o formulário aberto.
+    effect(() => {
+      if (this.openByLink()) this.formMode.set('create');
+    });
     this.categories.ensureLoaded();
   }
 
@@ -172,6 +183,15 @@ export class TransactionsComponent {
   protected closeForm(): void {
     this.formMode.set(null);
     this.editing.set(null);
+    // O parâmetro sai da URL ao fechar: deixá-lo lá faria o formulário voltar
+    // sozinho no F5, e o endereço passaria a mentir sobre o estado da tela.
+    if (this.openByLink()) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { novo: null },
+        queryParamsHandling: 'merge',
+      });
+    }
   }
 
   protected onSaved(): void {

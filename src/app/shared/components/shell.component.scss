@@ -51,47 +51,17 @@
   text-decoration: none;
 }
 
-.drawer-toggle {
+/**
+ * Ícone de 24px precisa de 44px de ÁREA — o excedente vai em volta, não no
+ * desenho. É o mínimo de alvo de toque que a WCAG 2.5.5 pede, e o motivo de
+ * o botão não ter o tamanho do glifo.
+ */
+.icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  color: var(--text-strong);
-  font-size: var(--text-md);
-  cursor: pointer;
-
-  @include bp.up(bp.$bp-md) {
-    display: none;
-  }
-}
-
-.account {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.account .user {
-  color: var(--text-muted);
-
-  @include bp.below(bp.$bp-sm) {
-    display: none;
-  }
-}
-
-.theme-toggle,
-.settings-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-card);
@@ -118,37 +88,24 @@
   align-items: flex-start;
 }
 
+/**
+ * A lateral só existe a partir de 900px. Abaixo disso quem navega é a barra
+ * inferior — e `display: none` aqui é o que garante que só um dos dois marcos
+ * de navegação exista na árvore de acessibilidade por vez.
+ */
 .sidebar {
-  position: fixed;
-  inset: var(--header-height) auto 0 0;
-  z-index: 16;
-  width: var(--sidebar-width);
-  padding: var(--space-4) var(--space-3);
-  overflow-y: auto;
-  border-right: 1px solid var(--border);
-  background: var(--surface-nav);
-  transform: translateX(-100%);
-  transition: transform var(--transition);
-
-  &.is-open {
-    transform: none;
-    box-shadow: var(--shadow-lg);
-  }
+  display: none;
 
   @include bp.up(bp.$bp-md) {
-    transform: none;
-    box-shadow: none;
-  }
-}
-
-.scrim {
-  position: fixed;
-  inset: var(--header-height) 0 0;
-  z-index: 15;
-  background: var(--scrim);
-
-  @include bp.up(bp.$bp-md) {
-    display: none;
+    display: block;
+    position: fixed;
+    inset: var(--header-height) auto 0 0;
+    z-index: 16;
+    width: var(--sidebar-width);
+    padding: var(--space-4) var(--space-3);
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    background: var(--surface-nav);
   }
 }
 
@@ -165,18 +122,112 @@
     background: var(--surface-sunken);
   }
 
+  /**
+   * O item ativo carrega a barra ÂMBAR da marca. É um dos dois únicos lugares
+   * onde o âmbar aparece fora do símbolo, e é cromo: nenhum dado usa esta
+   * cor. Sobre a superfície da navegação ela dá 3.04 no claro e 8.47 no
+   * escuro — elemento gráfico pede 3:1.
+   *
+   * A cor não é a única marcação. O fundo, o peso e o `aria-current` que o
+   * `routerLinkActive` aplica dizem a mesma coisa sem depender de enxergar
+   * âmbar.
+   */
   &.active {
     background: var(--primary-soft);
     color: var(--primary);
     font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--brand-apex);
   }
 }
 
 .shell-content {
   flex: 1;
   min-width: 0;
+  /* Reserva a barra inferior: sem isto a última linha de qualquer tabela
+     fica embaixo dela, e some justamente o total que fecha a lista. */
+  padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
 
   @include bp.up(bp.$bp-md) {
     margin-left: var(--sidebar-width);
+    padding-bottom: 0;
+  }
+}
+
+/**
+ * ---- barra inferior (mobile) ----
+ *
+ * Os mesmos quatro destinos da lateral. Substituiu a gaveta: com quatro
+ * itens sempre visíveis, o ☰ custava um toque a mais para chegar a qualquer
+ * lugar e exigia véu, `inert` e armadilha de foco para não vazar Tab.
+ *
+ * `env(safe-area-inset-bottom)` é obrigatório: sem ele a barra fica embaixo
+ * do indicador do iPhone, e o último item vira intocável.
+ */
+.bottom-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 16;
+  display: flex;
+  border-top: 1px solid var(--border);
+  background: var(--surface-nav);
+  padding-bottom: env(safe-area-inset-bottom);
+
+  @include bp.up(bp.$bp-md) {
+    display: none;
+  }
+}
+
+.bottom-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  text-decoration: none;
+
+  /* A barra âmbar fica no TOPO do item aqui, e não à esquerda: é a borda que
+     encosta no conteúdo, do mesmo jeito que a da lateral. */
+  &.active {
+    box-shadow: inset 0 3px 0 var(--brand-apex);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+  }
+}
+
+/**
+ * ---- lançamento rápido (mobile) ----
+ *
+ * Acima da barra e à direita. Centralizado, cobriria o terceiro destino.
+ * O `bottom` soma a altura da barra, o inset do aparelho e um respiro.
+ */
+.quick-add {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + var(--space-4));
+  z-index: 17;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font-size: var(--text-2xl);
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: var(--shadow-lg);
+
+  &:hover {
+    background: var(--primary-hover);
+  }
+
+  @include bp.up(bp.$bp-md) {
+    display: none;
   }
 }

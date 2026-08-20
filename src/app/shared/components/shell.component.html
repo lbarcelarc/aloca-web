@@ -1,17 +1,6 @@
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
 <header class="shell-header">
-  <button
-    type="button"
-    class="drawer-toggle"
-    [attr.aria-expanded]="drawerOpen()"
-    aria-controls="navegacao"
-    aria-label="Abrir menu"
-    (click)="toggleDrawer()"
-  >
-    <span aria-hidden="true">☰</span>
-  </button>
-
   <a class="brand" routerLink="/inicio" aria-label="Aloca — ir para a Início">
     <app-brand-logo [height]="26" label="" />
     <span>Aloca</span>
@@ -20,7 +9,7 @@
   <div class="account">
     <button
       type="button"
-      class="theme-toggle"
+      class="icon-button theme-toggle"
       [title]="theme.label()"
       [attr.aria-label]="theme.label() + ' — alternar'"
       (click)="theme.cycle()"
@@ -40,7 +29,7 @@
       </span>
     </button>
     <a
-      class="settings-link"
+      class="icon-button settings-link"
       routerLink="/ajustes"
       routerLinkActive="active"
       title="Ajustes"
@@ -54,17 +43,9 @@
 </header>
 
 <div class="shell-body">
-  <!-- A gaveta cobre a tela no mobile; a partir de 900px vira lateral fixa. -->
-  @if (drawerOpen()) {
-    <div class="scrim" (click)="toggleDrawer()"></div>
-  }
-
-  <nav
-    id="navegacao"
-    class="sidebar"
-    [class.is-open]="drawerOpen()"
-    aria-label="Navegação principal"
-  >
+  <!-- Lateral a partir de 900px. Abaixo disso ela some e quem navega é a
+       barra inferior, com a mesma lista. -->
+  <nav id="navegacao" class="sidebar" aria-label="Navegação principal">
     @for (item of items; track item.path) {
       <a
         class="nav-item"
@@ -77,10 +58,32 @@
     }
   </nav>
 
-  <!-- Inerte enquanto a gaveta está aberta: nada atrás do véu recebe foco. -->
-  <main id="conteudo" class="shell-content" [attr.inert]="drawerOpen() ? '' : null">
+  <main id="conteudo" class="shell-content">
     <router-outlet />
   </main>
 </div>
+
+@if (showQuickAdd()) {
+  <!-- Acima da barra, à direita: centralizado ele cobriria o terceiro
+       destino. Só no mobile — no desktop a ação já está no cabeçalho da
+       tela. -->
+  <a class="quick-add" routerLink="/lancamentos" [queryParams]="{ novo: 1 }" aria-label="Novo lançamento">
+    <span aria-hidden="true">+</span>
+  </a>
+}
+
+<!-- Barra inferior: os mesmos quatro destinos da lateral. -->
+<nav class="bottom-bar" aria-label="Navegação principal">
+  @for (item of items; track item.path) {
+    <a
+      class="bottom-item"
+      [routerLink]="item.path"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+    >
+      {{ item.label }}
+    </a>
+  }
+</nav>
 
 <app-toast-host />
