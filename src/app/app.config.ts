@@ -10,6 +10,7 @@ import {
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
+import { ThemeService } from './core/services/theme.service';
 import { requestStatusInterceptor } from './core/interceptors/request-status.interceptor';
 import { routes } from './app.routes';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -27,6 +28,18 @@ export const appConfig: ApplicationConfig = {
     // protegida faz o guard rodar com o estado ainda vazio e expulsar para o
     // login mesmo com sessão válida.
     provideAppInitializer(() => void inject(AuthService)),
+
+    /**
+     * O tema também é instanciado na partida, e não só pela casca.
+     *
+     * O `ThemeService` só era construído quando o cabeçalho aparecia — ou
+     * seja, dentro das rotas autenticadas. Nas telas de entrada, que ficam
+     * FORA da casca, o `data-theme` nunca era escrito e quem tinha escolhido
+     * claro via a tela de login no escuro se o sistema estivesse no escuro.
+     * A escolha explícita precisa valer no app inteiro, inclusive antes de
+     * existir sessão.
+     */
+    provideAppInitializer(() => void inject(ThemeService)),
 
     /**
      * Service worker só no build de produção — em desenvolvimento ele
