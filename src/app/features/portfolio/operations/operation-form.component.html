@@ -77,7 +77,7 @@
           <span class="muted">(opcional)</span>
         }
       </label>
-      <input [id]="field.name" type="text" inputmode="decimal" [formControlName]="field.name" />
+      <input [id]="field.name" type="text" appDecimalMask [formControlName]="field.name" />
       @if (field.hint) {
         <span class="hint">{{ field.hint }}</span>
       }

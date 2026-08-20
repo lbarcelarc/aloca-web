@@ -19,11 +19,13 @@ import {
   OperationFieldSpec,
 } from './operation-fields';
 import { TermComponent } from '../../../shared/components/term.component';
+import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 
 @Component({
   selector: 'app-operation-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalMaskDirective,
     TermComponent,
     ReactiveFormsModule,
     RouterLink,

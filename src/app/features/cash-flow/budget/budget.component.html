@@ -123,7 +123,7 @@
 
       <div class="ui-field">
         <label for="budget-limit">Limite para {{ label().toLowerCase() }}</label>
-        <input id="budget-limit" type="text" inputmode="decimal" formControlName="limitAmount" />
+        <input id="budget-limit" type="text" appDecimalMask formControlName="limitAmount" />
         @if (form.controls.limitAmount.touched && form.controls.limitAmount.errors; as errors) {
           <app-field-errors
             [messages]="[

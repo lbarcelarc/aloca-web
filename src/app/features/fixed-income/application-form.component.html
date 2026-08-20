@@ -40,7 +40,7 @@
 
     <div class="ui-field">
       <label for="fi-principal">Valor aplicado</label>
-      <input id="fi-principal" type="text" inputmode="decimal" formControlName="principal" />
+      <input id="fi-principal" type="text" appDecimalMask formControlName="principal" />
       @if (form.controls.principal.touched && form.controls.principal.errors; as errors) {
         <app-field-errors
           [messages]="[
@@ -75,7 +75,7 @@
 
     <div class="ui-field">
       <label for="fi-rate">Taxa contratada</label>
-      <input id="fi-rate" type="text" inputmode="decimal" formControlName="contractedRate" />
+      <input id="fi-rate" type="text" appDecimalMask formControlName="contractedRate" />
       <!-- A API não busca CDI nem IPCA de fonte externa nesta versão: quem
            resolve a taxa é o usuário, e a tela precisa dizer isso. -->
       <span class="hint">

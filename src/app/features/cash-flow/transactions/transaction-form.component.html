@@ -64,7 +64,7 @@
         <label for="tx-amount">
           {{ installmentsOn() ? 'Valor total da compra' : 'Valor' }}
         </label>
-        <input id="tx-amount" type="text" inputmode="decimal" formControlName="amount" />
+        <input id="tx-amount" type="text" appDecimalMask formControlName="amount" />
         @if (installmentsOn()) {
           <span class="hint">
             É o total do plano, não o da parcela: a API divide em

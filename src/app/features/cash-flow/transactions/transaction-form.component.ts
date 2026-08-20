@@ -26,6 +26,7 @@ import { describeTransactionError } from '../utils/transaction-errors';
 import { monthOf } from '../../../shared/format/month';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { TermComponent } from '../../../shared/components/term.component';
+import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 
 /**
  * `create` lança do zero; `edit` altera uma parcela/transação isolada; `series`
@@ -43,6 +44,7 @@ const TITLES: Record<TransactionFormMode, string> = {
   selector: 'app-transaction-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalMaskDirective,
     TermComponent,
     ReactiveFormsModule,
     ModalComponent,

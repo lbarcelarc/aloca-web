@@ -23,6 +23,7 @@ import { describeTransactionError } from '../utils/transaction-errors';
 import { usageBarWidth, usageLabel, usageLevel, usageRatio } from '../utils/budget-usage';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 
 /** Orçamento já com o que a tela precisa para desenhar a barra. */
 interface BudgetRow {
@@ -36,6 +37,7 @@ interface BudgetRow {
   selector: 'app-budget',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalMaskDirective,
     MonthPickerComponent,
     ReactiveFormsModule,
     ModalComponent,

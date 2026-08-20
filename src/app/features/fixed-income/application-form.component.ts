@@ -9,6 +9,7 @@ import { decimalValidator, toApiDecimal } from '../../shared/format/decimal-inpu
 import { FixedIncomeService } from './services/fixed-income.service';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { TermComponent } from '../../shared/components/term.component';
+import { DecimalMaskDirective } from '../../shared/directives/decimal-mask.directive';
 
 const PAPER_TYPES: ReadonlyArray<{ value: PaperType; label: string }> = [
   { value: 'CDB', label: 'CDB — Certificado de Depósito Bancário' },
@@ -30,6 +31,7 @@ const INDEX_TYPES: ReadonlyArray<{ value: IndexType; label: string }> = [
   selector: 'app-application-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalMaskDirective,
     TermComponent,
     ReactiveFormsModule,
     ModalComponent,

@@ -48,3 +48,12 @@ ul.legend li {
 .empty {
   margin: 0;
 }
+
+/**
+ * Os valores da legenda empilham um sob o outro: sem `tabular-nums` os
+ * dígitos têm larguras diferentes e a coluna dança de linha em linha, que é
+ * o mesmo motivo da regra nas tabelas.
+ */
+.legend strong {
+  font-variant-numeric: tabular-nums;
+}

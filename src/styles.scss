@@ -55,6 +55,25 @@
     font-size: var(--text-sm);
   }
 
+  /**
+   * ALVO DE TOQUE. No dedo, 44px é o mínimo (WCAG 2.5.5) — no ponteiro, não:
+   * botão de 44px de altura numa barra de ferramentas de desktop fica
+   * desproporcional. O corte é por CAPACIDADE (`pointer: coarse`) e por
+   * largura, porque a segunda é o que dá para conferir redimensionando a
+   * janela.
+   *
+   * O excedente vai em `min-height`, não em `padding`: padding maior
+   * empurraria o rótulo e mudaria o ritmo vertical de tela cheia de botão.
+   */
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
+
   &.is-secondary {
     background: var(--surface-card);
     border-color: var(--border-strong);
