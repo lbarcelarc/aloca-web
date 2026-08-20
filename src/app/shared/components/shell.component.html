@@ -12,7 +12,7 @@
     <span aria-hidden="true">☰</span>
   </button>
 
-  <a class="brand" routerLink="/dashboard">Aloca</a>
+  <a class="brand" routerLink="/inicio">Aloca</a>
 
   <div class="account">
     <button
@@ -62,24 +62,15 @@
     [class.is-open]="drawerOpen()"
     aria-label="Navegação principal"
   >
-    <a
-      class="nav-item is-overview"
-      [routerLink]="overview.path"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-    >
-      {{ overview.label }}
-    </a>
-
-    @for (group of groups; track group.label) {
-      <div class="nav-group">
-        <span class="nav-group-label">{{ group.label }}</span>
-        @for (item of group.items; track item.path) {
-          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active">{{
-            item.label
-          }}</a>
-        }
-      </div>
+    @for (item of items; track item.path) {
+      <a
+        class="nav-item"
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+      >
+        {{ item.label }}
+      </a>
     }
   </nav>
 

@@ -1,14 +1,14 @@
 <section class="feature">
   <nav class="subnav">
     <a
-      routerLink="/cash-flow"
+      routerLink="/lancamentos"
       [queryParams]="{ month: month() }"
       routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: true }"
     >
-      Transações
+      Lançamentos
     </a>
-    <a routerLink="/cash-flow/budget" [queryParams]="{ month: month() }" routerLinkActive="active">
+    <a routerLink="/lancamentos/orcamento" [queryParams]="{ month: month() }" routerLinkActive="active">
       Orçamento
     </a>
   </nav>

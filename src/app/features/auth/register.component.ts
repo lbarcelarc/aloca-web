@@ -38,7 +38,7 @@ export class RegisterComponent {
     this.auth.register(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
-        void this.router.navigateByUrl('/dashboard');
+        void this.router.navigateByUrl('/inicio');
       },
       error: (error: unknown) => {
         this.loading.set(false);

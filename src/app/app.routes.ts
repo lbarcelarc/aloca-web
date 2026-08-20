@@ -11,14 +11,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./shared/components/shell.component').then((m) => m.ShellComponent),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {
-        path: 'dashboard',
+        path: 'inicio',
         loadChildren: () =>
           import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
-        path: 'cash-flow',
+        path: 'lancamentos',
         loadChildren: () =>
           import('./features/cash-flow/cash-flow.routes').then((m) => m.CASH_FLOW_ROUTES),
       },
@@ -47,6 +47,7 @@ export const routes: Routes = [
        * `redirectTo` preserva a query string sozinho; o que ele não preserva
        * é parâmetro de rota, e não há nenhum aqui.
        */
+      { path: 'dashboard', redirectTo: 'inicio' },
       { path: 'settings', redirectTo: 'ajustes' },
       { path: 'portfolio', redirectTo: 'investimentos' },
       { path: 'portfolio/operations', redirectTo: 'investimentos/operacoes' },
@@ -55,6 +56,8 @@ export const routes: Routes = [
       { path: 'projection', redirectTo: 'investimentos' },
       { path: 'tax-report', redirectTo: 'fiscal' },
       { path: 'tax-report/annual', redirectTo: 'fiscal' },
+      { path: 'cash-flow', redirectTo: 'lancamentos' },
+      { path: 'cash-flow/budget', redirectTo: 'lancamentos/orcamento' },
       { path: 'cash-flow/categories', redirectTo: 'ajustes/categorias' },
       { path: 'portfolio/assets', redirectTo: 'ajustes/ativos' },
       { path: 'portfolio/custodians', redirectTo: 'ajustes/corretoras' },

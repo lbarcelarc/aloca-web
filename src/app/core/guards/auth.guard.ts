@@ -14,5 +14,5 @@ export const authGuard: CanActivateFn = (_route, state) => {
 /** Impede que um usuário logado volte para login/registro. */
 export const guestGuard: CanActivateFn = () => {
   const router = inject(Router);
-  return inject(AuthState).isAuthenticated() ? router.createUrlTree(['/dashboard']) : true;
+  return inject(AuthState).isAuthenticated() ? router.createUrlTree(['/inicio']) : true;
 };

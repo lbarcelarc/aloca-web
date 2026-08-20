@@ -80,7 +80,7 @@ export class AttentionBlockComponent {
           kind: 'budget',
           text: `Orçamento de ${budget.category.name} estourado`,
           detail: `${formatMoney(budget.spent)} lançados para um limite de ${formatMoney(budget.limitAmount)}.`,
-          link: '/cash-flow/budget',
+          link: '/lancamentos/orcamento',
           queryParams: { month: this.store.month },
         });
       }
@@ -95,7 +95,7 @@ export class AttentionBlockComponent {
         kind: 'pending',
         text: `${pending.length} ${pending.length === 1 ? 'lançamento pendente' : 'lançamentos pendentes'} neste mês`,
         detail: `O mais próximo vence em ${fullDate(nearest.dueDate)}: ${nearest.description}.`,
-        link: '/cash-flow',
+        link: '/lancamentos',
         queryParams: { month: this.store.month },
       });
     }

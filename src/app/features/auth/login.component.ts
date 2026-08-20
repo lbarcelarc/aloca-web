@@ -43,7 +43,7 @@ export class LoginComponent {
       next: () => {
         this.loading.set(false);
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        void this.router.navigateByUrl(returnUrl ?? '/dashboard');
+        void this.router.navigateByUrl(returnUrl ?? '/inicio');
       },
       error: (error: unknown) => {
         this.loading.set(false);

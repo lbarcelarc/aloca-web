@@ -1,7 +1,7 @@
 <section class="block">
   <header>
     <h2>Este mês</h2>
-    <a routerLink="/cash-flow" [queryParams]="{ month: store.month }">Ver lançamentos</a>
+    <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Ver lançamentos</a>
   </header>
 
   @if (state().loading) {
@@ -16,7 +16,7 @@
   } @else if (empty()) {
     <p class="muted">
       Nada lançado em {{ label() }}.
-      <a routerLink="/cash-flow" [queryParams]="{ month: store.month }">Lance o primeiro</a> para
+      <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Lance o primeiro</a> para
       acompanhar receitas e despesas por aqui.
     </p>
   } @else if (state().data; as data) {

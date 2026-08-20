@@ -7,25 +7,24 @@ import { AuthState } from '../../state/auth.state';
 import { ButtonDirective } from '../directives/button.directive';
 import { ToastHostComponent } from './toast-host.component';
 
-/** Um grupo da navegação lateral. */
-interface NavGroup {
+/** Um destino da navegação lateral. */
+interface NavItem {
+  path: string;
   label: string;
-  items: { path: string; label: string }[];
+  /** Só a Início: as demais ficam marcadas também nas sub-rotas. */
+  exact?: boolean;
 }
 
 /**
  * Casca das rotas autenticadas.
  *
- * A navegação é agrupada por momento de uso, não por módulo do código: o que
- * se olha todo dia (fluxo de caixa) fica separado do que se olha ao aportar
- * (investimentos), do que se olha para decidir (planejamento) e do que se
- * olha uma vez por ano (impostos).
+ * A navegação tem quatro destinos, e a lista é a arquitetura de informação do
+ * produto: Início (quanto eu tenho), Lançamentos (o que entra e sai),
+ * Investimentos (onde o dinheiro está) e Fiscal (quanto devo).
  *
- * O portfolio aparece como "Ativos e operações", e não "Carteira". O rótulo
- * nasceu para desfazer a colisão com os potes de patrimônio, que ficavam a
- * uma letra de distância no mesmo menu; os potes saíram do produto, mas o
- * rótulo fica, porque diz o que a tela tem em vez de nomear o módulo. A rota
- * segue `/portfolio`.
+ * Ajustes NÃO está aqui — perfil e os cadastros de apoio moram na engrenagem
+ * do cabeçalho. Ninguém abre o app para gerenciar corretora, e enquanto isso
+ * era item de menu, disputava atenção com as telas de uso diário.
  */
 @Component({
   selector: 'app-shell',
@@ -44,15 +43,22 @@ export class ShellComponent {
   protected readonly state = inject(AuthState);
   protected readonly theme = inject(ThemeService);
 
-  protected readonly overview = { path: '/dashboard', label: 'Visão geral' };
-
-  protected readonly groups: NavGroup[] = [
-    { label: 'Dia a dia', items: [{ path: '/cash-flow', label: 'Fluxo de caixa' }] },
-    {
-      label: 'Investimentos',
-      items: [{ path: '/investimentos', label: 'Investimentos' }],
-    },
-    { label: 'Impostos', items: [{ path: '/fiscal', label: 'Fiscal' }] },
+  /**
+   * Quatro destinos, sem agrupamento. Os grupos ("Dia a dia", "Investimentos",
+   * "Planejamento", "Impostos") existiam para dar ordem a nove itens; com
+   * quatro, o rótulo do grupo passou a repetir o do item — "Investimentos"
+   * dentro de "Investimentos" — e virou ruído.
+   *
+   * Só a Início é `exact`: as outras precisam continuar marcadas nas
+   * sub-rotas (o ledger dentro de Investimentos, o orçamento dentro de
+   * Lançamentos), senão o menu apaga a origem justamente quando se está
+   * fundo dentro dela.
+   */
+  protected readonly items: NavItem[] = [
+    { path: '/inicio', label: 'Início', exact: true },
+    { path: '/lancamentos', label: 'Lançamentos' },
+    { path: '/investimentos', label: 'Investimentos' },
+    { path: '/fiscal', label: 'Fiscal' },
   ];
 
   /** Gaveta do mobile. Fechada por padrão; a lateral fixa aparece a partir de 900px. */
