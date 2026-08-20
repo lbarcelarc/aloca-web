@@ -14,7 +14,7 @@
  * Por que isso não abre precedente
  * --------------------------------
  * A regra do projeto é que a API é a dona de todo cálculo financeiro — preço
- * médio, IR, rebalanceamento, projeção, e também qualquer soma, saldo ou
+ * médio, IR, projeção, e também qualquer soma, saldo ou
  * diferença de valores. O que autoriza a conta abaixo é justamente ela **não
  * produzir uma afirmação financeira**: o resultado é adimensional e serve de
  * geometria. No instante em que o resultado de um cálculo do front voltar a

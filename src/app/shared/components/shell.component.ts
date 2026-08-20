@@ -59,7 +59,6 @@ export class ShellComponent {
       label: 'Planejamento',
       items: [
         { path: '/goals', label: 'Metas' },
-        { path: '/rebalance', label: 'Rebalanceamento' },
         { path: '/projection', label: 'Projeção' },
       ],
     },

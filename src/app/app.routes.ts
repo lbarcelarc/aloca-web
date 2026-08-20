@@ -52,11 +52,6 @@ export const routes: Routes = [
           import('./features/tax-report/tax-report.routes').then((m) => m.TAX_REPORT_ROUTES),
       },
       {
-        path: 'rebalance',
-        loadChildren: () =>
-          import('./features/rebalance/rebalance.routes').then((m) => m.REBALANCE_ROUTES),
-      },
-      {
         path: 'projection',
         loadChildren: () =>
           import('./features/projection/projection.routes').then((m) => m.PROJECTION_ROUTES),

@@ -6,8 +6,8 @@ import { Asset, CreateAssetPayload, UpdateAssetPayload } from '../models/portfol
 
 /**
  * Ativos. Mora em `core/` pelo mesmo motivo dos demais cadastros de apoio:
- * além das telas da carteira, o rebalanceamento precisa resolver ticker e
- * classe a partir do `assetId` que a meta de alocação devolve.
+ * mais de uma feature precisa resolver ticker e classe a partir de um
+ * `assetId` solto — operações, posições e renda fixa entram por aí.
  */
 @Injectable({ providedIn: 'root' })
 export class AssetsService {

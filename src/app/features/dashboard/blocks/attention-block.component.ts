@@ -27,10 +27,10 @@ function hasValue(value: string | null | undefined): boolean {
  * ALERTA DE CONCENTRAÇÃO SAIU DAQUI, e a ausência é deliberada. Ele vinha em
  * `rebalance.alerts` do `GET /ai-insights/summary`, e era
  * `percentualAtual − targetPercentage`: definido EM RELAÇÃO A UMA META de
- * alocação. Com a saída do módulo de rebalanceamento não sobram metas, e não
- * há o que comparar — o item morreria de qualquer forma. Não é regressão a
- * consertar: reconstruí-lo pediria uma regra SEM alvo ("classe acima de X% do
- * patrimônio"), e escolher esse X é decisão de produto, ainda não tomada.
+ * alocação. O módulo de rebalanceamento foi removido do produto e não há mais
+ * metas — não sobrou o que comparar. Não é regressão a consertar: reconstruir
+ * o alerta pediria uma regra SEM alvo ("classe acima de X% do patrimônio"), e
+ * escolher esse X é decisão de produto, ainda não tomada.
  */
 @Component({
   selector: 'app-attention-block',
