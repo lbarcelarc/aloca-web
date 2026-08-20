@@ -398,13 +398,38 @@ exatamente o que ele verifica** — e diga quais e por quê.
 
 ## Deploy
 
-Vercel, build estático de `dist/aloca-web`.
+Vercel, site estático. A configuração está versionada em **`vercel.json`** — nada
+depende de campo digitado no painel:
 
-**O domínio publicado precisa constar no `CORS_ORIGIN` da API.** Sem isso o front
-sobe e quebra em toda chamada, com erro de CORS no console e nada na tela.
+| Campo | Valor |
+| --- | --- |
+| Build command | `npm run build` |
+| Output directory | **`dist/aloca-web/browser`** |
+| Framework preset | nenhum (`null`) |
+| Node | 24.x, o default da Vercel — o `engines` do projeto aceita 22 e 24 |
+
+O `outputDirectory` tem o `/browser` no fim porque é assim que o builder
+`@angular/build:application` separa o bundle do navegador de um eventual bundle de
+servidor. Apontar para `dist/aloca-web` publica um diretório que só contém a pasta
+`browser`, e o site responde 404 em tudo.
+
+**O rewrite de SPA é obrigatório.** Sem ele, recarregar `/portfolio/operations` ou
+abrir `/wallets/:id` por link devolve 404: esses caminhos não existem como arquivo,
+quem resolve é o router no cliente. O `vercel.json` manda todo caminho não-arquivo
+para o `index.html` — e como a Vercel aplica *rewrites* só depois de tentar o
+sistema de arquivos, os assets (JS, CSS, fonte, favicon) continuam sendo servidos
+normalmente.
+
+**O domínio publicado precisa constar no `CORS_ORIGIN` da API**, que é variável do
+Render (não do Vercel). Sem isso o front sobe, carrega, e quebra em toda chamada —
+com erro de CORS no console e nada na tela. Vale para o domínio de produção e para
+qualquer domínio de preview que se queira usar contra a API real.
 
 A fonte vai como asset em `public/fonts/`, servida pelo mesmo domínio — nenhum CDN
-externo em runtime.
+externo em runtime. Ela recebe cache de 7 dias no `vercel.json`; não é `immutable`
+porque o nome do arquivo não é versionado por hash, e um cache eterno esconderia a
+troca da fonte. O resto do bundle é hasheado pelo próprio build (`outputHashing`),
+então a Vercel pode cachear à vontade.
 
 ---
 
