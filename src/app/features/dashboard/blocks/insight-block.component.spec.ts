@@ -36,6 +36,8 @@ describe('InsightBlockComponent', () => {
       request.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
     } else {
       request.flush(body);
+      // O store recarrega os números depois de gerar — ver DashboardStore.
+      http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({});
     }
     return element();
   }
@@ -56,6 +58,8 @@ describe('InsightBlockComponent', () => {
     const request = http.expectOne((r) => r.url === `${environment.apiUrl}/ai-insights/summary`);
     expect(request.request.params.get('includeInsight')).toBe('true');
     request.flush({ data: {}, insight: 'texto' });
+    // Gerar o texto recarrega os números da fonte deles, não da resposta acima.
+    http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({});
   });
 
   it('marca o texto como gerado por IA', () => {

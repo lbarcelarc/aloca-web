@@ -1,15 +1,20 @@
 import { AssetClass } from './portfolio.models';
 
 /**
- * Resumo do `GET /ai-insights/summary`.
+ * Resposta do `GET /dashboard/summary` — a fonte única dos números da tela
+ * Início.
  *
- * É o único endpoint que devolve patrimônio **agregado** e composição por
- * classe — daí o dashboard depender dele para o bloco principal, e não só
- * para o texto. Consequência assumida: os números do topo chegam junto com a
- * chamada ao LLM (0,8–1,5 s medidos), em vez dos ~200 ms dos demais blocos.
+ * Nasceu como o campo `data` do `GET /ai-insights/summary` e foi extraída na
+ * API para um módulo próprio, de propósito: os números da primeira tela não
+ * podem depender do módulo de LLM, que será removido. Aqui não há chamada de
+ * modelo, não há token gasto e a resposta volta em ~200 ms.
  *
- * `insight` é opcional de propósito: quando o LLM falha, a API responde os
- * números sem o texto, e a tela precisa continuar de pé.
+ * O formato é PLANO. O invólucro `data` da resposta antiga existia só para
+ * separar os números do irmão `insight`; sem o irmão, manter o invólucro
+ * seria herdar um formato cuja causa deixou de existir.
+ *
+ * NÃO TEM alerta de concentração, e a ausência é deliberada — ver
+ * `attention-block.component.ts`.
  */
 
 export interface CompositionEntry {
@@ -17,13 +22,6 @@ export interface CompositionEntry {
   value: string;
   /** Percentual do patrimônio, já calculado pela API. */
   percentage: string;
-}
-
-/** Alerta de concentração, na forma resumida que este endpoint devolve. */
-export interface SummaryAlert {
-  assetClass: AssetClass;
-  assetTicker: string | null;
-  excessPercentage: string;
 }
 
 /**
@@ -37,21 +35,15 @@ export interface SummaryTax {
   darfDueDate: string;
 }
 
-export interface InsightsSummaryData {
+export interface DashboardSummary {
   /** Base mista: posições a custo, renda fixa a valor de hoje. */
   totalPatrimony: string;
   compositionByClass: CompositionEntry[];
-  rebalance: {
-    hasTargets: boolean;
-    recommendations: unknown[];
-    alerts: SummaryAlert[];
-  };
-  taxLastMonth: SummaryTax;
-}
-
-export interface InsightsSummary {
-  data: InsightsSummaryData;
-  /** Texto do LLM. Ausente quando a geração falha. */
-  insight?: string | null;
-  generatedAt?: string;
+  /**
+   * `null` quando a apuração fiscal do mês anterior falha na API. A tela
+   * continua de pé sem ele: patrimônio e composição não dependem do fiscal,
+   * e o item de DARF simplesmente não aparece.
+   */
+  taxLastMonth: SummaryTax | null;
+  generatedAt: string;
 }

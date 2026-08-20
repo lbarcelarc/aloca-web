@@ -19,7 +19,7 @@ describe('DashboardStore', () => {
 
   function requests() {
     return {
-      summary: http.expectOne(`${environment.apiUrl}/ai-insights/summary`),
+      summary: http.expectOne(`${environment.apiUrl}/dashboard/summary`),
       budgets: http.expectOne((r) => r.url === `${environment.apiUrl}/budgets`),
       pending: http.expectOne((r) => r.url === `${environment.apiUrl}/transactions`),
       goals: http.expectOne(`${environment.apiUrl}/goals`),
@@ -49,7 +49,7 @@ describe('DashboardStore', () => {
     expect(store.summary().loading).toBe(true);
     expect(store.budgetList().loading).toBe(true);
 
-    all.summary.flush({ data: {} });
+    all.summary.flush({});
     all.budgets.flush([]);
     all.pending.flush([]);
     expect(store.summary().loading).toBe(false);
@@ -81,32 +81,35 @@ describe('DashboardStore', () => {
 
     store.loadSummary();
 
-    http.expectOne(`${environment.apiUrl}/ai-insights/summary`).flush({ data: {} });
+    http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({});
     http.expectNone(`${environment.apiUrl}/goals`);
     expect(store.summary().error).toBe(false);
   });
 
-  it('não pede o texto da IA ao abrir a tela', () => {
+  it('não toca no módulo de IA ao abrir a tela', () => {
     store.loadAll();
     const all = requests();
 
-    // Sem o parâmetro a API não chama o LLM: abrir o dashboard não custa
-    // geração nenhuma.
-    expect(all.summary.request.params.has('includeInsight')).toBe(false);
+    // Os números vêm do endpoint próprio: abrir o dashboard não passa pelo
+    // ai-insights, e não custa geração nenhuma.
+    http.expectNone((r) => r.url === `${environment.apiUrl}/ai-insights/summary`);
     expect(store.insight().loading).toBe(false);
     expect(store.insight().data).toBeNull();
-    all.summary.flush({ data: {} });
+    all.summary.flush({});
     all.budgets.flush([]);
     all.pending.flush([]);
     all.goals.flush([]);
   });
 
-  it('a geração do texto também atualiza os números da tela', () => {
-    // O texto afirma comentar "os mesmos números que você já viu acima": os
-    // dois precisam vir da MESMA resposta, senão a frase deixa de ser verdade.
+  it('a geração do texto recarrega os números da fonte deles, não da resposta do LLM', () => {
+    // O texto afirma comentar "os mesmos números que você já viu acima". A
+    // resposta do ai-insights traz números junto, e eles são ignorados de
+    // propósito: voltar a lê-los recriaria a dependência que a migração
+    // desfez. A frase segue verdadeira porque a tela recarrega do
+    // /dashboard/summary depois de gerar.
     store.loadAll();
     const all = requests();
-    all.summary.flush({ data: { totalPatrimony: '100.00' } });
+    all.summary.flush({ totalPatrimony: '100.00' });
     all.budgets.flush([]);
     all.pending.flush([]);
     all.goals.flush([]);
@@ -114,16 +117,22 @@ describe('DashboardStore', () => {
     store.generateInsight();
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/ai-insights/summary`)
-      .flush({ data: { totalPatrimony: '250.00' }, insight: 'texto' });
+      .flush({ data: { totalPatrimony: '999.99' }, insight: 'texto' });
 
     expect(store.insight().data?.insight).toBe('texto');
-    expect(store.summary().data?.data.totalPatrimony).toBe('250.00');
+    // A recarga é silenciosa: o número já exibido não pisca de volta para
+    // "Somando seu patrimônio…" enquanto a resposta não chega.
+    const reload = http.expectOne(`${environment.apiUrl}/dashboard/summary`);
+    expect(store.summary().loading).toBe(false);
+    expect(store.summary().data?.totalPatrimony).toBe('100.00');
+    reload.flush({ totalPatrimony: '250.00' });
+    expect(store.summary().data?.totalPatrimony).toBe('250.00');
   });
 
   it('falha na geração do texto não derruba os números já carregados', () => {
     store.loadAll();
     const all = requests();
-    all.summary.flush({ data: { totalPatrimony: '100.00' } });
+    all.summary.flush({ totalPatrimony: '100.00' });
     all.budgets.flush([]);
     all.pending.flush([]);
     all.goals.flush([]);
@@ -134,7 +143,9 @@ describe('DashboardStore', () => {
       .error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
 
     expect(store.insight().error).toBe(true);
-    expect(store.summary().data?.data.totalPatrimony).toBe('100.00');
+    // Sem recarga: a tela mantém o número que já tinha.
+    http.expectNone(`${environment.apiUrl}/dashboard/summary`);
+    expect(store.summary().data?.totalPatrimony).toBe('100.00');
     expect(store.summary().error).toBe(false);
   });
 
@@ -160,14 +171,13 @@ describe('DashboardStore', () => {
     store.loadAll();
     const all = requests();
     all.summary.flush({
-      data: {
-        totalPatrimony: '0.00',
-        compositionByClass: Array.from({ length: options.classes }, () => ({
-          assetClass: 'ACAO',
-          value: '1.00',
-          percentage: '100.0000',
-        })),
-      },
+      totalPatrimony: '0.00',
+      compositionByClass: Array.from({ length: options.classes }, () => ({
+        assetClass: 'ACAO',
+        value: '1.00',
+        percentage: '100.0000',
+      })),
+      taxLastMonth: null,
     });
     all.budgets.flush([]);
     all.pending.flush([]);
@@ -235,7 +245,7 @@ describe('DashboardStore', () => {
 
     expect(all.budgets.request.params.get('month')).toBe(`${store.month}-01`);
     expect(all.pending.request.params.get('month')).toBe(`${store.month}-01`);
-    all.summary.flush({ data: {} });
+    all.summary.flush({});
     all.budgets.flush([]);
     all.pending.flush([]);
     all.goals.flush([]);

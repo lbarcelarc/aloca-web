@@ -30,7 +30,7 @@ export class PatrimonyBlockComponent {
   protected readonly store = inject(DashboardStore);
   protected readonly state = this.store.summary;
 
-  protected readonly composition = computed(() => this.state().data?.data.compositionByClass ?? []);
+  protected readonly composition = computed(() => this.state().data?.compositionByClass ?? []);
 
   protected readonly label = (assetClass: AssetClass) => CLASS_LABELS[assetClass];
   protected readonly color = (assetClass: AssetClass) => CLASS_COLORS[assetClass];

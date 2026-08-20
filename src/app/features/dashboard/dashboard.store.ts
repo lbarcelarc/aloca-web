@@ -1,13 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Budget, TransactionsSummary } from '../../core/models/cash-flow.models';
-import { InsightsSummary } from '../../core/models/dashboard.models';
+import { DashboardSummary } from '../../core/models/dashboard.models';
+import { InsightsSummary } from '../../core/models/insights.models';
 import { Goal } from '../../core/models/goal.models';
 import { Transaction } from '../../core/models/cash-flow.models';
 import { BudgetsService } from '../../core/services/budgets.service';
 import { GoalsService } from '../../core/services/goals.service';
 import { TransactionsService } from '../../core/services/transactions.service';
 import { currentMonth } from '../../shared/format/month';
+import { DashboardService } from './services/dashboard.service';
 import { InsightsService } from './services/insights.service';
 
 /** Estado de uma fonte do dashboard, isolado das demais. */
@@ -45,12 +47,13 @@ function untouched<T>(): Block<T> {
  */
 @Injectable()
 export class DashboardStore {
+  private readonly dashboard = inject(DashboardService);
   private readonly insights = inject(InsightsService);
   private readonly budgets = inject(BudgetsService);
   private readonly transactions = inject(TransactionsService);
   private readonly goals = inject(GoalsService);
 
-  readonly summary = signal<Block<InsightsSummary>>(idle());
+  readonly summary = signal<Block<DashboardSummary>>(idle());
   /** Só sai por clique — ver a nota da classe. */
   readonly insight = signal<Block<InsightsSummary>>(untouched());
   readonly budgetList = signal<Block<Budget[]>>(idle());
@@ -81,7 +84,7 @@ export class DashboardStore {
    * e gerar texto de IA seria falar sobre o vazio.
    */
   readonly hasInvestment = computed(
-    () => (this.summary().data?.data.compositionByClass ?? []).length > 0,
+    () => (this.summary().data?.compositionByClass ?? []).length > 0,
   );
 
   readonly hasEntry = computed(() => {
@@ -126,23 +129,45 @@ export class DashboardStore {
   }
 
   loadSummary(): void {
-    fill(this.summary, this.insights.summary());
+    fill(this.summary, this.dashboard.summary());
   }
 
   /**
-   * Pede o texto interpretativo. A resposta traz os números de novo, e eles
-   * substituem os que estão na tela de propósito: o texto afirma comentar
-   * "os mesmos números que você já viu acima", e essa frase só continua
-   * verdadeira se os dois vierem da mesma resposta.
+   * Pede o texto interpretativo.
+   *
+   * A resposta do `ai-insights` também traz números, e eles são IGNORADOS de
+   * propósito. Antes eles substituíam os da tela, para garantir que o texto
+   * comentasse exatamente o que estava acima; hoje isso reintroduziria a
+   * dependência que a migração desfez — os números voltariam a vir do módulo
+   * condenado, e a remoção dele derrubaria a tela de novo.
+   *
+   * A garantia foi mantida por outro caminho: depois de gerar, os números são
+   * RECARREGADOS da sua própria fonte. É uma chamada barata (~200 ms, sem
+   * LLM), e ela fecha a janela em que o texto falaria de um patrimônio
+   * diferente do exibido.
    */
   generateInsight(): void {
     this.insight.set({ loading: true, error: false, data: null });
-    this.insights.summary({ withInsight: true }).subscribe({
+    this.insights.insight().subscribe({
       next: (data) => {
         this.insight.set({ loading: false, error: false, data });
-        this.summary.set({ loading: false, error: false, data });
+        this.refreshSummary();
       },
       error: () => this.insight.set({ loading: false, error: true, data: null }),
+    });
+  }
+
+  /**
+   * Recarga silenciosa dos números, usada depois de gerar o texto.
+   *
+   * Não passa por `loadSummary` de propósito: aquele marca `loading`, e o
+   * bloco de patrimônio voltaria a "Somando seu patrimônio…" — piscada num
+   * número que já está certo na tela. Falha aqui também não vira erro: o que
+   * está exibido continua válido, e o texto novo não some por causa disso.
+   */
+  private refreshSummary(): void {
+    this.dashboard.summary().subscribe({
+      next: (data) => this.summary.set({ loading: false, error: false, data }),
     });
   }
 

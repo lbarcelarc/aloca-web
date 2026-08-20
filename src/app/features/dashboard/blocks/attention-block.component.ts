@@ -1,22 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AssetClass } from '../../../core/models/portfolio.models';
 import { formatMoney } from '../../../shared/format/decimal-format';
 import { fullDate, monthLabel } from '../../../shared/format/month';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 
-const CLASS_LABELS: Record<AssetClass, string> = {
-  ACAO: 'Ações',
-  BDR: 'BDRs',
-  CRIPTO: 'Cripto',
-  RENDA_FIXA: 'Renda fixa',
-};
-
 /** Um item acionável, com o link da tela que resolve. */
 interface AttentionItem {
   key: string;
-  kind: 'darf' | 'budget' | 'concentration' | 'pending';
+  kind: 'darf' | 'budget' | 'pending';
   text: string;
   detail: string;
   link: string;
@@ -28,6 +20,18 @@ function hasValue(value: string | null | undefined): boolean {
   return !!value && /[1-9]/.test(value);
 }
 
+/**
+ * O que pede ação hoje: DARF a pagar, orçamento estourado e lançamentos
+ * pendentes. Cada item leva à tela que resolve.
+ *
+ * ALERTA DE CONCENTRAÇÃO SAIU DAQUI, e a ausência é deliberada. Ele vinha em
+ * `rebalance.alerts` do `GET /ai-insights/summary`, e era
+ * `percentualAtual − targetPercentage`: definido EM RELAÇÃO A UMA META de
+ * alocação. Com a saída do módulo de rebalanceamento não sobram metas, e não
+ * há o que comparar — o item morreria de qualquer forma. Não é regressão a
+ * consertar: reconstruí-lo pediria uma regra SEM alvo ("classe acima de X% do
+ * patrimônio"), e escolher esse X é decisão de produto, ainda não tomada.
+ */
 @Component({
   selector: 'app-attention-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,17 +56,19 @@ export class AttentionBlockComponent {
 
   protected readonly items = computed<AttentionItem[]>(() => {
     const items: AttentionItem[] = [];
-    const summary = this.store.summary().data?.data;
 
-    // DARF: a apuração do mês anterior é a que vence agora.
-    if (summary && hasValue(summary.taxLastMonth.totalTaxDueViaDarf)) {
+    // DARF: a apuração do mês anterior é a que vence agora. `taxLastMonth`
+    // vem null quando a apuração falhou na API — sem item, e sem quebrar o
+    // bloco: as outras verificações não dependem do fiscal.
+    const tax = this.store.summary().data?.taxLastMonth;
+    if (tax && hasValue(tax.totalTaxDueViaDarf)) {
       items.push({
         key: 'darf',
         kind: 'darf',
-        text: `DARF de ${formatMoney(summary.taxLastMonth.totalTaxDueViaDarf)} a pagar`,
-        detail: `Apuração de ${monthLabel(summary.taxLastMonth.referenceMonth.slice(0, 7))}, vence em ${fullDate(summary.taxLastMonth.darfDueDate)}.`,
+        text: `DARF de ${formatMoney(tax.totalTaxDueViaDarf)} a pagar`,
+        detail: `Apuração de ${monthLabel(tax.referenceMonth.slice(0, 7))}, vence em ${fullDate(tax.darfDueDate)}.`,
         link: '/tax-report',
-        queryParams: { month: summary.taxLastMonth.referenceMonth.slice(0, 7) },
+        queryParams: { month: tax.referenceMonth.slice(0, 7) },
       });
     }
 
@@ -78,18 +84,6 @@ export class AttentionBlockComponent {
           queryParams: { month: this.store.month },
         });
       }
-    }
-
-    // Concentração é informativa: o texto não sugere venda.
-    for (const alert of summary?.rebalance.alerts ?? []) {
-      const alvo = alert.assetTicker ?? CLASS_LABELS[alert.assetClass];
-      items.push({
-        key: `alert-${alert.assetClass}-${alert.assetTicker ?? ''}`,
-        kind: 'concentration',
-        text: `${alvo} acima do alvo de alocação`,
-        detail: `${alert.excessPercentage}% acima do alvo. É informativo: o sistema não sugere venda.`,
-        link: '/rebalance',
-      });
     }
 
     const pending = this.store.pending().data ?? [];

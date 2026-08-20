@@ -11,7 +11,7 @@
   } @else if (state().data; as summary) {
     <!-- O carimbo diz de que o número é feito; o fio duplo diz que ele fecha. -->
     <span class="ui-stamp label">Patrimônio · a custo</span>
-    <strong class="ui-figure is-closing total">{{ summary.data.totalPatrimony | money }}</strong>
+    <strong class="ui-figure is-closing total">{{ summary.totalPatrimony | money }}</strong>
 
     @if (composition().length > 0) {
       <!-- A largura vem do percentage que a API já calculou. -->

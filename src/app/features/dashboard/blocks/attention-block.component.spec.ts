@@ -8,22 +8,14 @@ import { AttentionBlockComponent } from './attention-block.component';
 import { DashboardStore } from '../dashboard.store';
 
 const SUMMARY = {
-  data: {
-    totalPatrimony: '19163.46',
-    compositionByClass: [],
-    rebalance: {
-      hasTargets: true,
-      recommendations: [],
-      alerts: [{ assetClass: 'CRIPTO', assetTicker: null, excessPercentage: '160.91' }],
-    },
-    taxLastMonth: {
-      referenceMonth: '2026-07-01',
-      totalTaxDueViaDarf: '1350.00',
-      totalIrWithheldAtSource: '0.00',
-      darfDueDate: '2026-08-31',
-    },
+  totalPatrimony: '19163.46',
+  compositionByClass: [],
+  taxLastMonth: {
+    referenceMonth: '2026-07-01',
+    totalTaxDueViaDarf: '1350.00',
+    totalIrWithheldAtSource: '0.00',
+    darfDueDate: '2026-08-31',
   },
-  insight: 'texto',
   generatedAt: '2026-08-19T00:18:22.106Z',
 };
 
@@ -62,11 +54,11 @@ describe('AttentionBlockComponent', () => {
     failSummary?: boolean;
   }): HTMLElement {
     store.loadAll();
-    const summary = http.expectOne(`${environment.apiUrl}/ai-insights/summary`);
+    const summary = http.expectOne(`${environment.apiUrl}/dashboard/summary`);
     if (options.failSummary) {
       summary.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
     } else {
-      summary.flush(options.summary ?? { data: SUMMARY.data });
+      summary.flush(options.summary ?? SUMMARY);
     }
     http.expectOne((r) => r.url === `${environment.apiUrl}/budgets`).flush(options.budgets ?? []);
     http
@@ -97,12 +89,34 @@ describe('AttentionBlockComponent', () => {
     expect(content).toContain('R$ 800,00');
   });
 
-  it('apresenta concentração como informação, sem sugerir venda', () => {
-    const content = text(load({ summary: SUMMARY }));
+  it('não fala mais em alvo de alocação', () => {
+    // O alerta de concentração era calculado contra uma meta de alocação, e
+    // saiu com o módulo de rebalanceamento. O bloco continua, com as outras
+    // fontes — o que não pode acontecer é sobrar a frase sem o cálculo.
+    const content = text(
+      load({
+        summary: SUMMARY,
+        pending: [{ id: 't1', dueDate: '2026-08-20', description: 'Mercado', amount: '1200.00' }],
+      }),
+    );
 
-    expect(content).toContain('Cripto acima do alvo de alocação');
-    expect(content).toContain('o sistema não sugere venda');
-    expect(content).not.toContain('Vender');
+    expect(content).toContain('DARF de R$ 1.350,00 a pagar');
+    expect(content).toContain('1 lançamento pendente neste mês');
+    expect(content).not.toContain('alvo de alocação');
+  });
+
+  it('não quebra quando a apuração do mês anterior falhou na API', () => {
+    // taxLastMonth vem null: some o item de DARF, o resto do bloco fica de pé.
+    const content = text(
+      load({
+        summary: { ...SUMMARY, taxLastMonth: null },
+        budgets: [BUDGET_ESTOURADO],
+      }),
+    );
+
+    expect(content).not.toContain('DARF');
+    expect(content).toContain('Orçamento de Mercado estourado');
+    expect(content).not.toContain('Parte das verificações não pôde ser feita agora');
   });
 
   it('conta os lançamentos pendentes sem somar valores', () => {
@@ -127,11 +141,8 @@ describe('AttentionBlockComponent', () => {
     const content = text(
       load({
         summary: {
-          data: {
-            ...SUMMARY.data,
-            rebalance: { hasTargets: false, recommendations: [], alerts: [] },
-            taxLastMonth: { ...SUMMARY.data.taxLastMonth, totalTaxDueViaDarf: '0.00' },
-          },
+          ...SUMMARY,
+          taxLastMonth: { ...SUMMARY.taxLastMonth, totalTaxDueViaDarf: '0.00' },
         },
       }),
     );
