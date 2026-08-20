@@ -43,10 +43,6 @@ export const routes: Routes = [
           import('./features/wallets/wallets.routes').then((m) => m.WALLETS_ROUTES),
       },
       {
-        path: 'goals',
-        loadChildren: () => import('./features/goals/goals.routes').then((m) => m.GOALS_ROUTES),
-      },
-      {
         path: 'tax-report',
         loadChildren: () =>
           import('./features/tax-report/tax-report.routes').then((m) => m.TAX_REPORT_ROUTES),

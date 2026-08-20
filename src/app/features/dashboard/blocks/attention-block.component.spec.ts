@@ -64,7 +64,6 @@ describe('AttentionBlockComponent', () => {
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/transactions`)
       .flush(options.pending ?? []);
-    http.expectOne(`${environment.apiUrl}/goals`).flush([]);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }

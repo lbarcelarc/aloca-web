@@ -16,11 +16,8 @@
       <app-start-block />
     }
 
-    <div class="row">
-      @if (!store.startPending()) {
-        <app-attention-block />
-      }
-      <app-goals-block />
-    </div>
+    @if (!store.startPending()) {
+      <app-attention-block />
+    }
   </div>
 </section>

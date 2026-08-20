@@ -2,10 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Budget, TransactionsSummary } from '../../core/models/cash-flow.models';
 import { DashboardSummary } from '../../core/models/dashboard.models';
-import { Goal } from '../../core/models/goal.models';
 import { Transaction } from '../../core/models/cash-flow.models';
 import { BudgetsService } from '../../core/services/budgets.service';
-import { GoalsService } from '../../core/services/goals.service';
 import { TransactionsService } from '../../core/services/transactions.service';
 import { currentMonth } from '../../shared/format/month';
 import { DashboardService } from './services/dashboard.service';
@@ -43,12 +41,10 @@ export class DashboardStore {
   private readonly dashboard = inject(DashboardService);
   private readonly budgets = inject(BudgetsService);
   private readonly transactions = inject(TransactionsService);
-  private readonly goals = inject(GoalsService);
 
   readonly summary = signal<Block<DashboardSummary>>(idle());
   readonly budgetList = signal<Block<Budget[]>>(idle());
   readonly pending = signal<Block<Transaction[]>>(idle());
-  readonly goalList = signal<Block<Goal[]>>(idle());
   readonly monthSummary = signal<Block<TransactionsSummary>>(idle());
   /**
    * Resumo SEM mês — "essa pessoa já lançou alguma coisa alguma vez?".
@@ -69,9 +65,8 @@ export class DashboardStore {
    * ---- estado de "conta nova" ----
    *
    * As duas trilhas dos primeiros passos, cada uma com a sua condição. Moram
-   * aqui, e não no cartão, porque o bloco de atenção e o de IA precisam da
-   * mesma leitura: enquanto falta trilha, "nada pendente agora" seria mentira
-   * e gerar texto de IA seria falar sobre o vazio.
+   * aqui, e não no cartão, porque o bloco de atenção precisa da mesma
+   * leitura: enquanto falta trilha, "nada pendente agora" seria mentira.
    */
   readonly hasInvestment = computed(
     () => (this.summary().data?.compositionByClass ?? []).length > 0,
@@ -106,7 +101,6 @@ export class DashboardStore {
       this.summary().loading &&
       this.budgetList().loading &&
       this.pending().loading &&
-      this.goalList().loading &&
       this.monthSummary().loading,
   );
 
@@ -114,7 +108,6 @@ export class DashboardStore {
     this.loadSummary();
     this.loadBudgets();
     this.loadPending();
-    this.loadGoals();
     this.loadMonthSummary();
   }
 
@@ -128,10 +121,6 @@ export class DashboardStore {
 
   loadPending(): void {
     fill(this.pending, this.transactions.list({ month: this.month, status: 'PENDING' }));
-  }
-
-  loadGoals(): void {
-    fill(this.goalList, this.goals.list());
   }
 
   loadMonthSummary(): void {

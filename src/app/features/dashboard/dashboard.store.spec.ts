@@ -22,14 +22,13 @@ describe('DashboardStore', () => {
       summary: http.expectOne(`${environment.apiUrl}/dashboard/summary`),
       budgets: http.expectOne((r) => r.url === `${environment.apiUrl}/budgets`),
       pending: http.expectOne((r) => r.url === `${environment.apiUrl}/transactions`),
-      goals: http.expectOne(`${environment.apiUrl}/goals`),
     };
   }
 
-  it('dispara as quatro fontes em paralelo, sem esperar uma pela outra', () => {
+  it('dispara as fontes em paralelo, sem esperar uma pela outra', () => {
     store.loadAll();
 
-    // Se houvesse forkJoin, as quatro sairiam juntas do mesmo jeito — mas
+    // Se houvesse forkJoin, todas sairiam juntas do mesmo jeito — mas
     // nenhuma resposta chegaria aos signals antes da última. O teste abaixo
     // (isolamento) é o que prova a diferença.
     const all = requests();
@@ -41,16 +40,15 @@ describe('DashboardStore', () => {
     store.loadAll();
     const all = requests();
 
-    all.goals.flush([]);
+    all.budgets.flush([]);
 
-    expect(store.goalList().loading).toBe(false);
-    expect(store.goalList().data).toEqual([]);
+    expect(store.budgetList().loading).toBe(false);
+    expect(store.budgetList().data).toEqual([]);
     // As outras continuam carregando, sem serem afetadas.
     expect(store.summary().loading).toBe(true);
-    expect(store.budgetList().loading).toBe(true);
+    expect(store.pending().loading).toBe(true);
 
     all.summary.flush({});
-    all.budgets.flush([]);
     all.pending.flush([]);
     expect(store.summary().loading).toBe(false);
   });
@@ -60,29 +58,27 @@ describe('DashboardStore', () => {
     const all = requests();
 
     all.summary.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
-    all.goals.flush([{ id: 'g1' }]);
-    all.budgets.flush([]);
+    all.budgets.flush([{ id: 'b1' }]);
     all.pending.flush([]);
 
     expect(store.summary().error).toBe(true);
     expect(store.summary().data).toBeNull();
-    // O bloco de metas segue com dado bom.
-    expect(store.goalList().error).toBe(false);
-    expect(store.goalList().data).toHaveLength(1);
+    // O bloco de orçamento segue com dado bom.
+    expect(store.budgetList().error).toBe(false);
+    expect(store.budgetList().data).toHaveLength(1);
   });
 
   it('recarrega apenas a fonte pedida', () => {
     store.loadAll();
     const all = requests();
     all.summary.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
-    all.goals.flush([]);
     all.budgets.flush([]);
     all.pending.flush([]);
 
     store.loadSummary();
 
     http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({});
-    http.expectNone(`${environment.apiUrl}/goals`);
+    http.expectNone((r) => r.url === `${environment.apiUrl}/budgets`);
     expect(store.summary().error).toBe(false);
   });
 
@@ -103,7 +99,7 @@ describe('DashboardStore', () => {
     };
   }
 
-  /** Responde as quatro fontes; o mês vem vazio ou com lançamento. */
+  /** Responde as fontes do loadAll; o mês vem vazio ou com lançamento. */
   function loadAll(options: { classes: number; monthEntries: number }) {
     store.loadAll();
     const all = requests();
@@ -118,7 +114,6 @@ describe('DashboardStore', () => {
     });
     all.budgets.flush([]);
     all.pending.flush([]);
-    all.goals.flush([]);
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
       .flush(summaryWith(options.monthEntries));
@@ -185,6 +180,5 @@ describe('DashboardStore', () => {
     all.summary.flush({});
     all.budgets.flush([]);
     all.pending.flush([]);
-    all.goals.flush([]);
   });
 });

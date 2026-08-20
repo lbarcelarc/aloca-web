@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthState } from '../../state/auth.state';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { AttentionBlockComponent } from './blocks/attention-block.component';
-import { GoalsBlockComponent } from './blocks/goals-block.component';
 import { MonthBlockComponent } from './blocks/month-block.component';
 import { StartBlockComponent } from './blocks/start-block.component';
 import { PatrimonyBlockComponent } from './blocks/patrimony-block.component';
@@ -12,8 +11,8 @@ import { DashboardStore } from './dashboard.store';
  * Primeira tela depois do login, e a única que cruza módulos.
  *
  * A ordem dos blocos é a tese da tela: patrimônio em destaque (uma resposta,
- * não um painel), depois o mês corrente — a outra pergunta de todo dia —,
- * depois o que pede ação, e por último o acompanhamento das metas.
+ * não um painel), depois o mês corrente — a outra pergunta de todo dia — e,
+ * por último, o que pede ação.
  *
  * Numa conta que ainda não tem nada, o terceiro lugar é dos primeiros passos:
  * é o único momento em que a tela orienta em vez de informar.
@@ -35,7 +34,6 @@ import { DashboardStore } from './dashboard.store';
     MonthBlockComponent,
     StartBlockComponent,
     AttentionBlockComponent,
-    GoalsBlockComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
@@ -45,8 +43,8 @@ export class DashboardComponent {
   protected readonly store = inject(DashboardStore);
 
   constructor() {
-    // Chamadas em paralelo, cada uma dona do seu bloco. O texto da IA não
-    // entra: ele só sai quando a pessoa pede, no próprio bloco.
+    // Chamadas em paralelo, cada uma dona do seu bloco: uma falha isolada
+    // não apaga os blocos que já responderam.
     this.store.loadAll();
   }
 }

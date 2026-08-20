@@ -55,13 +55,7 @@ export class ShellComponent {
         { path: '/wallets', label: 'Carteiras' },
       ],
     },
-    {
-      label: 'Planejamento',
-      items: [
-        { path: '/goals', label: 'Metas' },
-        { path: '/projection', label: 'Projeção' },
-      ],
-    },
+    { label: 'Planejamento', items: [{ path: '/projection', label: 'Projeção' }] },
     { label: 'Impostos', items: [{ path: '/tax-report', label: 'IR' }] },
     { label: 'Conta', items: [{ path: '/settings', label: 'Configurações' }] },
   ];
