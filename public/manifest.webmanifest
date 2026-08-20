@@ -5,7 +5,6 @@
   "lang": "pt-BR",
   "dir": "ltr",
   "display": "standalone",
-  "orientation": "portrait",
   "scope": "./",
   "start_url": "./",
   "background_color": "#f4f4f1",
