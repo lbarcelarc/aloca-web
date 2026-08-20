@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 
 /**
@@ -10,7 +10,7 @@ import { ColdStartNoticeComponent } from '../../shared/components/cold-start-not
 @Component({
   selector: 'app-projection-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ColdStartNoticeComponent],
+  imports: [RouterOutlet, ColdStartNoticeComponent],
   templateUrl: './projection-layout.component.html',
   styleUrl: './projection-layout.component.scss',
 })

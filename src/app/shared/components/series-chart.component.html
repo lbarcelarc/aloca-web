@@ -19,10 +19,6 @@
       />
     }
 
-    @if (bandPath(); as path) {
-      <path [attr.d]="path" [style.fill]="band()!.color" class="band" />
-    }
-
     @for (path of paths(); track path.key) {
       <path
         [attr.d]="path.d"

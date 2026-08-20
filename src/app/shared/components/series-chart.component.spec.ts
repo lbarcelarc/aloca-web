@@ -44,22 +44,6 @@ describe('SeriesChartComponent', () => {
     expect(paths[0].getAttribute('d')).toMatch(/^M[\d.]+,[\d.]+ L[\d.]+,[\d.]+$/);
   });
 
-  it('desenha a faixa entre duas séries quando pedida', () => {
-    fixture.componentRef.setInput('points', [
-      { x: 0, values: { p10: '100.00', p90: '300.00' } },
-      { x: 1, values: { p10: '150.00', p90: '400.00' } },
-    ]);
-    fixture.componentRef.setInput('series', []);
-    fixture.componentRef.setInput('ariaLabel', 'Funil');
-    fixture.componentRef.setInput('band', { upperKey: 'p90', lowerKey: 'p10', color: '#1d4ed8' });
-    fixture.detectChanges();
-
-    const band = element.querySelector('path.band');
-    expect(band).not.toBeNull();
-    // Polígono fechado: sobe pelo p90 e volta pelo p10.
-    expect(band!.getAttribute('d')).toMatch(/Z$/);
-  });
-
   it('mantém a proporção: valor maior fica mais alto no desenho', () => {
     render([
       { x: 1, values: { total: '100.00' } },

@@ -47,13 +47,6 @@ export interface ChartSeries {
   dashed?: boolean;
 }
 
-/** Faixa sombreada entre duas séries — o funil do Monte Carlo. */
-export interface ChartBand {
-  upperKey: string;
-  lowerKey: string;
-  color: string;
-}
-
 const WIDTH = 640;
 const HEIGHT = 260;
 const PADDING = { top: 12, right: 12, bottom: 24, left: 12 };
@@ -67,7 +60,6 @@ const PADDING = { top: 12, right: 12, bottom: 24, left: 12 };
 export class SeriesChartComponent {
   readonly points = input.required<ChartPoint[]>();
   readonly series = input.required<ChartSeries[]>();
-  readonly band = input<ChartBand | null>(null);
   readonly ariaLabel = input.required<string>();
   /** Rótulo do eixo X, ex: "10 anos". */
   readonly xLabel = input<string>('');
@@ -111,16 +103,6 @@ export class SeriesChartComponent {
       d: this.lineFor(spec.key),
     })),
   );
-
-  protected readonly bandPath = computed(() => {
-    const band = this.band();
-    if (!band) return null;
-    const upper = this.coordinates(band.upperKey);
-    const lower = this.coordinates(band.lowerKey).reverse();
-    if (upper.length === 0) return null;
-    const to = (p: { x: number; y: number }) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
-    return `M${upper.map(to).join(' L')} L${lower.map(to).join(' L')} Z`;
-  });
 
   private lineFor(key: string): string {
     const points = this.coordinates(key);

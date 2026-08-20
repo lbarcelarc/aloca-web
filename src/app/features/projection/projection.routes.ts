@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-/** Telas irmãs: juros compostos (padrão) e Monte Carlo. */
+/** Uma tela só: juros compostos. O Monte Carlo foi removido do produto. */
 export const PROJECTION_ROUTES: Routes = [
   {
     path: '',
@@ -12,12 +12,6 @@ export const PROJECTION_ROUTES: Routes = [
         title: 'Projeção · Aloca',
         loadComponent: () =>
           import('./compound/compound.component').then((m) => m.CompoundComponent),
-      },
-      {
-        path: 'monte-carlo',
-        title: 'Monte Carlo · Aloca',
-        loadComponent: () =>
-          import('./monte-carlo/monte-carlo.component').then((m) => m.MonteCarloComponent),
       },
     ],
   },
