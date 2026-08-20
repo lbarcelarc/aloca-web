@@ -8,10 +8,10 @@ import { DashboardSummary } from '../../../core/models/dashboard.models';
  * Números da tela Início: patrimônio, composição por classe e o fiscal do mês
  * anterior, numa resposta só.
  *
- * Substituiu o `GET /ai-insights/summary` como fonte dos números. A troca não
- * é cosmética: aquele endpoint mora no módulo de LLM, que será removido, e
- * enquanto a tela dependesse dele a remoção derrubaria o patrimônio junto com
- * o texto. Aqui não há chamada de modelo nem token gasto.
+ * Substituiu o `GET /ai-insights/summary` como fonte dos números, pouco antes
+ * de aquele módulo ser removido do produto — foi para isso que a extração
+ * existiu: a remoção do LLM não podia derrubar o patrimônio junto. Aqui não há
+ * chamada de modelo nem token gasto.
  */
 @Injectable({ providedIn: 'root' })
 export class DashboardService {

@@ -22,11 +22,5 @@
       }
       <app-goals-block />
     </div>
-
-    <!-- Sem nada registrado, gerar a leitura seria gastar uma chamada de LLM
-         para dizer que não há o que ler. -->
-    @if (!store.empty()) {
-      <app-insight-block />
-    }
   </div>
 </section>

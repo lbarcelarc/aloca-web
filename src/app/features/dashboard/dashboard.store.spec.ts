@@ -86,69 +86,6 @@ describe('DashboardStore', () => {
     expect(store.summary().error).toBe(false);
   });
 
-  it('não toca no módulo de IA ao abrir a tela', () => {
-    store.loadAll();
-    const all = requests();
-
-    // Os números vêm do endpoint próprio: abrir o dashboard não passa pelo
-    // ai-insights, e não custa geração nenhuma.
-    http.expectNone((r) => r.url === `${environment.apiUrl}/ai-insights/summary`);
-    expect(store.insight().loading).toBe(false);
-    expect(store.insight().data).toBeNull();
-    all.summary.flush({});
-    all.budgets.flush([]);
-    all.pending.flush([]);
-    all.goals.flush([]);
-  });
-
-  it('a geração do texto recarrega os números da fonte deles, não da resposta do LLM', () => {
-    // O texto afirma comentar "os mesmos números que você já viu acima". A
-    // resposta do ai-insights traz números junto, e eles são ignorados de
-    // propósito: voltar a lê-los recriaria a dependência que a migração
-    // desfez. A frase segue verdadeira porque a tela recarrega do
-    // /dashboard/summary depois de gerar.
-    store.loadAll();
-    const all = requests();
-    all.summary.flush({ totalPatrimony: '100.00' });
-    all.budgets.flush([]);
-    all.pending.flush([]);
-    all.goals.flush([]);
-
-    store.generateInsight();
-    http
-      .expectOne((r) => r.url === `${environment.apiUrl}/ai-insights/summary`)
-      .flush({ data: { totalPatrimony: '999.99' }, insight: 'texto' });
-
-    expect(store.insight().data?.insight).toBe('texto');
-    // A recarga é silenciosa: o número já exibido não pisca de volta para
-    // "Somando seu patrimônio…" enquanto a resposta não chega.
-    const reload = http.expectOne(`${environment.apiUrl}/dashboard/summary`);
-    expect(store.summary().loading).toBe(false);
-    expect(store.summary().data?.totalPatrimony).toBe('100.00');
-    reload.flush({ totalPatrimony: '250.00' });
-    expect(store.summary().data?.totalPatrimony).toBe('250.00');
-  });
-
-  it('falha na geração do texto não derruba os números já carregados', () => {
-    store.loadAll();
-    const all = requests();
-    all.summary.flush({ totalPatrimony: '100.00' });
-    all.budgets.flush([]);
-    all.pending.flush([]);
-    all.goals.flush([]);
-
-    store.generateInsight();
-    http
-      .expectOne((r) => r.url === `${environment.apiUrl}/ai-insights/summary`)
-      .error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
-
-    expect(store.insight().error).toBe(true);
-    // Sem recarga: a tela mantém o número que já tinha.
-    http.expectNone(`${environment.apiUrl}/dashboard/summary`);
-    expect(store.summary().data?.totalPatrimony).toBe('100.00');
-    expect(store.summary().error).toBe(false);
-  });
-
   /** Resumo com N lançamentos, no formato que a API devolve. */
   function summaryWith(entries: number) {
     const totals = {
@@ -218,24 +155,22 @@ describe('DashboardStore', () => {
     expect(store.hasInvestment()).toBe(true);
     expect(store.hasEntry()).toBe(false);
     expect(store.startPending()).toBe(true);
-    // "Conta vazia" é outra coisa: aqui já existe investimento.
-    expect(store.empty()).toBe(false);
   });
 
   it('o cartão some quando as duas trilhas foram cumpridas', () => {
     loadAll({ classes: 2, monthEntries: 1 });
 
     expect(store.startPending()).toBe(false);
-    expect(store.empty()).toBe(false);
   });
 
-  it('conta sem nada é conta vazia', () => {
+  it('conta sem nada nenhuma continua pedindo os primeiros passos', () => {
     loadAll({ classes: 0, monthEntries: 0 });
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
       .flush(summaryWith(0));
 
-    expect(store.empty()).toBe(true);
+    expect(store.hasInvestment()).toBe(false);
+    expect(store.hasEntry()).toBe(false);
     expect(store.startPending()).toBe(true);
   });
 

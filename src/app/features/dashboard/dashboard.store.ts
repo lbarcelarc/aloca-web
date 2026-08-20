@@ -2,7 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Budget, TransactionsSummary } from '../../core/models/cash-flow.models';
 import { DashboardSummary } from '../../core/models/dashboard.models';
-import { InsightsSummary } from '../../core/models/insights.models';
 import { Goal } from '../../core/models/goal.models';
 import { Transaction } from '../../core/models/cash-flow.models';
 import { BudgetsService } from '../../core/services/budgets.service';
@@ -10,7 +9,6 @@ import { GoalsService } from '../../core/services/goals.service';
 import { TransactionsService } from '../../core/services/transactions.service';
 import { currentMonth } from '../../shared/format/month';
 import { DashboardService } from './services/dashboard.service';
-import { InsightsService } from './services/insights.service';
 
 /** Estado de uma fonte do dashboard, isolado das demais. */
 export interface Block<T> {
@@ -39,23 +37,15 @@ function untouched<T>(): Block<T> {
  *
  * Cada bloco expõe `loading`, `error` e `data`, e cada um pode ser recarregado
  * sozinho pelo botão de "tentar de novo" da sua área.
- *
- * O TEXTO DA IA É A QUINTA FONTE, e é a única que não sai sozinha: a API só o
- * gera com `includeInsight=true`, o que significa uma chamada de LLM (0,8–1,5 s
- * e token gasto) a cada abertura do dashboard. Abrir a tela não é o mesmo que
- * querer ler a interpretação, então quem dispara é o botão do bloco.
  */
 @Injectable()
 export class DashboardStore {
   private readonly dashboard = inject(DashboardService);
-  private readonly insights = inject(InsightsService);
   private readonly budgets = inject(BudgetsService);
   private readonly transactions = inject(TransactionsService);
   private readonly goals = inject(GoalsService);
 
   readonly summary = signal<Block<DashboardSummary>>(idle());
-  /** Só sai por clique — ver a nota da classe. */
-  readonly insight = signal<Block<InsightsSummary>>(untouched());
   readonly budgetList = signal<Block<Budget[]>>(idle());
   readonly pending = signal<Block<Transaction[]>>(idle());
   readonly goalList = signal<Block<Goal[]>>(idle());
@@ -107,9 +97,6 @@ export class DashboardStore {
     () => this.startReady() && !(this.hasInvestment() && this.hasEntry()),
   );
 
-  /** Conta sem absolutamente nada: nem investimento, nem lançamento. */
-  readonly empty = computed(() => this.startReady() && !this.hasInvestment() && !this.hasEntry());
-
   /** Nenhum bloco pronto ainda — usado só para o aviso de cold start. */
   readonly allLoading = computed(
     () =>
@@ -130,45 +117,6 @@ export class DashboardStore {
 
   loadSummary(): void {
     fill(this.summary, this.dashboard.summary());
-  }
-
-  /**
-   * Pede o texto interpretativo.
-   *
-   * A resposta do `ai-insights` também traz números, e eles são IGNORADOS de
-   * propósito. Antes eles substituíam os da tela, para garantir que o texto
-   * comentasse exatamente o que estava acima; hoje isso reintroduziria a
-   * dependência que a migração desfez — os números voltariam a vir do módulo
-   * condenado, e a remoção dele derrubaria a tela de novo.
-   *
-   * A garantia foi mantida por outro caminho: depois de gerar, os números são
-   * RECARREGADOS da sua própria fonte. É uma chamada barata (~200 ms, sem
-   * LLM), e ela fecha a janela em que o texto falaria de um patrimônio
-   * diferente do exibido.
-   */
-  generateInsight(): void {
-    this.insight.set({ loading: true, error: false, data: null });
-    this.insights.insight().subscribe({
-      next: (data) => {
-        this.insight.set({ loading: false, error: false, data });
-        this.refreshSummary();
-      },
-      error: () => this.insight.set({ loading: false, error: true, data: null }),
-    });
-  }
-
-  /**
-   * Recarga silenciosa dos números, usada depois de gerar o texto.
-   *
-   * Não passa por `loadSummary` de propósito: aquele marca `loading`, e o
-   * bloco de patrimônio voltaria a "Somando seu patrimônio…" — piscada num
-   * número que já está certo na tela. Falha aqui também não vira erro: o que
-   * está exibido continua válido, e o texto novo não some por causa disso.
-   */
-  private refreshSummary(): void {
-    this.dashboard.summary().subscribe({
-      next: (data) => this.summary.set({ loading: false, error: false, data }),
-    });
   }
 
   loadBudgets(): void {
