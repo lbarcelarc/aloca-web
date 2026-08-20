@@ -97,6 +97,9 @@ export class DashboardStore {
     () => this.startReady() && !(this.hasInvestment() && this.hasEntry()),
   );
 
+  /** Conta sem absolutamente nada: nem investimento, nem lançamento. */
+  readonly empty = computed(() => this.startReady() && !this.hasInvestment() && !this.hasEntry());
+
   /** Nenhum bloco pronto ainda — usado só para o aviso de cold start. */
   readonly allLoading = computed(
     () =>

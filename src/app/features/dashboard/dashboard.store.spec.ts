@@ -155,22 +155,24 @@ describe('DashboardStore', () => {
     expect(store.hasInvestment()).toBe(true);
     expect(store.hasEntry()).toBe(false);
     expect(store.startPending()).toBe(true);
+    // "Conta vazia" é outra coisa: aqui já existe investimento.
+    expect(store.empty()).toBe(false);
   });
 
   it('o cartão some quando as duas trilhas foram cumpridas', () => {
     loadAll({ classes: 2, monthEntries: 1 });
 
     expect(store.startPending()).toBe(false);
+    expect(store.empty()).toBe(false);
   });
 
-  it('conta sem nada nenhuma continua pedindo os primeiros passos', () => {
+  it('conta sem nada é conta vazia', () => {
     loadAll({ classes: 0, monthEntries: 0 });
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
       .flush(summaryWith(0));
 
-    expect(store.hasInvestment()).toBe(false);
-    expect(store.hasEntry()).toBe(false);
+    expect(store.empty()).toBe(true);
     expect(store.startPending()).toBe(true);
   });
 
