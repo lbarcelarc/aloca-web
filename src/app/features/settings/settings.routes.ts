@@ -16,6 +16,12 @@ export const SETTINGS_ROUTES: Routes = [
         loadComponent: () => import('./settings.component').then((m) => m.SettingsComponent),
       },
       {
+        path: 'contas',
+        title: 'Contas · Aloca',
+        loadComponent: () =>
+          import('./accounts/accounts.component').then((m) => m.AccountsComponent),
+      },
+      {
         path: 'categorias',
         title: 'Categorias · Aloca',
         loadComponent: () =>

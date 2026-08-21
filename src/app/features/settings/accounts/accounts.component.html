@@ -1,0 +1,234 @@
+<header class="ui-page-header">
+  <h1>Contas</h1>
+  <button type="button" appButton (click)="openCreate()">Nova conta</button>
+</header>
+
+@if (loadError()) {
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Carregando…</p>
+} @else if (service.accounts().length === 0) {
+  <app-empty-state
+    title="Nenhuma conta cadastrada"
+    description="Todo lançamento sai de uma conta ou entra nela — é o que permite dizer quanto você tem, e não só quanto entrou e saiu. Cadastre onde seu dinheiro está: conta corrente, poupança, ou o dinheiro em espécie."
+  >
+    <button type="button" appButton (click)="openCreate()">Nova conta</button>
+  </app-empty-state>
+} @else {
+  @if (active().length > 0) {
+    <app-card [flush]="true">
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Conta</th>
+            <th>Tipo</th>
+            <th class="numeric">Saldo atual</th>
+            <th class="numeric">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of active(); track account.id) {
+            <tr>
+              <td>
+                <span class="account-name">{{ account.name }}</span>
+                <!-- O saldo vem quebrado nas parcelas que o formam: quando o
+                     número parecer errado, a própria linha diz de onde veio. -->
+                <span class="breakdown muted">
+                  {{ account.initialBalance | money }} de saldo inicial em
+                  {{ account.initialDate }} · entradas {{ account.paidIncome | money }} · saídas
+                  {{ account.paidExpense | money }}
+                </span>
+              </td>
+              <td>{{ typeLabel(account.type) }}</td>
+              <td class="numeric balance">{{ account.currentBalance | money }}</td>
+              <td class="numeric actions">
+                <button type="button" appButton="ghost" size="sm" (click)="openEdit(account)">
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  [disabled]="saving()"
+                  (click)="archive(account)"
+                >
+                  Arquivar
+                </button>
+                <button type="button" appButton="ghost" size="sm" (click)="confirming.set(account)">
+                  Excluir
+                </button>
+              </td>
+            </tr>
+
+            <!-- DINHEIRO QUE A LISTA MOSTRA E O SALDO NÃO CONTOU. Aparece
+                 sozinho, e não como nota de rodapé: sem isso o saldo pareceria
+                 errado, e a pessoa procuraria o erro no lugar errado. -->
+            @if (account.disregardedBeforeInitialDate.count > 0) {
+              <tr class="disregarded">
+                <td colspan="4">
+                  <strong>{{ account.disregardedBeforeInitialDate.count }}</strong>
+                  lançamento(s) pago(s) são anteriores a
+                  <strong>{{ account.initialDate }}</strong> e ficam de fora deste saldo, somando
+                  <strong>{{ account.disregardedBeforeInitialDate.net | money }}</strong
+                  >. Eles continuam na lista de lançamentos. Para trazê-los para o saldo, lance um
+                  ajuste explícito — o saldo inicial não é reescrito.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </app-card>
+  }
+
+  @if (archived().length > 0) {
+    <section class="group archived">
+      <header><h2>Arquivadas</h2></header>
+      <p class="muted section-note">
+        Não aparecem ao lançar e não entram no saldo consolidado da Início — arquivar é declarar que
+        a conta saiu de uso. O que já foi lançado nelas continua valendo. Desarquive para voltar a
+        usá-las.
+      </p>
+
+      <app-card [flush]="true">
+        <table appDataTable>
+          <thead>
+            <tr>
+              <th>Conta</th>
+              <th>Tipo</th>
+              <th class="numeric">Saldo</th>
+              <th class="numeric">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of archived(); track account.id) {
+              <tr>
+                <td>{{ account.name }}</td>
+                <td>{{ typeLabel(account.type) }}</td>
+                <td class="numeric balance">{{ account.currentBalance | money }}</td>
+                <td class="numeric actions">
+                  <button
+                    type="button"
+                    appButton="ghost"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="unarchive(account)"
+                  >
+                    Desarquivar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
+    </section>
+  }
+}
+
+@if (open()) {
+  <app-modal [title]="editing() ? 'Editar conta' : 'Nova conta'" (dismiss)="closeForm()">
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (formError().general.length) {
+        <div class="ui-alert is-negative" role="alert">
+          @for (message of formError().general; track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      <div class="ui-field">
+        <label for="account-name">Nome</label>
+        <input id="account-name" type="text" maxlength="80" formControlName="name" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <app-field-errors [messages]="['Informe o nome da conta.']" />
+        }
+        <app-field-errors [messages]="formError().fields['name'] ?? []" />
+      </div>
+
+      <div class="ui-field">
+        <label for="account-type">Tipo</label>
+        <select id="account-type" formControlName="type">
+          @for (option of types; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <app-field-errors [messages]="formError().fields['type'] ?? []" />
+      </div>
+
+      <div class="ui-field">
+        <label for="account-balance">Saldo inicial</label>
+        <input id="account-balance" type="text" appDecimalMask formControlName="initialBalance" />
+        <span class="hint">
+          Quanto a conta tinha na data abaixo. Aceita negativo, para cheque especial. É o único
+          valor de caixa que o sistema não calcula sozinho — daqui para frente, quem move o saldo
+          são os lançamentos pagos.
+          @if (form.controls.initialBalance.disabled) {
+            <strong class="locked">
+              Esta conta já tem lançamento: o ponto de partida não pode mais ser reescrito, porque
+              isso deslocaria o saldo atual inteiro sem deixar rastro. Para corrigir uma diferença,
+              lance um ajuste na conta.
+            </strong>
+          }
+        </span>
+        @if (form.controls.initialBalance.touched && form.controls.initialBalance.errors) {
+          <app-field-errors [messages]="['Informe o saldo, como 1.500,00 ou -80,00.']" />
+        }
+        <app-field-errors [messages]="formError().fields['initialBalance'] ?? []" />
+      </div>
+
+      <div class="ui-field">
+        <label for="account-date">Data do saldo inicial</label>
+        <input id="account-date" type="date" formControlName="initialDate" />
+        <span class="hint">
+          Normalmente hoje. Lançamentos pagos a partir dela entram no saldo; anteriores ficam de
+          fora e são mostrados à parte.
+        </span>
+        <app-field-errors [messages]="formError().fields['initialDate'] ?? []" />
+      </div>
+
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="closeForm()">Cancelar</button>
+        <button type="submit" appButton [disabled]="saving()">
+          {{ saving() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (confirming(); as target) {
+  <app-modal
+    [title]="blocked() ? 'Não dá para excluir' : 'Excluir conta'"
+    (dismiss)="confirming.set(null); blocked.set('')"
+  >
+    @if (blocked(); as reason) {
+      <p class="ui-alert" role="status">{{ reason }}</p>
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="confirming.set(null); blocked.set('')">
+          Voltar
+        </button>
+        <button type="button" appButton [disabled]="saving()" (click)="archive(target)">
+          Arquivar
+        </button>
+      </div>
+    } @else {
+      <p>
+        Excluir <strong>{{ target.name }}</strong
+        >?
+      </p>
+      <p class="muted">
+        Só é possível enquanto a conta não tem nenhum lançamento. Com histórico, a API recusa e
+        oferece o arquivamento — o histórico não pode ficar sem conta.
+      </p>
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
+        <button type="button" appButton="danger" [disabled]="saving()" (click)="remove(target)">
+          {{ saving() ? 'Excluindo…' : 'Excluir' }}
+        </button>
+      </div>
+    }
+  </app-modal>
+}

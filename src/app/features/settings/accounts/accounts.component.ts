@@ -1,0 +1,259 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { parseApiError } from '../../../core/http/api-errors';
+import {
+  ACCOUNT_TYPES,
+  Account,
+  AccountEntity,
+  AccountType,
+  accountTypeLabel,
+} from '../../../core/models/account.models';
+import { AccountsService } from '../../../core/services/accounts.service';
+import { CardComponent } from '../../../shared/components/card.component';
+import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
+import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
+import { ModalComponent } from '../../../shared/components/modal.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
+
+/** Hoje, em `YYYY-MM-DD` — o `initialDate` normal é o dia do cadastro. */
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Contas de caixa: onde o dinheiro está.
+ *
+ * O SALDO INICIAL É O ÚNICO VALOR DE CAIXA QUE O SISTEMA NÃO DERIVA. Todo o
+ * resto do saldo vem dos lançamentos pagos. Por isso ele deixa de ser
+ * editável assim que a conta recebe o primeiro lançamento: reescrevê-lo
+ * deslocaria o saldo atual inteiro sem deixar rastro, e a API responde 409
+ * dizendo exatamente isso. A tela não esconde os campos — ela explica.
+ */
+@Component({
+  selector: 'app-accounts',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    ModalComponent,
+    FieldErrorsComponent,
+    CardComponent,
+    EmptyStateComponent,
+    ButtonDirective,
+    DataTableDirective,
+    DecimalMaskDirective,
+    MoneyPipe,
+  ],
+  templateUrl: './accounts.component.html',
+  styleUrl: './accounts.component.scss',
+})
+export class AccountsComponent {
+  protected readonly service = inject(AccountsService);
+
+  protected readonly types = ACCOUNT_TYPES;
+  protected readonly typeLabel = accountTypeLabel;
+
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    name: ['', [Validators.required]],
+    type: ['CHECKING' as AccountType, [Validators.required]],
+    initialBalance: ['', [Validators.required, decimalValidator]],
+    initialDate: [today(), [Validators.required]],
+  });
+
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly loadError = signal('');
+  protected readonly editing = signal<Account | null>(null);
+  protected readonly creating = signal(false);
+  protected readonly confirming = signal<Account | null>(null);
+  protected readonly formError = signal(parseApiError(null));
+  /** Recusa da API ao excluir conta com histórico; o modal passa a oferecer arquivar. */
+  protected readonly blocked = signal('');
+
+  protected readonly active = this.service.active;
+  protected readonly archived = this.service.archived;
+
+  protected readonly open = computed(() => this.creating() || !!this.editing());
+
+  constructor() {
+    // Esta é a única tela que pede as arquivadas: é aqui que se desarquiva.
+    this.service.list(true).subscribe({
+      next: () => this.loading.set(false),
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set('Não foi possível carregar as contas.');
+      },
+    });
+  }
+
+  protected openCreate(): void {
+    this.form.reset({ name: '', type: 'CHECKING', initialBalance: '', initialDate: today() });
+    this.form.controls.initialBalance.enable();
+    this.form.controls.initialDate.enable();
+    this.formError.set(parseApiError(null));
+    this.editing.set(null);
+    this.creating.set(true);
+  }
+
+  protected openEdit(account: Account): void {
+    this.form.reset({
+      name: account.name,
+      type: account.type,
+      initialBalance: account.initialBalance,
+      initialDate: account.initialDate,
+    });
+    // Com lançamento, o ponto de partida vira histórico: os campos ficam
+    // VISÍVEIS e desabilitados, com a razão escrita ao lado. Escondê-los
+    // faria a pessoa procurar onde some o que ela viu na criação.
+    if (this.hasEntries(account)) {
+      this.form.controls.initialBalance.disable();
+      this.form.controls.initialDate.disable();
+    } else {
+      this.form.controls.initialBalance.enable();
+      this.form.controls.initialDate.enable();
+    }
+    this.formError.set(parseApiError(null));
+    this.creating.set(false);
+    this.editing.set(account);
+  }
+
+  /**
+   * "Tem lançamento?" sem uma chamada a mais: o saldo já vem quebrado nas
+   * parcelas que o formam, e movimento pago aparece em `paidIncome`/
+   * `paidExpense`. Não é exato para conta que só tem lançamento PENDENTE — e
+   * nesse caso a API recusa a edição com 409, que a tela mostra.
+   */
+  private hasEntries(account: Account): boolean {
+    return (
+      /[1-9]/.test(account.paidIncome) ||
+      /[1-9]/.test(account.paidExpense) ||
+      account.disregardedBeforeInitialDate.count > 0
+    );
+  }
+
+  protected closeForm(): void {
+    this.creating.set(false);
+    this.editing.set(null);
+  }
+
+  protected save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.saving()) return;
+
+    const value = this.form.getRawValue();
+    const target = this.editing();
+    const opening = this.form.controls.initialBalance.enabled;
+
+    const request = target
+      ? this.service.update(target.id, {
+          name: value.name,
+          type: value.type,
+          ...(opening
+            ? {
+                initialBalance: toApiDecimal(value.initialBalance),
+                initialDate: value.initialDate,
+              }
+            : {}),
+        })
+      : this.service.create({
+          name: value.name,
+          type: value.type,
+          initialBalance: toApiDecimal(value.initialBalance),
+          initialDate: value.initialDate,
+        });
+
+    this.saving.set(true);
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.closeForm();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.formError.set(this.describe(error));
+      },
+    });
+  }
+
+  protected remove(account: Account): void {
+    this.saving.set(true);
+    this.blocked.set('');
+    this.service.remove(account.id).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.confirming.set(null);
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        // 409 não é falha: é a API dizendo por que a conta precisa continuar
+        // existindo. A saída é arquivar, e o próprio aviso passa a oferecê-la.
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.blocked.set(messageOf(error));
+          return;
+        }
+        this.confirming.set(null);
+        this.loadError.set('Não foi possível excluir a conta.');
+      },
+    });
+  }
+
+  protected archive(account: Account): void {
+    this.run(this.service.archive(account.id), 'Não foi possível arquivar a conta.');
+  }
+
+  protected unarchive(account: Account): void {
+    this.run(this.service.unarchive(account.id), 'Não foi possível desarquivar a conta.');
+  }
+
+  /** Arquivar/desarquivar não tem confirmação: são reversíveis um no outro. */
+  private run(request: Observable<AccountEntity>, failure: string): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.loadError.set('');
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.confirming.set(null);
+        this.blocked.set('');
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.loadError.set(
+          error instanceof HttpErrorResponse && error.status === 409 ? messageOf(error) : failure,
+        );
+      },
+    });
+  }
+
+  /**
+   * 409 na escrita tem dois casos, e os dois vêm com mensagem pronta da API:
+   * nome repetido (que pode apontar para uma conta arquivada, e aí o caminho
+   * é desarquivar) e reescrita de saldo inicial em conta com histórico.
+   * Inventar frase genérica aqui esconderia a saída que a API já indica.
+   */
+  private describe(error: unknown) {
+    if (error instanceof HttpErrorResponse && error.status === 409) {
+      const message = messageOf(error);
+      const field = message.includes('saldo inicial') ? 'initialBalance' : 'name';
+      return { fields: { [field]: [message] }, general: [] };
+    }
+    return parseApiError(error, ['name', 'type', 'initialBalance', 'initialDate']);
+  }
+
+  /** Há valor diferente de zero? Teste textual, sem converter dinheiro. */
+  protected hasValue(value: string | null | undefined): boolean {
+    return !!value && /[1-9]/.test(value);
+  }
+}
+
+/** A mensagem que a API escreveu, que é mais específica que qualquer genérica. */
+function messageOf(error: HttpErrorResponse): string {
+  const body = error.error as { message?: string | string[] } | null;
+  const message = Array.isArray(body?.message) ? body?.message[0] : body?.message;
+  return message ?? 'A API recusou a operação.';
+}

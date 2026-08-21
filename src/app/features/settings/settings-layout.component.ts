@@ -3,7 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 
 /**
- * Casca de Ajustes: perfil e os três cadastros de apoio.
+ * Casca de Ajustes: perfil e os cadastros de apoio.
  *
  * Os cadastros vieram para cá na reorganização do menu porque ninguém abre o
  * app para gerenciar corretora — o caminho normal é a criação inline dentro

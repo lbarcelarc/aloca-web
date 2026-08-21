@@ -1,0 +1,53 @@
+.account-name {
+  display: block;
+  font-weight: 600;
+}
+
+/* O saldo aberto nas parcelas que o formam, na própria linha. */
+.breakdown {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.balance {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/**
+ * A linha do que ficou de fora do saldo. Tom de atenção, não de erro: não é
+ * defeito, é uma diferença que precisa ser dita.
+ */
+.disregarded td {
+  padding-top: 0;
+  border-top: 0;
+  color: var(--warning);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.group {
+  margin-top: var(--space-8);
+}
+
+.group h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.section-note {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.locked {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--warning);
+}
