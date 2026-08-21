@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CreateTransactionPayload,
+  CreateTransferPayload,
   Transaction,
   TransactionFilters,
   TransactionsSummary,
@@ -71,6 +72,30 @@ export class TransactionsService {
   markPaid(id: string): Observable<Transaction> {
     // Sem `paidAt`: a API assume "agora", que é o caso de uso da tela.
     return this.http.patch<Transaction>(`${this.url}/${id}/pay`, {});
+  }
+
+  /**
+   * Desfaz o pagamento: PAID volta a PENDING e `paidAt` é limpo.
+   *
+   * É o par que faltava para `/pay`, e existe porque lançamento pago é
+   * imutável — a API recusa editar, cancelar ou excluir um pago, apontando
+   * este endpoint. Enquanto pendente, o valor sai do saldo da conta: o
+   * dinheiro volta a ser "previsto", não "movido".
+   */
+  unpay(id: string): Observable<Transaction> {
+    return this.http.patch<Transaction>(`${this.url}/${id}/unpay`, {});
+  }
+
+  /**
+   * Transferência entre contas próprias — endpoint separado, porque os campos
+   * são incompatíveis com os de um lançamento (sem categoria, sem parcela).
+   *
+   * Devolve UM registro, não dois: a transferência é um evento com conta de
+   * origem e de destino, e é isso que impede o par de sair de sincronia e
+   * fazer dinheiro sumir ou nascer.
+   */
+  transfer(payload: CreateTransferPayload): Observable<Transaction> {
+    return this.http.post<Transaction>(`${this.url}/transfer`, payload);
   }
 
   cancel(id: string): Observable<Transaction> {

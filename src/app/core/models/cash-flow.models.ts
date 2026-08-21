@@ -7,6 +7,20 @@
  */
 
 export type CashFlowType = 'INCOME' | 'EXPENSE';
+
+/**
+ * O que a LINHA representa, que é um superconjunto do tipo da categoria.
+ *
+ * `TRANSFER` não é receita nem despesa: é o mesmo dinheiro mudando de conta.
+ * Fica fora de todo total de receita/despesa e de todo relatório por
+ * categoria — na API isso é por construção, não por filtro, porque os
+ * agregados selecionam INCOME e EXPENSE e quem não é nenhum dos dois nunca
+ * entra.
+ *
+ * Separado de `CashFlowType` de propósito: categoria continua sendo só de
+ * receita ou despesa, e uma categoria de transferência não existe.
+ */
+export type TransactionKind = CashFlowType | 'TRANSFER';
 export type TransactionStatus = 'PENDING' | 'PAID' | 'CANCELED';
 
 export interface Category {
@@ -54,7 +68,7 @@ export interface UpdateCategoryPayload {
  */
 export interface Transaction {
   id: string;
-  type: CashFlowType;
+  type: TransactionKind;
   status: TransactionStatus;
   amount: string;
   description: string;
@@ -65,8 +79,19 @@ export interface Transaction {
    * Nome da categoria no momento do lançamento. Renomear a categoria **não**
    * altera lançamentos passados — exibir o nome histórico aqui é o
    * comportamento correto, não um dado defasado.
+   *
+   * **NULO em transferência**, que não tem categoria para congelar. Todo
+   * ponto que exibe este campo precisa tratar o nulo: interpolar direto
+   * mostraria célula vazia na primeira transferência criada.
    */
-  categoryNameSnapshot: string;
+  categoryNameSnapshot: string | null;
+
+  /**
+   * Conta de DESTINO, preenchida só em `TRANSFER` — nela, `accountId` é a
+   * origem. A transferência é UM registro, não duas linhas: um evento, um
+   * status, uma data de pagamento.
+   */
+  destinationAccountId: string | null;
   competenceDate: string;
   dueDate: string;
   paidAt: string | null;
@@ -89,6 +114,26 @@ export interface CreateTransactionPayload {
   competenceDate: string;
   dueDate: string;
   installmentTotal?: number;
+  notes?: string;
+}
+
+/**
+ * Transferência entre contas próprias. Endpoint e payload PRÓPRIOS
+ * (`POST /transactions/transfer`), porque os campos são incompatíveis com os
+ * de um lançamento: aqui não há categoria e não há parcelamento; lá o
+ * `categoryId` é obrigatório.
+ *
+ * Nasce PENDING: o dinheiro só troca de conta no saldo quando é marcada como
+ * paga.
+ */
+export interface CreateTransferPayload {
+  description: string;
+  fromAccountId: string;
+  /** Precisa ser diferente da origem — a API recusa com 400, e o banco também. */
+  toAccountId: string;
+  amount: string;
+  competenceDate: string;
+  dueDate: string;
   notes?: string;
 }
 
@@ -145,6 +190,12 @@ export interface TransactionsSummary {
   income: TransactionsSummaryTotals;
   expense: TransactionsSummaryTotals;
   balance: TransactionsSummaryBalance;
+  /**
+   * Transferências do mês, FORA de `balance` de propósito: elas não somam nem
+   * subtraem do resultado do mês, porque o dinheiro não entrou nem saiu do
+   * conjunto de contas — só mudou de lugar.
+   */
+  transfers: TransactionsSummaryTotals;
 }
 
 export interface TransactionFilters {

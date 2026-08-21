@@ -17,6 +17,7 @@ function parcel(overrides: Partial<Transaction> = {}): Transaction {
     description: 'Geladeira',
     categoryId: 'cat-1',
     accountId: 'acc-1',
+    destinationAccountId: null,
     categoryNameSnapshot: 'Casa',
     competenceDate: '2026-08-01',
     dueDate: '2026-08-10',
@@ -100,12 +101,40 @@ describe('TransactionsComponent', () => {
     expect(actionsOf(element)).toEqual(['Pagar', 'Editar', 'Editar série', 'Cancelar', 'Excluir']);
   });
 
-  it('não oferece nenhuma ação que a API recusaria numa parcela paga', () => {
+  it('numa parcela paga oferece só desfazer o pagamento, que é o que a API aceita', () => {
+    // A API recusa editar, cancelar e excluir uma paga, apontando o /unpay.
+    // Antes a tela só informava isso; agora ela oferece o caminho — e
+    // continua não oferecendo nenhuma das três que seriam recusadas.
     const element = render([parcel({ status: 'PAID', paidAt: '2026-08-10T14:30:00.000Z' })]);
 
-    expect(actionsOf(element)).toEqual([]);
-    expect(text(element)).toContain('Paga — não pode ser editada nem excluída');
+    expect(actionsOf(element)).toEqual(['Desfazer pagamento']);
     expect(text(element)).toContain('em 10/08/2026');
+  });
+
+  it('renderiza transferência sem categoria, sem sinal e sem oferecer edição', () => {
+    // O RISCO DESTE BLOCO: `categoryNameSnapshot` é NULO só em transferência.
+    // Interpolar direto deixaria a célula vazia, parecendo dado faltando — e o
+    // sinal de despesa pintaria de vermelho um dinheiro que não foi gasto.
+    const element = render([
+      parcel({
+        type: 'TRANSFER',
+        categoryId: null,
+        categoryNameSnapshot: null,
+        destinationAccountId: 'acc-2',
+        installmentNumber: 1,
+        installmentTotal: 1,
+        description: 'Reserva do mês',
+      }),
+    ]);
+
+    expect(text(element)).toContain('Transferência');
+    // Nem "receita" nem "despesa": não é nenhuma das duas.
+    expect(text(element)).not.toContain('despesa');
+    expect(text(element)).not.toContain('receita');
+    // Editar levaria a um formulário que exige categoria, e a API responde
+    // 400 a `categoryId` numa transferência.
+    expect(actionsOf(element)).not.toContain('Editar');
+    expect(actionsOf(element)).toContain('Pagar');
   });
 
   it('não oferece ações numa transação cancelada', () => {

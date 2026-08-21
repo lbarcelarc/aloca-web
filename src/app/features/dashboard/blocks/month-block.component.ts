@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { monthLabel } from '../../../shared/format/month';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 
 /**
@@ -19,7 +20,7 @@ import { SignedValueComponent } from '../../../shared/components/signed-value.co
 @Component({
   selector: 'app-month-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective, SignedValueComponent],
+  imports: [RouterLink, ButtonDirective, SignedValueComponent, MoneyPipe],
   templateUrl: './month-block.component.html',
   styleUrl: './month-block.component.scss',
 })
@@ -38,6 +39,20 @@ export class MonthBlockComponent {
   });
 
   /** Há valor pendente a destacar? Teste textual, sem converter dinheiro. */
+  /**
+   * Transferências do mês, ou `null` quando não houve nenhuma.
+   *
+   * Elas vêm num bloco PRÓPRIO do resumo, fora de `balance`, porque não somam
+   * nem subtraem do resultado — o dinheiro não entrou nem saiu do conjunto de
+   * contas. A linha só aparece quando existe transferência: sem isso seria
+   * ruído permanente para quem nunca transfere.
+   */
+  protected readonly transfers = computed(() => {
+    const moved = this.state().data?.transfers;
+    if (!moved) return null;
+    return moved.count.pending + moved.count.paid > 0 ? moved : null;
+  });
+
   protected readonly hasPending = computed(() => {
     const data = this.state().data;
     return !!data && (/[1-9]/.test(data.income.pending) || /[1-9]/.test(data.expense.pending));

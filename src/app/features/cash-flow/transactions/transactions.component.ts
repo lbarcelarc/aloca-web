@@ -23,6 +23,7 @@ import {
   shortDate,
 } from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
+import { TransferFormComponent } from '../transfers/transfer-form.component';
 import { TransactionFormComponent, TransactionFormMode } from './transaction-form.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -37,9 +38,15 @@ const STATUS_LABEL: Record<TransactionStatus, string> = {
   CANCELED: 'Cancelada',
 };
 
-/** Ação destrutiva aguardando confirmação. */
+/**
+ * Ação que muda estado e pede confirmação.
+ *
+ * `unpay` está aqui, junto de cancelar e excluir, porque também move dinheiro
+ * no saldo — desfazer um pagamento tira o valor do saldo da conta. A diferença
+ * é que ela é reversível (basta pagar de novo), então o botão não é vermelho.
+ */
 interface Confirmation {
-  action: 'cancel' | 'delete';
+  action: 'cancel' | 'delete' | 'unpay';
   transaction: Transaction;
 }
 
@@ -57,6 +64,7 @@ interface Confirmation {
     BadgeDirective,
     DataTableDirective,
     SignedValueComponent,
+    TransferFormComponent,
   ],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss',
@@ -99,10 +107,18 @@ export class TransactionsComponent {
    */
   private readonly openByLink = computed(() => this.params()?.get('novo') === '1');
 
+  /**
+   * `?transferir=1` abre a transferência direto — é como a recusa de arquivar
+   * conta com saldo entrega quem clicou em "transferir o saldo", sem obrigar a
+   * pessoa a achar o botão na tela.
+   */
+  private readonly transferByLink = computed(() => this.params()?.get('transferir') === '1');
+
   protected readonly formMode = signal<TransactionFormMode | null>(null);
   protected readonly editing = signal<Transaction | null>(null);
   protected readonly confirming = signal<Confirmation | null>(null);
 
+  protected readonly transferring = signal(false);
   protected readonly seriesOf = signal<Transaction | null>(null);
   protected readonly series = signal<Transaction[]>([]);
   protected readonly seriesLoading = signal(false);
@@ -115,6 +131,19 @@ export class TransactionsComponent {
 
   protected readonly statusLabel = (status: TransactionStatus) => STATUS_LABEL[status];
   protected readonly due = (item: Transaction) => shortDate(item.dueDate);
+
+  /**
+   * "Corrente → Reserva", resolvido pelo cadastro de contas.
+   *
+   * A transação carrega só os ids: ao contrário da categoria, a conta não tem
+   * snapshot de nome, porque conta com lançamento nunca é excluída — o nome
+   * está sempre alcançável.
+   */
+  protected transferRoute(item: Transaction): string {
+    const name = (id: string | null) =>
+      this.accounts.accounts().find((account) => account.id === id)?.name ?? '—';
+    return `${name(item.accountId)} → ${name(item.destinationAccountId)}`;
+  }
   protected readonly paidOn = (item: Transaction) => fullDate(item.paidAt ?? '');
 
   constructor() {
@@ -124,6 +153,9 @@ export class TransactionsComponent {
     // Quem chegou pelo botão flutuante já entra com o formulário aberto.
     effect(() => {
       if (this.openByLink()) this.formMode.set('create');
+    });
+    effect(() => {
+      if (this.transferByLink()) this.transferring.set(true);
     });
     this.categories.ensureLoaded();
     this.accounts.ensureLoaded();
@@ -225,6 +257,27 @@ export class TransactionsComponent {
     });
   }
 
+  protected onTransferred(): void {
+    this.closeTransfer();
+    this.actionError.set('');
+    // A transferência muda o saldo das duas contas: a lista em memória
+    // ficaria desatualizada nos dois lados sem este recarregamento.
+    this.accounts.list().subscribe({ error: () => undefined });
+    this.reload();
+  }
+
+  /** Fechar limpa o parâmetro: senão o F5 reabriria e a URL mentiria. */
+  protected closeTransfer(): void {
+    this.transferring.set(false);
+    if (this.transferByLink()) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { transferir: null },
+        queryParamsHandling: 'merge',
+      });
+    }
+  }
+
   protected confirm(target: Confirmation): void {
     if (this.busy()) return;
     this.busy.set(true);
@@ -232,7 +285,9 @@ export class TransactionsComponent {
     const request =
       target.action === 'delete'
         ? this.service.remove(target.transaction.id)
-        : this.service.cancel(target.transaction.id);
+        : target.action === 'unpay'
+          ? this.service.unpay(target.transaction.id)
+          : this.service.cancel(target.transaction.id);
 
     request.subscribe({
       next: () => {
@@ -246,9 +301,11 @@ export class TransactionsComponent {
         this.actionError.set(
           describeTransactionError(
             error,
-            target.action === 'delete'
-              ? 'Não foi possível excluir o lançamento.'
-              : 'Não foi possível cancelar o lançamento.',
+            target.action === 'unpay'
+              ? 'Não foi possível desfazer o pagamento.'
+              : target.action === 'delete'
+                ? 'Não foi possível excluir o lançamento.'
+                : 'Não foi possível cancelar o lançamento.',
           ),
         );
       },

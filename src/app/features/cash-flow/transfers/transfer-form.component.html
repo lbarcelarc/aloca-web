@@ -1,0 +1,94 @@
+<app-modal title="Transferir entre contas" (dismiss)="dismissed.emit()">
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <!-- A frase mais importante da tela. Sem ela, a pessoa procura a
+         transferência no gasto do mês, não acha, e conclui que o app perdeu
+         um lançamento. -->
+    <p class="ui-alert" role="note">
+      <strong>Transferência não é receita nem despesa.</strong>
+      É o mesmo dinheiro mudando de lugar: sai de uma conta sua e entra em outra. Por isso ela
+      <strong>não entra no gasto do mês</strong>, não aparece no relatório por categoria e não
+      altera o resultado do período — só muda onde o dinheiro está.
+    </p>
+
+    @if (submitError()) {
+      <div class="ui-alert is-negative" role="alert">{{ submitError() }}</div>
+    }
+
+    <div class="ui-field">
+      <label for="transfer-from">De</label>
+      <select id="transfer-from" formControlName="fromAccountId">
+        <option value="">Selecione…</option>
+        @for (account of accounts.active(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+      <span class="hint">Conta de origem, de onde o dinheiro sai.</span>
+      @if (form.controls.fromAccountId.touched && form.controls.fromAccountId.invalid) {
+        <app-field-errors [messages]="['Escolha a conta de origem.']" />
+      }
+      <app-field-errors [messages]="apiError().fields['fromAccountId'] ?? []" />
+    </div>
+
+    <div class="ui-field">
+      <label for="transfer-to">Para</label>
+      <select id="transfer-to" formControlName="toAccountId">
+        <option value="">Selecione…</option>
+        @for (account of accounts.active(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+      @if (sameAccount()) {
+        <app-field-errors [messages]="['Origem e destino precisam ser contas diferentes.']" />
+      } @else if (form.controls.toAccountId.touched && form.controls.toAccountId.invalid) {
+        <app-field-errors [messages]="['Escolha a conta de destino.']" />
+      }
+      <app-field-errors [messages]="apiError().fields['toAccountId'] ?? []" />
+    </div>
+
+    <div class="ui-field">
+      <label for="transfer-amount">Valor</label>
+      <input id="transfer-amount" type="text" appDecimalMask formControlName="amount" />
+      <span class="hint">
+        O valor chega inteiro na conta de destino — transferência não parcela.
+      </span>
+      @if (form.controls.amount.touched && form.controls.amount.errors) {
+        <app-field-errors [messages]="['Informe o valor, como 500,00.']" />
+      }
+      <app-field-errors [messages]="apiError().fields['amount'] ?? []" />
+    </div>
+
+    <div class="ui-field">
+      <label for="transfer-description">Descrição</label>
+      <input id="transfer-description" type="text" maxlength="160" formControlName="description" />
+      <span class="hint">Não há categoria: transferência não é gasto.</span>
+      @if (form.controls.description.touched && form.controls.description.invalid) {
+        <app-field-errors [messages]="['Descreva a transferência.']" />
+      }
+      <app-field-errors [messages]="apiError().fields['description'] ?? []" />
+    </div>
+
+    <div class="ui-field">
+      <label for="transfer-date">Data</label>
+      <input id="transfer-date" type="date" formControlName="dueDate" />
+      <!-- Nasce pendente, como qualquer lançamento: o saldo conta o que se
+           moveu, não o que se pretende mover. -->
+      <span class="hint">
+        Ela nasce <strong>pendente</strong>. O dinheiro só troca de conta no saldo quando você a
+        marcar como paga.
+      </span>
+      <app-field-errors [messages]="apiError().fields['dueDate'] ?? []" />
+    </div>
+
+    <div class="ui-field">
+      <label for="transfer-notes">Observação</label>
+      <input id="transfer-notes" type="text" maxlength="500" formControlName="notes" />
+    </div>
+
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>
+      <button type="submit" appButton [disabled]="saving()">
+        {{ saving() ? 'Registrando…' : 'Registrar transferência' }}
+      </button>
+    </div>
+  </form>
+</app-modal>

@@ -142,9 +142,21 @@ export class TransactionFormComponent implements OnInit {
     }
 
     if (!target) return;
-    this.typeSignal.set(target.type);
+
+    /**
+     * ESTE FORMULÁRIO NÃO EDITA TRANSFERÊNCIA, e o `narrow` abaixo é onde
+     * isso fica visível: `Transaction.type` passou a incluir `TRANSFER`, e
+     * receita/despesa é o que este formulário sabe montar — ele exige
+     * categoria, e a API recusa `categoryId` numa transferência com 400.
+     *
+     * Quem impede a abertura é a lista, que não oferece "Editar" em linha de
+     * transferência. Aqui a conversão só garante que, se um dia oferecer, o
+     * compilador reclame antes do usuário.
+     */
+    const kind: CashFlowType = target.type === 'TRANSFER' ? 'EXPENSE' : target.type;
+    this.typeSignal.set(kind);
     this.form.patchValue({
-      type: target.type,
+      type: kind,
       description: target.description,
       categoryId: target.categoryId ?? '',
       accountId: target.accountId,

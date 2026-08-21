@@ -1,0 +1,7 @@
+/* O aviso abre o formulário e fica: é o que impede a pessoa de procurar a
+   transferência no gasto do mês. */
+.ui-alert[role='note'] {
+  margin-bottom: var(--space-5);
+  border-color: var(--border-strong);
+  line-height: var(--leading);
+}

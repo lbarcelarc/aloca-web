@@ -47,6 +47,18 @@
       </div>
     </dl>
 
+    <!-- A transferência do mês aparece AQUI, fora das três figuras: é onde a
+         pessoa vai procurá-la ao não achar no gasto. Dizer que ela existe e
+         que não entra no resultado é o que evita a conclusão de que o app
+         perdeu um lançamento. -->
+    @if (transfers(); as moved) {
+      <p class="note muted">
+        Fora do resultado: {{ moved.count.pending + moved.count.paid }}
+        {{ moved.count.pending + moved.count.paid === 1 ? 'transferência' : 'transferências' }}
+        somando {{ moved.total | money }} — dinheiro que mudou de conta, não que entrou ou saiu.
+      </p>
+    }
+
     <!-- Sem isto o número parece caixa realizado, e não é. -->
     <p class="note muted">
       @if (hasPending()) {

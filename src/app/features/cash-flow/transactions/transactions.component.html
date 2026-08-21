@@ -3,7 +3,12 @@
     <h1>Transações</h1>
     <app-month-picker [month]="month()" (monthChange)="pick($event)" />
   </div>
-  <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
+  <div class="header-actions">
+    <button type="button" appButton="secondary" (click)="transferring.set(true)">
+      Transferir entre contas
+    </button>
+    <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
+  </div>
 </header>
 
 @if (categoryId()) {
@@ -94,17 +99,36 @@
                 }
               }
             </td>
-            <td>{{ item.categoryNameSnapshot }}</td>
+            <!-- `categoryNameSnapshot` é NULO em transferência, que não tem
+                 categoria para congelar. Interpolar direto deixaria a célula
+                 vazia e pareceria dado faltando — aqui a ausência é explicada. -->
+            <td>
+              @if (item.type === 'TRANSFER') {
+                <span appBadge="neutral">Transferência</span>
+                <span class="hint-inline">{{ transferRoute(item) }}</span>
+              } @else {
+                {{ item.categoryNameSnapshot }}
+              }
+            </td>
             <td class="numeric">
               <!-- O sinal não está no valor: a API manda "100.00" nos dois
                    casos e quem classifica é o `type`. Não há coluna de tipo na
-                   tabela, então a palavra vem junto do número. -->
-              <app-signed-value
-                [value]="item.amount"
-                [sign]="item.type === 'INCOME' ? 'positive' : 'negative'"
-                positiveLabel="receita"
-                negativeLabel="despesa"
-              />
+                   tabela, então a palavra vem junto do número.
+
+                   TRANSFERÊNCIA NÃO LEVA SINAL, e isso não é omissão: ela não
+                   é receita nem despesa. Pintá-la de vermelho com um menos
+                   diria que houve gasto, e não houve — o dinheiro continua
+                   todo com o dono, em outra conta. -->
+              @if (item.type === 'TRANSFER') {
+                <span class="tabular">{{ item.amount | money }}</span>
+              } @else {
+                <app-signed-value
+                  [value]="item.amount"
+                  [sign]="item.type === 'INCOME' ? 'positive' : 'negative'"
+                  positiveLabel="receita"
+                  negativeLabel="despesa"
+                />
+              }
             </td>
             <td>
               <span class="status" [class]="item.status.toLowerCase()">
@@ -119,9 +143,14 @@
                    não edita, não cancela e não exclui. -->
               @if (item.status === 'PENDING') {
                 <button type="button" appButton="ghost" size="sm" (click)="pay(item)">Pagar</button>
-                <button type="button" appButton="ghost" size="sm" (click)="openEdit(item)">
-                  Editar
-                </button>
+                <!-- Transferência não entra neste formulário: ele exige
+                     categoria, e a API recusa `categoryId` numa transferência
+                     com 400. Editar transferência ainda não existe. -->
+                @if (item.type !== 'TRANSFER') {
+                  <button type="button" appButton="ghost" size="sm" (click)="openEdit(item)">
+                    Editar
+                  </button>
+                }
                 @if (item.installmentTotal > 1) {
                   <button type="button" appButton="ghost" size="sm" (click)="openSeriesEdit(item)">
                     Editar série
@@ -145,7 +174,18 @@
                   Excluir
                 </button>
               } @else if (item.status === 'PAID') {
-                <span class="muted">Paga — não pode ser editada nem excluída</span>
+                <!-- Paga é imutável na API: editar, cancelar e excluir são
+                     recusados apontando o /unpay. Em vez de só informar isso,
+                     a tela oferece o caminho. -->
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  [disabled]="busy()"
+                  (click)="confirming.set({ action: 'unpay', transaction: item })"
+                >
+                  Desfazer pagamento
+                </button>
               } @else {
                 <span class="muted">—</span>
               }
@@ -169,25 +209,55 @@
 
 @if (confirming(); as target) {
   <app-modal
-    [title]="target.action === 'delete' ? 'Excluir lançamento' : 'Cancelar lançamento'"
+    [title]="
+      target.action === 'unpay'
+        ? 'Desfazer pagamento'
+        : target.action === 'delete'
+          ? 'Excluir lançamento'
+          : 'Cancelar lançamento'
+    "
     (dismiss)="confirming.set(null)"
   >
-    <p>
-      {{ target.action === 'delete' ? 'Excluir' : 'Cancelar' }}
-      <strong>{{ target.transaction.description }}</strong>
-      ({{ target.transaction.amount | money }})?
-    </p>
-    @if (target.transaction.installmentTotal > 1) {
-      <p class="muted">
-        Afeta apenas a parcela {{ target.transaction.installmentNumber }} de
-        {{ target.transaction.installmentTotal }}. As outras parcelas continuam como estão.
+    @if (target.action === 'unpay') {
+      <p>
+        Desfazer o pagamento de <strong>{{ target.transaction.description }}</strong> ({{
+          target.transaction.amount | money
+        }})?
       </p>
+      <!-- O efeito no saldo é o ponto: sem dizer isto, "desfazer" soa como
+           desfazer um registro, e o que acontece é o dinheiro voltar a ser
+           previsto em vez de movido. -->
+      <p class="muted">
+        Ela volta a ficar <strong>pendente</strong> e o valor
+        <strong>sai do saldo da conta</strong> — enquanto pendente, o dinheiro conta como previsto,
+        não como movido. Aí ela volta a aceitar edição, cancelamento e exclusão, e pode ser paga de
+        novo depois.
+      </p>
+    } @else {
+      <p>
+        {{ target.action === 'delete' ? 'Excluir' : 'Cancelar' }}
+        <strong>{{ target.transaction.description }}</strong>
+        ({{ target.transaction.amount | money }})?
+      </p>
+      @if (target.transaction.installmentTotal > 1) {
+        <p class="muted">
+          Afeta apenas a parcela {{ target.transaction.installmentNumber }} de
+          {{ target.transaction.installmentTotal }}. As outras parcelas continuam como estão.
+        </p>
+      }
     }
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="confirming.set(null)">Voltar</button>
-      <button type="button" appButton="danger" [disabled]="busy()" (click)="confirm(target)">
-        {{ target.action === 'delete' ? 'Excluir' : 'Cancelar lançamento' }}
-      </button>
+      @if (target.action === 'unpay') {
+        <!-- Não é destrutivo: pagar de novo devolve ao estado anterior. -->
+        <button type="button" appButton [disabled]="busy()" (click)="confirm(target)">
+          Desfazer pagamento
+        </button>
+      } @else {
+        <button type="button" appButton="danger" [disabled]="busy()" (click)="confirm(target)">
+          {{ target.action === 'delete' ? 'Excluir' : 'Cancelar lançamento' }}
+        </button>
+      }
     </div>
   </app-modal>
 }
@@ -230,4 +300,8 @@
       <button type="button" appButton="secondary" (click)="seriesOf.set(null)">Fechar</button>
     </div>
   </app-modal>
+}
+
+@if (transferring()) {
+  <app-transfer-form (saved)="onTransferred()" (dismissed)="closeTransfer()" />
 }
