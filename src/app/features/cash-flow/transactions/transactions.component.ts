@@ -13,6 +13,7 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CategoriesService } from '../../../core/services/categories.service';
+import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService, seriesRootId } from '../../../core/services/transactions.service';
 import {
   fullDate,
@@ -65,6 +66,11 @@ export class TransactionsComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly categories = inject(CategoriesService);
+  /**
+   * A lista de contas decide o estado vazio: sem conta ativa, lançar é
+   * impossível, e o botão levaria a um formulário que a API recusaria.
+   */
+  protected readonly accounts = inject(AccountsService);
 
   private readonly params = toSignal(this.route.queryParamMap);
   protected readonly month = computed(() => safeMonth(this.params()?.get('month')));
@@ -120,6 +126,7 @@ export class TransactionsComponent {
       if (this.openByLink()) this.formMode.set('create');
     });
     this.categories.ensureLoaded();
+    this.accounts.ensureLoaded();
   }
 
   protected clearCategory(): void {

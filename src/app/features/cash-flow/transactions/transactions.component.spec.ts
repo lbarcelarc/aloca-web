@@ -16,6 +16,7 @@ function parcel(overrides: Partial<Transaction> = {}): Transaction {
     amount: '100.00',
     description: 'Geladeira',
     categoryId: 'cat-1',
+    accountId: 'acc-1',
     categoryNameSnapshot: 'Casa',
     competenceDate: '2026-08-01',
     dueDate: '2026-08-10',
@@ -42,7 +43,12 @@ describe('TransactionsComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  /** Responde à listagem do mês e à carga de categorias disparadas na abertura. */
+  /**
+   * Responde às três cargas da abertura: a listagem do mês, as categorias e as
+   * contas. A conta importa para o estado vazio — sem nenhuma ativa, a tela
+   * manda cadastrar conta em vez de oferecer "novo lançamento", porque a API
+   * recusa lançamento sem conta. Aqui devolvemos uma para exercitar a lista.
+   */
   function render(transactions: Transaction[]): HTMLElement {
     fixture.detectChanges();
     http
@@ -50,6 +56,10 @@ describe('TransactionsComponent', () => {
       .flush(transactions);
     const categories = http.match(`${environment.apiUrl}/categories`);
     categories.forEach((request) => request.flush([]));
+    const accounts = http.match((request) => request.url === `${environment.apiUrl}/accounts`);
+    accounts.forEach((request) =>
+      request.flush([{ id: 'acc-1', name: 'Nubank', archivedAt: null }]),
+    );
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }

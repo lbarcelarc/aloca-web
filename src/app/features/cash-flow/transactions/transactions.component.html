@@ -35,6 +35,16 @@
   >
     <button type="button" appButton (click)="clearCategory()">Ver todos os lançamentos</button>
   </app-empty-state>
+} @else if (accounts.ready() && accounts.active().length === 0) {
+  <!-- SEM CONTA NÃO SE LANÇA NADA: a conta é obrigatória no lançamento, e a
+       API recusa sem ela. Oferecer "Novo lançamento" aqui levaria a um
+       formulário que não tem como ser enviado. -->
+  <app-empty-state
+    title="Cadastre uma conta antes de lançar"
+    description="Todo lançamento sai de uma conta ou entra nela — é o que permite dizer quanto você tem, e não só quanto entrou e saiu. Comece cadastrando onde seu dinheiro está: conta corrente, poupança, ou dinheiro em espécie."
+  >
+    <a appButton routerLink="/ajustes/contas">Cadastrar conta</a>
+  </app-empty-state>
 } @else if (items().length === 0) {
   <app-empty-state
     title="Nada lançado em {{ label().toLowerCase() }}"

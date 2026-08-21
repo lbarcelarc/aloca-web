@@ -59,6 +59,8 @@ export interface Transaction {
   amount: string;
   description: string;
   categoryId: string | null;
+  /** Conta de onde o dinheiro sai ou para onde entra. Obrigatória desde o Bloco 3. */
+  accountId: string;
   /**
    * Nome da categoria no momento do lançamento. Renomear a categoria **não**
    * altera lançamentos passados — exibir o nome histórico aqui é o
@@ -80,6 +82,8 @@ export interface CreateTransactionPayload {
   type: CashFlowType;
   description: string;
   categoryId: string;
+  /** Obrigatório desde o Bloco 3: sem ele a API responde 400. */
+  accountId: string;
   /** Valor total do plano quando `installmentTotal > 1` — a API é quem divide. */
   amount: string;
   competenceDate: string;
@@ -92,6 +96,8 @@ export interface CreateTransactionPayload {
 export interface UpdateTransactionPayload {
   description?: string;
   categoryId?: string;
+  /** Mover de conta é permitido; a API recusa se a conta destino estiver arquivada. */
+  accountId?: string;
   amount?: string;
   dueDate?: string;
   notes?: string;

@@ -59,6 +59,29 @@
       <app-field-errors [messages]="apiError().fields['categoryId'] ?? []" />
     </div>
 
+    <!-- A conta é obrigatória desde o Bloco 3: é ela que transforma "quanto
+         entrou e saiu" em "quanto eu tenho". Arquivadas não aparecem — a API
+         recusa lançamento novo nelas com 409. -->
+    <div class="ui-field">
+      <label for="tx-account">Conta</label>
+      <select id="tx-account" formControlName="accountId">
+        <option value="">Selecione…</option>
+        @for (account of accounts.active(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+      <span class="hint">
+        De onde o dinheiro sai, ou para onde entra.
+        <button type="button" appButton="ghost" size="sm" (click)="quickAccount.set(true)">
+          Cadastrar conta
+        </button>
+      </span>
+      @if (form.controls.accountId.touched && form.controls.accountId.invalid) {
+        <app-field-errors [messages]="['Escolha a conta do lançamento.']" />
+      }
+      <app-field-errors [messages]="apiError().fields['accountId'] ?? []" />
+    </div>
+
     @if (mode() !== 'series') {
       <div class="ui-field">
         <label for="tx-amount">
@@ -157,6 +180,63 @@
     </div>
   </form>
 </app-modal>
+
+@if (quickAccount()) {
+  <app-modal title="Nova conta" (dismiss)="quickAccount.set(false)">
+    <form [formGroup]="accountForm" (ngSubmit)="createAccount()">
+      @if (accountError()) {
+        <div class="ui-alert is-negative" role="alert">{{ accountError() }}</div>
+      }
+
+      <div class="ui-field">
+        <label for="quick-account">Nome</label>
+        <input id="quick-account" type="text" maxlength="80" formControlName="name" />
+      </div>
+
+      <div class="ui-field">
+        <label for="quick-account-type">Tipo</label>
+        <select id="quick-account-type" formControlName="type">
+          @for (option of accountTypes; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="ui-field">
+        <label for="quick-account-balance">Saldo inicial</label>
+        <input
+          id="quick-account-balance"
+          type="text"
+          appDecimalMask
+          formControlName="initialBalance"
+        />
+        <!-- Pedido aqui, e não "depois": com o primeiro lançamento o ponto de
+             partida trava, e a API passa a recusar reescrevê-lo. -->
+        <span class="hint">
+          Quanto a conta tem hoje. É o único valor de caixa que o sistema não calcula sozinho, e
+          depois do primeiro lançamento ele não pode mais ser reescrito.
+        </span>
+        @if (
+          accountForm.controls.initialBalance.touched && accountForm.controls.initialBalance.errors
+        ) {
+          <app-field-errors [messages]="['Informe o saldo, como 1.500,00 ou -80,00.']" />
+        }
+      </div>
+
+      <div class="ui-field">
+        <label for="quick-account-date">Data do saldo</label>
+        <input id="quick-account-date" type="date" formControlName="initialDate" />
+      </div>
+
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="quickAccount.set(false)">
+          Cancelar
+        </button>
+        <button type="submit" appButton [disabled]="accountForm.invalid">Salvar</button>
+      </div>
+    </form>
+  </app-modal>
+}
 
 @if (quickCategory()) {
   <app-modal title="Nova categoria" (dismiss)="quickCategory.set(false)">

@@ -21,6 +21,8 @@ import { FieldErrorsComponent } from '../../../shared/components/field-errors.co
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import { CategoriesService } from '../../../core/services/categories.service';
+import { AccountsService } from '../../../core/services/accounts.service';
+import { ACCOUNT_TYPES, AccountType } from '../../../core/models/account.models';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { monthOf } from '../../../shared/format/month';
@@ -67,11 +69,13 @@ export class TransactionFormComponent implements OnInit {
   private readonly builder = inject(FormBuilder);
   private readonly transactions = inject(TransactionsService);
   private readonly categories = inject(CategoriesService);
+  protected readonly accounts = inject(AccountsService);
 
   protected readonly form = this.builder.nonNullable.group({
     type: ['EXPENSE' as CashFlowType],
     description: ['', [Validators.required]],
     categoryId: ['', [Validators.required]],
+    accountId: ['', [Validators.required]],
     amount: ['', [Validators.required, decimalValidator]],
     competenceMonth: [''],
     dueDate: ['', [Validators.required]],
@@ -83,11 +87,28 @@ export class TransactionFormComponent implements OnInit {
     name: ['', [Validators.required]],
   });
 
+  /**
+   * Cadastro inline de conta, como já existe para categoria e corretora. Pede
+   * o saldo inicial junto porque ele é obrigatório na API e é o único valor de
+   * caixa que o sistema não deriva — criar a conta sem ele e "arrumar depois"
+   * não existe: com o primeiro lançamento, o ponto de partida trava.
+   */
+  protected readonly accountForm = this.builder.nonNullable.group({
+    name: ['', [Validators.required]],
+    type: ['CHECKING' as AccountType, [Validators.required]],
+    initialBalance: ['', [Validators.required, decimalValidator]],
+    initialDate: [todayIso(), [Validators.required]],
+  });
+
+  protected readonly accountTypes = ACCOUNT_TYPES;
+
   protected readonly saving = signal(false);
   protected readonly submitError = signal('');
   protected readonly apiError = signal(parseApiError(null));
   protected readonly quickCategory = signal(false);
   protected readonly categoryError = signal('');
+  protected readonly quickAccount = signal(false);
+  protected readonly accountError = signal('');
   protected readonly installmentsOn = signal(false);
 
   protected readonly title = computed(() => TITLES[this.mode()]);
@@ -106,6 +127,9 @@ export class TransactionFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.categories.ensureLoaded();
+    // Sem `includeArchived`: arquivada não pode ser oferecida em lançamento
+    // novo, e a API recusa com 409 mesmo que a tela oferecesse.
+    this.accounts.ensureLoaded();
     const target = this.transaction();
 
     if (this.mode() === 'create') {
@@ -123,6 +147,7 @@ export class TransactionFormComponent implements OnInit {
       type: target.type,
       description: target.description,
       categoryId: target.categoryId ?? '',
+      accountId: target.accountId,
       amount: target.amount,
       competenceMonth: monthOf(target.competenceDate),
       dueDate: target.dueDate.slice(0, 10),
@@ -177,6 +202,7 @@ export class TransactionFormComponent implements OnInit {
         const { fields } = parseApiError(error, [
           'description',
           'categoryId',
+          'accountId',
           'amount',
           'competenceDate',
           'dueDate',
@@ -205,6 +231,7 @@ export class TransactionFormComponent implements OnInit {
       return this.transactions.update(target!.id, {
         description: value.description,
         categoryId: value.categoryId,
+        accountId: value.accountId,
         amount: toApiDecimal(value.amount),
         dueDate: value.dueDate,
         notes,
@@ -215,6 +242,7 @@ export class TransactionFormComponent implements OnInit {
       type: value.type,
       description: value.description,
       categoryId: value.categoryId,
+      accountId: value.accountId,
       amount: toApiDecimal(value.amount),
       competenceDate: `${value.competenceMonth}-01`,
       dueDate: value.dueDate,
@@ -242,6 +270,36 @@ export class TransactionFormComponent implements OnInit {
       });
   }
 
+  protected createAccount(): void {
+    this.accountForm.markAllAsTouched();
+    if (this.accountForm.invalid) return;
+    this.accountError.set('');
+    const value = this.accountForm.getRawValue();
+    this.accounts
+      .create({
+        name: value.name,
+        type: value.type,
+        initialBalance: toApiDecimal(value.initialBalance),
+        initialDate: value.initialDate,
+      })
+      .subscribe({
+        next: (created) => {
+          this.form.controls.accountId.setValue(created.id);
+          this.accountForm.reset({
+            name: '',
+            type: 'CHECKING',
+            initialBalance: '',
+            initialDate: todayIso(),
+          });
+          this.quickAccount.set(false);
+        },
+        error: (error: unknown) =>
+          this.accountError.set(
+            describeTransactionError(error, 'Não foi possível cadastrar a conta.'),
+          ),
+      });
+  }
+
   /**
    * Vencimento sugerido: hoje quando o mês exibido é o corrente, dia 1 do mês
    * exibido caso contrário — sempre dentro do mês que o usuário está olhando.
@@ -251,4 +309,10 @@ export class TransactionFormComponent implements OnInit {
     const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     return monthOf(iso) === this.month() ? iso : `${this.month()}-01`;
   }
+}
+
+/** Hoje em `YYYY-MM-DD`, para o saldo inicial da conta criada inline. */
+function todayIso(): string {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 }
