@@ -3,6 +3,21 @@
     <h1>Transações</h1>
     <app-month-picker [month]="month()" (monthChange)="pick($event)" />
   </div>
+  <!-- Recorte por conta: "o que passou nesta conta". Fica no cabeçalho, ao
+       lado do mês, porque é um recorte do mesmo período — não é filtro
+       avançado escondido. -->
+  @if (accounts.active().length > 1) {
+    <label class="account-filter">
+      <span class="ui-stamp">Conta</span>
+      <select [value]="accountId()" (change)="pickAccount($any($event.target).value)">
+        <option value="">Todas as contas</option>
+        @for (account of accounts.active(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+    </label>
+  }
+
   <div class="header-actions">
     <button type="button" appButton="secondary" (click)="transferring.set(true)">
       Transferir entre contas
@@ -10,6 +25,19 @@
     <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
   </div>
 </header>
+
+@if (accountId()) {
+  <p class="filtered">
+    <span>
+      Mostrando só o que passou em
+      <strong>{{ accountName() || 'uma conta' }}</strong>
+      em {{ label().toLowerCase() }} — inclusive as transferências em que ela é o outro lado.
+    </span>
+    <button type="button" appButton="ghost" size="sm" (click)="pickAccount('')">
+      Ver todas as contas
+    </button>
+  </p>
+}
 
 @if (categoryId()) {
   <!-- Quem chegou pelo orçamento precisa ver que está olhando um recorte. -->
@@ -104,7 +132,21 @@
                  vazia e pareceria dado faltando — aqui a ausência é explicada. -->
             <td>
               @if (item.type === 'TRANSFER') {
-                <span appBadge="neutral">Transferência</span>
+                @if (fromOperation(item)) {
+                  <!-- Aporte e resgate: a marcação diz que a linha nasceu de
+                       uma operação, e o link leva até ela, que é onde se
+                       altera. -->
+                  <span appBadge="primary">Investimento</span>
+                  <a
+                    class="hint-inline"
+                    [routerLink]="['/investimentos/operacoes']"
+                    [queryParams]="{ operationId: item.operationId }"
+                  >
+                    ver a operação
+                  </a>
+                } @else {
+                  <span appBadge="neutral">Transferência</span>
+                }
                 <span class="hint-inline">{{ transferRoute(item) }}</span>
               } @else {
                 {{ item.categoryNameSnapshot }}
@@ -173,6 +215,11 @@
                 >
                   Excluir
                 </button>
+              } @else if (fromOperation(item)) {
+                <!-- Vinculada a operação: editar, desfazer e excluir
+                     respondem 409 apontando /operations/:id. Oferecer
+                     qualquer um seria oferecer caminho fechado. -->
+                <span class="muted">Alterada pela operação</span>
               } @else if (item.status === 'PAID') {
                 <!-- Paga é imutável na API: editar, cancelar e excluir são
                      recusados apontando o /unpay. Em vez de só informar isso,

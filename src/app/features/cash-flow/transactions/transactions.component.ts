@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Transaction, TransactionStatus } from '../../../core/models/cash-flow.models';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
@@ -65,6 +65,7 @@ interface Confirmation {
     DataTableDirective,
     SignedValueComponent,
     TransferFormComponent,
+    RouterLink,
   ],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss',
@@ -88,6 +89,15 @@ export class TransactionsComponent {
    * estourado no orçamento direto para os lançamentos que o estouraram.
    */
   protected readonly categoryId = computed(() => this.params()?.get('categoryId') ?? '');
+  /**
+   * Recorte por conta, também vindo da URL — é o que faltava para responder
+   * "o que passou nesta conta", já que o saldo por conta existe desde a
+   * rodada de contas e os lançamentos dela nunca tiveram recorte.
+   */
+  protected readonly accountId = computed(() => this.params()?.get('accountId') ?? '');
+  protected readonly accountName = computed(
+    () => this.accounts.accounts().find((item) => item.id === this.accountId())?.name ?? '',
+  );
   protected readonly categoryName = computed(
     () =>
       this.categories.categories().find((category) => category.id === this.categoryId())?.name ??
@@ -138,18 +148,36 @@ export class TransactionsComponent {
    * A transação carrega só os ids: ao contrário da categoria, a conta não tem
    * snapshot de nome, porque conta com lançamento nunca é excluída — o nome
    * está sempre alcançável.
+   *
+   * UM DOS LADOS PODE SER NULO, e aí o nulo NÃO é dado faltando: é o
+   * investimento, que não é conta nenhuma. Numa compra sai da conta e vai
+   * para o ativo; numa venda vem do ativo e entra na conta. Escrever "—" ali
+   * pareceria defeito.
    */
   protected transferRoute(item: Transaction): string {
     const name = (id: string | null) =>
-      this.accounts.accounts().find((account) => account.id === id)?.name ?? '—';
+      id === null
+        ? 'Investimento'
+        : (this.accounts.accounts().find((account) => account.id === id)?.name ?? 'conta removida');
     return `${name(item.accountId)} → ${name(item.destinationAccountId)}`;
+  }
+
+  /**
+   * Linha que pertence a uma operação de investimento.
+   *
+   * Ela é imutável aqui: editar, desfazer pagamento e excluir respondem 409
+   * apontando a operação. A tela não oferece nenhum desses caminhos — mesmo
+   * princípio de não oferecer "Editar" numa transferência.
+   */
+  protected fromOperation(item: Transaction): boolean {
+    return item.operationId !== null;
   }
   protected readonly paidOn = (item: Transaction) => fullDate(item.paidAt ?? '');
 
   constructor() {
     // Trocar de mês ou de recorte pela URL (setas, seletor, voltar do
     // navegador, link de outra tela) recarrega.
-    effect(() => this.load(this.month(), this.categoryId()));
+    effect(() => this.load(this.month(), this.categoryId(), this.accountId()));
     // Quem chegou pelo botão flutuante já entra com o formulário aberto.
     effect(() => {
       if (this.openByLink()) this.formMode.set('create');
@@ -169,23 +197,37 @@ export class TransactionsComponent {
     });
   }
 
-  private load(month: string, categoryId = ''): void {
+  private load(month: string, categoryId = '', accountId = ''): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.service.list({ month, ...(categoryId ? { categoryId } : {}) }).subscribe({
-      next: (transactions) => {
-        this.items.set(transactions);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.loadError.set('Não foi possível carregar os lançamentos deste mês.');
-      },
-    });
+    this.service
+      .list({
+        month,
+        ...(categoryId ? { categoryId } : {}),
+        ...(accountId ? { accountId } : {}),
+      })
+      .subscribe({
+        next: (transactions) => {
+          this.items.set(transactions);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.loadError.set('Não foi possível carregar os lançamentos deste mês.');
+        },
+      });
   }
 
   private reload(): void {
-    this.load(this.month(), this.categoryId());
+    this.load(this.month(), this.categoryId(), this.accountId());
+  }
+
+  protected pickAccount(accountId: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { accountId: accountId || null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected step(delta: number): void {

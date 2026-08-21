@@ -159,7 +159,10 @@ export class TransactionFormComponent implements OnInit {
       type: kind,
       description: target.description,
       categoryId: target.categoryId ?? '',
-      accountId: target.accountId,
+      // `?? ''` porque conta virou nula do lado de fora do caixa (venda de
+      // ativo). Este formulário nunca abre nesse caso — a linha vinculada a
+      // operação não oferece edição —, e o fallback mantém o controle válido.
+      accountId: target.accountId ?? '',
       amount: target.amount,
       competenceMonth: monthOf(target.competenceDate),
       dueDate: target.dueDate.slice(0, 10),

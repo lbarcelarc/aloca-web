@@ -18,6 +18,7 @@ function parcel(overrides: Partial<Transaction> = {}): Transaction {
     categoryId: 'cat-1',
     accountId: 'acc-1',
     destinationAccountId: null,
+    operationId: null,
     categoryNameSnapshot: 'Casa',
     competenceDate: '2026-08-01',
     dueDate: '2026-08-10',
@@ -135,6 +136,50 @@ describe('TransactionsComponent', () => {
     // 400 a `categoryId` numa transferência.
     expect(actionsOf(element)).not.toContain('Editar');
     expect(actionsOf(element)).toContain('Pagar');
+  });
+
+  it('marca a linha vinda de operação e não oferece caminho que a API recusa', () => {
+    // Aporte: sai da conta e vai para o investimento, que NÃO é conta — o
+    // lado nulo é o próprio investimento, não dado faltando.
+    const element = render([
+      parcel({
+        type: 'TRANSFER',
+        status: 'PAID',
+        categoryId: null,
+        categoryNameSnapshot: null,
+        accountId: 'acc-1',
+        destinationAccountId: null,
+        operationId: 'op-1',
+        installmentNumber: 1,
+        installmentTotal: 1,
+        description: 'Compra de PETR4',
+      }),
+    ]);
+
+    expect(text(element)).toContain('Investimento');
+    // Editar, desfazer pagamento e excluir respondem 409 apontando a
+    // operação. Nenhum é oferecido.
+    expect(actionsOf(element)).toEqual([]);
+    expect(text(element)).toContain('Alterada pela operação');
+  });
+
+  it('numa venda, o lado sem conta é o investimento e não um traço', () => {
+    const element = render([
+      parcel({
+        type: 'TRANSFER',
+        status: 'PAID',
+        categoryId: null,
+        categoryNameSnapshot: null,
+        accountId: null,
+        destinationAccountId: 'acc-1',
+        operationId: 'op-2',
+        installmentNumber: 1,
+        installmentTotal: 1,
+        description: 'Venda de PETR4',
+      }),
+    ]);
+
+    expect(text(element)).toContain('Investimento → Nubank');
   });
 
   it('não oferece ações numa transação cancelada', () => {

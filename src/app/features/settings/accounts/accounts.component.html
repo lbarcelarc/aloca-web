@@ -51,6 +51,17 @@
               <td>{{ typeLabel(account.type) }}</td>
               <td class="numeric balance">{{ account.currentBalance | money }}</td>
               <td class="numeric actions">
+                <!-- Do saldo para o que o formou: é a pergunta seguinte
+                     óbvia, e era o que faltava para a conta deixar de ser um
+                     número sem história. -->
+                <a
+                  appButton="ghost"
+                  size="sm"
+                  [routerLink]="['/lancamentos']"
+                  [queryParams]="{ accountId: account.id }"
+                >
+                  Ver lançamentos
+                </a>
                 <button type="button" appButton="ghost" size="sm" (click)="openEdit(account)">
                   Editar
                 </button>

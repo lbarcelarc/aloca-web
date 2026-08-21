@@ -73,8 +73,20 @@ export interface Transaction {
   amount: string;
   description: string;
   categoryId: string | null;
-  /** Conta de onde o dinheiro sai ou para onde entra. Obrigatória desde o Bloco 3. */
-  accountId: string;
+  /**
+   * Conta de onde o dinheiro sai ou para onde entra.
+   *
+   * **PODE SER NULA** desde a ponte com investimento: numa VENDA de ativo o
+   * dinheiro entra numa conta e sai do investimento, que não é conta nenhuma.
+   * O lado de fora do caixa é a ausência de conta mais o `operationId`.
+   *
+   *     Compra:  accountId = conta,  destinationAccountId = null
+   *     Venda:   accountId = null,   destinationAccountId = conta
+   *
+   * Receita e despesa continuam sempre com conta — quem garante isso agora é
+   * um CHECK no banco, não o tipo da coluna.
+   */
+  accountId: string | null;
   /**
    * Nome da categoria no momento do lançamento. Renomear a categoria **não**
    * altera lançamentos passados — exibir o nome histórico aqui é o
@@ -92,6 +104,15 @@ export interface Transaction {
    * status, uma data de pagamento.
    */
   destinationAccountId: string | null;
+
+  /**
+   * A operação de investimento que gerou esta linha, quando houver.
+   *
+   * A linha PERTENCE À OPERAÇÃO: é imutável aqui, e toda escrita responde 409
+   * apontando `/operations/:id`. Mexer nela por fora deixaria o saldo errado
+   * em silêncio.
+   */
+  operationId: string | null;
   competenceDate: string;
   dueDate: string;
   paidAt: string | null;
@@ -204,6 +225,11 @@ export interface TransactionFilters {
   status?: TransactionStatus;
   type?: CashFlowType;
   categoryId?: string;
+  /**
+   * Recorte por conta. Traz o que saiu dela e o que entrou nela, inclusive as
+   * transferências em que ela é o outro lado.
+   */
+  accountId?: string;
 }
 
 /**
