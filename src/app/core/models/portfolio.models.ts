@@ -40,6 +40,22 @@ export interface Custodian {
 export type OperationType =
   'BUY' | 'SELL' | 'SPLIT' | 'REVERSE_SPLIT' | 'BONUS' | 'DIVIDEND' | 'JCP';
 
+/**
+ * O movimento de caixa que a operação gerou, quando `cashAccountId` foi
+ * informado. Vem na resposta da criação; `null` quando a operação não tocou
+ * no caixa.
+ *
+ * `amount` é o DESEMBOLSO REAL, com taxas — por isso difere da base de custo
+ * da posição, que a API calcula à parte.
+ */
+export interface CashMovement {
+  transactionId: string;
+  accountId: string;
+  direction: 'DEBIT' | 'CREDIT';
+  amount: string;
+  paidAt: string;
+}
+
 export interface Operation {
   id: string;
   assetId: string;
@@ -52,6 +68,8 @@ export interface Operation {
   splitRatioFrom: number | null;
   splitRatioTo: number | null;
   bonusQuantity: string | null;
+  /** Preenchido só quando a operação moveu caixa. */
+  cashMovement?: CashMovement | null;
   bonusCostValue: string | null;
   totalAmount: string | null;
   notes: string | null;
@@ -72,6 +90,17 @@ export interface CreateOperationPayload {
   quantity?: string;
   unitPrice?: string;
   fees?: string;
+  /**
+   * Conta de caixa envolvida. OPCIONAL — sem ela a operação não toca no
+   * caixa, que é o que permite a quem usa só a carteira seguir usando.
+   *
+   * Só vale em BUY/SELL: dividendo e JCP respondem 400, porque provento é
+   * dinheiro NOVO e não o mesmo dinheiro mudando de lugar.
+   *
+   * O nome é `cashAccountId`, e não "origem", porque numa VENDA a conta é o
+   * DESTINO — "origem" seria mentira em metade dos casos.
+   */
+  cashAccountId?: string;
   splitRatioFrom?: number;
   splitRatioTo?: number;
   bonusQuantity?: string;

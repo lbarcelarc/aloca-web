@@ -5,3 +5,10 @@
 a.ui-button {
   text-decoration: none;
 }
+
+/* "opcional" no rótulo, e não só na dica: é a informação que decide se a
+   pessoa precisa parar para cadastrar uma conta antes de continuar. */
+.optional {
+  color: var(--text-muted);
+  font-weight: 400;
+}

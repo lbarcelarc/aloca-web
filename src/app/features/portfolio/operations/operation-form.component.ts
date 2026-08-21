@@ -9,6 +9,7 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { ASSET_CLASSES } from '../../../shared/format/asset-class';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
+import { AccountsService } from '../../../core/services/accounts.service';
 import { OperationsService } from '../services/operations.service';
 import { describeOperationError } from '../utils/operation-errors';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
@@ -44,6 +45,7 @@ export class OperationFormComponent {
 
   protected readonly assets = inject(AssetsService);
   protected readonly custodians = inject(CustodiansService);
+  protected readonly accounts = inject(AccountsService);
   protected readonly types = OPERATION_TYPES;
   protected readonly assetClasses = ASSET_CLASSES;
 
@@ -52,6 +54,11 @@ export class OperationFormComponent {
     assetId: ['', [Validators.required]],
     custodianId: ['', [Validators.required]],
     operationDate: ['', [Validators.required]],
+    /**
+     * Conta de caixa envolvida. OPCIONAL, sempre — é o que permite a quem usa
+     * só a carteira seguir registrando operação sem cadastrar conta nenhuma.
+     */
+    cashAccountId: [''],
     notes: [''],
   });
 
@@ -67,6 +74,21 @@ export class OperationFormComponent {
   });
 
   private readonly typeSignal = signal<OperationType>('BUY');
+
+  /**
+   * Só compra e venda movimentam caixa. Dividendo e JCP respondem 400: provento
+   * é dinheiro NOVO entrando, não o mesmo dinheiro mudando de lugar, e como
+   * representá-lo é decisão de outra rodada. Desdobramento e bonificação não
+   * envolvem dinheiro nenhum.
+   */
+  protected readonly movesCash = computed(
+    () => this.typeSignal() === 'BUY' || this.typeSignal() === 'SELL',
+  );
+
+  /** "debita" numa compra, "credita" numa venda — a conta é destino lá. */
+  protected readonly cashVerb = computed(() =>
+    this.typeSignal() === 'SELL' ? 'credita' : 'debita',
+  );
   protected readonly fields = computed(() => OPERATION_FIELDS[this.typeSignal()]);
   protected readonly typeHint = computed(() => OPERATION_TYPE_HINTS[this.typeSignal()] ?? '');
 
@@ -79,6 +101,7 @@ export class OperationFormComponent {
   constructor() {
     this.assets.list().subscribe({ error: () => undefined });
     this.custodians.list().subscribe({ error: () => undefined });
+    this.accounts.ensureLoaded();
 
     // Pré-preenchimento vindo da tela de posições ("vender" numa linha).
     const params = this.route.snapshot.queryParamMap;
@@ -110,6 +133,12 @@ export class OperationFormComponent {
   protected syncFields(): void {
     const type = this.form.controls.type.value;
     this.typeSignal.set(type);
+
+    // Trocar para um tipo que não move caixa limpa a conta escolhida: mandá-la
+    // assim mesmo faria a API recusar com 400 um campo que a tela já escondeu.
+    if (type !== 'BUY' && type !== 'SELL') {
+      this.form.controls.cashAccountId.setValue('');
+    }
 
     const permitidos = new Set(OPERATION_FIELDS[type].map((field) => field.name));
     for (const name of Object.keys(this.form.controls)) {
@@ -177,6 +206,9 @@ export class OperationFormComponent {
       operationDate: base['operationDate'],
     };
     if (base['notes']?.trim()) payload.notes = base['notes'].trim();
+    if (this.movesCash() && base['cashAccountId']) {
+      payload.cashAccountId = base['cashAccountId'];
+    }
 
     for (const field of OPERATION_FIELDS[this.typeSignal()]) {
       const raw = (base[field.name] ?? '').trim();
@@ -196,6 +228,7 @@ export class OperationFormComponent {
       'assetId',
       'custodianId',
       'operationDate',
+      'cashAccountId',
       ...OPERATION_FIELDS[this.typeSignal()].map((field) => field.name),
     ];
   }
