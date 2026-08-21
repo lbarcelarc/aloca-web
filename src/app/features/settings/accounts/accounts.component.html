@@ -39,6 +39,13 @@
                   {{ account.initialBalance | money }} de saldo inicial em
                   {{ account.initialDate }} · entradas {{ account.paidIncome | money }} · saídas
                   {{ account.paidExpense | money }}
+                  <!-- Transferência não é entrada nem saída de dinheiro do
+                       conjunto de contas, então aparece como parcela PRÓPRIA
+                       do saldo, e não somada às receitas e despesas. -->
+                  @if (hasValue(account.transfersIn) || hasValue(account.transfersOut)) {
+                    · transferências recebidas {{ account.transfersIn | money }} · enviadas
+                    {{ account.transfersOut | money }}
+                  }
                 </span>
               </td>
               <td>{{ typeLabel(account.type) }}</td>
@@ -196,6 +203,23 @@
         </button>
       </div>
     </form>
+  </app-modal>
+}
+
+@if (blockedArchive(); as blockedTarget) {
+  <app-modal title="Não dá para arquivar com saldo" (dismiss)="blockedArchive.set(null)">
+    <p class="ui-alert" role="status">{{ blockedTarget.reason }}</p>
+    <p class="muted">
+      Arquivar tira a conta do saldo consolidado da Início. Com dinheiro dentro, o total cairia sem
+      que nada tivesse sido gasto — por isso a saída é mover o saldo para outra conta primeiro, o
+      que é uma transferência, não uma despesa.
+    </p>
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="blockedArchive.set(null)">Voltar</button>
+      <a appButton routerLink="/lancamentos" [queryParams]="{ transferir: 1 }">
+        Transferir o saldo
+      </a>
+    </div>
   </app-modal>
 }
 

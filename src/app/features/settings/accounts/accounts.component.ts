@@ -15,6 +15,7 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
+import { RouterLink } from '@angular/router';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
@@ -41,6 +42,7 @@ function today(): string {
   imports: [
     ReactiveFormsModule,
     ModalComponent,
+    RouterLink,
     FieldErrorsComponent,
     CardComponent,
     EmptyStateComponent,
@@ -202,8 +204,36 @@ export class AccountsComponent {
     });
   }
 
+  /**
+   * Recusa ao arquivar conta com saldo. Guarda a conta junto da mensagem
+   * porque o caminho oferecido é uma transferência a partir DELA.
+   */
+  protected readonly blockedArchive = signal<{ account: Account; reason: string } | null>(null);
+
   protected archive(account: Account): void {
-    this.run(this.service.archive(account.id), 'Não foi possível arquivar a conta.');
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.loadError.set('');
+    this.blockedArchive.set(null);
+    this.service.archive(account.id).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.confirming.set(null);
+        this.blocked.set('');
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        // 409 aqui tem uma causa só: saldo diferente de zero. Conta arquivada
+        // sai do total consolidado, e o dinheiro sumiria do "quanto eu tenho"
+        // sem ter sido gasto. A saída é mover o saldo antes — e a tela leva
+        // até ela em vez de só repetir a recusa.
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.blockedArchive.set({ account, reason: messageOf(error) });
+          return;
+        }
+        this.loadError.set('Não foi possível arquivar a conta.');
+      },
+    });
   }
 
   protected unarchive(account: Account): void {

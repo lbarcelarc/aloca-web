@@ -49,7 +49,14 @@ export interface Account {
   paidIncome: string;
   /** Despesas PAGAS de `initialDate` em diante. */
   paidExpense: string;
-  /** `initialBalance + paidIncome - paidExpense`. PENDING e CANCELED ficam fora. */
+  /** Transferências PAGAS que entraram nesta conta, de `initialDate` em diante. */
+  transfersIn: string;
+  /** Transferências PAGAS que saíram desta conta, de `initialDate` em diante. */
+  transfersOut: string;
+  /**
+   * `initialBalance + paidIncome + transfersIn - paidExpense - transfersOut`.
+   * PENDING não entra (dinheiro que ainda não se moveu) e CANCELED nunca entra.
+   */
   currentBalance: string;
   disregardedBeforeInitialDate: DisregardedBeforeInitialDate;
   archivedAt: string | null;
