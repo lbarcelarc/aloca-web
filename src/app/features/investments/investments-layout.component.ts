@@ -27,13 +27,7 @@ import { CompoundComponent } from '../projection/compound/compound.component';
 @Component({
   selector: 'app-investments-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    ColdStartNoticeComponent,
-    ButtonDirective,
-    CompoundComponent,
-  ],
+  imports: [RouterOutlet, RouterLink, ColdStartNoticeComponent, ButtonDirective, CompoundComponent],
   templateUrl: './investments-layout.component.html',
   styleUrl: './investments-layout.component.scss',
 })
@@ -52,6 +46,8 @@ export class InvestmentsLayoutComponent {
   private readonly path = computed(() => this.url().split('?')[0]);
 
   protected readonly onLedger = computed(() => this.path().startsWith('/investimentos/operacoes'));
-  protected readonly onFixedIncome = computed(() => this.path().startsWith('/investimentos/renda-fixa'));
+  protected readonly onFixedIncome = computed(() =>
+    this.path().startsWith('/investimentos/renda-fixa'),
+  );
   protected readonly onVariable = computed(() => !this.onFixedIncome());
 }

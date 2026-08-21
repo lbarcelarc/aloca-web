@@ -88,5 +88,4 @@ export class MonthlyReportComponent {
       data.fixedIncome.redemptions.length === 0
     );
   }
-
 }

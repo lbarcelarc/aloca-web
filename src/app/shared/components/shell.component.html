@@ -67,7 +67,12 @@
   <!-- Acima da barra, à direita: centralizado ele cobriria o terceiro
        destino. Só no mobile — no desktop a ação já está no cabeçalho da
        tela. -->
-  <a class="quick-add" routerLink="/lancamentos" [queryParams]="{ novo: 1 }" aria-label="Novo lançamento">
+  <a
+    class="quick-add"
+    routerLink="/lancamentos"
+    [queryParams]="{ novo: 1 }"
+    aria-label="Novo lançamento"
+  >
     <span aria-hidden="true">+</span>
   </a>
 }

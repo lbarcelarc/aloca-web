@@ -2,11 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import {
-  Category,
-  CreateCategoryPayload,
-  UpdateCategoryPayload,
-} from '../models/cash-flow.models';
+import { Category, CreateCategoryPayload, UpdateCategoryPayload } from '../models/cash-flow.models';
 
 /**
  * Categorias. Mesma escolha da lista de corretoras: fica num signal porque

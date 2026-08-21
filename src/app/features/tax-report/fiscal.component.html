@@ -33,7 +33,12 @@
 
     @if (annual()) {
       <div class="year-nav">
-        <button type="button" appButton="secondary" aria-label="Ano anterior" (click)="stepYear(-1)">
+        <button
+          type="button"
+          appButton="secondary"
+          aria-label="Ano anterior"
+          (click)="stepYear(-1)"
+        >
           ‹
         </button>
         <strong aria-live="polite">{{ year() }}</strong>
@@ -47,13 +52,7 @@
 
     <!-- Diz o ano em vez de "Exportar CSV": a API só gera CSV anual, e o
          rótulo genérico prometeria o arquivo do mês que está na tela. -->
-    <button
-      type="button"
-      class="export"
-      appButton
-      [disabled]="downloading()"
-      (click)="exportCsv()"
-    >
+    <button type="button" class="export" appButton [disabled]="downloading()" (click)="exportCsv()">
       {{ downloading() ? 'Gerando…' : 'Exportar ' + year() }}
     </button>
   </div>
