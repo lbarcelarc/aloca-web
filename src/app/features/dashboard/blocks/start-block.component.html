@@ -13,7 +13,20 @@
       </li>
     }
 
-    @if (!hasEntry()) {
+    <!-- A CONTA VEM ANTES DO LANÇAMENTO, e não é ordem de preferência: a
+         conta é obrigatória no lançamento, e sem ela o formulário não tem como
+         ser enviado. Oferecer "lançar a primeira despesa" primeiro levaria a
+         uma recusa da API. -->
+    @if (!hasAccount()) {
+      <li>
+        <strong>Dizer onde seu dinheiro está</strong>
+        <p>
+          Conta corrente, poupança ou dinheiro em espécie, com o saldo de hoje. É o que transforma
+          "quanto entrou e saiu" em "quanto eu tenho" — e todo lançamento precisa de uma.
+        </p>
+        <a appButton="secondary" routerLink="/ajustes/contas">Cadastrar conta</a>
+      </li>
+    } @else if (!hasEntry()) {
       <li>
         <strong>Acompanhar o mês</strong>
         <p>

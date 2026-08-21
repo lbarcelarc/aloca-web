@@ -22,6 +22,7 @@ describe('DashboardStore', () => {
       summary: http.expectOne(`${environment.apiUrl}/dashboard/summary`),
       budgets: http.expectOne((r) => r.url === `${environment.apiUrl}/budgets`),
       pending: http.expectOne((r) => r.url === `${environment.apiUrl}/transactions`),
+      balance: http.expectOne(`${environment.apiUrl}/accounts/summary`),
     };
   }
 
@@ -99,8 +100,17 @@ describe('DashboardStore', () => {
     };
   }
 
+  /** Saldo consolidado no formato da API; `accounts` é o que decide a trilha. */
+  function balanceWith(accounts: number) {
+    return {
+      totalBalance: accounts > 0 ? '2540.75' : '0.00',
+      accountCount: accounts,
+      generatedAt: '2026-08-20T18:12:04.512Z',
+    };
+  }
+
   /** Responde as fontes do loadAll; o mês vem vazio ou com lançamento. */
-  function loadAll(options: { classes: number; monthEntries: number }) {
+  function loadAll(options: { classes: number; monthEntries: number; accounts?: number }) {
     store.loadAll();
     const all = requests();
     all.summary.flush({
@@ -114,6 +124,7 @@ describe('DashboardStore', () => {
     });
     all.budgets.flush([]);
     all.pending.flush([]);
+    all.balance.flush(balanceWith(options.accounts ?? 1));
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
       .flush(summaryWith(options.monthEntries));
@@ -138,7 +149,7 @@ describe('DashboardStore', () => {
     expect(store.hasEntry()).toBe(true);
   });
 
-  it('as duas trilhas dos primeiros passos são independentes', () => {
+  it('as trilhas dos primeiros passos são independentes', () => {
     // Com investimento e sem lançamento, o cartão continua — quem registrou só
     // uma despesa não pode perder a orientação sobre investimentos, e
     // vice-versa.
@@ -154,15 +165,15 @@ describe('DashboardStore', () => {
     expect(store.empty()).toBe(false);
   });
 
-  it('o cartão some quando as duas trilhas foram cumpridas', () => {
-    loadAll({ classes: 2, monthEntries: 1 });
+  it('o cartão some quando as trilhas foram cumpridas', () => {
+    loadAll({ classes: 2, monthEntries: 1, accounts: 1 });
 
     expect(store.startPending()).toBe(false);
     expect(store.empty()).toBe(false);
   });
 
   it('conta sem nada é conta vazia', () => {
-    loadAll({ classes: 0, monthEntries: 0 });
+    loadAll({ classes: 0, monthEntries: 0, accounts: 0 });
     http
       .expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`)
       .flush(summaryWith(0));
@@ -180,5 +191,17 @@ describe('DashboardStore', () => {
     all.summary.flush({});
     all.budgets.flush([]);
     all.pending.flush([]);
+    all.balance.flush(balanceWith(1));
+  });
+
+  it('sem conta cadastrada, os primeiros passos continuam abertos', () => {
+    // A conta é obrigatória no lançamento: sem nenhuma, a trilha do fluxo de
+    // caixa não está cumprida, mesmo com investimento e lançamento existindo.
+    loadAll({ classes: 1, monthEntries: 2, accounts: 0 });
+
+    expect(store.hasAccount()).toBe(false);
+    expect(store.startPending()).toBe(true);
+    // Mas não é conta vazia: já existe investimento.
+    expect(store.empty()).toBe(false);
   });
 });

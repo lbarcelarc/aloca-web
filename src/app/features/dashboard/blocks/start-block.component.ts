@@ -10,9 +10,13 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
  * e não guarda estado nenhum. É a leitura do que existe — some sozinho quando
  * deixa de ser verdade, e volta se a pessoa apagar tudo.
  *
- * AS DUAS TRILHAS SOMEM SEPARADAS, de propósito. Se o cartão inteiro sumisse
- * no primeiro lançamento, quem registrou uma despesa perderia a orientação
- * sobre investimentos — que é a parte que ninguém descobre sozinho.
+ * AS TRILHAS SOMEM SEPARADAS, de propósito. Se o cartão inteiro sumisse no
+ * primeiro lançamento, quem registrou uma despesa perderia a orientação sobre
+ * investimentos — que é a parte que ninguém descobre sozinho.
+ *
+ * A trilha do fluxo de caixa tem DOIS estados em sequência, não dois itens:
+ * sem conta, ela pede a conta; com conta e sem lançamento, pede o lançamento.
+ * A ordem é imposta pela API, que recusa lançamento sem conta.
  *
  * "Já lançou alguma vez" olha TODOS os meses, não o corrente: quem lançou em
  * julho e não lançou em agosto não é usuário novo.
@@ -29,6 +33,7 @@ export class StartBlockComponent {
 
   protected readonly hasInvestment = this.store.hasInvestment;
   protected readonly hasEntry = this.store.hasEntry;
+  protected readonly hasAccount = this.store.hasAccount;
 
   /**
    * Título honesto: "comece por aqui" para quem não começou; quando só uma
@@ -36,8 +41,11 @@ export class StartBlockComponent {
    * recém-chegada.
    */
   protected readonly title = computed(() => {
-    if (!this.hasInvestment() && !this.hasEntry()) return 'Comece por aqui';
-    if (!this.hasInvestment()) return 'Você ainda não registrou investimentos';
+    if (!this.hasInvestment() && !this.hasEntry() && !this.hasAccount()) return 'Comece por aqui';
+    if (!this.hasInvestment() && (this.hasEntry() || this.hasAccount())) {
+      return 'Você ainda não registrou investimentos';
+    }
+    if (!this.hasAccount()) return 'Você ainda não cadastrou uma conta';
     return 'Você ainda não lançou receitas e despesas';
   });
 

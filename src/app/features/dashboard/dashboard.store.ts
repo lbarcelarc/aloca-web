@@ -3,6 +3,8 @@ import { Observable } from 'rxjs';
 import { Budget, TransactionsSummary } from '../../core/models/cash-flow.models';
 import { DashboardSummary } from '../../core/models/dashboard.models';
 import { Transaction } from '../../core/models/cash-flow.models';
+import { AccountsSummary } from '../../core/models/account.models';
+import { AccountsService } from '../../core/services/accounts.service';
 import { BudgetsService } from '../../core/services/budgets.service';
 import { TransactionsService } from '../../core/services/transactions.service';
 import { currentMonth } from '../../shared/format/month';
@@ -41,8 +43,17 @@ export class DashboardStore {
   private readonly dashboard = inject(DashboardService);
   private readonly budgets = inject(BudgetsService);
   private readonly transactions = inject(TransactionsService);
+  private readonly accounts = inject(AccountsService);
 
   readonly summary = signal<Block<DashboardSummary>>(idle());
+  /**
+   * Saldo em conta, de `GET /accounts/summary`. Fonte SEPARADA do
+   * `/dashboard/summary`, e composta aqui: são dois números de naturezas
+   * diferentes — caixa e patrimônio investido — e a Início mostra os dois sem
+   * somá-los, porque somar dinheiro parado com posição a custo não responde
+   * pergunta nenhuma.
+   */
+  readonly balance = signal<Block<AccountsSummary>>(idle());
   readonly budgetList = signal<Block<Budget[]>>(idle());
   readonly pending = signal<Block<Transaction[]>>(idle());
   readonly monthSummary = signal<Block<TransactionsSummary>>(idle());
@@ -72,6 +83,13 @@ export class DashboardStore {
     () => (this.summary().data?.compositionByClass ?? []).length > 0,
   );
 
+  /**
+   * Sem conta cadastrada não se lança nada: a conta é obrigatória no
+   * lançamento e a API recusa sem ela. É o primeiro passo do fluxo de caixa,
+   * antes de "lançar a primeira despesa".
+   */
+  readonly hasAccount = computed(() => (this.balance().data?.accountCount ?? 0) > 0);
+
   readonly hasEntry = computed(() => {
     const month = this.monthSummary().data;
     if (month && !isEmptySummary(month)) return true;
@@ -84,16 +102,19 @@ export class DashboardStore {
     const patrimony = this.summary();
     const month = this.monthSummary();
     const allTime = this.allTimeSummary();
-    if (patrimony.loading || month.loading || allTime.loading) return false;
-    return !patrimony.error && !month.error;
+    const balance = this.balance();
+    if (patrimony.loading || month.loading || allTime.loading || balance.loading) return false;
+    return !patrimony.error && !month.error && !balance.error;
   });
 
   readonly startPending = computed(
-    () => this.startReady() && !(this.hasInvestment() && this.hasEntry()),
+    () => this.startReady() && !(this.hasInvestment() && this.hasEntry() && this.hasAccount()),
   );
 
-  /** Conta sem absolutamente nada: nem investimento, nem lançamento. */
-  readonly empty = computed(() => this.startReady() && !this.hasInvestment() && !this.hasEntry());
+  /** Conta sem absolutamente nada: nem investimento, nem lançamento, nem conta. */
+  readonly empty = computed(
+    () => this.startReady() && !this.hasInvestment() && !this.hasEntry() && !this.hasAccount(),
+  );
 
   /** Nenhum bloco pronto ainda — usado só para o aviso de cold start. */
   readonly allLoading = computed(
@@ -101,6 +122,7 @@ export class DashboardStore {
       this.summary().loading &&
       this.budgetList().loading &&
       this.pending().loading &&
+      this.balance().loading &&
       this.monthSummary().loading,
   );
 
@@ -108,6 +130,7 @@ export class DashboardStore {
     this.loadSummary();
     this.loadBudgets();
     this.loadPending();
+    this.loadBalance();
     this.loadMonthSummary();
   }
 
@@ -121,6 +144,10 @@ export class DashboardStore {
 
   loadPending(): void {
     fill(this.pending, this.transactions.list({ month: this.month, status: 'PENDING' }));
+  }
+
+  loadBalance(): void {
+    fill(this.balance, this.accounts.summary());
   }
 
   loadMonthSummary(): void {

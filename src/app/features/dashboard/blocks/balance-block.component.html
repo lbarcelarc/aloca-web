@@ -1,0 +1,31 @@
+<section class="block">
+  @if (state().loading) {
+    <p class="muted">Somando suas contas…</p>
+  } @else if (state().error) {
+    <p class="muted">
+      Não foi possível carregar o saldo.
+      <button type="button" appButton="ghost" size="sm" (click)="store.loadBalance()">
+        Tentar de novo
+      </button>
+    </p>
+  } @else if (state().data; as balance) {
+    @if (balance.accountCount === 0) {
+      <span class="ui-stamp label">Em conta</span>
+      <p class="empty muted">
+        Nenhuma conta cadastrada ainda. Sem conta não dá para lançar receita nem despesa — é ela que
+        transforma "quanto entrou e saiu" em "quanto eu tenho".
+        <a routerLink="/ajustes/contas">Cadastrar conta</a>
+      </p>
+    } @else {
+      <span class="ui-stamp label">Em conta · saldo disponível</span>
+      <strong class="ui-figure is-closing total">{{ balance.totalBalance | money }}</strong>
+      <!-- Diz de que o número é feito, como o carimbo do patrimônio: sem isso
+           a pessoa não sabe se o pendente do mês já está aqui dentro. -->
+      <p class="basis muted">
+        Soma de {{ balance.accountCount }}
+        {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já foi
+        pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
+      </p>
+    }
+  }
+</section>
