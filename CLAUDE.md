@@ -52,17 +52,17 @@ Quatro destinos no menu, mais Ajustes na engrenagem do cabeçalho. Esta é a
 estrutura do produto, não um detalhe de layout — mexer nela é mexer no que o
 app diz que faz.
 
-| Destino | Rota | Conteúdo |
-|---|---|---|
-| Início | `/inicio` | Patrimônio, mês corrente, o que pede ação |
-| Lançamentos | `/lancamentos` | Abas: Lançamentos e Orçamento |
-| Investimentos | `/investimentos` | Abas: Variável e Renda fixa, mais o bloco de projeção |
-| Fiscal | `/fiscal` | Uma tela: alternador Mês/Ano, resultado, exportar |
-| Ajustes | `/ajustes` | Perfil, Categorias, Corretoras, Ativos |
+| Destino       | Rota             | Conteúdo                                                                     |
+| ------------- | ---------------- | ---------------------------------------------------------------------------- |
+| Início        | `/inicio`        | Patrimônio, mês corrente, o que pede ação                                    |
+| Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta |
+| Investimentos | `/investimentos` | Abas: Variável e Renda fixa, mais o bloco de projeção                        |
+| Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                            |
+| Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                           |
 
 Sub-rotas: `/lancamentos/orcamento`, `/investimentos/renda-fixa`,
 `/investimentos/operacoes` (+ `/nova`), `/investimentos/novo` (porta única),
-`/ajustes/{categorias,corretoras,ativos}`.
+`/ajustes/{contas,categorias,corretoras,ativos}`.
 
 Três decisões que a lista não explica:
 
@@ -98,6 +98,58 @@ src/app/
 ├── state/               # signals compartilhados de estado global
 └── app.routes.ts        # lazy loading por feature
 ```
+
+## Caixa: contas, transferência e a ponte com investimento
+
+O produto responde "quanto eu tenho", e não só "quanto entrou e saiu". Quem
+sustenta isso são as **contas de caixa** — e um punhado de regras que a UI
+precisa respeitar, todas verificadas contra a produção.
+
+**Conta é obrigatória em todo lançamento.** Sem conta cadastrada não se lança
+nada: o estado vazio de Lançamentos manda cadastrar conta em vez de oferecer o
+formulário, e os primeiros passos da Início pedem a conta antes do lançamento.
+
+**O saldo inicial trava no primeiro lançamento.** Ele é o único valor de caixa
+que o sistema não deriva. Com histórico, `PATCH` com `initialBalance` ou
+`initialDate` responde 409 — reescrevê-lo deslocaria o saldo atual inteiro sem
+deixar rastro, e a correção certa é um lançamento de ajuste. A tela mostra os
+campos desabilitados COM a razão, em vez de escondê-los.
+
+**Pago antes do `initialDate` não entra no saldo**, e a diferença nunca é
+silenciosa: vem em `disregardedBeforeInitialDate` e a tela de contas mostra
+numa linha própria.
+
+**Conta com lançamento não se exclui** (409, arquive), e **conta com saldo não
+se arquiva** (409) — arquivada sai do total consolidado, e o dinheiro sumiria
+do "quanto eu tenho" sem ter sido gasto. A recusa oferece a transferência.
+
+**Transferência não é receita nem despesa.** É o mesmo dinheiro mudando de
+lugar: fica fora do gasto do mês e do relatório por categoria. Um registro só,
+com origem e destino — não duas linhas. A tela diz isso de forma permanente no
+formulário, e o resumo do mês na Início mostra uma linha "fora do resultado",
+que é onde alguém procuraria.
+
+**A ponte com investimento** é o `cashAccountId` OPCIONAL na operação. Com ele,
+a compra debita a conta e a venda credita, gerando uma transferência vinculada:
+
+- **Aportar não é gastar** — o movimento é TRANSFER, nunca EXPENSE. Se fosse
+  despesa, o gasto por categoria ficaria inutilizável em qualquer mês com
+  aporte.
+- **O valor movimentado inclui as taxas** (é o desembolso real) e por isso
+  DIFERE da base de custo da posição. Os dois números são diferentes de
+  propósito; a tela diz isso onde a conta é escolhida.
+- **Dividendo e JCP não aceitam conta** (400): provento é dinheiro novo, não o
+  mesmo dinheiro mudando de lugar. O campo só aparece em compra e venda.
+- **A linha vinculada é imutável em Lançamentos**: editar, desfazer pagamento e
+  excluir respondem 409 apontando `/operations/:id`. A tela não oferece nenhum
+  desses caminhos, e marca a linha com link para a operação.
+
+**Dois campos podem ser nulos, e o nulo tem significado**, não é dado faltando:
+
+- `categoryNameSnapshot` é nulo em transferência (não há categoria).
+- `accountId` é nulo do lado de fora do caixa — numa venda o dinheiro vem do
+  investimento, que não é conta nenhuma. A tela escreve "Investimento", nunca
+  um traço.
 
 ## Marca e cor
 
@@ -220,7 +272,7 @@ dashboard consome.
 
   - `PATCH /users/me` → 200. Aceita **`name` e `timezone`**, e só. Corpo vazio
     responde 400 `"Informe ao menos um campo para atualizar (name ou
-    timezone)"`. Devolve o usuário inteiro.
+timezone)"`. Devolve o usuário inteiro.
   - `POST /auth/change-password` → 200. Recebe `currentPassword` e
     `newPassword` (8 a 72 caracteres) e devolve um **par novo de tokens** —
     quem consumir precisa trocar a sessão pelo par devolvido, não seguir com o

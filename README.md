@@ -38,17 +38,17 @@ Este repositório é só a interface. Todo cálculo vive na API
 
 ## Stack
 
-| Peça | Escolha | Observação |
-| --- | --- | --- |
-| Framework | Angular 22, **standalone components** | nenhum `NgModule` no projeto |
-| Estado | **Angular Signals** | sem NgRx: projeto solo não paga o boilerplate |
-| Carregamento | lazy loading por feature | uma feature por chunk, via `loadChildren` |
-| HTTP | `HttpClient` + interceptors funcionais | auth com refresh rotacionado, e status global |
-| Gráficos | **componente SVG próprio** (`series-chart`) | sem ngx-charts/ApexCharts: duas séries não pagam 300 kB de dependência |
-| Estilo | SCSS + custom properties | tema em tempo de execução, zero cor literal fora de `_tokens.scss` |
-| Tipografia | Archivo variável, auto-hospedada | 59,7 kB, subsetada e instanciada — ver [Design system](#design-system-e-identidade) |
-| Testes | Vitest + `@angular/core/testing` | 150 passando; 4 de integração atrás de flag |
-| Formatação | Prettier | `npm run format` no fluxo normal |
+| Peça         | Escolha                                     | Observação                                                                          |
+| ------------ | ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Framework    | Angular 22, **standalone components**       | nenhum `NgModule` no projeto                                                        |
+| Estado       | **Angular Signals**                         | sem NgRx: projeto solo não paga o boilerplate                                       |
+| Carregamento | lazy loading por feature                    | uma feature por chunk, via `loadChildren`                                           |
+| HTTP         | `HttpClient` + interceptors funcionais      | auth com refresh rotacionado, e status global                                       |
+| Gráficos     | **componente SVG próprio** (`series-chart`) | sem ngx-charts/ApexCharts: duas séries não pagam 300 kB de dependência              |
+| Estilo       | SCSS + custom properties                    | tema em tempo de execução, zero cor literal fora de `_tokens.scss`                  |
+| Tipografia   | Archivo variável, auto-hospedada            | 59,7 kB, subsetada e instanciada — ver [Design system](#design-system-e-identidade) |
+| Testes       | Vitest + `@angular/core/testing`            | 150 passando; 4 de integração atrás de flag                                         |
+| Formatação   | Prettier                                    | `npm run format` no fluxo normal                                                    |
 
 | PWA | `@angular/service-worker` | instalável; casca em cache, resposta de API nunca |
 
@@ -90,11 +90,11 @@ npm test            # suíte completa
 
 ### Ambientes
 
-| Arquivo | `apiUrl` | Quando |
-| --- | --- | --- |
-| `environment.ts` | `http://localhost:3000` | `npm start` |
-| `environment.remote.ts` | `/api-remote` (proxy) | `npm run start:remote` |
-| `environment.prod.ts` | `https://aloca-api.onrender.com` | build de produção |
+| Arquivo                 | `apiUrl`                         | Quando                 |
+| ----------------------- | -------------------------------- | ---------------------- |
+| `environment.ts`        | `http://localhost:3000`          | `npm start`            |
+| `environment.remote.ts` | `/api-remote` (proxy)            | `npm run start:remote` |
+| `environment.prod.ts`   | `https://aloca-api.onrender.com` | build de produção      |
 
 **Nenhuma URL de API pode ser escrita em componente ou serviço** — sempre por aqui.
 
@@ -148,7 +148,7 @@ detalhes que não são acidentais:
 - Estado local de tela: `signal()` no componente.
 - Estado compartilhado entre telas: serviço com `signal` privado + `asReadonly()`
   (ativos, corretoras, categorias, tema, toasts).
-- Estado de tela composta: um *store* provido pela própria rota
+- Estado de tela composta: um _store_ provido pela própria rota
   (`DashboardStore`), que morre junto com a tela — voltar ao dashboard recarrega em
   vez de mostrar número velho.
 - Estado que precisa sobreviver a F5 e a link compartilhado vai para a **URL**:
@@ -162,9 +162,9 @@ detalhes que não são acidentais:
 ## As telas
 
 Quatro destinos no menu, mais Ajustes na engrenagem do cabeçalho. A lista é a
-arquitetura de informação do produto: Início responde *quanto eu tenho*,
-Lançamentos *o que entra e sai*, Investimentos *onde o dinheiro está*, Fiscal
-*quanto eu devo*.
+arquitetura de informação do produto: Início responde _quanto eu tenho_,
+Lançamentos _o que entra e sai_, Investimentos _onde o dinheiro está_, Fiscal
+_quanto eu devo_.
 
 As rotas são em português porque a URL é superfície do produto. Toda rota antiga
 redireciona para a sucessora, e o que não tem sucessora cai na Início. Todas as
@@ -195,8 +195,12 @@ período, porque é o mesmo recorte visto de dois ângulos.
 
 - **Lançamentos** — do mês de competência, com parcelamento. Uma compra parcelada
   é lançada uma vez e a API a desmembra: cada mês mostra só a parcela dele, e o
-  chip `3/12` abre a série inteira. As ações dependem do estado: paga não edita,
-  não cancela e não exclui.
+  chip `3/12` abre a série inteira. Todo lançamento pertence a uma **conta**, e a
+  lista recorta por ela. As ações dependem do estado: paga não edita, não cancela
+  e não exclui — mas **desfaz o pagamento**, que a devolve à faixa editável.
+- **Transferência entre contas**, a partir da mesma tela. Não é receita nem
+  despesa: é o mesmo dinheiro mudando de lugar, fica fora do gasto do mês e do
+  relatório por categoria.
 - **Orçamento** — limite mensal por categoria de despesa, com o consumo já
   calculado pela API (inclui pendente). Cada linha leva aos lançamentos daquela
   categoria no mês.
@@ -251,6 +255,11 @@ corretora, e o caminho normal de criação é inline, dentro dos formulários.
 - **Perfil** — dados da conta, sessão e diagnóstico da API (com teste que distingue
   "caiu" de "está acordando"). Somente leitura — ver
   [Estado atual](#estado-atual-e-limitações).
+- **Contas** — onde o dinheiro está: corrente, poupança, espécie. Cada linha mostra
+  o saldo **aberto nas parcelas que o formam** (inicial, entradas, saídas,
+  transferências recebidas e enviadas) e leva aos lançamentos daquela conta. O
+  saldo inicial trava no primeiro lançamento; conta com histórico não se exclui,
+  arquiva-se; conta com saldo não se arquiva antes de esvaziar.
 - **Categorias** — receita e despesa; o tipo é imutável depois de criada.
 - **Corretoras** e **Ativos** — cadastros de apoio. Ticker e classe do ativo são
   imutáveis depois de criados.
@@ -265,6 +274,15 @@ dinheiro.
 - **Não há alerta de concentração.** Ele dependia de metas de alocação, e o
   rebalanceamento foi removido; refazê-lo sem alvo exige escolher um limite, que é
   decisão de produto ainda não tomada.
+- **Aportar não é gastar.** Ao registrar uma compra você pode informar a conta de
+  onde saiu o dinheiro; o movimento entra como transferência entre o seu caixa e o
+  seu investimento, nunca como despesa. Se entrasse como despesa, o gasto por
+  categoria ficaria inutilizável em qualquer mês com aporte.
+- **O desembolso inclui taxas; a base de custo não.** Os dois números diferem de
+  propósito, e a tela avisa onde a conta é escolhida.
+- **Saldo inicial não se reescreve.** É o único valor de caixa que o sistema não
+  deriva; depois do primeiro lançamento a correção é um lançamento de ajuste, não
+  uma reescrita do ponto de partida.
 - **Onde o papel está guardado é fato, e a corretora é o único eixo.** Não há
   camada organizacional por cima dela: os potes de patrimônio (carteiras) saíram
   no segundo grupo do Bloco 1, e com eles a única abstração que competia com a
@@ -311,7 +329,7 @@ seletor de mês e `signed-value`.
 
 Uma **pilha de alocação**: três faixas de larguras proporcionais, da mais larga na
 base à mais estreita no topo. Lê-se como distribuição de patrimônio, como o vértice
-de um *A*, e como a operação que o produto faz em todos os módulos — dividir um todo
+de um _A_, e como a operação que o produto faz em todos os módulos — dividir um todo
 em partes na proporção certa. O documento de identidade completo está em
 `docs/aloca-marca.html`.
 
@@ -339,18 +357,18 @@ livro razão —, não de dashboard genérico.
 
 **Uma família tipográfica, três vozes**, pelo eixo de largura da Archivo variável:
 
-| Voz | Largura | Onde |
-| --- | --- | --- |
-| carimbo | 80% | cabeçalho de coluna, selo, o rótulo que diz a base do número |
-| interface | 100% | texto, títulos, botões |
-| número | 112% | valor apurado — e a marca, que fala a mesma língua |
+| Voz       | Largura | Onde                                                         |
+| --------- | ------- | ------------------------------------------------------------ |
+| carimbo   | 80%     | cabeçalho de coluna, selo, o rótulo que diz a base do número |
+| interface | 100%    | texto, títulos, botões                                       |
+| número    | 112%    | valor apurado — e a marca, que fala a mesma língua           |
 
 A fonte é auto-hospedada, instanciada em `wght 400–700` / `wdth 78–115` e subsetada
 para o que o app escreve: **59,7 kB** contra 90 kB do arquivo cheio. Com `preload`,
 `font-display: swap` e a pilha de sistema como fallback.
 
 **A assinatura é o fio duplo.** No livro razão e no resumo da nota de corretagem, o
-valor que *fecha* um bloco leva fio duplo. É o único ornamento do app e significa
+valor que _fecha_ um bloco leva fio duplo. É o único ornamento do app e significa
 "daqui não passa: este é o valor apurado". Ele tem a largura do número, nunca a do
 cartão, e só aparece onde algo fecha: patrimônio, saldo do mês, imposto devido,
 total da carteira, líquido do resgate, patrimônio ao fim da projeção.
@@ -430,12 +448,12 @@ exatamente o que ele verifica** — e diga quais e por quê.
 Vercel, site estático. A configuração está versionada em **`vercel.json`** — nada
 depende de campo digitado no painel:
 
-| Campo | Valor |
-| --- | --- |
-| Build command | `npm run build` |
-| Output directory | **`dist/aloca-web/browser`** |
-| Framework preset | nenhum (`null`) |
-| Node | 24.x, o default da Vercel — o `engines` do projeto aceita 22 e 24 |
+| Campo            | Valor                                                             |
+| ---------------- | ----------------------------------------------------------------- |
+| Build command    | `npm run build`                                                   |
+| Output directory | **`dist/aloca-web/browser`**                                      |
+| Framework preset | nenhum (`null`)                                                   |
+| Node             | 24.x, o default da Vercel — o `engines` do projeto aceita 22 e 24 |
 
 O `outputDirectory` tem o `/browser` no fim porque é assim que o builder
 `@angular/build:application` separa o bundle do navegador de um eventual bundle de
@@ -445,7 +463,7 @@ servidor. Apontar para `dist/aloca-web` publica um diretório que só contém a 
 **O rewrite de SPA é obrigatório.** Sem ele, recarregar `/investimentos/operacoes`
 ou abrir `/fiscal` por link devolve 404: esses caminhos não existem como arquivo,
 quem resolve é o router no cliente. O `vercel.json` manda todo caminho não-arquivo
-para o `index.html` — e como a Vercel aplica *rewrites* só depois de tentar o
+para o `index.html` — e como a Vercel aplica _rewrites_ só depois de tentar o
 sistema de arquivos, os assets (JS, CSS, fonte, favicon) continuam sendo servidos
 normalmente.
 
