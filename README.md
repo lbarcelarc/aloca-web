@@ -221,6 +221,12 @@ apuração de IR. O que se unificou é a leitura.
   simulação de resgate (IOF dos primeiros 30 dias, IR pela tabela regressiva,
   valor líquido) e o resgate. Aplicação resgatada continua listada com os valores
   que a API persistiu — nada é recalculado depois.
+- **Evolução do patrimônio** (bloco) — série mensal por classe, a partir dos
+  snapshots que a API grava. O rótulo vem com o dado e diz o que ele responde:
+  a custo, o gráfico mostra **quanto foi aportado ao longo do tempo**, não
+  quanto rendeu — rendimento exigiria preço de mercado, que o sistema não tem.
+  Quando uma operação retroativa deixa os meses seguintes obsoletos, o aviso
+  aparece com o botão que reconstrói a série.
 - **Projeção** (bloco, abaixo das abas) — juros compostos sobre o patrimônio
   atual, com aporte mensal. Fica fora das abas porque projeta o patrimônio
   inteiro. A premissa — a taxa de retorno — é **visível na tela**, porque é input
@@ -229,6 +235,15 @@ apuração de IR. O que se unificou é a leitura.
 
 `/investimentos/novo` é a porta única: pergunta em português o que aconteceu e
 encaminha para o cadastro certo.
+
+`/investimentos/importar` traz o histórico do **relatório de negociação da
+B3**, em três etapas. A do meio é a que importa: antes de gravar qualquer
+coisa, a tela mostra a **posição resultante** — quantidade e preço médio por
+ativo — para comparar com o extrato da corretora. Divergência ali costuma ser
+evento corporativo faltando, que o arquivo da B3 não lista. As taxas entram
+pelo total da nota de corretagem e são rateadas proporcionalmente ao valor
+financeiro; o número que aparece por negócio é rateio, não o valor real dele.
+Um lote inteiro pode ser desfeito depois.
 
 ### Fiscal — `/fiscal`
 

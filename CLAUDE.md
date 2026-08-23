@@ -52,16 +52,17 @@ Quatro destinos no menu, mais Ajustes na engrenagem do cabeçalho. Esta é a
 estrutura do produto, não um detalhe de layout — mexer nela é mexer no que o
 app diz que faz.
 
-| Destino       | Rota             | Conteúdo                                                                     |
-| ------------- | ---------------- | ---------------------------------------------------------------------------- |
-| Início        | `/inicio`        | Patrimônio, mês corrente, o que pede ação                                    |
-| Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta |
-| Investimentos | `/investimentos` | Abas: Variável e Renda fixa, mais o bloco de projeção                        |
-| Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                            |
-| Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                           |
+| Destino       | Rota             | Conteúdo                                                                                   |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| Início        | `/inicio`        | Patrimônio, mês corrente, o que pede ação                                                  |
+| Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta               |
+| Investimentos | `/investimentos` | Abas: Variável e Renda fixa; blocos de evolução do patrimônio e projeção; importação da B3 |
+| Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                                          |
+| Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                                         |
 
 Sub-rotas: `/lancamentos/orcamento`, `/investimentos/renda-fixa`,
 `/investimentos/operacoes` (+ `/nova`), `/investimentos/novo` (porta única),
+`/investimentos/importar` (importação da B3),
 `/ajustes/{contas,categorias,corretoras,ativos}`.
 
 Três decisões que a lista não explica:
@@ -150,6 +151,55 @@ a compra debita a conta e a venda credita, gerando uma transferência vinculada:
 - `accountId` é nulo do lado de fora do caixa — numa venda o dinheiro vem do
   investimento, que não é conta nenhuma. A tela escreve "Investimento", nunca
   um traço.
+
+## Importação da B3 e série de patrimônio
+
+**A importação vive em `/investimentos/importar`**, página inteira fora das
+abas — mesmo padrão da porta única (`/novo`). Não é aba porque aba sugere
+lugar de visita, e não é Ajustes porque não é cadastro.
+
+O fluxo tem três etapas, e **a do meio é a razão da tela**: o preview não
+grava nada e mostra a **conferência de posição** — quantidade e preço médio
+resultantes por ativo, para comparar com o extrato da corretora ANTES de
+confirmar. Divergência ali é o sinal de que falta um evento corporativo, que
+o CSV da B3 não lista.
+
+Regras que a tela precisa manter:
+
+- **A taxa por negócio é RATEIO.** A B3 não informa taxa por negócio — ela só
+  existe no total da nota, por pregão e corretora. O sistema rateia
+  proporcionalmente ao valor financeiro, e a tela diz que o número exibido é
+  rateio, não o valor real daquela operação.
+- **Dois avisos ficam visíveis, nunca no rodapé**: eventos corporativos não
+  são importados (sem eles o preço médio fica errado com aparência de certo) e
+  negócios sem taxa nascem com preço médio abaixo do real.
+- **`acknowledgedWarnings` é obrigatório na confirmação** — a API recusa sem
+  ele. O checkbox não é formalidade: é o que a API exige.
+- **O 400 de detecção de colunas não é beco.** A resposta traz `headers` e
+  `missingFields`, e a tela abre o remapeamento em vez de mostrar erro.
+- **Limites**: 2 MB (413) e 10.000 linhas (400). O tamanho é checado ANTES do
+  upload — subir 2 MB para receber 413 é gastar a espera de quem já está num
+  arquivo grande. Acima de 500 negócios a resposta vem truncada, com contagem.
+- **Importar não movimenta caixa** (a API recusa `cashAccountId`): o saldo
+  inicial da conta já embute o efeito das compras passadas.
+- **Desfazer o lote** remove todas as operações dele de uma vez.
+
+**A série de patrimônio** é um bloco em Investimentos, acima da projeção — de
+onde o patrimônio veio antes de para onde vai.
+
+- **O rótulo é dado, não decoração.** A API manda `answers` e `doesNotAnswer`
+  em cada ponto, e a tela exibe os dois: a custo, o número responde "quanto
+  aportei" e NÃO responde "quanto rendeu". Toda série carrega `basis` (hoje
+  sempre `COST`).
+- **`staleMonthsWarning` precisa aparecer.** Quando um mês é recalculado, os
+  seguintes ficam obsoletos — operação retroativa entra na base de custo de
+  todos eles. Sem o aviso, o gráfico desenha um ponto que mente; a tela mostra
+  e oferece o backfill.
+- **O botão de backfill existe porque não há cron**: sem disparo mensal,
+  alguém precisa mandar reconstruir. É idempotente e recalcula do ledger.
+- **A divergência contra a Início é dita, não escondida**: a série é a custo, e
+  o total da Início soma posições a custo com renda fixa a valor de hoje — base
+  mista. Nenhum dos dois está errado.
 
 ## Marca e cor
 
