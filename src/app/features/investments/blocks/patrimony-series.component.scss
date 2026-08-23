@@ -1,0 +1,47 @@
+.series {
+  margin-top: var(--space-10);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--border);
+}
+
+.series > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.series h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+/* A pergunta que o número responde fica ACIMA do gráfico, não abaixo: quem
+   lê a curva antes da legenda já concluiu alguma coisa. */
+.basis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-5);
+  max-width: 70ch;
+  line-height: var(--leading);
+}
+
+.ui-alert.warning {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.total {
+  font-weight: 600;
+}
+
+.note {
+  margin-top: var(--space-4);
+  max-width: 75ch;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}

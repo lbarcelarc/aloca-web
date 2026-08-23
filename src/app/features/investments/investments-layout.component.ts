@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { CompoundComponent } from '../projection/compound/compound.component';
+import { PatrimonySeriesComponent } from './blocks/patrimony-series.component';
 
 /**
  * Casca de Investimentos: "onde meu dinheiro está", num lugar só.
@@ -27,7 +28,14 @@ import { CompoundComponent } from '../projection/compound/compound.component';
 @Component({
   selector: 'app-investments-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, ColdStartNoticeComponent, ButtonDirective, CompoundComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    ColdStartNoticeComponent,
+    ButtonDirective,
+    CompoundComponent,
+    PatrimonySeriesComponent,
+  ],
   templateUrl: './investments-layout.component.html',
   styleUrl: './investments-layout.component.scss',
 })

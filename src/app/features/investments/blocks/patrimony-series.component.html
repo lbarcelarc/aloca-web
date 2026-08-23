@@ -1,0 +1,92 @@
+<section class="series">
+  <header>
+    <h2>Evolução do patrimônio</h2>
+    <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+      {{ busy() ? 'Reconstruindo…' : 'Reconstruir série' }}
+    </button>
+  </header>
+
+  @if (loadError()) {
+    <p class="ui-alert is-negative" role="alert">
+      {{ loadError() }}
+      <button type="button" appButton="ghost" size="sm" (click)="load()">Tentar de novo</button>
+    </p>
+  }
+
+  <!-- O AVISO DE OBSOLESCÊNCIA. Sem ele o gráfico desenha um ponto que
+       mente: uma operação retroativa entra na base de custo de todos os
+       meses seguintes, não só do dela. -->
+  @if (stale(); as warning) {
+    <p class="ui-alert warning" role="alert">
+      {{ warning }}
+      <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+        Reconstruir agora
+      </button>
+    </p>
+  }
+
+  @if (lastBackfill(); as done) {
+    <p class="ui-alert" role="status">{{ done }}</p>
+  }
+
+  @if (loading()) {
+    <p class="muted">Carregando a série…</p>
+  } @else if (snapshots().length === 0) {
+    <p class="muted">
+      Nenhum mês gravado ainda. A série é reconstruível a partir do seu histórico — não há disparo
+      automático configurado, então ela começa quando você mandar.
+      <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+        Reconstruir série
+      </button>
+    </p>
+  } @else {
+    <!-- A PERGUNTA QUE O NÚMERO RESPONDE vem da API, ponto a ponto, e é
+         exibida junto do gráfico: um gráfico ascendente a custo é lido como
+         rendimento por quem não tem essa frase à vista. -->
+    <p class="basis">
+      <span class="ui-stamp">O que este gráfico responde</span>
+      <strong>{{ answers() }}</strong>
+      <span class="muted">Não responde: {{ doesNotAnswer() }}</span>
+    </p>
+
+    <app-series-chart
+      [points]="points()"
+      [series]="chartSeries"
+      ariaLabel="Patrimônio por classe, mês a mês, a custo de aquisição"
+      xLabel="mês"
+    />
+
+    <table appDataTable>
+      <thead>
+        <tr>
+          <th>Mês</th>
+          @for (item of chartSeries; track item.key) {
+            <th class="numeric">{{ item.label }}</th>
+          }
+          <th class="numeric">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (snapshot of snapshots(); track snapshot.referenceMonth) {
+          <tr>
+            <td>{{ label(snapshot.referenceMonth.slice(0, 7)) }}</td>
+            @for (entry of snapshot.byClass; track entry.assetClass) {
+              <td class="numeric">{{ entry.value | money }}</td>
+            }
+            <td class="numeric total">{{ snapshot.total | money }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <!-- A DIVERGÊNCIA CONTRA A INÍCIO, dita em vez de escondida. -->
+    @if (latest(); as last) {
+      <p class="note muted">
+        O último ponto ({{ last.total | money }}) é <strong>patrimônio a custo</strong>: o que foi
+        pago, sem cotação. O total da tela de Início costuma diferir porque ele soma posições a
+        custo com renda fixa a valor de hoje — é uma base mista, e nenhum dos dois está errado.
+        Enquanto não houver preço de mercado no sistema, a série mede aporte, não rendimento.
+      </p>
+    }
+  }
+</section>

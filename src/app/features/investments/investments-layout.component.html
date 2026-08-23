@@ -1,7 +1,10 @@
 <section class="feature">
   <header class="ui-page-header">
     <h1>Investimentos</h1>
-    <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
+    <div class="header-actions">
+      <a appButton="secondary" routerLink="/investimentos/importar">Importar da B3</a>
+      <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
+    </div>
   </header>
 
   <nav class="subnav" aria-label="Tipos de investimento">
@@ -12,6 +15,12 @@
   <app-cold-start-notice />
 
   <router-outlet />
+
+  <!-- A série vem ANTES da projeção: de onde o patrimônio veio antes de para
+       onde ele vai. -->
+  @if (!onLedger()) {
+    <app-patrimony-series />
+  }
 
   @if (!onLedger()) {
     <section class="projection">

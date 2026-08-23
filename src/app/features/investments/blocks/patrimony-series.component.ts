@@ -1,0 +1,141 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AssetClass } from '../../../core/models/portfolio.models';
+import { PatrimonySnapshot } from '../../../core/models/patrimony.models';
+import { PatrimonyService } from '../../../core/services/patrimony.service';
+import {
+  ChartPoint,
+  ChartSeries,
+  SeriesChartComponent,
+} from '../../../shared/components/series-chart.component';
+import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { monthLabel } from '../../../shared/format/month';
+
+/** As quatro classes, na ordem em que a API as devolve. */
+const SERIES: ChartSeries[] = [
+  { key: 'ACAO', label: 'Ações', color: 'var(--class-acao)' },
+  { key: 'BDR', label: 'BDRs', color: 'var(--chart-bdr)' },
+  { key: 'CRIPTO', label: 'Cripto', color: 'var(--class-cripto)' },
+  { key: 'RENDA_FIXA', label: 'Renda fixa', color: 'var(--class-renda-fixa)' },
+];
+
+/**
+ * Evolução do patrimônio, mês a mês, por classe.
+ *
+ * O RÓTULO É DADO, NÃO DECORAÇÃO. A API manda `answers` e `doesNotAnswer` em
+ * cada ponto, e a tela exibe os dois: patrimônio a custo responde "quanto eu
+ * aportei ao longo do tempo" e NÃO responde "quanto rendeu". Quem lê um
+ * gráfico ascendente sem essa frase conclui a segunda coisa, que exigiria
+ * preço de mercado — base que o sistema não tem.
+ *
+ * `staleMonthsWarning` não é detalhe: quando um mês é recalculado (import
+ * retroativo, operação com data antiga), os meses seguintes ficam obsoletos e
+ * o gráfico desenha pontos que mentem. A tela mostra o aviso e oferece o
+ * backfill, que é a correção.
+ *
+ * O botão de backfill existe porque NÃO HÁ CRON configurado — sem disparo
+ * mensal, alguém precisa mandar reconstruir.
+ */
+@Component({
+  selector: 'app-patrimony-series',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SeriesChartComponent, ButtonDirective, DataTableDirective, MoneyPipe],
+  templateUrl: './patrimony-series.component.html',
+  styleUrl: './patrimony-series.component.scss',
+})
+export class PatrimonySeriesComponent {
+  private readonly service = inject(PatrimonyService);
+
+  protected readonly snapshots = signal<PatrimonySnapshot[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadError = signal('');
+  protected readonly busy = signal(false);
+  protected readonly stale = signal('');
+  protected readonly lastBackfill = signal('');
+
+  protected readonly chartSeries = SERIES;
+  protected readonly label = monthLabel;
+
+  /** O rótulo viaja com o dado: sai do primeiro ponto, não de constante daqui. */
+  protected readonly answers = computed(() => this.snapshots()[0]?.answers ?? '');
+  protected readonly doesNotAnswer = computed(() => this.snapshots()[0]?.doesNotAnswer ?? '');
+  protected readonly basis = computed(() => this.snapshots()[0]?.basis ?? 'COST');
+
+  protected readonly points = computed<ChartPoint[]>(() =>
+    this.snapshots().map((snapshot, index) => ({
+      x: index,
+      values: Object.fromEntries(
+        snapshot.byClass.map((entry) => [entry.assetClass as AssetClass, entry.value]),
+      ),
+    })),
+  );
+
+  protected readonly latest = computed(() => this.snapshots().at(-1) ?? null);
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.loadError.set('');
+    this.service.series().subscribe({
+      next: (snapshots) => {
+        this.snapshots.set(snapshots);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.loadError.set('Não foi possível carregar a série de patrimônio.');
+      },
+    });
+  }
+
+  /**
+   * Reconstrói a série inteira. É idempotente e recalcula a partir do ledger,
+   * então rodar duas vezes não faz mal — o que faz mal é NÃO rodar depois de
+   * um import retroativo.
+   */
+  protected backfill(): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.loadError.set('');
+    this.service.backfill().subscribe({
+      next: (result) => {
+        this.busy.set(false);
+        this.stale.set('');
+        this.snapshots.set(result.snapshots);
+        this.lastBackfill.set(
+          `${result.monthsCaptured} mês(es) gravados` +
+            (result.monthsRecalculated > 0 ? `, ${result.monthsRecalculated} recalculados` : '') +
+            (result.from && result.to
+              ? ` — de ${monthLabel(result.from.slice(0, 7))} a ${monthLabel(result.to.slice(0, 7))}.`
+              : '.'),
+        );
+      },
+      error: () => {
+        this.busy.set(false);
+        this.loadError.set('Não foi possível reconstruir a série.');
+      },
+    });
+  }
+
+  /** Fecha o mês corrente e mostra o aviso de obsolescência, quando houver. */
+  protected capture(): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.loadError.set('');
+    this.service.capture().subscribe({
+      next: (result) => {
+        this.busy.set(false);
+        this.stale.set(result.staleMonthsWarning ?? '');
+        this.load();
+      },
+      error: () => {
+        this.busy.set(false);
+        this.loadError.set('Não foi possível gravar o mês.');
+      },
+    });
+  }
+}
