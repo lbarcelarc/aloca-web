@@ -1,0 +1,403 @@
+<section class="feature">
+  <header class="ui-page-header">
+    <h1>Importar negócios da B3</h1>
+    <a appButton="secondary" routerLink="/investimentos">Voltar</a>
+  </header>
+
+  <p class="lead muted">
+    O relatório de negociação da área do investidor da B3, em CSV. Nada é gravado até você conferir
+    e confirmar.
+  </p>
+
+  @if (error()) {
+    <p class="ui-alert is-negative" role="alert">{{ error() }}</p>
+  }
+
+  <!-- ETAPA 1 ------------------------------------------------------------ -->
+  @if (step() === 'arquivo') {
+    <app-card>
+      <h2>1. O arquivo</h2>
+      <div class="ui-field">
+        <label for="csv">Arquivo CSV</label>
+        <input id="csv" type="file" accept=".csv,text/csv" (change)="choose($event)" />
+        <span class="hint">Até 2 MB e 10.000 linhas. Acima disso, exporte por período.</span>
+      </div>
+
+      @if (remapping()) {
+        <!-- Não é um beco: a API devolve os cabeçalhos do arquivo justamente
+             para a tela poder oferecer a correção. -->
+        <div class="mapping">
+          <h3>De qual coluna vem cada informação?</h3>
+          <p class="muted">
+            Não reconheci o cabeçalho deste arquivo. Aponte as colunas — só as marcadas como
+            obrigatórias precisam ser preenchidas.
+          </p>
+          @for (item of mappable; track item.field) {
+            <div class="ui-field">
+              <label [for]="'map-' + item.field">
+                {{ item.label }}
+                @if (missing().includes(item.field)) {
+                  <span appBadge="warning">faltando</span>
+                }
+              </label>
+              <select
+                [id]="'map-' + item.field"
+                [value]="mapping()[item.field] ?? ''"
+                (change)="setMapping(item.field, $any($event.target).value)"
+              >
+                <option value="">— não usar —</option>
+                @for (header of headers(); track header) {
+                  <option [value]="header">{{ header }}</option>
+                }
+              </select>
+              <span class="hint">{{ item.hint }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="ui-form-actions">
+        <button type="button" appButton [disabled]="!file() || busy()" (click)="confer()">
+          {{ busy() ? 'Conferindo…' : 'Conferir' }}
+        </button>
+      </div>
+    </app-card>
+  }
+
+  <!-- ETAPA 2: a conferência ---------------------------------------------- -->
+  @if (preview(); as data) {
+    <app-card>
+      <h2>2. Confira antes de gravar</h2>
+      <p class="muted">
+        {{ data.importable }} de {{ data.rowCount }} negócios serão criados.
+        @if (data.duplicates > 0) {
+          {{ data.duplicates }} já existem no seu histórico e serão ignorados.
+        }
+        @if (data.rejectedCount > 0) {
+          {{ data.rejectedCount }} linhas foram rejeitadas.
+        }
+      </p>
+
+      <!-- OS AVISOS VÊM ANTES DOS NÚMEROS, não no rodapé: são eles que
+           explicam por que a conferência abaixo pode divergir. -->
+      @for (warning of data.warnings; track warning) {
+        <p class="ui-alert warning" role="note">{{ warning }}</p>
+      }
+
+      <h3>A posição que vai ficar</h3>
+      <p class="muted">
+        <strong>Compare com o extrato da sua corretora antes de confirmar.</strong>
+        Se o preço médio divergir, o mais provável é faltar um evento corporativo — desdobramento,
+        grupamento ou bonificação —, que o arquivo da B3 não lista e precisa ser lançado à mão.
+      </p>
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Ativo</th>
+            <th>Corretora</th>
+            <th class="numeric">Quantidade</th>
+            <th class="numeric">Preço médio</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (position of data.positions; track position.ticker + position.custodianName) {
+            <tr>
+              <td>
+                <strong>{{ position.ticker }}</strong>
+                @if (position.hadPreviousPosition) {
+                  <span class="hint-inline">soma ao que você já tinha</span>
+                }
+              </td>
+              <td>{{ position.custodianName }}</td>
+              <td class="numeric">{{ position.quantity | quantity }}</td>
+              <td class="numeric">{{ position.avgPrice | money: 8 }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- TAXAS ---------------------------------------------------------- -->
+      <h3>Taxas das notas de corretagem</h3>
+      <p class="muted">
+        A B3 não informa a taxa de cada negócio — ela só existe no total da nota, por pregão e por
+        corretora. Informe o total de cada nota e o sistema
+        <strong>rateia proporcionalmente ao valor financeiro</strong> de cada negócio.
+        <strong
+          >O número que aparece por negócio é rateio, não o valor real daquela operação.</strong
+        >
+      </p>
+
+      @if (data.tradesWithoutFees > 0) {
+        <p class="ui-alert warning" role="note">
+          {{ data.tradesWithoutFees }} negócio(s) sem taxa: o preço médio deles nasce
+          <strong>abaixo do real</strong>, e isso desloca a apuração de IR. Informe a nota do pregão
+          correspondente para corrigir.
+        </p>
+      }
+
+      @for (note of notes(); track $index) {
+        <div class="note-row">
+          <input
+            type="date"
+            [value]="note.date"
+            (change)="updateNote($index, { date: $any($event.target).value })"
+            aria-label="Data do pregão"
+          />
+          <input
+            type="text"
+            [value]="note.institution ?? ''"
+            placeholder="Corretora (opcional)"
+            (change)="updateNote($index, { institution: $any($event.target).value })"
+            aria-label="Corretora da nota"
+          />
+          <input
+            type="text"
+            inputmode="decimal"
+            [value]="note.total"
+            placeholder="Total da nota"
+            (change)="updateNote($index, { total: $any($event.target).value })"
+            aria-label="Total da nota"
+          />
+          <button type="button" appButton="ghost" size="sm" (click)="removeNote($index)">
+            Remover
+          </button>
+        </div>
+      }
+      <button type="button" appButton="ghost" size="sm" (click)="addNote()">
+        + Adicionar nota de corretagem
+      </button>
+
+      @if (data.noteCosts.length > 0) {
+        <table appDataTable class="notes">
+          <thead>
+            <tr>
+              <th>Pregão</th>
+              <th>Corretora</th>
+              <th class="numeric">Total informado</th>
+              <th class="numeric">Rateado</th>
+              <th class="numeric">Negócios</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (note of data.noteCosts; track note.date + note.institution) {
+              <tr>
+                <td>{{ note.date }}</td>
+                <td>{{ note.institution }}</td>
+                <td class="numeric">{{ note.total | money }}</td>
+                <td class="numeric">{{ note.allocated | money }}</td>
+                <td class="numeric">{{ note.tradeCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      <!-- CADASTROS QUE NASCEM ------------------------------------------- -->
+      @if (data.newAssets.length > 0) {
+        <h3>Ativos que serão criados</h3>
+        <p class="muted">
+          A classe dirige a regra fiscal — BDR e ação apuram diferente. Confira antes de confirmar.
+        </p>
+        <table appDataTable>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Classe</th>
+              <th class="numeric">Negócios</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (asset of data.newAssets; track asset.ticker) {
+              <tr>
+                <td>{{ asset.ticker }}</td>
+                <td>
+                  <select
+                    [value]="classOverrides()[asset.ticker] ?? asset.proposedClass"
+                    (change)="setClass(asset.ticker, $any($event.target).value)"
+                    [attr.aria-label]="'Classe de ' + asset.ticker"
+                  >
+                    @for (option of assetClasses; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="numeric">{{ asset.tradeCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (data.newCustodians.length > 0) {
+        <h3>Corretoras que serão criadas</h3>
+        <ul class="plain">
+          @for (custodian of data.newCustodians; track custodian.name) {
+            <li>{{ custodian.name }} — {{ custodian.tradeCount }} negócio(s)</li>
+          }
+        </ul>
+      }
+
+      <!-- NEGÓCIOS -------------------------------------------------------- -->
+      <h3>Negócios interpretados</h3>
+      @if (data.tradesTruncated) {
+        <p class="muted">
+          Mostrando os primeiros {{ data.trades.length }} de {{ data.importable }}. A conferência de
+          posição acima considera todos.
+        </p>
+      }
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Linha</th>
+            <th>Data</th>
+            <th>Ativo</th>
+            <th>Tipo</th>
+            <th class="numeric">Qtd.</th>
+            <th class="numeric">Preço</th>
+            <th class="numeric">Taxa rateada</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (trade of data.trades; track trade.line) {
+            <tr>
+              <td>{{ trade.line }}</td>
+              <td>{{ trade.date }}</td>
+              <td>
+                {{ trade.ticker }}
+                @if (trade.fractional) {
+                  <span appBadge="neutral">fracionário</span>
+                }
+              </td>
+              <td>{{ trade.type === 'BUY' ? 'Compra' : 'Venda' }}</td>
+              <td class="numeric">{{ trade.quantity | quantity }}</td>
+              <td class="numeric">{{ trade.unitPrice | money: 8 }}</td>
+              <td class="numeric">
+                @if (trade.fees) {
+                  {{ trade.fees | money }}
+                } @else {
+                  <span class="muted">sem taxa</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (data.rejected.length > 0) {
+        <h3>Linhas rejeitadas</h3>
+        <table appDataTable>
+          <thead>
+            <tr>
+              <th>Linha</th>
+              <th>Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.rejected; track row.line) {
+              <tr>
+                <td>{{ row.line }}</td>
+                <td>{{ row.reason }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (data.rejectedTruncated) {
+          <p class="muted">Mostrando parte das {{ data.rejectedCount }} rejeições.</p>
+        }
+      }
+
+      <!-- ETAPA 3 --------------------------------------------------------- -->
+      <div class="confirm">
+        <label class="ack">
+          <input
+            type="checkbox"
+            [checked]="acknowledged()"
+            (change)="acknowledged.set(!acknowledged())"
+          />
+          <span>
+            Li os avisos. Entendo que <strong>eventos corporativos não são importados</strong> e
+            precisam ser lançados à mão, e que negócios sem taxa nascem com preço médio abaixo do
+            real.
+          </span>
+        </label>
+
+        <div class="ui-form-actions">
+          <button type="button" appButton="secondary" (click)="restart()">Trocar arquivo</button>
+          <button type="button" appButton="secondary" [disabled]="busy()" (click)="confer()">
+            Conferir de novo
+          </button>
+          <button
+            type="button"
+            appButton
+            [disabled]="!acknowledged() || busy()"
+            (click)="confirm()"
+          >
+            {{ busy() ? 'Importando…' : 'Importar ' + data.importable + ' negócios' }}
+          </button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <!-- DEPOIS ------------------------------------------------------------- -->
+  @if (result(); as done) {
+    <app-card>
+      <h2>Importado</h2>
+      <p>
+        <strong>{{ done.operationCount }}</strong> operações criadas a partir de
+        {{ done.fileName }}.
+        @if (done.duplicatesIgnored > 0) {
+          {{ done.duplicatesIgnored }} duplicadas foram ignoradas.
+        }
+      </p>
+      <p class="muted">
+        Confira o preço médio em Investimentos. Se algo divergir do extrato, lance o evento
+        corporativo que falta — e lembre que a série de patrimônio só reflete o histórico depois do
+        backfill.
+      </p>
+      <div class="ui-form-actions">
+        <a appButton="secondary" routerLink="/investimentos">Ver posições</a>
+        <button type="button" appButton="secondary" (click)="restart()">Importar outro</button>
+      </div>
+    </app-card>
+  }
+
+  @if (batches().length > 0) {
+    <app-card>
+      <h2>Lotes importados</h2>
+      <p class="muted">
+        Desfazer remove todas as operações daquele lote de uma vez — é a saída para um arquivo
+        errado, sem apagar operação por operação.
+      </p>
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Arquivo</th>
+            <th class="numeric">Operações</th>
+            <th class="numeric">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (batch of batches(); track batch.id) {
+            <tr>
+              <td>{{ batch.fileName }}</td>
+              <td class="numeric">{{ batch.operationCount }}</td>
+              <td class="numeric">
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  class="is-danger-text"
+                  [disabled]="busy()"
+                  (click)="undo(batch)"
+                >
+                  Desfazer lote
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-card>
+  }
+</section>

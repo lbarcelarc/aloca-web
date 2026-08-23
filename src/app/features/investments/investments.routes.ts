@@ -18,6 +18,17 @@ export const INVESTMENTS_ROUTES: Routes = [
     loadComponent: () => import('./new-investment.component').then((m) => m.NewInvestmentComponent),
   },
   {
+    /**
+     * Importação é AÇÃO PONTUAL em página inteira, como a porta única — não
+     * aba, porque aba sugere lugar de visita, e não Ajustes, porque não é
+     * cadastro. Fica aqui por ser sobre investimento, e fora das abas porque
+     * ocupa a tela toda enquanto se confere.
+     */
+    path: 'importar',
+    title: 'Importar negócios · Aloca',
+    loadComponent: () => import('./import/import.component').then((m) => m.ImportComponent),
+  },
+  {
     path: '',
     loadComponent: () =>
       import('./investments-layout.component').then((m) => m.InvestmentsLayoutComponent),

@@ -1,0 +1,93 @@
+@use '../../../shared/styles/breakpoints' as bp;
+
+.feature {
+  padding: var(--space-6) var(--space-5) var(--space-10);
+
+  @include bp.up(bp.$bp-md) {
+    padding: var(--space-6) var(--space-8) var(--space-10);
+  }
+}
+
+.lead {
+  margin: 0 0 var(--space-5);
+  max-width: 60ch;
+  line-height: var(--leading);
+}
+
+h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+h3 {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+p.muted {
+  max-width: 75ch;
+  line-height: var(--leading);
+}
+
+/* O aviso é de ATENÇÃO, não de erro: o import é válido, e o que ele diz é o
+   que pode fazer o número divergir do extrato. */
+.ui-alert.warning {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.mapping {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.note-row {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.note-row input {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: var(--text-base);
+}
+
+.plain {
+  margin: 0;
+  padding-left: var(--space-5);
+  line-height: var(--leading);
+}
+
+/* A confirmação fica destacada do resto: é a única ação irreversível da
+   tela sem ser o "desfazer lote". */
+.confirm {
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.ack {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  max-width: 75ch;
+  margin-bottom: var(--space-4);
+  line-height: var(--leading);
+}
+
+.ack input {
+  margin-top: 3px;
+}
+
+table + h3 {
+  margin-top: var(--space-8);
+}
