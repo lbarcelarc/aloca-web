@@ -400,6 +400,27 @@ timezone)"`. Devolve o usuário inteiro.
   hoje é só leitura, e isso deixou de ser contorno de limitação da API: é
   trabalho ainda não feito.
 
+## Testes
+
+**Feature de tela exige pelo menos um teste que leia o DOM RENDERIZADO.** Não
+é preferência de estilo: é a única barreira contra o modo de falha que já
+aconteceu aqui.
+
+Na rodada da decisão de corretora (23/08/2026), um bloco inteiro do template
+não chegou ao arquivo — o script de edição abortou antes de gravar. O
+resultado: **build verde**, porque os métodos existiam no componente e
+TypeScript não sabe se o template os usa; e **três dos quatro testes novos
+passando**, porque chamavam os métodos direto. O único que pegou foi o que
+procurava o texto na tela.
+
+Método existir não prova que a tela usa. Signal existir não prova que a tela
+mostra. O que prova é ler o `textContent` depois de `detectChanges()`, ou
+consultar o elemento renderizado — como já fazem `transactions.component.spec`,
+`import.component.spec` e `patrimony-series.component.spec`.
+
+Testar o componente só pela classe cobre a lógica e deixa passar a tela em
+branco.
+
 ## Não fazer
 
 - Não usar NgRx neste estágio (reavaliar só se o estado ficar genuinamente complexo).
