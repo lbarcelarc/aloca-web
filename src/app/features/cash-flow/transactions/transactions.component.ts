@@ -13,6 +13,7 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CategoriesService } from '../../../core/services/categories.service';
+import { categoryColor } from '../../../shared/format/category-color';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService, seriesRootId } from '../../../core/services/transactions.service';
 import {
@@ -75,6 +76,21 @@ export class TransactionsComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly categories = inject(CategoriesService);
+
+  /**
+   * Cor da categoria da linha, resolvida pelo `categoryId`.
+   *
+   * A lista mostra `categoryNameSnapshot` — o nome CONGELADO no lançamento —,
+   * mas a cor sai da categoria atual, pelo id. São coisas diferentes de
+   * propósito: renomear a categoria não reescreve o passado, enquanto a cor é
+   * só um apoio visual e deve acompanhar o cadastro de hoje. Sem categoria
+   * (transferência) não há ponto.
+   */
+  protected corDaCategoria(categoryId: string | null): string | null {
+    if (!categoryId) return null;
+    const found = this.categories.categories().find((category) => category.id === categoryId);
+    return found ? categoryColor(found) : null;
+  }
   /**
    * A lista de contas decide o estado vazio: sem conta ativa, lançar é
    * impossível, e o botão levaria a um formulário que a API recusaria.

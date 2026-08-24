@@ -25,6 +25,23 @@ export function decimalValidator(control: AbstractControl): ValidationErrors | n
 }
 
 /**
+ * O ponto é DECIMAL ou separador de MILHAR?
+ *
+ * Decimal é o caso estreito: um único ponto com uma ou duas casas depois —
+ * "1.5", "1234.56" — que é como alguém escreve centavos num teclado numérico.
+ * Todo o resto é milhar: vários pontos, ou um ponto com três ou mais dígitos
+ * atrás dele.
+ *
+ * O "três ou mais" cobre o estado INTERMEDIÁRIO da digitação, que é onde a
+ * versão anterior quebrava: ao digitar 1234567, a máscara passa por "1.234" e
+ * a tecla seguinte reentra como "1.2345" — quatro dígitos depois do ponto.
+ */
+function decimalDot(value: string): boolean {
+  const parts = value.split('.');
+  return parts.length === 2 && /^\d{1,2}$/.test(parts[1]);
+}
+
+/**
  * Máscara pt-BR aplicada ao que está sendo digitado: milhar com ponto,
  * decimal com vírgula.
  *
@@ -38,13 +55,35 @@ export function decimalValidator(control: AbstractControl): ValidationErrors | n
  * milhar) faria "1.5" virar "15", que é errar por um fator de dez num campo
  * de dinheiro.
  *
+ * COM UMA EXCEÇÃO, e ela é a razão de esta função ter quebrado dinheiro:
+ * quando os pontos estão em posição de MILHAR (`^\d{1,3}(\.\d{3})+$`), eles
+ * são separadores e saem. Sem isso a função não era idempotente sobre a
+ * PRÓPRIA saída — e a diretiva a reaplica a cada tecla. Digitar "4250,80"
+ * dava "4,25080": ao chegar em "4250" a máscara agrupava para "4.250", e a
+ * tecla seguinte reentrava com esse ponto, que virava vírgula decimal.
+ * Qualquer valor de mil para cima digitado com centavos era corrompido em
+ * silêncio, por um fator de mil. O mesmo valia para colar "1.234,56" do
+ * extrato do banco.
+ *
+ * "1.5" e "1234.56" continuam decimais — um ponto com uma ou duas casas é
+ * como se escrevem centavos. Já "1.500" passa a ser mil e quinhentos, que é a
+ * leitura pt-BR do que está escrito.
+ *
  * As casas decimais são limitadas a 8, que é a maior escala que a API usa
  * (quantidade de cripto). Quem exagerar além do que o campo aceita é barrado
  * pelo `decimalValidator` e pela própria API — a máscara não valida, só
  * apresenta.
  */
 export function maskDecimalBR(raw: string): string {
-  const [whole, ...rest] = raw.replace(/\./g, ',').split(',');
+  // Havendo vírgula, ela é o separador decimal e todo ponto é milhar. Sem
+  // vírgula, só o caso estreito de `decimalDot` vira vírgula.
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '')
+    : decimalDot(raw)
+      ? raw.replace('.', ',')
+      : raw.replace(/\./g, '');
+
+  const [whole, ...rest] = normalized.split(',');
   const digits = whole.replace(/\D/g, '');
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 

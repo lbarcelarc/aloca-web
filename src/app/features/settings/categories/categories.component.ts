@@ -11,9 +11,11 @@ import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
-
-/** Cor inicial de uma categoria nova — só um ponto de partida visual. */
-const DEFAULT_COLOR = '#1D4ED8';
+import {
+  CATEGORY_PALETTE,
+  categoryColor,
+  suggestCategoryColor,
+} from '../../../shared/format/category-color';
 
 @Component({
   selector: 'app-categories',
@@ -33,10 +35,22 @@ const DEFAULT_COLOR = '#1D4ED8';
 export class CategoriesComponent {
   protected readonly service = inject(CategoriesService);
 
+  /**
+   * A cor que a tela mostra — a gravada, ou a da paleta pelo id quando a
+   * categoria não tem uma. Ver `shared/format/category-color.ts`.
+   */
+  protected readonly cor = categoryColor;
+
+  /** Cor de partida de uma categoria nova: a menos usada do tipo escolhido. */
+  private suggested(type: CashFlowType): string {
+    const irmas = type === 'INCOME' ? this.service.incomes() : this.service.expenses();
+    return suggestCategoryColor(irmas);
+  }
+
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required]],
     type: ['EXPENSE' as CashFlowType, [Validators.required]],
-    color: [DEFAULT_COLOR],
+    color: [CATEGORY_PALETTE[0] as string],
   });
 
   protected readonly loading = signal(true);
@@ -78,7 +92,7 @@ export class CategoriesComponent {
   }
 
   protected openCreate(type: CashFlowType): void {
-    this.form.reset({ name: '', type, color: DEFAULT_COLOR });
+    this.form.reset({ name: '', type, color: this.suggested(type) });
     this.form.controls.type.enable();
     this.formError.set(parseApiError(null));
     this.editing.set({});
@@ -88,7 +102,7 @@ export class CategoriesComponent {
     this.form.reset({
       name: category.name,
       type: category.type,
-      color: category.color ?? DEFAULT_COLOR,
+      color: categoryColor(category),
     });
     // O tipo é imutável na API (`UpdateCategoryDto` não o aceita): o campo fica
     // visível para dar contexto, mas desabilitado.

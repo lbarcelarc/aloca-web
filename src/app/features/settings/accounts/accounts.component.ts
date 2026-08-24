@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { parseApiError } from '../../../core/http/api-errors';
 import {
@@ -75,8 +76,27 @@ export class AccountsComponent {
     dueDay: [1],
   });
 
-  /** O formulário está descrevendo um cartão? Decide campos e payload. */
-  protected readonly formIsCard = computed(() => this.form.controls.type.value === 'CREDIT_CARD');
+  /**
+   * O formulário está descrevendo um cartão? Decide campos E payload.
+   *
+   * `toSignal` do `valueChanges`, nunca `computed` sobre o controle. É a mesma
+   * armadilha que o formulário de lançamento já documenta: `FormControl` não é
+   * signal, então um `computed` que lê `.value` calcula UMA vez — no estado
+   * inicial, "Conta corrente" — e não recalcula nunca mais.
+   *
+   * O estrago aqui era total, e silencioso nos dois lados: escolher "Cartão de
+   * crédito" não revelava os campos de fechamento e vencimento (o bloco do
+   * template existe, mas a condição era eternamente falsa) e, como o payload
+   * usa o mesmo sinal, os dois dias também não iam na requisição. A API
+   * recusava com 400 dizendo que cartão exige `closingDay` e `dueDay` — campos
+   * que a tela não tinha como oferecer. Na prática, era IMPOSSÍVEL criar um
+   * cartão pelo app, e com isso faturas, compra parcelada e estorno ficavam
+   * inalcançáveis.
+   */
+  private readonly chosenType = toSignal(this.form.controls.type.valueChanges, {
+    initialValue: this.form.controls.type.value,
+  });
+  protected readonly formIsCard = computed(() => this.chosenType() === 'CREDIT_CARD');
 
   /** Aviso de mudança da regra de fechamento, devolvido pelo PATCH. */
   protected readonly ruleWarning = signal('');

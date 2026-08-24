@@ -149,6 +149,11 @@
                 }
                 <span class="hint-inline">{{ transferRoute(item) }}</span>
               } @else {
+                <!-- A cor é apoio, nunca a informação: o nome vem sempre
+                     junto, e quem não distingue os tons lê a mesma coisa. -->
+                @if (corDaCategoria(item.categoryId); as cor) {
+                  <span class="cat-dot" [style.background]="cor" aria-hidden="true"></span>
+                }
                 {{ item.categoryNameSnapshot }}
               }
             </td>

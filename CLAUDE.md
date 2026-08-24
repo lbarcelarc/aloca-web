@@ -357,6 +357,13 @@ escrito em `shared/styles/_tokens.scss`, e vale para as duas paletas.
 - Campo de valor usa `appDecimalMask` (máscara pt-BR **textual**, sem conversão
   para `number`). Rótulo sempre acima do campo; o app não tem `placeholder`
   fazendo papel de rótulo.
+- **A máscara é reaplicada a cada tecla, então precisa ser IDEMPOTENTE sobre a
+  própria saída.** Ela quebrou por isso: inseria o ponto de milhar e, na tecla
+  seguinte, lia esse ponto como separador decimal — digitar `4250,80` dava
+  `4,25080`, mil vezes menor e em silêncio. Todo valor de mil para cima com
+  centavos era corrompido, em todo campo de dinheiro do app. Os testes só a
+  chamavam UMA vez, sobre o que a pessoa digitou; agora há teste que digita
+  tecla a tecla e teste de `mask(mask(x)) === mask(x)`.
 
 ## PWA
 
@@ -509,6 +516,18 @@ consultar o elemento renderizado — como já fazem `transactions.component.spec
 
 Testar o componente só pela classe cobre a lógica e deixa passar a tela em
 branco.
+
+**`computed` sobre `FormControl` calcula uma vez e nunca mais**, e essa
+armadilha já mordeu duas vezes. `FormControl` não é signal: um `computed` que
+lê `.value` congela no estado inicial. Em Ajustes › Contas isso tornava
+**impossível criar um cartão de crédito** — escolher o tipo não revelava
+fechamento e vencimento (o bloco do template existia, a condição era
+eternamente falsa) e os dois dias também não iam no payload, então a API
+recusava com 400 exigindo campos que a tela não oferecia. Sem cartão, faturas,
+compra parcelada e estorno ficavam inalcançáveis. A forma certa é
+`toSignal(controle.valueChanges, { initialValue })`, como no formulário de
+lançamento. Build verde, lógica correta, tela morta — de novo só o teste que
+lê o DOM pega.
 
 ## Não fazer
 

@@ -24,6 +24,7 @@ import { usageBarWidth, usageLabel, usageLevel, usageRatio } from '../utils/budg
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
+import { categoryColor } from '../../../shared/format/category-color';
 
 /** Orçamento já com o que a tela precisa para desenhar a barra. */
 interface BudgetRow {
@@ -51,6 +52,9 @@ interface BudgetRow {
   styleUrl: './budget.component.scss',
 })
 export class BudgetComponent {
+  /** Cor da categoria, resolvida — cinza para todas não é "cada uma tem a sua". */
+  protected readonly cor = categoryColor;
+
   private readonly service = inject(BudgetsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

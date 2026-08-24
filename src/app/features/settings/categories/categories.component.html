@@ -41,7 +41,7 @@
               @for (category of group.items; track category.id) {
                 <tr>
                   <td>
-                    <span class="dot" [style.background]="category.color ?? '#9ca3af'"></span>
+                    <span class="dot" [style.background]="cor(category)"></span>
                     {{ category.name }}
                   </td>
                   <td class="numeric actions">
@@ -102,7 +102,7 @@
             @for (category of archived(); track category.id) {
               <tr>
                 <td>
-                  <span class="dot" [style.background]="category.color ?? '#9ca3af'"></span>
+                  <span class="dot" [style.background]="cor(category)"></span>
                   {{ category.name }}
                 </td>
                 <td>{{ category.type === 'EXPENSE' ? 'Despesa' : 'Receita' }}</td>

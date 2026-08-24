@@ -43,7 +43,7 @@
       <li>
         <header>
           <span class="name">
-            <span class="dot" [style.background]="row.budget.category.color ?? '#9ca3af'"></span>
+            <span class="dot" [style.background]="cor(row.budget.category)"></span>
             {{ row.budget.category.name }}
           </span>
           <span class="actions">
