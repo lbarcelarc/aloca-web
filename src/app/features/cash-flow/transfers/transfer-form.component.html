@@ -1,5 +1,11 @@
-<app-modal title="Transferir entre contas" (dismiss)="dismissed.emit()">
+<app-modal [title]="title()" (dismiss)="dismissed.emit()">
   <form [formGroup]="form" (ngSubmit)="submit()">
+    @if (isEdit()) {
+      <p class="notice">
+        A origem e o destino não mudam: eles definem qual movimento é este. Para corrigi-los, exclua
+        a transferência e registre outra.
+      </p>
+    }
     <!-- A frase mais importante da tela. Sem ela, a pessoa procura a
          transferência no gasto do mês, não acha, e conclui que o app perdeu
          um lançamento. -->
@@ -87,7 +93,15 @@
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>
       <button type="submit" appButton [disabled]="saving()">
-        {{ saving() ? 'Registrando…' : 'Registrar transferência' }}
+        {{
+          saving()
+            ? isEdit()
+              ? 'Salvando…'
+              : 'Registrando…'
+            : isEdit()
+              ? 'Salvar'
+              : 'Registrar transferência'
+        }}
       </button>
     </div>
   </form>

@@ -112,7 +112,7 @@ describe('TransactionsComponent', () => {
     expect(text(element)).toContain('em 10/08/2026');
   });
 
-  it('renderiza transferência sem categoria, sem sinal e sem oferecer edição', () => {
+  it('renderiza transferência sem categoria e sem sinal, e oferece a edição própria', () => {
     // O RISCO DESTE BLOCO: `categoryNameSnapshot` é NULO só em transferência.
     // Interpolar direto deixaria a célula vazia, parecendo dado faltando — e o
     // sinal de despesa pintaria de vermelho um dinheiro que não foi gasto.
@@ -132,9 +132,11 @@ describe('TransactionsComponent', () => {
     // Nem "receita" nem "despesa": não é nenhuma das duas.
     expect(text(element)).not.toContain('despesa');
     expect(text(element)).not.toContain('receita');
-    // Editar levaria a um formulário que exige categoria, e a API responde
-    // 400 a `categoryId` numa transferência.
-    expect(actionsOf(element)).not.toContain('Editar');
+    // Editar EXISTE, mas leva ao formulário de transferência, não ao de
+    // lançamento: aquele exige categoria, e a API responde 400 a `categoryId`
+    // numa transferência. Medido em 24/08/2026: o PATCH aceita descrição,
+    // valor e vencimento.
+    expect(actionsOf(element)).toContain('Editar');
     expect(actionsOf(element)).toContain('Pagar');
   });
 

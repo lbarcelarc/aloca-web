@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -14,8 +16,13 @@ import { FieldErrorsComponent } from '../../../shared/components/field-errors.co
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
-import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
+import {
+  decimalValidator,
+  maskDecimalBR,
+  toApiDecimal,
+} from '../../../shared/format/decimal-input';
 import { describeTransactionError } from '../utils/transaction-errors';
+import { Transaction } from '../../../core/models/cash-flow.models';
 
 /**
  * Transferência entre contas próprias.
@@ -47,6 +54,17 @@ import { describeTransactionError } from '../utils/transaction-errors';
 })
 export class TransferFormComponent {
   /** Mês exibido na lista, usado como competência padrão. */
+  /**
+   * Transferência sendo EDITADA. Nulo cria uma nova.
+   *
+   * A API aceita `PATCH` numa transferência — medido em 24/08/2026:
+   * descrição, valor e vencimento respondem 200. O que ela recusa é
+   * `categoryId` ("Transferência não tem categoria") e origem igual a
+   * destino. Por isso o par de contas fica FORA da edição: ele define qual é
+   * o movimento, e trocá-lo é outra transferência, não a mesma corrigida.
+   */
+  readonly transaction = input<Transaction | null>(null);
+
   readonly saved = output<void>();
   readonly dismissed = output<void>();
 
@@ -63,6 +81,11 @@ export class TransferFormComponent {
     notes: [''],
   });
 
+  protected readonly isEdit = computed(() => this.transaction() !== null);
+  protected readonly title = computed(() =>
+    this.isEdit() ? 'Editar transferência' : 'Transferir entre contas',
+  );
+
   protected readonly saving = signal(false);
   protected readonly submitError = signal('');
   protected readonly apiError = signal(parseApiError(null));
@@ -78,6 +101,24 @@ export class TransferFormComponent {
 
   constructor() {
     this.accounts.ensureLoaded();
+    effect(() => {
+      const target = this.transaction();
+      if (!target) return;
+      this.form.patchValue({
+        fromAccountId: target.accountId ?? '',
+        toAccountId: target.destinationAccountId ?? '',
+        // A API devolve "1000.00"; o campo é mascarado em pt-BR, e sem
+        // passar pela máscara o valor aparecia cru na edição.
+        amount: maskDecimalBR(target.amount),
+        description: target.description,
+        dueDate: target.dueDate.slice(0, 10),
+        notes: target.notes ?? '',
+      });
+      // O par de contas sai do formulário — desabilitado, não só somente
+      // leitura: assim ele fica fora da validação e do valor enviado.
+      this.form.controls.fromAccountId.disable();
+      this.form.controls.toAccountId.disable();
+    });
   }
 
   protected submit(): void {
@@ -88,40 +129,50 @@ export class TransferFormComponent {
 
     const value = this.form.getRawValue();
     const notes = value.notes.trim();
+    const target = this.transaction();
 
     this.saving.set(true);
-    this.transactions
-      .transfer({
-        fromAccountId: value.fromAccountId,
-        toAccountId: value.toAccountId,
-        amount: toApiDecimal(value.amount),
-        description: value.description,
-        // A competência de uma transferência é o mês do próprio movimento:
-        // não há compra a alocar em outro mês, como numa fatura.
-        competenceDate: `${value.dueDate.slice(0, 7)}-01`,
-        dueDate: value.dueDate,
-        ...(notes ? { notes } : {}),
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.saved.emit();
-        },
-        error: (error: unknown) => {
-          this.saving.set(false);
-          this.submitError.set(
-            describeTransactionError(error, 'Não foi possível registrar a transferência.'),
-          );
-          const { fields } = parseApiError(error, [
-            'fromAccountId',
-            'toAccountId',
-            'amount',
-            'description',
-            'dueDate',
-          ]);
-          this.apiError.set({ fields, general: [] });
-        },
-      });
+    const request = target
+      ? // Só o que a API aceita mudar numa transferência. O par de contas não
+        // entra: ele é a identidade do movimento.
+        this.transactions.update(target.id, {
+          description: value.description,
+          amount: toApiDecimal(value.amount),
+          dueDate: value.dueDate,
+          notes,
+        })
+      : this.transactions.transfer({
+          fromAccountId: value.fromAccountId,
+          toAccountId: value.toAccountId,
+          amount: toApiDecimal(value.amount),
+          description: value.description,
+          // A competência de uma transferência é o mês do próprio movimento:
+          // não há compra a alocar em outro mês, como numa fatura.
+          competenceDate: `${value.dueDate.slice(0, 7)}-01`,
+          dueDate: value.dueDate,
+          ...(notes ? { notes } : {}),
+        });
+
+    request.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.saved.emit();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.submitError.set(
+          describeTransactionError(error, 'Não foi possível registrar a transferência.'),
+        );
+        const { fields } = parseApiError(error, [
+          'fromAccountId',
+          'toAccountId',
+          'amount',
+          'description',
+          'dueDate',
+        ]);
+        this.apiError.set({ fields, general: [] });
+      },
+    });
   }
 }
 

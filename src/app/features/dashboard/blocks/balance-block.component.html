@@ -20,21 +20,48 @@
       <span class="ui-stamp label">Em conta · saldo disponível</span>
       <strong class="ui-figure is-closing total">{{ balance.totalBalance | money }}</strong>
 
-      <!-- DÍVIDA DE CARTÃO NÃO É SUBTRAÍDA DO CAIXA, e não é por omissão: são
-           duas respostas diferentes — o que eu tenho e o que eu devo. Um
-           número só esconderia as duas. -->
+      <!-- A FATURA CORRENTE VEM PRIMEIRO: é o número que se paga agora. A
+           dívida total inclui as parcelas dos próximos meses e responde outra
+           pergunta — fica logo abaixo, porque esconder uma da outra é o que
+           faz parecer erro de conta. Nenhuma das duas é descontada do saldo:
+           uma coisa é o que você tem, outra é o que você deve. -->
       @if (balance.creditCardCount > 0) {
-        <p class="debt">
-          <span class="ui-stamp">Dívida no cartão</span>
-          <strong>{{ balance.creditCardDebt | money }}</strong>
-          <span class="muted">
+        <div class="cards">
+          @for (invoice of invoices(); track invoice.accountId) {
+            <p class="invoice">
+              <span class="ui-stamp">
+                Fatura de {{ invoice.accountName }}
+                @if (balance.creditCardCount === 1) {
+                  · vence em {{ date(invoice.dueDate) }}
+                }
+              </span>
+              <strong>{{ invoice.total | money }}</strong>
+              <span class="muted">
+                @if (balance.creditCardCount > 1) {
+                  Vence em {{ date(invoice.dueDate) }}.
+                }
+                {{ invoice.convention.identifiedBy }}.
+                @if (invoice.closed) {
+                  Já fechada.
+                } @else {
+                  Ainda aberta — compras novas ainda entram nela.
+                }
+              </span>
+            </p>
+          }
+          @if (invoicesLoading() && invoices().length === 0) {
+            <p class="muted">Buscando a fatura…</p>
+          }
+
+          <p class="debt muted">
+            <span class="ui-stamp">Dívida total</span>
+            <strong>{{ balance.creditCardDebt | money }}</strong>
             em {{ balance.creditCardCount }}
-            {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }}, incluindo parcelas que
-            vencem nos próximos meses. Não está descontada do saldo acima: uma coisa é o que você
-            tem, outra é o que você deve.
+            {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }} — inclui as parcelas que
+            vencem nos próximos meses, por isso é maior que a fatura.
             <a routerLink="/lancamentos/faturas">Ver faturas</a>
-          </span>
-        </p>
+          </p>
+        </div>
       }
       <!-- Diz de que o número é feito, como o carimbo do patrimônio: sem isso
            a pessoa não sabe se o pendente do mês já está aqui dentro. -->

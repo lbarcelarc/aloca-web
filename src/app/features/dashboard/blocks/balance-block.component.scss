@@ -31,3 +31,22 @@
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
 }
+
+/* Fatura corrente por cartão, com a dívida total logo abaixo. */
+.cards {
+  margin-top: var(--space-3);
+}
+
+.invoice {
+  margin: 0 0 var(--space-2);
+
+  strong {
+    margin-left: var(--space-2);
+    font-size: var(--text-lg);
+  }
+
+  .muted {
+    display: block;
+    font-size: var(--text-sm);
+  }
+}

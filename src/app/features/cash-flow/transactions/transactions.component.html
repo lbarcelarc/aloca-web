@@ -190,14 +190,19 @@
                    não edita, não cancela e não exclui. -->
               @if (item.status === 'PENDING') {
                 <button type="button" appButton="ghost" size="sm" (click)="pay(item)">Pagar</button>
-                <!-- Transferência não entra neste formulário: ele exige
-                     categoria, e a API recusa `categoryId` numa transferência
-                     com 400. Editar transferência ainda não existe. -->
-                @if (item.type !== 'TRANSFER') {
-                  <button type="button" appButton="ghost" size="sm" (click)="openEdit(item)">
-                    Editar
-                  </button>
-                }
+                <!-- Transferência não entra no formulário de lançamento: ele
+                     exige categoria, e a API recusa `categoryId` numa
+                     transferência com 400. Ela tem formulário próprio, que
+                     edita o que a API aceita — descrição, valor e vencimento
+                     (medido). -->
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  (click)="item.type === 'TRANSFER' ? openTransferEdit(item) : openEdit(item)"
+                >
+                  Editar
+                </button>
                 @if (item.installmentTotal > 1) {
                   <button type="button" appButton="ghost" size="sm" (click)="openSeriesEdit(item)">
                     Editar série
@@ -355,5 +360,9 @@
 }
 
 @if (transferring()) {
-  <app-transfer-form (saved)="onTransferred()" (dismissed)="closeTransfer()" />
+  <app-transfer-form
+    [transaction]="editingTransfer()"
+    (saved)="onTransferred()"
+    (dismissed)="closeTransfer()"
+  />
 }

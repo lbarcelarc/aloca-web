@@ -21,7 +21,11 @@ import {
 } from '../../../core/models/cash-flow.models';
 import { FieldErrorsComponent } from '../../../shared/components/field-errors.component';
 import { ModalComponent } from '../../../shared/components/modal.component';
-import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
+import {
+  decimalValidator,
+  maskDecimalBR,
+  toApiDecimal,
+} from '../../../shared/format/decimal-input';
 import { CategoriesService } from '../../../core/services/categories.service';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { ACCOUNT_TYPES, AccountType } from '../../../core/models/account.models';
@@ -245,7 +249,9 @@ export class TransactionFormComponent implements OnInit {
       // ativo). Este formulário nunca abre nesse caso — a linha vinculada a
       // operação não oferece edição —, e o fallback mantém o controle válido.
       accountId: target.accountId ?? '',
-      amount: target.amount,
+      // A API devolve "1000.00"; o campo é mascarado em pt-BR, e sem
+      // passar pela máscara o valor aparecia cru na edição.
+      amount: maskDecimalBR(target.amount),
       competenceMonth: monthOf(target.competenceDate),
       dueDate: target.dueDate.slice(0, 10),
       notes: target.notes ?? '',

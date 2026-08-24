@@ -315,6 +315,17 @@ export class TransactionsComponent {
     });
   }
 
+  /**
+   * Abre a transferência para edição. Formulário próprio, e não o de
+   * lançamento: aquele exige categoria, que a API recusa em transferência.
+   */
+  protected readonly editingTransfer = signal<Transaction | null>(null);
+
+  protected openTransferEdit(item: Transaction): void {
+    this.editingTransfer.set(item);
+    this.transferring.set(true);
+  }
+
   protected onTransferred(): void {
     this.closeTransfer();
     this.actionError.set('');
@@ -327,6 +338,7 @@ export class TransactionsComponent {
   /** Fechar limpa o parâmetro: senão o F5 reabriria e a URL mentiria. */
   protected closeTransfer(): void {
     this.transferring.set(false);
+    this.editingTransfer.set(null);
     if (this.transferByLink()) {
       void this.router.navigate([], {
         relativeTo: this.route,
