@@ -1,3 +1,5 @@
+@use '../../../shared/styles/breakpoints' as bp;
+
 .card-picker,
 .pay label {
   display: inline-flex;
@@ -39,7 +41,20 @@
 }
 
 .month {
+  /* Alvo de toque: no dedo, 32px de altura é menos de três quartos do mínimo
+     da WCAG 2.5.5 — e estes botões são a navegação principal da tela. */
+  display: inline-flex;
+  align-items: center;
   padding: var(--space-2) var(--space-3);
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
+
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--surface-card);

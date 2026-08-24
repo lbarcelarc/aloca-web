@@ -1,3 +1,5 @@
+@use '../../../shared/styles/breakpoints' as bp;
+
 .block {
   padding: 1.1rem 1.4rem;
   border: 1px solid var(--border);
@@ -49,6 +51,22 @@ li a {
   color: var(--primary);
   font-size: 0.875rem;
   white-space: nowrap;
+
+  /* "Ver" media 21x21 no dedo — metade do mínimo, e é a ação de cada item.
+     O excedente vai em volta do rótulo, não no tamanho da letra. */
+  @media (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: var(--space-2);
+  }
+
+  @include bp.below(bp.$bp-md) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: var(--space-2);
+  }
 }
 .nothing,
 .partial {

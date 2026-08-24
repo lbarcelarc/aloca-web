@@ -33,6 +33,27 @@ tr.canceled td.actions {
 td.actions {
   white-space: nowrap;
 }
+
+/**
+ * NO CELULAR AS AÇÕES QUEBRAM LINHA.
+ *
+ * O `nowrap` acima serve à tabela de verdade, onde a coluna tem largura. Com
+ * a tabela colapsada em cartão, ele mantinha as quatro ações numa linha só:
+ * o cartão passava a rolar 508px dentro de 434, e "Excluir" — a ação
+ * irreversível — ficava fora da tela, alcançável só por um arrasto lateral
+ * que nada anunciava.
+ */
+@container (max-width: 44rem) {
+  td.actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
+  }
+
+  td.actions .ui-button.is-ghost + .ui-button.is-ghost {
+    margin-left: 0;
+  }
+}
 td.actions .ui-button.is-ghost + .ui-button.is-ghost {
   margin-left: 0.75rem;
 }

@@ -345,6 +345,62 @@
   margin-top: var(--space-6);
 }
 
+/**
+ * A COLUNA DE CONTEÚDO — teto de largura e contexto de container.
+ *
+ * Mora aqui, e não no SCSS da casca, por uma razão que custou caro: estilo de
+ * componente é encapsulado por atributo (`_ngcontent-*`), e o elemento que o
+ * router instancia não recebe o atributo da casca que o hospeda. Escrita lá,
+ * `.shell-content > *` casava apenas com o `router-outlet` — um elemento sem
+ * conteúdo — e a tela inteira ficava de fora. A folha global não tem
+ * encapsulamento, então alcança o componente roteado.
+ *
+ * `max-width` dá medida ao texto: num monitor largo, os parágrafos de
+ * explicação de que este app é feito passavam de 1.500px de linha.
+ *
+ * `container-type` é o que faz a tabela colapsar em lista de cartões no
+ * celular. Esse colapso é `@container`, e container query exige que ALGUM
+ * ancestral seja contêiner — só o `app-card` era. A tabela da série de
+ * patrimônio vive num `section` solto: no celular ela seguia em modo desktop,
+ * com 696px dentro de 460, e empurrava a PÁGINA INTEIRA para o lado. Quem
+ * está num cartão continua medindo o cartão, porque o ancestral mais próximo
+ * vence.
+ */
+.shell-content > *:not(router-outlet) {
+  display: block;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  container-type: inline-size;
+}
+
+/**
+ * ALVO DE TOQUE NOS CAMPOS.
+ *
+ * A regra dos 44px já valia para `.ui-button`, e parava aí: o `select` de
+ * recorte por conta media 19px de altura no celular, e um `select` é tão alvo
+ * de toque quanto um botão. Vale por CAPACIDADE do ponteiro, não por largura
+ * de janela — num mouse, campo de 44px numa barra de filtros fica
+ * desproporcional.
+ */
+@media (pointer: coarse) {
+  select,
+  input:not([type='checkbox']):not([type='radio']),
+  textarea {
+    min-height: 2.75rem;
+  }
+}
+
+/* O corte é por CAPACIDADE e por LARGURA, como no `.ui-button`: a segunda é o
+   que dá para conferir redimensionando a janela — no desktop o ponteiro é
+   fino, e só a primeira regra deixaria isto sem verificação. */
+@include bp.below(bp.$bp-md) {
+  select,
+  input:not([type='checkbox']):not([type='radio']),
+  textarea {
+    min-height: 2.75rem;
+  }
+}
+
 .ui-page-header {
   display: flex;
   align-items: center;

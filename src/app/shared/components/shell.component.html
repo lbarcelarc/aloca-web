@@ -58,7 +58,7 @@
     }
   </nav>
 
-  <main id="conteudo" class="shell-content">
+  <main id="conteudo" class="shell-content" [class.has-quick-add]="showQuickAdd()">
     <router-outlet />
   </main>
 </div>

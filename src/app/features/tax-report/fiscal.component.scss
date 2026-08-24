@@ -44,6 +44,16 @@
   font-size: var(--text-sm);
   cursor: pointer;
 
+  /* É o controle principal da tela — o recorte inteiro passa por ele. A 32px
+     de altura ficava abaixo do mínimo de toque no celular. */
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
+
   &:hover {
     background: var(--surface-sunken);
   }

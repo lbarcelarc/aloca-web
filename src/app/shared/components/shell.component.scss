@@ -178,29 +178,29 @@
      fica embaixo dela, e some justamente o total que fecha a lista. */
   padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
 
+  /**
+   * Onde existe botão flutuante, a reserva soma ele também: passar por cima
+   * do conteúdo enquanto se rola é o comportamento dele, mas no FIM da página
+   * o que ficasse embaixo não teria como sair de lá — e é justamente onde
+   * moram o último lançamento e o total.
+   */
+  &.has-quick-add {
+    padding-bottom: calc(3.5rem + 3.5rem + var(--space-6) + env(safe-area-inset-bottom));
+  }
+
   @include bp.up(bp.$bp-md) {
     margin-left: var(--sidebar-width);
     padding-bottom: 0;
+
+    &.has-quick-add {
+      padding-bottom: 0;
+    }
   }
 
-  /**
-   * TETO DE LARGURA PARA A COLUNA DE CONTEÚDO.
-   *
-   * Sem ele a página é sangria total: num monitor largo, um parágrafo de
-   * explicação — e este app é feito deles, porque quase todo número vem com o
-   * motivo ao lado — chega a 1.500px de linha, e o olho perde onde a próxima
-   * começa.
-   *
-   * O alvo é o componente roteado, que é filho direto do `main` e já carrega o
-   * próprio padding. O teto é generoso de propósito: as tabelas de operações e
-   * de lançamentos são largas, e apertá-las para uma medida de texto corrido
-   * cobraria o preço no lugar errado.
-   */
-  > * {
-    display: block;
-    max-width: var(--content-max);
-    margin-inline: auto;
-  }
+  /* O teto de largura e o contexto de container do componente roteado moram
+     em `styles.scss`: CSS de componente é encapsulado por atributo, e o
+     elemento que o router cria NÃO carrega o atributo desta casca — a regra
+     casava só com o `router-outlet` e passava ao largo da tela inteira. */
 }
 
 /**
