@@ -6,7 +6,12 @@
  * fixa. O front apresenta, nunca converte.
  */
 
-export type AccountType = 'CHECKING' | 'SAVINGS' | 'CASH';
+export type AccountType = 'CHECKING' | 'SAVINGS' | 'CASH' | 'CREDIT_CARD';
+
+/** Cartão tem fatura; conta de caixa não. É o que decide rota, tela e sinal. */
+export function isCreditCard(account: { type: AccountType }): boolean {
+  return account.type === 'CREDIT_CARD';
+}
 
 /**
  * O que ficou de FORA do saldo por ser anterior ao saldo inicial.
@@ -45,6 +50,13 @@ export interface Account {
   /** Aceita negativo: conta corrente pode estar no cheque especial. */
   initialBalance: string;
   initialDate: string;
+  /**
+   * Dia do fechamento e do vencimento da fatura. Não nulos APENAS em
+   * `CREDIT_CARD` — a API exige os dois no cartão e recusa os dois em conta
+   * de caixa, com 400 nos dois sentidos.
+   */
+  closingDay?: number | null;
+  dueDay?: number | null;
   /** Receitas PAGAS de `initialDate` em diante. */
   paidIncome: string;
   /** Despesas PAGAS de `initialDate` em diante. */
@@ -63,9 +75,19 @@ export interface Account {
 }
 
 /** `GET /accounts/summary` — soma apenas as contas ATIVAS. */
+/**
+ * Consolidado. Caixa e dívida de cartão vêm SEPARADOS e não se somam: um é o
+ * que se tem, o outro é o que se deve. Somá-los produziria um "patrimônio
+ * líquido de caixa" que ninguém pediu e que esconderia as duas respostas.
+ *
+ * `totalBalance` conta só contas de caixa desde o cartão existir.
+ */
 export interface AccountsSummary {
   totalBalance: string;
   accountCount: number;
+  /** Soma da dívida dos cartões, em POSITIVO — o saldo da conta é negativo. */
+  creditCardDebt: string;
+  creditCardCount: number;
   generatedAt: string;
 }
 
@@ -74,6 +96,9 @@ export interface CreateAccountPayload {
   type: AccountType;
   initialBalance: string;
   initialDate: string;
+  /** Obrigatórios em CREDIT_CARD, recusados em conta de caixa. */
+  closingDay?: number;
+  dueDay?: number;
 }
 
 /**
@@ -87,14 +112,75 @@ export interface UpdateAccountPayload {
   type?: AccountType;
   initialBalance?: string;
   initialDate?: string;
+  closingDay?: number;
+  dueDay?: number;
+}
+
+/**
+ * Resposta do `PATCH /accounts/:id`.
+ *
+ * `closingRuleChangeWarning` vem quando o dia de fechamento muda: ele diz o
+ * que mudou e — mais importante — o que NÃO mudou, porque lançamento já
+ * existente não é reatribuído. Tratado como o `staleMonthsWarning` da série:
+ * visível, nunca escondido.
+ */
+export interface AccountUpdateResult extends AccountEntity {
+  closingRuleChangeWarning?: string;
 }
 
 export const ACCOUNT_TYPES: ReadonlyArray<{ value: AccountType; label: string }> = [
   { value: 'CHECKING', label: 'Conta corrente' },
   { value: 'SAVINGS', label: 'Poupança' },
   { value: 'CASH', label: 'Dinheiro em espécie' },
+  { value: 'CREDIT_CARD', label: 'Cartão de crédito' },
 ];
 
 export function accountTypeLabel(type: AccountType): string {
   return ACCOUNT_TYPES.find((item) => item.value === type)?.label ?? type;
+}
+
+/**
+ * ---- fatura ----
+ *
+ * A CONVENÇÃO VIAJA COM O DADO, como o `answers` da série de patrimônio.
+ * "Fatura de outubro" é ambíguo — pode ser a que fecha ou a que vence em
+ * outubro, e as duas leituras diferem por um mês inteiro de compras. A tela
+ * RENDERIZA o que a API manda; inferir aqui mostraria um mês de gastos no
+ * lugar de outro sem nada acusar.
+ */
+export interface CardInvoiceConvention {
+  identifiedBy: string;
+  closingRule: string;
+  isNot: string;
+}
+
+export interface CardInvoiceItem {
+  id: string;
+  description: string;
+  type: 'EXPENSE' | 'INCOME';
+  amount: string;
+  /** Data da COMPRA: no cartão o dinheiro anda na hora, o pagamento é outro evento. */
+  purchaseDate: string | null;
+  categoryName: string | null;
+  installmentNumber: number;
+  installmentTotal: number;
+}
+
+export interface CardInvoice {
+  accountId: string;
+  accountName: string;
+  /** Dia 1 do mês de VENCIMENTO — ver `convention`. */
+  referenceMonth: string;
+  closingDate: string;
+  dueDate: string;
+  closed: boolean;
+  convention: CardInvoiceConvention;
+  purchases: string;
+  /** Estorno é evento NOVO, nunca edição da compra original. */
+  refunds: string;
+  total: string;
+  /** Transferências PAGAS recebidas pelo cartão com esta competência. */
+  paid: string;
+  remaining: string;
+  items: CardInvoiceItem[];
 }

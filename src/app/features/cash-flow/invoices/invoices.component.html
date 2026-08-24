@@ -1,0 +1,192 @@
+<header class="ui-page-header">
+  <h1>Faturas</h1>
+  @if (accounts.cards().length > 1) {
+    <label class="card-picker">
+      <span class="ui-stamp">Cartão</span>
+      <select [value]="cardId()" (change)="pickCard($any($event.target).value)">
+        @for (option of accounts.cards(); track option.id) {
+          <option [value]="option.id">{{ option.name }}</option>
+        }
+      </select>
+    </label>
+  }
+</header>
+
+@if (loadError()) {
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
+}
+
+@if (accounts.cards().length === 0) {
+  <app-empty-state
+    title="Nenhum cartão cadastrado"
+    description="Cartão de crédito é um tipo de conta, com dia de fechamento e de vencimento. Cadastre um para lançar compras e acompanhar as faturas."
+  >
+    <a appButton routerLink="/ajustes/contas">Cadastrar cartão</a>
+  </app-empty-state>
+} @else if (card(); as current) {
+  <!-- OS DOIS NÚMEROS QUE SURPREENDEM, lado a lado e explicados. Esconder um
+       do outro é o que faz alguém achar que o app errou a conta. -->
+  <app-card>
+    <div class="two">
+      <div>
+        <span class="ui-stamp">Dívida no cartão</span>
+        <strong class="ui-figure">{{ current.currentBalance | money }}</strong>
+        <p class="muted">
+          Tudo o que já foi comprado e ainda não foi pago,
+          <strong>inclusive as parcelas que vencem nos próximos meses</strong>: no cartão, a compra
+          parcelada compromete o limite inteiro no dia da compra.
+        </p>
+      </div>
+      @if (invoice(); as data) {
+        <div>
+          <span class="ui-stamp">Fatura de {{ label(data.referenceMonth) }}</span>
+          <strong class="ui-figure">{{ data.total | money }}</strong>
+          <p class="muted">
+            Só o que cai <strong>nesta</strong> fatura — de uma compra em 12x, apenas a parcela do
+            mês. Por isso este número é menor que a dívida, e os dois estão certos.
+          </p>
+        </div>
+      }
+    </div>
+  </app-card>
+
+  @if (months().length === 0) {
+    <app-empty-state
+      title="Nenhuma fatura ainda"
+      description="As faturas aparecem quando houver compra lançada neste cartão."
+    >
+      <a appButton routerLink="/lancamentos">Lançar uma compra</a>
+    </app-empty-state>
+  } @else {
+    <div class="months">
+      @for (item of months(); track item) {
+        <button
+          type="button"
+          class="month"
+          [class.active]="month() === item.slice(0, 7)"
+          (click)="loadInvoice(item.slice(0, 7))"
+        >
+          {{ label(item) }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <p class="muted">Carregando a fatura…</p>
+    } @else if (invoice(); as data) {
+      <app-card>
+        <header class="invoice-header">
+          <div>
+            <h2>{{ label(data.referenceMonth) }}</h2>
+            <!-- A CONVENÇÃO VEM DA API e é renderizada como veio: "fatura de
+                 outubro" é ambíguo, e inferir aqui mostraria um mês de gastos
+                 no lugar de outro sem nada acusar. -->
+            <p class="convention">
+              <span>{{ data.convention.identifiedBy }}.</span>
+              <span class="muted">{{ data.convention.isNot }}.</span>
+              <span class="muted">{{ data.convention.closingRule }}.</span>
+            </p>
+          </div>
+          <span [appBadge]="data.closed ? 'neutral' : 'primary'">
+            {{ data.closed ? 'Fechada' : 'Aberta' }}
+          </span>
+        </header>
+
+        <dl class="figures">
+          <div>
+            <dt class="ui-stamp">Compras</dt>
+            <dd>{{ data.purchases | money }}</dd>
+          </div>
+          <div>
+            <dt class="ui-stamp">Estornos</dt>
+            <dd>{{ data.refunds | money }}</dd>
+          </div>
+          <div>
+            <dt class="ui-stamp">Total</dt>
+            <dd>{{ data.total | money }}</dd>
+          </div>
+          <div>
+            <dt class="ui-stamp">Pago</dt>
+            <dd>{{ data.paid | money }}</dd>
+          </div>
+          <div>
+            <dt class="ui-stamp">Falta pagar</dt>
+            <dd class="ui-figure is-closing">{{ data.remaining | money }}</dd>
+          </div>
+        </dl>
+
+        <p class="muted dates">Fecha em {{ data.closingDate }} · vence em {{ data.dueDate }}</p>
+
+        <table appDataTable>
+          <thead>
+            <tr>
+              <th>Compra</th>
+              <th>Categoria</th>
+              <th>Data</th>
+              <th class="numeric">Parcela</th>
+              <th class="numeric">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of data.items; track item.id) {
+              <tr>
+                <td>
+                  {{ item.description }}
+                  @if (item.type === 'INCOME') {
+                    <span appBadge="positive">estorno</span>
+                  }
+                </td>
+                <td>{{ item.categoryName ?? '—' }}</td>
+                <td>{{ item.purchaseDate ?? '—' }}</td>
+                <td class="numeric">
+                  @if (item.installmentTotal > 1) {
+                    {{ item.installmentNumber }}/{{ item.installmentTotal }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="numeric">{{ item.amount | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
+
+      <!-- PAGAMENTO: transferência de sempre, com a competência vinda DAQUI. -->
+      <app-card>
+        <h2>Pagar esta fatura</h2>
+        <p class="muted">
+          O pagamento é uma <strong>transferência</strong> da sua conta para o cartão — não é uma
+          despesa nova, porque o gasto já foi lançado quando você comprou. O mês da fatura é o que
+          liga o pagamento a ela, e sai desta tela: não é campo para digitar.
+        </p>
+
+        @if (payError()) {
+          <p class="ui-alert is-negative" role="alert">{{ payError() }}</p>
+        }
+        @if (paid(); as done) {
+          <p class="ui-alert" role="status">{{ done }}</p>
+        }
+
+        <div class="pay">
+          <label>
+            <span class="ui-stamp">Pagar de</span>
+            <select [value]="payFrom()" (change)="payFrom.set($any($event.target).value)">
+              <option value="">Selecione a conta…</option>
+              @for (option of accounts.cash(); track option.id) {
+                <option [value]="option.id">{{ option.name }}</option>
+              }
+            </select>
+          </label>
+          <span class="amount">
+            <span class="ui-stamp">Valor</span>
+            <strong>{{ data.remaining | money }}</strong>
+          </span>
+          <button type="button" appButton [disabled]="!payFrom() || paying()" (click)="pay()">
+            {{ paying() ? 'Lançando…' : 'Lançar pagamento' }}
+          </button>
+        </div>
+      </app-card>
+    }
+  }
+}

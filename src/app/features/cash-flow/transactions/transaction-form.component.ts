@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { parseApiError } from '../../../core/http/api-errors';
 import {
@@ -23,6 +24,7 @@ import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-i
 import { CategoriesService } from '../../../core/services/categories.service';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { ACCOUNT_TYPES, AccountType } from '../../../core/models/account.models';
+import { CreateCardPurchasePayload } from '../../../core/models/cash-flow.models';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { monthOf } from '../../../shared/format/month';
@@ -124,6 +126,35 @@ export class TransactionFormComponent implements OnInit {
   protected readonly options = computed<Category[]>(() =>
     this.typeSignal() === 'INCOME' ? this.categories.incomes() : this.categories.expenses(),
   );
+
+  /**
+   * A conta escolhida é um cartão?
+   *
+   * É ISSO que decide a rota. `POST /transactions` responde 400 quando o
+   * `accountId` é de cartão, apontando `/card-purchase` — e esse 400 nunca
+   * pode chegar ao usuário: quem sabe o tipo da conta é a tela, e escolher a
+   * rota errada de propósito para "ver o que a API diz" seria transformar uma
+   * regra conhecida em erro de runtime.
+   */
+  /**
+   * `toSignal` do `valueChanges`, e não `computed` sobre o controle:
+   * `FormControl` não é signal, então um `computed` que lê `.value` calcula
+   * uma vez e nunca mais — a tela não trocaria de rota ao escolher o cartão.
+   */
+  private readonly chosenAccount = toSignal(this.form.controls.accountId.valueChanges, {
+    initialValue: this.form.controls.accountId.value,
+  });
+
+  protected readonly onCard = computed(() =>
+    this.accounts.cards().some((account) => account.id === this.chosenAccount()),
+  );
+
+  /**
+   * No cartão a competência e o vencimento são DERIVADOS da regra de
+   * fechamento: a tela pede a data da COMPRA e some com os outros dois, em vez
+   * de mostrá-los desabilitados. Campo cinza sugere que um dia habilita.
+   */
+  protected readonly purchaseDate = this.builder.nonNullable.control(todayIso());
 
   ngOnInit(): void {
     this.categories.ensureLoaded();
@@ -251,6 +282,20 @@ export class TransactionFormComponent implements OnInit {
         dueDate: value.dueDate,
         notes,
       });
+    }
+
+    if (this.onCard()) {
+      const card: CreateCardPurchasePayload = {
+        type: value.type,
+        description: value.description,
+        categoryId: value.categoryId,
+        accountId: value.accountId,
+        amount: toApiDecimal(value.amount),
+        purchaseDate: this.purchaseDate.value,
+      };
+      if (this.installmentsOn()) card.installmentTotal = Number(value.installmentTotal);
+      if (notes) card.notes = notes;
+      return this.transactions.cardPurchase(card);
     }
 
     const payload: CreateTransactionPayload = {

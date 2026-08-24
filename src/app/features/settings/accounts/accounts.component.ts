@@ -7,6 +7,7 @@ import {
   ACCOUNT_TYPES,
   Account,
   AccountEntity,
+  AccountUpdateResult,
   AccountType,
   accountTypeLabel,
 } from '../../../core/models/account.models';
@@ -65,7 +66,20 @@ export class AccountsComponent {
     type: ['CHECKING' as AccountType, [Validators.required]],
     initialBalance: ['', [Validators.required, decimalValidator]],
     initialDate: [today(), [Validators.required]],
+    /**
+     * Só em cartão. A API exige os dois no `CREDIT_CARD` e RECUSA os dois em
+     * conta de caixa — 400 nos dois sentidos —, então eles entram e saem do
+     * payload conforme o tipo, em vez de irem sempre e serem ignorados.
+     */
+    closingDay: [1],
+    dueDay: [1],
   });
+
+  /** O formulário está descrevendo um cartão? Decide campos e payload. */
+  protected readonly formIsCard = computed(() => this.form.controls.type.value === 'CREDIT_CARD');
+
+  /** Aviso de mudança da regra de fechamento, devolvido pelo PATCH. */
+  protected readonly ruleWarning = signal('');
 
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -78,6 +92,8 @@ export class AccountsComponent {
   protected readonly blocked = signal('');
 
   protected readonly active = this.service.active;
+  protected readonly cash = this.service.cash;
+  protected readonly cards = this.service.cards;
   protected readonly archived = this.service.archived;
 
   protected readonly open = computed(() => this.creating() || !!this.editing());
@@ -94,7 +110,14 @@ export class AccountsComponent {
   }
 
   protected openCreate(): void {
-    this.form.reset({ name: '', type: 'CHECKING', initialBalance: '', initialDate: today() });
+    this.form.reset({
+      name: '',
+      type: 'CHECKING',
+      initialBalance: '',
+      initialDate: today(),
+      closingDay: 1,
+      dueDay: 1,
+    });
     this.form.controls.initialBalance.enable();
     this.form.controls.initialDate.enable();
     this.formError.set(parseApiError(null));
@@ -108,6 +131,8 @@ export class AccountsComponent {
       type: account.type,
       initialBalance: account.initialBalance,
       initialDate: account.initialDate,
+      closingDay: account.closingDay ?? 1,
+      dueDay: account.dueDay ?? 1,
     });
     // Com lançamento, o ponto de partida vira histórico: os campos ficam
     // VISÍVEIS e desabilitados, com a razão escrita ao lado. Escondê-los
@@ -150,11 +175,16 @@ export class AccountsComponent {
     const value = this.form.getRawValue();
     const target = this.editing();
     const opening = this.form.controls.initialBalance.enabled;
+    // Cartão leva os dois dias; conta de caixa não pode levá-los.
+    const cardDays = this.formIsCard()
+      ? { closingDay: Number(value.closingDay), dueDay: Number(value.dueDay) }
+      : {};
 
     const request = target
       ? this.service.update(target.id, {
           name: value.name,
           type: value.type,
+          ...cardDays,
           ...(opening
             ? {
                 initialBalance: toApiDecimal(value.initialBalance),
@@ -165,15 +195,21 @@ export class AccountsComponent {
       : this.service.create({
           name: value.name,
           type: value.type,
+          ...cardDays,
           initialBalance: toApiDecimal(value.initialBalance),
           initialDate: value.initialDate,
         });
 
     this.saving.set(true);
     request.subscribe({
-      next: () => {
+      next: (saved) => {
         this.saving.set(false);
         this.closeForm();
+        // Mudar o dia de fechamento não reatribui o que já existe. O aviso da
+        // API diz o que mudou E o que não mudou — some com ele e o usuário
+        // conclui que as faturas passadas foram recalculadas.
+        const warning = (saved as AccountUpdateResult).closingRuleChangeWarning;
+        this.ruleWarning.set(warning ?? '');
       },
       error: (error: unknown) => {
         this.saving.set(false);

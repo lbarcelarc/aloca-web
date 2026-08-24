@@ -5,6 +5,8 @@ import { environment } from '../../../environments/environment';
 import {
   Account,
   AccountEntity,
+  AccountUpdateResult,
+  CardInvoice,
   AccountsSummary,
   CreateAccountPayload,
   UpdateAccountPayload,
@@ -31,6 +33,11 @@ export class AccountsService {
   readonly accounts = this.accountsSignal.asReadonly();
 
   readonly active = computed(() => this.accounts().filter((item) => !item.archivedAt));
+
+  /** Contas de caixa ativas — as que recebem lançamento comum e transferência. */
+  readonly cash = computed(() => this.active().filter((item) => item.type !== 'CREDIT_CARD'));
+  /** Cartões ativos — os que recebem compra pela rota própria. */
+  readonly cards = computed(() => this.active().filter((item) => item.type === 'CREDIT_CARD'));
 
   /**
    * A lista já respondeu ao menos uma vez.
@@ -99,10 +106,25 @@ export class AccountsService {
     return this.http.post<AccountEntity>(this.url, payload).pipe(tap(() => this.refresh()));
   }
 
-  update(id: string, payload: UpdateAccountPayload): Observable<AccountEntity> {
+  /**
+   * A resposta pode trazer `closingRuleChangeWarning` — mudar o dia de
+   * fechamento não reatribui o que já existe, e quem chama precisa mostrar
+   * isso em vez de descartar.
+   */
+  update(id: string, payload: UpdateAccountPayload): Observable<AccountUpdateResult> {
     return this.http
-      .patch<AccountEntity>(`${this.url}/${id}`, payload)
+      .patch<AccountUpdateResult>(`${this.url}/${id}`, payload)
       .pipe(tap(() => this.refresh()));
+  }
+
+  /** Meses de fatura do cartão, do mais novo para o mais antigo (`YYYY-MM-01`). */
+  invoiceMonths(accountId: string): Observable<string[]> {
+    return this.http.get<string[]>(`${this.url}/${accountId}/invoices`);
+  }
+
+  /** Uma fatura, identificada pelo mês de VENCIMENTO (`YYYY-MM`). */
+  invoice(accountId: string, month: string): Observable<CardInvoice> {
+    return this.http.get<CardInvoice>(`${this.url}/${accountId}/invoices/${month}`);
   }
 
   archive(id: string): Observable<AccountEntity> {

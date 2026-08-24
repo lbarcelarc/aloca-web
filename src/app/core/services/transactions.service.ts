@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  CreateCardPurchasePayload,
   CreateTransactionPayload,
   CreateTransferPayload,
   Transaction,
@@ -84,6 +85,23 @@ export class TransactionsService {
    */
   unpay(id: string): Observable<Transaction> {
     return this.http.patch<Transaction>(`${this.url}/${id}/unpay`, {});
+  }
+
+  /**
+   * Compra no cartão de crédito.
+   *
+   * ROTA DIFERENTE PORQUE A FATURA É DERIVADA: a competência e o vencimento
+   * saem do dia de fechamento do cartão, não do cliente. Mandar uma compra de
+   * cartão por `POST /transactions` responde 400 apontando para cá — e quem
+   * escolhe a rota é a tela, pelo TIPO da conta, para esse 400 nunca vazar
+   * para o usuário.
+   *
+   * Devolve uma linha POR PARCELA, todas PAID: no cartão o dinheiro anda na
+   * hora da compra. O pagamento ao banco é o outro evento, e é uma
+   * transferência.
+   */
+  cardPurchase(payload: CreateCardPurchasePayload): Observable<Transaction[]> {
+    return this.http.post<Transaction[]>(`${this.url}/card-purchase`, payload);
   }
 
   /**

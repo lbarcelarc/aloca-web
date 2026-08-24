@@ -20,6 +20,17 @@ export const CASH_FLOW_ROUTES: Routes = [
           import('./transactions/transactions.component').then((m) => m.TransactionsComponent),
       },
       {
+        /**
+         * Faturas vive em Lançamentos, e não em Ajustes: fatura é o mês do
+         * cartão, não cadastro. O cartão em si continua sendo uma conta,
+         * cadastrada em Ajustes junto das outras.
+         */
+        path: 'faturas',
+        title: 'Faturas · Aloca',
+        loadComponent: () =>
+          import('../cash-flow/invoices/invoices.component').then((m) => m.InvoicesComponent),
+      },
+      {
         path: 'orcamento',
         title: 'Orçamento · Aloca',
         loadComponent: () => import('./budget/budget.component').then((m) => m.BudgetComponent),

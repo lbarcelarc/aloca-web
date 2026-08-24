@@ -66,8 +66,19 @@
       <label for="tx-account">Conta</label>
       <select id="tx-account" formControlName="accountId">
         <option value="">Selecione…</option>
-        @for (account of accounts.active(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
+        @if (accounts.cash().length > 0) {
+          <optgroup label="Contas">
+            @for (account of accounts.cash(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </optgroup>
+        }
+        @if (accounts.cards().length > 0) {
+          <optgroup label="Cartões de crédito">
+            @for (account of accounts.cards(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </optgroup>
         }
       </select>
       <span class="hint">
@@ -109,7 +120,25 @@
     }
 
     @if (mode() === 'create') {
-      <div class="ui-field">
+      @if (onCard()) {
+        <!-- No cartão, competência e vencimento são DERIVADOS da regra de
+             fechamento: a tela pede a data da compra e some com os outros
+             dois, em vez de mostrá-los desabilitados. -->
+        <div class="ui-field">
+          <label for="tx-purchase">Data da compra</label>
+          <input id="tx-purchase" type="date" [formControl]="purchaseDate" />
+          <span class="hint">
+            Em qual fatura ela cai é o cartão que decide, pelo dia de fechamento — não é escolha
+            deste formulário.
+            @if (installmentsOn()) {
+              As parcelas nascem <strong>todas já pagas</strong> e comprometem o limite inteiro
+              hoje; a fatura de cada mês mostra só a parcela dela.
+            }
+          </span>
+        </div>
+      }
+
+      <div class="ui-field" [hidden]="onCard()">
         <label for="tx-competence">Mês a que pertence</label>
         <input id="tx-competence" type="month" formControlName="competenceMonth" />
         <span class="hint">
@@ -125,7 +154,7 @@
     }
 
     @if (mode() !== 'series') {
-      <div class="ui-field">
+      <div class="ui-field" [hidden]="onCard()">
         <label for="tx-due">
           {{ installmentsOn() ? 'Vencimento da primeira parcela' : 'Vencimento' }}
         </label>

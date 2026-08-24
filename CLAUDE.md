@@ -152,6 +152,49 @@ a compra debita a conta e a venda credita, gerando uma transferência vinculada:
   investimento, que não é conta nenhuma. A tela escreve "Investimento", nunca
   um traço.
 
+## Cartão de crédito
+
+Cartão é um **tipo de conta** (`CREDIT_CARD`), com `closingDay` e `dueDay`
+obrigatórios — a API recusa cartão sem eles e recusa os dois em conta de
+caixa, 400 nos dois sentidos.
+
+**A rota da compra é outra, e quem escolhe é a tela.**
+`POST /transactions/card-purchase` recebe `purchaseDate` e RECUSA
+`competenceDate` e `dueDate`, que derivam da regra de fechamento.
+`POST /transactions` com `accountId` de cartão responde 400 apontando a rota
+nova — e esse 400 nunca pode chegar ao usuário: quem sabe o tipo da conta é o
+front, e mandar pela rota errada seria transformar regra conhecida em erro de
+runtime. A resposta é um ARRAY, uma linha por parcela, **todas PAID**.
+
+**Os dois números que surpreendem, e que a tela explica lado a lado:**
+
+- **A dívida do cartão** é tudo o que foi comprado e não pago, incluindo as
+  parcelas futuras: no cartão, a compra parcelada compromete o limite inteiro
+  no dia da compra. Uma compra de 1.200 em 12x mostra 1.200 de dívida.
+- **A fatura do mês** cobra só a parcela dela: 100. Os dois estão certos, e
+  esconder um do outro faz parecer erro de conta.
+
+**A convenção da fatura vem no payload** (`convention.identifiedBy`,
+`closingRule`, `isNot`) e é RENDERIZADA como veio — mesma regra do `answers`
+da série. "Fatura de outubro" é ambíguo: pode ser a que fecha ou a que vence
+em outubro, e as duas leituras diferem por um mês inteiro de compras.
+
+**`closingRuleChangeWarning`** volta do `PATCH /accounts/:id` quando o dia de
+fechamento muda. Ele diz o que mudou e o que NÃO mudou — lançamento existente
+não é reatribuído. Tratado como o `staleMonthsWarning`: visível, nunca
+escondido.
+
+**Saldo de cartão é negativo, porque é dívida.** O consolidado
+(`GET /accounts/summary`) separa `totalBalance` (só caixa) de
+`creditCardDebt`, e a tela **não soma os dois**: uma coisa é o que se tem,
+outra é o que se deve.
+
+**Pagar fatura não tem rota nova**: é a transferência de sempre, com
+`toAccountId` = cartão e `competenceDate` = mês da fatura. Esse vínculo é
+**convenção de service, não garantia de banco** — errar o mês quita a fatura
+errada em silêncio. Por isso a competência sai da fatura aberta na tela e
+**nunca de um campo que o usuário digita**.
+
 ## Importação da B3 e série de patrimônio
 
 **A importação vive em `/investimentos/importar`**, página inteira fora das

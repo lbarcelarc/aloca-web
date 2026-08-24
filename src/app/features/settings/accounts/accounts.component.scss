@@ -51,3 +51,28 @@
   margin-top: var(--space-2);
   color: var(--warning);
 }
+
+.ui-alert.warning {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+  line-height: var(--leading);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: auto 5rem auto 5rem;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.pair-label,
+.pair .hint,
+.pair app-field-errors {
+  grid-column: 1 / -1;
+}
+
+.pair-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

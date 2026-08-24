@@ -7,6 +7,17 @@
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 }
 
+<!-- Mudar o dia de fechamento não reatribui o que já existe. O aviso da API
+     diz o que mudou E o que não mudou, e fica visível como o de série
+     desatualizada — escondê-lo faria concluir que faturas passadas foram
+     recalculadas. -->
+@if (ruleWarning(); as warning) {
+  <p class="ui-alert warning" role="alert">
+    {{ warning }}
+    <button type="button" appButton="ghost" size="sm" (click)="ruleWarning.set('')">Entendi</button>
+  </p>
+}
+
 @if (loading()) {
   <p class="muted">Carregando…</p>
 } @else if (service.accounts().length === 0) {
@@ -17,7 +28,7 @@
     <button type="button" appButton (click)="openCreate()">Nova conta</button>
   </app-empty-state>
 } @else {
-  @if (active().length > 0) {
+  @if (cash().length > 0) {
     <app-card [flush]="true">
       <table appDataTable>
         <thead>
@@ -29,7 +40,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (account of active(); track account.id) {
+          @for (account of cash(); track account.id) {
             <tr>
               <td>
                 <span class="account-name">{{ account.name }}</span>
@@ -99,6 +110,68 @@
         </tbody>
       </table>
     </app-card>
+  }
+
+  @if (cards().length > 0) {
+    <section class="group">
+      <header><h2>Cartões de crédito</h2></header>
+      <!-- O SALDO DO CARTÃO É NEGATIVO PORQUE É DÍVIDA. Ele não entra no
+           total de caixa, e a tela não soma um com o outro: são respostas
+           diferentes — o que eu tenho e o que eu devo. -->
+      <p class="muted section-note">
+        O saldo de um cartão é a <strong>dívida</strong>, e por isso aparece negativo. Ele fica fora
+        do total em conta: uma coisa é o que você tem, outra é o que você deve.
+      </p>
+
+      <app-card [flush]="true">
+        <table appDataTable>
+          <thead>
+            <tr>
+              <th>Cartão</th>
+              <th>Ciclo</th>
+              <th class="numeric">Dívida</th>
+              <th class="numeric">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (card of cards(); track card.id) {
+              <tr>
+                <td>
+                  <span class="account-name">{{ card.name }}</span>
+                  <span class="breakdown muted">
+                    Compras lançadas comprometem o limite na hora, inclusive as parcelas futuras.
+                  </span>
+                </td>
+                <td>fecha dia {{ card.closingDay }} · vence dia {{ card.dueDay }}</td>
+                <td class="numeric balance">{{ card.currentBalance | money }}</td>
+                <td class="numeric actions">
+                  <a
+                    appButton="ghost"
+                    size="sm"
+                    [routerLink]="['/lancamentos/faturas']"
+                    [queryParams]="{ cartao: card.id }"
+                  >
+                    Ver faturas
+                  </a>
+                  <button type="button" appButton="ghost" size="sm" (click)="openEdit(card)">
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    appButton="ghost"
+                    size="sm"
+                    [disabled]="saving()"
+                    (click)="archive(card)"
+                  >
+                    Arquivar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-card>
+    </section>
   }
 
   @if (archived().length > 0) {
@@ -176,8 +249,27 @@
         <app-field-errors [messages]="formError().fields['type'] ?? []" />
       </div>
 
+      @if (formIsCard()) {
+        <!-- Sem os dois dias não há como dizer em qual fatura uma compra cai:
+             a API recusa o cartão sem eles, e recusa os dois em conta de
+             caixa. -->
+        <div class="ui-field pair">
+          <span class="pair-label">Ciclo da fatura</span>
+          <label for="account-closing">Fecha no dia</label>
+          <input id="account-closing" type="number" min="1" max="31" formControlName="closingDay" />
+          <label for="account-due">Vence no dia</label>
+          <input id="account-due" type="number" min="1" max="31" formControlName="dueDay" />
+          <span class="hint">
+            Compra feita no próprio dia do fechamento entra nessa fatura. Mudar o fechamento vale só
+            para as compras seguintes — o que já foi lançado não muda de fatura.
+          </span>
+          <app-field-errors [messages]="formError().fields['closingDay'] ?? []" />
+          <app-field-errors [messages]="formError().fields['dueDay'] ?? []" />
+        </div>
+      }
+
       <div class="ui-field">
-        <label for="account-balance">Saldo inicial</label>
+        <label for="account-balance">{{ formIsCard() ? 'Dívida inicial' : 'Saldo inicial' }}</label>
         <input id="account-balance" type="text" appDecimalMask formControlName="initialBalance" />
         <span class="hint">
           Quanto a conta tinha na data abaixo. Aceita negativo, para cheque especial. É o único

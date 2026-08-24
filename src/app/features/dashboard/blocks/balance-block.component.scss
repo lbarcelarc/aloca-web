@@ -13,3 +13,21 @@
   font-size: var(--text-sm);
   line-height: var(--leading);
 }
+
+/* A dívida fica ABAIXO do saldo e menor: são respostas diferentes, e a do
+   caixa é a que se pergunta todo dia. */
+.debt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.debt strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}

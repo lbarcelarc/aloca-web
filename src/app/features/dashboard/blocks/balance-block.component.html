@@ -19,6 +19,23 @@
     } @else {
       <span class="ui-stamp label">Em conta · saldo disponível</span>
       <strong class="ui-figure is-closing total">{{ balance.totalBalance | money }}</strong>
+
+      <!-- DÍVIDA DE CARTÃO NÃO É SUBTRAÍDA DO CAIXA, e não é por omissão: são
+           duas respostas diferentes — o que eu tenho e o que eu devo. Um
+           número só esconderia as duas. -->
+      @if (balance.creditCardCount > 0) {
+        <p class="debt">
+          <span class="ui-stamp">Dívida no cartão</span>
+          <strong>{{ balance.creditCardDebt | money }}</strong>
+          <span class="muted">
+            em {{ balance.creditCardCount }}
+            {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }}, incluindo parcelas que
+            vencem nos próximos meses. Não está descontada do saldo acima: uma coisa é o que você
+            tem, outra é o que você deve.
+            <a routerLink="/lancamentos/faturas">Ver faturas</a>
+          </span>
+        </p>
+      }
       <!-- Diz de que o número é feito, como o carimbo do patrimônio: sem isso
            a pessoa não sabe se o pendente do mês já está aqui dentro. -->
       <p class="basis muted">

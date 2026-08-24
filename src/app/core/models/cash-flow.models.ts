@@ -158,6 +158,30 @@ export interface CreateTransferPayload {
   notes?: string;
 }
 
+/**
+ * Compra no cartão de crédito. Rota e payload PRÓPRIOS
+ * (`POST /transactions/card-purchase`), porque os campos são incompatíveis
+ * com os de um lançamento comum: aqui existe `purchaseDate` e são RECUSADOS
+ * `competenceDate` e `dueDate` — os dois derivam da regra de fechamento do
+ * cartão, e aceitá-los criaria dois estados capazes de discordar sobre em
+ * qual fatura a compra caiu.
+ *
+ * A resposta é um ARRAY: uma linha por parcela, todas já PAID.
+ */
+export interface CreateCardPurchasePayload {
+  /** `EXPENSE` é compra; `INCOME` é ESTORNO, que é evento novo e cai na fatura aberta. */
+  type: CashFlowType;
+  description: string;
+  categoryId: string;
+  /** Precisa ser conta `CREDIT_CARD` — conta de caixa é recusada com 400. */
+  accountId: string;
+  /** Valor total da compra, ou do plano quando parcelada. */
+  amount: string;
+  purchaseDate: string;
+  installmentTotal?: number;
+  notes?: string;
+}
+
 /** O que a API aceita alterar numa transação, e só enquanto ela está PENDING. */
 export interface UpdateTransactionPayload {
   description?: string;
