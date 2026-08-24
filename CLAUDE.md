@@ -368,6 +368,14 @@ Instalável, com service worker só em produção.
 - **Nenhum `dataGroup` no `ngsw-config.json`.** A casca é cacheada; resposta de
   API, nunca. Saldo e apuração vindos de cache sem data visível seriam pior do
   que a tela vazia.
+- **Versão nova é ANUNCIADA, e a recarga é a pedido.** O worker serve a casca
+  cacheada e só troca de versão num carregamento posterior ao download — sem
+  ninguém escutando o `SwUpdate`, publicar deixava de ser o mesmo que
+  entregar, e quem já tinha o app aberto seguia no build anterior sem nada
+  dizer. A faixa aparece em `VERSION_READY` (nunca em `VERSION_DETECTED`, que
+  é antes de os arquivos existirem) e em estado irrecuperável. Recarregar é
+  escolha: há formulário de lançamento e de importação, e recarga automática
+  jogaria fora o que a pessoa digitou.
 - **`@angular/service-worker` tem versão fixa** (`22.1.2`, sem circunflexo): o
   peer exige `@angular/core` exato. Ao subir o Angular, subir este junto.
 - Mexeu em dependência: `npm run lock:regen` e `npm run lock:verify` antes do

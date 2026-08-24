@@ -7,6 +7,7 @@ import { ThemeService } from '../../core/services/theme.service';
 import { AuthState } from '../../state/auth.state';
 import { ButtonDirective } from '../directives/button.directive';
 import { ToastHostComponent } from './toast-host.component';
+import { UpdateBannerComponent } from './update-banner.component';
 import { BrandLogoComponent } from './brand-logo.component';
 
 /**
@@ -54,6 +55,7 @@ interface NavItem {
     RouterLinkActive,
     ButtonDirective,
     ToastHostComponent,
+    UpdateBannerComponent,
     BrandLogoComponent,
   ],
 })

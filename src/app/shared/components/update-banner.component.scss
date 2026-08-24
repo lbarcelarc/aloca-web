@@ -1,0 +1,42 @@
+@use '../styles/breakpoints' as bp;
+
+/**
+ * Acima da barra inferior no mobile: ela é fixa, e um aviso embaixo dela
+ * nasceria escondido. No desktop a barra não existe e o canto de baixo está
+ * livre.
+ */
+.update-banner {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + var(--space-3));
+  z-index: 18;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-lg);
+
+  @include bp.up(bp.$bp-md) {
+    left: auto;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    max-width: 30rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}

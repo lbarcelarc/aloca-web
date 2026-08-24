@@ -1,0 +1,14 @@
+@if (updates.available()) {
+  <div class="update-banner" role="status">
+    <p>
+      <strong>Tem uma versão nova da Aloca.</strong>
+      Ela já baixou e entra na próxima recarga — até lá você segue na versão anterior.
+    </p>
+    <div class="actions">
+      <button type="button" appButton="secondary" size="sm" (click)="updates.dismiss()">
+        Agora não
+      </button>
+      <button type="button" appButton size="sm" (click)="reload()">Recarregar</button>
+    </div>
+  </div>
+}
