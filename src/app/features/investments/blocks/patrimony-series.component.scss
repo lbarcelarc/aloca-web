@@ -49,16 +49,27 @@
 .controls,
 .capture {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
 
+/**
+ * RÓTULO ACIMA DO CAMPO, como no resto do app. Aqui ele estava ao lado, e a
+ * exceção custava duas coisas: a régua de leitura mudava no meio da tela, e
+ * "De"/"Até" ficavam à esquerda de um campo de mês que, vazio, já mostra o
+ * próprio gabarito — duas coisas competindo pelo mesmo papel na mesma linha.
+ *
+ * O alinhamento do container vira `flex-end` junto: com o rótulo empilhado,
+ * centralizar deixaria o botão ao lado flutuando na altura do rótulo em vez
+ * de na dos campos.
+ */
 .controls label,
 .capture label {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
 .capture {
