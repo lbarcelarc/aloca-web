@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Asset, AssetClass } from '../../../core/models/portfolio.models';
 import { parseApiError } from '../../../core/http/api-errors';
@@ -49,7 +49,24 @@ export class AssetsComponent {
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly loadError = signal('');
+  /**
+   * TRÊS ESTADOS, e é por isso que o template não os compara na mão:
+   * `undefined` é fechado, `null` é criando e um `Asset` é editando — o
+   * `null` existe para `isEdit()` separar criar de editar.
+   *
+   * O template chegou a testar `editing() !== null`, que é a condição certa
+   * das telas IRMÃS (categorias, corretoras), onde o sinal tem dois estados e
+   * `null` é fechado. Aqui isso invertia tudo: com `undefined` na carga, a
+   * comparação dava verdadeiro e o modal ABRIA sozinho ao entrar na tela; e
+   * fechar, que devolve `undefined`, não mudava nada — Cancelar e X ficavam
+   * inertes. Abrir "Novo ativo" (`null`) era o único caminho que o fechava.
+   *
+   * O estado de abertura passa a ter nome. Comparar sentinela em template é o
+   * que permite a um copiar-colar entre telas parecidas trocar o significado
+   * de um estado sem que nada acuse.
+   */
   protected readonly editing = signal<Asset | null | undefined>(undefined);
+  protected readonly formOpen = computed(() => this.editing() !== undefined);
   protected readonly confirming = signal<Asset | null>(null);
   protected readonly formError = signal(parseApiError(null));
 

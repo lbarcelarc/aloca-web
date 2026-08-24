@@ -56,7 +56,7 @@
   </app-card>
 }
 
-@if (editing() !== null) {
+@if (formOpen()) {
   <app-modal [title]="isEdit() ? 'Editar ativo' : 'Novo ativo'" (dismiss)="closeForm()">
     <form [formGroup]="form" (ngSubmit)="save()">
       @if (formError().general.length) {
