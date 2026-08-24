@@ -1,10 +1,29 @@
 figure {
   margin: 0;
 }
+/**
+ * ALTURA FIXA, LARGURA LIVRE.
+ *
+ * Com `height: auto` e proporção preservada, um `viewBox` de 640x260 esticado
+ * para a largura de um monitor virava meia tela de altura — o gráfico sozinho
+ * empurrava tudo o mais para fora da vista. Agora a altura é do CSS e o
+ * desenho estica na horizontal (`preserveAspectRatio="none"`), como convém a
+ * uma série temporal que preenche a coluna.
+ *
+ * A distorção não chega ao traço: `vector-effect: non-scaling-stroke` mantém
+ * a espessura uniforme, que é o que quebraria com escala desigual.
+ */
 svg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 15rem;
+}
+
+/* O valor do topo do eixo, acima do desenho — no rodapé ele lia como zero. */
+.axis-top {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 .grid {
   stroke: var(--border-subtle);
@@ -22,8 +41,39 @@ svg {
 }
 figcaption {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
   margin-top: 0.35rem;
   color: var(--text-muted);
   font-size: 0.75rem;
+}
+
+ul.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+}
+
+ul.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1rem;
+  height: 0.2rem;
+  border-radius: 2px;
+}
+
+.swatch.dashed {
+  background-image: linear-gradient(90deg, currentColor 50%, transparent 50%);
+  background-size: 6px 100%;
 }

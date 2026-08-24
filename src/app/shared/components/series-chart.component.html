@@ -1,9 +1,15 @@
 <figure>
+  <!-- O MÁXIMO FICA NO TOPO, que é onde ele está no desenho. No rodapé, ao
+       lado do rótulo do eixo x, ele lia como origem — e origem é zero. -->
+  @if (maxLabel()) {
+    <p class="axis-top">{{ maxLabel() }}</p>
+  }
+
   <svg
     [attr.viewBox]="'0 0 ' + width + ' ' + height"
     role="img"
     [attr.aria-label]="ariaLabel()"
-    preserveAspectRatio="xMidYMid meet"
+    preserveAspectRatio="none"
   >
     <title>{{ ariaLabel() }}</title>
 
@@ -24,6 +30,7 @@
         [attr.d]="path.d"
         [style.stroke]="path.color"
         [attr.stroke-dasharray]="path.dashed ? '6 4' : null"
+        vector-effect="non-scaling-stroke"
         class="line"
       />
     }
@@ -38,7 +45,18 @@
   </svg>
 
   <figcaption>
-    <span class="axis-top">{{ maxLabel() }}</span>
+    <!-- LEGENDA NO COMPONENTE, não em quem chama: a série de patrimônio
+         desenhava quatro linhas coloridas sem chave nenhuma, porque só a
+         projeção tinha montado a sua. Cor sem legenda não é dado — é
+         decoração que finge ser dado. -->
+    <ul class="legend">
+      @for (item of series(); track item.key) {
+        <li>
+          <span class="swatch" [style.background]="item.color" [class.dashed]="item.dashed"></span>
+          {{ item.label }}
+        </li>
+      }
+    </ul>
     <span class="axis-x">{{ xLabel() }}</span>
   </figcaption>
 </figure>

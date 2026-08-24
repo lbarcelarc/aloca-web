@@ -30,7 +30,12 @@
     <div class="two">
       <div>
         <span class="ui-stamp">Dívida no cartão</span>
-        <strong class="ui-figure">{{ current.currentBalance | money }}</strong>
+        <!-- MESMO SINAL DA INÍCIO. O saldo da conta de cartão é negativo
+             porque é dívida, e mostrá-lo cru aqui dava "-R$ 5.266,20" sob o
+             rótulo "Dívida" — dívida negativa lê como crédito, e o mesmo
+             número aparece positivo na Início, que usa `creditCardDebt`.
+             Dois lugares, um conceito, sinais opostos. -->
+        <strong class="ui-figure">{{ debt(current.currentBalance) | money }}</strong>
         <p class="muted">
           Tudo o que já foi comprado e ainda não foi pago,
           <strong>inclusive as parcelas que vencem nos próximos meses</strong>: no cartão, a compra
@@ -131,7 +136,9 @@
           </p>
         }
 
-        <p class="muted dates">Fecha em {{ data.closingDate }} · vence em {{ data.dueDate }}</p>
+        <p class="muted dates">
+          Fecha em {{ date(data.closingDate) }} · vence em {{ date(data.dueDate) }}
+        </p>
 
         <table appDataTable>
           <thead>
@@ -153,7 +160,7 @@
                   }
                 </td>
                 <td>{{ item.categoryName ?? '—' }}</td>
-                <td>{{ item.purchaseDate ?? '—' }}</td>
+                <td>{{ item.purchaseDate ? date(item.purchaseDate) : '—' }}</td>
                 <td class="numeric">
                   @if (item.installmentTotal > 1) {
                     {{ item.installmentNumber }}/{{ item.installmentTotal }}

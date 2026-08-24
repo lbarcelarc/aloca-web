@@ -74,7 +74,15 @@
             </td>
             <td>{{ position.custodian.name }}</td>
             <td class="numeric">{{ position.quantity | quantity }}</td>
-            <td class="numeric">{{ position.avgPrice | money: 8 }}</td>
+            <!-- CASAS POR CLASSE. Com 8 para todo mundo, o preço médio de uma
+                 ação saía "R$ 62,37466667" numa coluna onde todo o resto tem
+                 duas casas — número exato e ilegível, e ninguém lê preço de
+                 ação assim. As 8 casas existem para cripto, onde a fração é o
+                 valor; em ação e BDR o centavo basta, e o Intl apara os zeros
+                 à direita de qualquer jeito. -->
+            <td class="numeric">
+              {{ position.avgPrice | money: priceDigits(position.asset.class) }}
+            </td>
             <td class="numeric">{{ position.totalCost | money }}</td>
             <td class="numeric">
               <a

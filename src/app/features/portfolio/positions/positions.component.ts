@@ -77,6 +77,22 @@ export class PositionsComponent {
   }
 
   /** Tom categórico do selo — ver `asset-class-tone.ts`. */
+  /**
+   * Casas decimais do preço médio, por classe.
+   *
+   * A API devolve `avgPrice` com 8 casas para todo ativo, e exibir as 8
+   * sempre dava "R$ 62,37466667" para uma ação — exato e ilegível, numa
+   * coluna onde custo total e todo o resto do app têm duas. As 8 servem à
+   * cripto, onde a fração É o valor; ação e BDR se leem em centavos.
+   *
+   * Isto é decisão de APRESENTAÇÃO, que é do front: o valor recebido não é
+   * convertido nem arredondado em lugar nenhum — só é formatado com menos
+   * casas, e o Intl apara zero à direita.
+   */
+  protected priceDigits(assetClass: string): number {
+    return assetClass === 'CRIPTO' ? 8 : 2;
+  }
+
   protected readonly classTone = assetClassTone;
 
   protected classLabel(value: string): string {

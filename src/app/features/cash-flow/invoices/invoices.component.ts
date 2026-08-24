@@ -17,7 +17,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { monthLabel } from '../../../shared/format/month';
+import { fullDate, monthLabel } from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
 
 /**
@@ -122,7 +122,7 @@ export class InvoicesComponent {
     this.accounts.invoiceMonths(cardId).subscribe({
       next: (months) => {
         this.months.set(months);
-        const first = months[0]?.slice(0, 7) ?? '';
+        const first = this.currentMonth(months);
         this.month.set(first);
         if (first) this.loadInvoice(first);
         else this.loading.set(false);
@@ -133,6 +133,59 @@ export class InvoicesComponent {
       },
     });
   }
+
+  /**
+   * QUAL FATURA ABRIR — e não é a primeira da lista.
+   *
+   * `GET /invoices` devolve os meses do mais novo para o mais antigo, e o mais
+   * novo é a ÚLTIMA PARCELA de qualquer parcelamento em aberto: com uma compra
+   * em 12x, a tela abria em julho do ano seguinte. Quem entra em "Faturas"
+   * quer a fatura que vai pagar agora, e o defeito piorava justamente com o
+   * parcelamento longo, que é quando o cartão mais precisa ser acompanhado.
+   *
+   * A escolha é a fatura mais antiga que ainda não venceu — a corrente. Se
+   * todas já venceram (histórico só de passado), fica a mais recente, que é o
+   * fim natural da lista.
+   */
+  private currentMonth(months: string[]): string {
+    if (months.length === 0) return '';
+    const today = todayIso();
+    // A lista vem do mais novo para o mais antigo: o último que ainda não
+    // venceu é o primeiro a vencer daqui para a frente.
+    const upcoming = months.filter((month) => this.dueOf(month) >= today);
+    const chosen = upcoming.length > 0 ? upcoming[upcoming.length - 1] : months[0];
+    return chosen.slice(0, 7);
+  }
+
+  /**
+   * Vencimento aproximado do mês de referência, montado com o `dueDay` do
+   * cartão. É aproximação de propósito: a data exata vem no payload de CADA
+   * fatura, e buscar todas só para escolher qual abrir seria uma requisição
+   * por mês de histórico.
+   */
+  private dueOf(referenceMonth: string): string {
+    const day = this.card()?.dueDay ?? 1;
+    return `${referenceMonth.slice(0, 7)}-${String(day).padStart(2, '0')}`;
+  }
+
+  /** Data da API (`YYYY-MM-DD`) no formato que o resto do app usa. */
+  protected readonly date = (value: string) => fullDate(value);
+
+  /**
+   * A dívida do cartão em POSITIVO, como na Início.
+   *
+   * O saldo da conta de cartão é negativo porque é dívida — e sob o rótulo
+   * "Dívida no cartão" isso vira dívida negativa, que lê como crédito. A
+   * Início mostra o mesmo conceito positivo (`creditCardDebt` do consolidado),
+   * então os dois lugares mostravam sinais opostos para o mesmo número.
+   *
+   * Só o sinal é retirado, com corte de string: o valor não passa por
+   * `number`, então nenhuma casa se perde.
+   */
+  protected readonly debt = (value: string) => {
+    const trimmed = value.trim();
+    return trimmed.startsWith('-') ? trimmed.slice(1) : trimmed;
+  };
 
   protected loadInvoice(month: string): void {
     const card = this.cardId();
@@ -222,4 +275,10 @@ export class InvoicesComponent {
         },
       });
   }
+}
+
+/** Hoje em `YYYY-MM-DD`, para decidir qual fatura está corrente. */
+function todayIso(): string {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 }

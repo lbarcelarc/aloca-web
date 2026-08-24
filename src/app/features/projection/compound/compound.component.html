@@ -57,18 +57,6 @@
         [xLabel]="horizonLabel(data.months)"
         ariaLabel="Evolução do patrimônio projetado mês a mês, comparada ao total aportado"
       />
-      <ul class="legend">
-        @for (item of chartSeries; track item.key) {
-          <li>
-            <span
-              class="swatch"
-              [style.background]="item.color"
-              [class.dashed]="item.dashed"
-            ></span>
-            {{ item.label }}
-          </li>
-        }
-      </ul>
     </div>
 
     <aside class="assumptions">

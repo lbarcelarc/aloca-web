@@ -73,23 +73,30 @@ describe('InvoicesComponent', () => {
 
   /** `YYYY-MM-01` de N meses, do mais novo para o mais antigo, como a API manda. */
   function meses(total: number): string[] {
-    return Array.from({ length: total }, (_, index) => {
-      const month = 10 - index;
-      const year = 2026 + Math.floor((month - 1) / 12);
-      const normalized = ((((month - 1) % 12) + 12) % 12) + 1;
-      return `${year}-${String(normalized).padStart(2, '0')}-01`;
-    });
+    return Array.from({ length: total }, (_, index) => monthFromToday(1 - index));
   }
 
-  function render(months = ['2026-10-01', '2026-09-01'], data = invoice()): string {
+  /** Mês corrente da máquina, em `YYYY-MM-01` — deslocado por `offset` meses. */
+  function monthFromToday(offset: number): string {
+    const today = new Date();
+    const date = new Date(Date.UTC(today.getFullYear(), today.getMonth() + offset, 1));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-01`;
+  }
+
+  /** O mês que a tela pediu — ela não pede mais o primeiro da lista. */
+  let requested = '';
+
+  function render(months = [monthFromToday(1), monthFromToday(0)], data = invoice()): string {
     fixture.detectChanges();
     http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([CARTAO]));
     fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/accounts/card-1/invoices`).flush(months);
     fixture.detectChanges();
-    http
-      .expectOne(`${environment.apiUrl}/accounts/card-1/invoices/${months[0].slice(0, 7)}`)
-      .flush(data);
+    const call = http.expectOne((r) =>
+      r.url.startsWith(`${environment.apiUrl}/accounts/card-1/invoices/`),
+    );
+    requested = call.request.url.split('/').pop() ?? '';
+    call.flush({ ...data, referenceMonth: `${requested}-01` });
     fixture.detectChanges();
     // O `Intl` separa "R$" do número com espaço não-quebrável, e a variante
     // muda entre versões do Node — normalizar qualquer espaço evita um teste
@@ -133,7 +140,7 @@ describe('InvoicesComponent', () => {
 
     // O vínculo com a fatura é a competência, e ela é convenção de service:
     // um mês errado quitaria outra fatura em silêncio.
-    expect(body['competenceDate']).toBe('2026-10-01');
+    expect(body['competenceDate']).toBe(`${requested}-01`);
     expect(body['toAccountId']).toBe('card-1');
     expect(body['fromAccountId']).toBe('conta-1');
     expect(body['amount']).toBe('100.00');
@@ -202,5 +209,55 @@ describe('InvoicesComponent', () => {
 
     expect(text).toContain('Nada a pagar');
     expect(text).not.toContain('Pagar esta fatura');
+  });
+
+  /**
+   * QUAL FATURA ABRE — e por que não é a primeira da lista.
+   *
+   * `GET /invoices` devolve do mais novo para o mais antigo, e o mais novo é a
+   * ÚLTIMA PARCELA de qualquer parcelamento em aberto. Com uma compra em 12x a
+   * tela abria na fatura do ano seguinte: o defeito piorava justamente com o
+   * parcelamento longo, que é quando o cartão mais precisa ser acompanhado.
+   */
+  it('abre na fatura CORRENTE, não na mais distante do parcelamento', () => {
+    // Doze meses à frente (as parcelas) e dois para trás.
+    const comParcelamento = Array.from({ length: 15 }, (_, index) => monthFromToday(12 - index));
+    render(comParcelamento);
+
+    // A asserção é sobre a PROPRIEDADE, não sobre um mês fixo: o teste roda em
+    // qualquer data, e antes do dia 5 a fatura corrente é a do próprio mês.
+    // O que nunca pode voltar é abrir na última parcela.
+    expect(requested).not.toBe(comParcelamento[0].slice(0, 7));
+    // Ainda não venceu: o vencimento é dia 5 (o `dueDay` do cartão de teste).
+    const hoje = new Date();
+    const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    expect(`${requested}-05` >= iso).toBe(true);
+    // E é vizinha do mês corrente, não de um ano à frente.
+    expect([monthFromToday(0).slice(0, 7), monthFromToday(1).slice(0, 7)]).toContain(requested);
+  });
+
+  it('sem fatura futura, abre na mais recente que existe', () => {
+    render([monthFromToday(-1), monthFromToday(-2)]);
+
+    expect(requested).toBe(monthFromToday(-1).slice(0, 7));
+  });
+
+  it('mostra as datas em pt-BR, e não no ISO cru da API', () => {
+    const text = render(undefined, invoice({ closingDate: '2026-09-25', dueDate: '2026-10-05' }));
+
+    expect(text).toContain('25/09/2026');
+    expect(text).toContain('05/10/2026');
+    expect(text).not.toContain('2026-09-25');
+  });
+
+  it('mostra a dívida do cartão em POSITIVO, como a Início', () => {
+    // O saldo da conta de cartão é negativo porque é dívida; sob o rótulo
+    // "Dívida no cartão" isso lia como crédito, e a Início mostra o mesmo
+    // número positivo.
+    const text = render();
+
+    expect(text).toContain('Dívida no cartão');
+    expect(text).toContain('R$ 1.200,00');
+    expect(text).not.toContain('-R$ 1.200,00');
   });
 });
