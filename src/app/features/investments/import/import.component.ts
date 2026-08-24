@@ -6,12 +6,16 @@ import { AssetClass } from '../../../core/models/portfolio.models';
 import {
   ColumnMapping,
   ImportBatch,
+  ImportSource,
   ImportPreview,
   ImportResult,
   MappableField,
   NoteCostInput,
 } from '../../../core/models/import.models';
 import { ImportsService, MAX_IMPORT_BYTES } from '../../../core/services/imports.service';
+import { CustodiansService } from '../../../core/services/custodians.service';
+import { Custodian } from '../../../core/models/portfolio.models';
+import { suggestCustodian } from '../../../shared/format/name-similarity';
 import { CardComponent } from '../../../shared/components/card.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
@@ -71,6 +75,7 @@ const MAPPABLE: { field: MappableField; label: string; hint: string }[] = [
 })
 export class ImportComponent {
   private readonly service = inject(ImportsService);
+  protected readonly custodians = inject(CustodiansService);
 
   protected readonly assetClasses = ASSET_CLASSES;
   protected readonly mappable = MAPPABLE;
@@ -92,6 +97,21 @@ export class ImportComponent {
 
   /** Correções que o usuário faz sobre o preview, antes de confirmar. */
   protected readonly classOverrides = signal<Record<string, AssetClass>>({});
+
+  /**
+   * A decisão tomada para cada instituição do arquivo.
+   *
+   * A CHAVE É A GRAFIA EXATA que veio no arquivo, e ela não passa por
+   * normalização em lugar nenhum do caminho: a API compara por igualdade
+   * sensível a maiúsculas, e um nome aparado ou em minúsculas simplesmente
+   * não aplica o mapeamento — o import cria a corretora duplicada em
+   * silêncio. `''` significa "criar nova"; qualquer outro valor é o id de uma
+   * corretora existente.
+   */
+  protected readonly decisions = signal<Record<string, string>>({});
+
+  /** Instituição cujo mapeamento a API recusou (404 na corretora escolhida). */
+  protected readonly rejectedInstitution = signal('');
   protected readonly notes = signal<NoteCostInput[]>([]);
 
   protected readonly acknowledged = signal(false);
@@ -103,10 +123,74 @@ export class ImportComponent {
 
   constructor() {
     this.loadBatches();
+    this.custodians.ensureLoaded();
+  }
+
+  /**
+   * As instituições que EXIGEM decisão: as que a API criaria como corretora
+   * nova.
+   *
+   * `newCustodians` é completo mesmo quando `trades` vem truncado — ele é
+   * calculado sobre todas as instituições do arquivo, não sobre a amostra de
+   * 500. É isso que faz esta tela continuar segura em arquivo grande: o caso
+   * perigoso (criar corretora duplicada) sempre aparece inteiro.
+   */
+  protected readonly pending = computed(() => this.preview()?.newCustodians ?? []);
+
+  /** Instituições do arquivo que já casam com uma corretora cadastrada. */
+  protected readonly alreadyMatched = computed(() => {
+    const data = this.preview();
+    if (!data) return [];
+    const creating = new Set(data.newCustodians.map((item) => item.name));
+    return [...new Set(data.trades.map((trade) => trade.institution))]
+      .filter((name) => !creating.has(name))
+      .sort();
+  });
+
+  /** Sugestão por similaridade. É SUGESTÃO: nunca vira decisão sozinha. */
+  protected suggestionFor(institution: string): Custodian | null {
+    return suggestCustodian(institution, this.custodians.custodians());
+  }
+
+  protected decide(institution: string, value: string): void {
+    this.rejectedInstitution.set('');
+    this.decisions.update((current) => ({ ...current, [institution]: value }));
+  }
+
+  protected decisionOf(institution: string): string | undefined {
+    return this.decisions()[institution];
+  }
+
+  /** Falta alguma instituição sem decisão explícita? */
+  protected readonly undecided = computed(() =>
+    this.pending().filter((item) => this.decisions()[item.name] === undefined),
+  );
+
+  /**
+   * O mapa que vai no corpo da requisição: só as decisões de USAR EXISTENTE.
+   * "Criar nova" é a ausência da chave, que é como a API a representa.
+   *
+   * A chave sai daqui exatamente como entrou — nenhum `trim`, nenhum
+   * `toLowerCase`, nenhuma reescrita.
+   */
+  private custodianIds(): Record<string, string> | undefined {
+    const chosen = Object.entries(this.decisions()).filter(([, id]) => id !== '');
+    return chosen.length > 0 ? Object.fromEntries(chosen) : undefined;
+  }
+
+  /**
+   * Recorte por origem da lista de lotes. Vazio = todas — hoje só existe
+   * `B3_NEGOTIATION`, então o filtro é preparo, não conveniência imediata.
+   */
+  protected readonly batchSource = signal<ImportSource | ''>('');
+
+  protected filterBatches(source: string): void {
+    this.batchSource.set(source as ImportSource | '');
+    this.loadBatches();
   }
 
   protected loadBatches(): void {
-    this.service.list().subscribe({
+    this.service.list(this.batchSource() || undefined).subscribe({
       next: (batches) => this.batches.set(batches),
       error: () => undefined,
     });
@@ -149,6 +233,7 @@ export class ImportComponent {
         ...(Object.keys(this.classOverrides()).length
           ? { assetClasses: this.classOverrides() }
           : {}),
+        ...(this.custodianIds() ? { custodianIds: this.custodianIds() } : {}),
         ...(this.notes().length ? { noteCosts: this.notes() } : {}),
       })
       .subscribe({
@@ -178,6 +263,7 @@ export class ImportComponent {
         ...(Object.keys(this.classOverrides()).length
           ? { assetClasses: this.classOverrides() }
           : {}),
+        ...(this.custodianIds() ? { custodianIds: this.custodianIds() } : {}),
         ...(this.notes().length ? { noteCosts: this.notes() } : {}),
       })
       .subscribe({
@@ -219,6 +305,8 @@ export class ImportComponent {
     this.remapping.set(false);
     this.mapping.set({});
     this.classOverrides.set({});
+    this.decisions.set({});
+    this.rejectedInstitution.set('');
     this.notes.set([]);
     this.acknowledged.set(false);
   }
@@ -279,6 +367,30 @@ export class ImportComponent {
       return;
     }
 
+    /**
+     * 404 é a corretora escolhida ter sumido entre conferir e confirmar —
+     * apagada ou arquivada noutra aba. A mensagem da API nomeia a
+     * instituição; a tela devolve a decisão daquela linha e MANTÉM o resto do
+     * mapeamento, porque refazer tudo por causa de uma é o que faz alguém
+     * escolher "criar nova" só para se livrar do formulário.
+     */
+    if (error.status === 404) {
+      const institution = institutionFrom(message);
+      if (institution) {
+        this.rejectedInstitution.set(institution);
+        this.decisions.update((current) => {
+          const next = { ...current };
+          delete next[institution];
+          return next;
+        });
+      }
+      this.custodians.list().subscribe({ error: () => undefined });
+      this.error.set(
+        message ?? 'A corretora escolhida não existe mais. Escolha outra para essa instituição.',
+      );
+      return;
+    }
+
     if (error.status === 413) {
       this.error.set(
         'Arquivo acima de 2 MB. Exporte um período menor no site da B3 e importe em partes — os lotes se somam.',
@@ -299,4 +411,9 @@ export class ImportComponent {
 
 function formatMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** `Corretora <uuid> (mapeada para "NOME") não encontrada` → `NOME`. */
+function institutionFrom(message: string | undefined): string {
+  return message?.match(/mapeada para "([^"]+)"/)?.[1] ?? '';
 }

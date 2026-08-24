@@ -228,13 +228,76 @@
         </table>
       }
 
-      @if (data.newCustodians.length > 0) {
-        <h3>Corretoras que serão criadas</h3>
-        <ul class="plain">
-          @for (custodian of data.newCustodians; track custodian.name) {
-            <li>{{ custodian.name }} — {{ custodian.tradeCount }} negócio(s)</li>
-          }
-        </ul>
+      <!-- AS CORRETORAS SÃO A DECISÃO MAIS CARA DESTA TELA. Preço médio é
+           por corretora, e a trava de venda acima da custódia também: uma
+           corretora duplicada parte a posição em duas pernas, cada uma com
+           preço médio plausível e errado. Como não existe edição de operação,
+           não há conserto pelo app depois de confirmar. -->
+      @if (data.newCustodians.length > 0 || alreadyMatched().length > 0) {
+        <h3>Corretoras do arquivo</h3>
+        <p class="muted">
+          Cada nome abaixo veio do arquivo. Diga, para cada um, se é uma corretora que você já tem
+          ou uma nova.
+          <strong>
+            Preço médio e o bloqueio de venda são por corretora: associar errado parte sua posição
+            em duas, e não há edição de operação para desfazer depois.
+          </strong>
+        </p>
+
+        @if (rejectedInstitution(); as failed) {
+          <p class="ui-alert is-negative" role="alert">
+            A corretora escolhida para <strong>{{ failed }}</strong> não existe mais. As outras
+            decisões foram mantidas — escolha de novo só para essa.
+          </p>
+        }
+
+        @for (custodian of data.newCustodians; track custodian.name) {
+          <div class="institution" [class.undecided]="decisionOf(custodian.name) === undefined">
+            <div class="who">
+              <strong>{{ custodian.name }}</strong>
+              <span class="hint-inline">{{ custodian.tradeCount }} negócio(s)</span>
+            </div>
+
+            <select
+              [value]="decisionOf(custodian.name) ?? 'pendente'"
+              (change)="decide(custodian.name, $any($event.target).value)"
+              [attr.aria-label]="'O que fazer com ' + custodian.name"
+            >
+              <!-- A opção pendente existe para a decisão ser um ATO: sem ela,
+                   a primeira da lista viraria escolha por inércia. -->
+              <option value="pendente" disabled>Escolha…</option>
+              <option value="">Criar nova corretora com este nome</option>
+              @for (option of custodians.custodians(); track option.id) {
+                <option [value]="option.id">Usar “{{ option.name }}”</option>
+              }
+            </select>
+
+            <!-- Sugestão é sugestão: aparece como texto e precisa de um
+                 clique, nunca vira decisão sozinha. -->
+            @if (decisionOf(custodian.name) === undefined) {
+              @if (suggestionFor(custodian.name); as suggestion) {
+                <span class="suggestion">
+                  Parece com <strong>{{ suggestion.name }}</strong
+                  >, que você já tem.
+                  <button
+                    type="button"
+                    appButton="ghost"
+                    size="sm"
+                    (click)="decide(custodian.name, suggestion.id)"
+                  >
+                    Usar essa
+                  </button>
+                </span>
+              }
+            }
+          </div>
+        }
+
+        @if (alreadyMatched().length > 0) {
+          <p class="muted matched">
+            Já casam com corretora cadastrada, sem criar nada: {{ alreadyMatched().join(', ') }}.
+          </p>
+        }
       }
 
       <!-- NEGÓCIOS -------------------------------------------------------- -->
@@ -321,6 +384,15 @@
           </span>
         </label>
 
+        @if (undecided().length > 0) {
+          <p class="ui-alert warning" role="status">
+            Falta decidir {{ undecided().length }}
+            {{ undecided().length === 1 ? 'corretora' : 'corretoras' }}, a começar por
+            <strong>{{ undecided()[0].name }}</strong
+            >. A importação fica bloqueada até lá.
+          </p>
+        }
+
         <div class="ui-form-actions">
           <button type="button" appButton="secondary" (click)="restart()">Trocar arquivo</button>
           <button type="button" appButton="secondary" [disabled]="busy()" (click)="confer()">
@@ -329,7 +401,7 @@
           <button
             type="button"
             appButton
-            [disabled]="!acknowledged() || busy()"
+            [disabled]="!acknowledged() || undecided().length > 0 || busy()"
             (click)="confirm()"
           >
             {{ busy() ? 'Importando…' : 'Importar ' + data.importable + ' negócios' }}
@@ -364,7 +436,20 @@
 
   @if (batches().length > 0) {
     <app-card>
-      <h2>Lotes importados</h2>
+      <header class="batches-header">
+        <h2>Lotes importados</h2>
+        <label class="source-filter">
+          <span class="ui-stamp">Origem</span>
+          <select
+            [value]="batchSource()"
+            (change)="filterBatches($any($event.target).value)"
+            aria-label="Filtrar lotes por origem"
+          >
+            <option value="">Todas</option>
+            <option value="B3_NEGOTIATION">Negociação B3</option>
+          </select>
+        </label>
+      </header>
       <p class="muted">
         Desfazer remove todas as operações daquele lote de uma vez — é a saída para um arquivo
         errado, sem apagar operação por operação.

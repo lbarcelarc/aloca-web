@@ -184,6 +184,43 @@ Regras que a tela precisa manter:
   inicial da conta já embute o efeito das compras passadas.
 - **Desfazer o lote** remove todas as operações dele de uma vez.
 
+**A DECISÃO DE CORRETORA É A MAIS CARA DA TELA**, e por isso é a única que
+bloqueia a confirmação. Preço médio é por corretora, e o bloqueio de venda
+acima da custódia também: uma corretora duplicada parte a posição em duas
+pernas, cada uma com preço médio plausível e errado, e a trava dispara no
+lugar errado. Como `PATCH /operations/:id` não existe, **não há conserto pelo
+app depois de confirmar**.
+
+- Cada instituição do arquivo aparece com o desfecho: usar uma corretora
+  existente ou criar nova. A sugestão por similaridade é **sugestão** — nunca
+  é aplicada sozinha, e criar nova é escolha explícita, não o caminho de menor
+  resistência.
+- **A chave de `custodianIds` é a grafia EXATA do arquivo**, e a API compara
+  por igualdade sensível a maiúsculas — medido: `"xp investimentos cctvm s/a"`
+  em minúsculas não aplica o mapeamento, e o import cria a duplicata em
+  silêncio. Nada no caminho pode aparar, normalizar ou reescrever essa string.
+  Normalização existe só dentro de `shared/format/name-similarity.ts`, para
+  COMPARAR, e a string normalizada não sai de lá. Há teste pelo negativo.
+- **UUID inexistente responde 404** nomeando a instituição (corretora apagada
+  ou arquivada entre conferir e confirmar). A tela devolve só aquela decisão e
+  mantém o resto do mapeamento — refazer tudo por causa de uma é o que faz
+  alguém escolher "criar nova" para se livrar do formulário.
+
+**`newCustodians` é completo mesmo com `trades` truncado** — ele é calculado
+sobre todas as instituições do arquivo, não sobre a amostra de 500. É isso que
+sustenta a tela ser segura em arquivo grande: o caso perigoso (criar corretora
+duplicada) sempre aparece inteiro. O que pode não aparecer é a instituição que
+já casa por nome, e essa é a inofensiva, porque não cria nada. Medido em
+20/08/2026.
+
+**DÍVIDA DECLARADA — os limites nunca foram medidos.** O tratamento de
+**10.000 linhas** (400) e da **resposta truncada acima de 500 negócios** foi
+escrito a partir do contrato, e nunca exercitado contra a produção: os
+arquivos de validação sempre tiveram poucas linhas. O limite de 2 MB (413) e o
+corte antes do upload também não foram testados com arquivo real desse
+tamanho. Se algum desses caminhos estiver errado, o defeito aparece justamente
+em quem importa histórico longo — que é o caso de uso da feature.
+
 **A série de patrimônio** é um bloco em Investimentos, acima da projeção — de
 onde o patrimônio veio antes de para onde vai.
 

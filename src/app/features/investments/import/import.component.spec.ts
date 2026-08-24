@@ -50,8 +50,11 @@ describe('ImportComponent', () => {
     fixture = TestBed.createComponent(ImportComponent);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    // A lista de lotes é pedida na abertura.
-    http.expectOne(`${environment.apiUrl}/imports`).flush([]);
+    // Na abertura: a lista de lotes e o cadastro de corretoras.
+    http.expectOne((r) => r.url === `${environment.apiUrl}/imports`).flush([]);
+    http
+      .match((r) => r.url === `${environment.apiUrl}/custodians`)
+      .forEach((r) => r.flush([{ id: 'xp-id', name: 'XP' }]));
     fixture.detectChanges();
   });
 
@@ -126,5 +129,101 @@ describe('ImportComponent', () => {
     expect(text()).toContain('De qual coluna vem cada informação?');
     expect(text()).toContain('Dia');
     expect(text()).toContain('faltando');
+  });
+
+  it('bloqueia a importação enquanto houver corretora sem decisão', () => {
+    conferir(preview({ newCustodians: [{ name: 'XP INVESTIMENTOS CCTVM S/A', tradeCount: 3 }] }));
+
+    const importar = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((item) =>
+        (item.textContent ?? '').includes('Importar'),
+      );
+
+    const component = fixture.componentInstance as unknown as {
+      acknowledged: { set(value: boolean): void };
+      decide(institution: string, value: string): void;
+    };
+    // Mesmo com os avisos marcados, a decisão pendente segura o botão.
+    component.acknowledged.set(true);
+    fixture.detectChanges();
+    expect(importar()?.disabled).toBe(true);
+
+    component.decide('XP INVESTIMENTOS CCTVM S/A', 'xp-id');
+    fixture.detectChanges();
+    expect(importar()?.disabled).toBe(false);
+  });
+
+  it('sugere a corretora parecida sem aplicá-la sozinha', () => {
+    conferir(preview({ newCustodians: [{ name: 'XP INVESTIMENTOS CCTVM S/A', tradeCount: 3 }] }));
+
+    // A sugestão aparece…
+    expect(text()).toContain('Parece com');
+    expect(text()).toContain('XP');
+    // …e a decisão continua pendente até alguém confirmar.
+    const component = fixture.componentInstance as unknown as {
+      undecided(): unknown[];
+    };
+    expect(component.undecided().length).toBe(1);
+  });
+
+  it('manda a chave de custodianIds com a grafia EXATA do arquivo', () => {
+    // Teste pelo negativo: a API compara por igualdade sensível a
+    // maiúsculas. Qualquer trim/lowercase no caminho faz o mapeamento não
+    // valer e o import cria a corretora duplicada em silêncio.
+    const grafia = '  XP Investimentos CCTVM S/A  ';
+    conferir(preview({ newCustodians: [{ name: grafia, tradeCount: 1 }] }));
+
+    const component = fixture.componentInstance as unknown as {
+      decide(institution: string, value: string): void;
+      acknowledged: { set(value: boolean): void };
+      confirm(): void;
+    };
+    component.decide(grafia, 'xp-id');
+    component.acknowledged.set(true);
+    component.confirm();
+
+    const request = http.expectOne(`${environment.apiUrl}/imports/b3/confirm`);
+    const body = request.request.body as FormData;
+    const enviado = JSON.parse(body.get('custodianIds') as string) as Record<string, string>;
+
+    expect(Object.keys(enviado)).toEqual([grafia]);
+    expect(enviado[grafia]).toBe('xp-id');
+    request.flush({ batchId: 'b1', operationCount: 1 });
+  });
+
+  it('no 404 da corretora, devolve só aquela decisão e mantém as outras', () => {
+    conferir(
+      preview({
+        newCustodians: [
+          { name: 'XP INVESTIMENTOS CCTVM S/A', tradeCount: 1 },
+          { name: 'Rico Investimentos', tradeCount: 1 },
+        ],
+      }),
+    );
+
+    const component = fixture.componentInstance as unknown as {
+      decide(institution: string, value: string): void;
+      decisionOf(institution: string): string | undefined;
+      acknowledged: { set(value: boolean): void };
+      confirm(): void;
+    };
+    component.decide('XP INVESTIMENTOS CCTVM S/A', 'xp-id');
+    component.decide('Rico Investimentos', 'sumida-id');
+    component.acknowledged.set(true);
+    component.confirm();
+
+    http
+      .expectOne(`${environment.apiUrl}/imports/b3/confirm`)
+      .flush(
+        { message: 'Corretora sumida-id (mapeada para "Rico Investimentos") não encontrada' },
+        { status: 404, statusText: 'Not Found' },
+      );
+    http.match((r) => r.url === `${environment.apiUrl}/custodians`).forEach((r) => r.flush([]));
+    fixture.detectChanges();
+
+    // A que falhou volta a pendente; a outra continua decidida.
+    expect(component.decisionOf('Rico Investimentos')).toBeUndefined();
+    expect(component.decisionOf('XP INVESTIMENTOS CCTVM S/A')).toBe('xp-id');
+    expect(text()).toContain('Rico Investimentos');
   });
 });

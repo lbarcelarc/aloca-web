@@ -91,3 +91,60 @@ p.muted {
 table + h3 {
   margin-top: var(--space-8);
 }
+
+/* Cada instituição é uma linha de decisão, não um item de lista: ela pede
+   uma escolha, e a borda à esquerda marca as que ainda não a receberam. */
+.institution {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3);
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.institution.undecided {
+  border-left-color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.institution .who {
+  display: flex;
+  flex-direction: column;
+  min-width: 16rem;
+}
+
+.institution select {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: var(--text-base);
+}
+
+.suggestion {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.matched {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.batches-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.source-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

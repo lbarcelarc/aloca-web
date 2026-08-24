@@ -10,7 +10,7 @@ import {
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { monthLabel } from '../../../shared/format/month';
+import { currentMonth, monthLabel } from '../../../shared/format/month';
 
 /** As quatro classes, na ordem em que a API as devolve. */
 const SERIES: ChartSeries[] = [
@@ -55,6 +55,22 @@ export class PatrimonySeriesComponent {
   protected readonly lastBackfill = signal('');
 
   protected readonly chartSeries = SERIES;
+
+  /**
+   * Recorte da série. Vazio = tudo, que é o default — a pergunta usual é "de
+   * onde vim", e ela quer o histórico inteiro. O recorte serve para olhar um
+   * ano específico sem o gráfico achatar contra os primeiros meses.
+   */
+  protected readonly from = signal('');
+  protected readonly to = signal('');
+
+  /**
+   * Mês a fechar. A API aceita `month` e assume o corrente quando omitido; a
+   * tela deixa escolher porque fechar um mês antigo é o caso de quem acabou
+   * de importar histórico e quer a série completa sem rodar o backfill
+   * inteiro.
+   */
+  protected readonly captureMonth = signal(currentMonth());
   protected readonly label = monthLabel;
 
   /** O rótulo viaja com o dado: sai do primeiro ponto, não de constante daqui. */
@@ -77,10 +93,15 @@ export class PatrimonySeriesComponent {
     this.load();
   }
 
+  protected setRange(field: 'from' | 'to', value: string): void {
+    (field === 'from' ? this.from : this.to).set(value);
+    this.load();
+  }
+
   protected load(): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.service.series().subscribe({
+    this.service.series({ from: this.from() || undefined, to: this.to() || undefined }).subscribe({
       next: (snapshots) => {
         this.snapshots.set(snapshots);
         this.loading.set(false);
@@ -126,7 +147,7 @@ export class PatrimonySeriesComponent {
     if (this.busy()) return;
     this.busy.set(true);
     this.loadError.set('');
-    this.service.capture().subscribe({
+    this.service.capture(this.captureMonth() || undefined).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.stale.set(result.staleMonthsWarning ?? '');

@@ -1,10 +1,11 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AssetClass } from '../models/portfolio.models';
 import {
   ColumnMapping,
+  ImportSource,
   ImportBatch,
   ImportPreview,
   ImportResult,
@@ -55,8 +56,14 @@ export class ImportsService {
     return this.http.post<ImportResult>(`${this.url}/b3/confirm`, body);
   }
 
-  list(): Observable<ImportBatch[]> {
-    return this.http.get<ImportBatch[]>(this.url);
+  /**
+   * Lotes importados. `source` recorta por origem — hoje só existe
+   * `B3_NEGOTIATION`, e o filtro está aqui porque a lista é o lugar de onde
+   * se desfaz um lote: com mais de uma origem, misturar tudo faria procurar.
+   */
+  list(source?: ImportSource): Observable<ImportBatch[]> {
+    const params = source ? new HttpParams().set('source', source) : new HttpParams();
+    return this.http.get<ImportBatch[]>(this.url, { params });
   }
 
   /** Desfaz o lote inteiro: as operações criadas por ele somem juntas. */

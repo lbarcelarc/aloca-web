@@ -141,9 +141,13 @@ export interface ImportResult {
   warnings: string[];
 }
 
+/** Origens de importação que a API reconhece. Hoje só há uma. */
+export type ImportSource = 'B3_NEGOTIATION';
+
 export interface ImportBatch {
   id: string;
   fileName: string;
   operationCount: number;
   createdAt: string;
+  source?: ImportSource;
 }

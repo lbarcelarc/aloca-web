@@ -1,10 +1,47 @@
 <section class="series">
   <header>
     <h2>Evolução do patrimônio</h2>
-    <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
-      {{ busy() ? 'Reconstruindo…' : 'Reconstruir série' }}
-    </button>
+    <div class="controls">
+      <label>
+        <span class="ui-stamp">De</span>
+        <input
+          type="month"
+          [value]="from()"
+          (change)="setRange('from', $any($event.target).value)"
+          aria-label="Início do período"
+        />
+      </label>
+      <label>
+        <span class="ui-stamp">Até</span>
+        <input
+          type="month"
+          [value]="to()"
+          (change)="setRange('to', $any($event.target).value)"
+          aria-label="Fim do período"
+        />
+      </label>
+      <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+        {{ busy() ? 'Reconstruindo…' : 'Reconstruir série' }}
+      </button>
+    </div>
   </header>
+
+  <!-- Fechar um mês específico serve a quem acabou de importar histórico: dá
+       para completar a série sem reconstruir tudo. -->
+  <p class="capture">
+    <label>
+      <span class="ui-stamp">Fechar o mês</span>
+      <input
+        type="month"
+        [value]="captureMonth()"
+        (change)="captureMonth.set($any($event.target).value)"
+        aria-label="Mês a fechar"
+      />
+    </label>
+    <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
+      Gravar este mês
+    </button>
+  </p>
 
   @if (loadError()) {
     <p class="ui-alert is-negative" role="alert">
