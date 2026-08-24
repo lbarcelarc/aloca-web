@@ -52,6 +52,37 @@
 }
 
 /**
+ * O canto da conta vai para a DIREITA, e o `margin-left: auto` é o que faz
+ * isso — sem ele o grupo encostava na marca e sobrava meia tela vazia à
+ * direita, com a leitura de cabeçalho inacabado.
+ *
+ * O `flex` aqui também não era decoração: como bloco, os filhos ficavam em
+ * fluxo inline e o espaço entre o nome e "Sair" era o espaço em branco do
+ * HTML — um caractere, que colava as duas palavras.
+ */
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/**
+ * O nome é contexto, não ação: fica em peso e cor de apoio, para não competir
+ * com "Sair", que é o único botão do grupo. Abaixo de 480px ele sai — ali a
+ * largura é do conteúdo, e quem está logado já sabe quem é.
+ */
+.user {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+
+  @media (max-width: 30rem) {
+    display: none;
+  }
+}
+
+/**
  * Ícone de 24px precisa de 44px de ÁREA — o excedente vai em volta, não no
  * desenho. É o mínimo de alvo de toque que a WCAG 2.5.5 pede, e o motivo de
  * o botão não ter o tamanho do glifo.
@@ -150,6 +181,25 @@
   @include bp.up(bp.$bp-md) {
     margin-left: var(--sidebar-width);
     padding-bottom: 0;
+  }
+
+  /**
+   * TETO DE LARGURA PARA A COLUNA DE CONTEÚDO.
+   *
+   * Sem ele a página é sangria total: num monitor largo, um parágrafo de
+   * explicação — e este app é feito deles, porque quase todo número vem com o
+   * motivo ao lado — chega a 1.500px de linha, e o olho perde onde a próxima
+   * começa.
+   *
+   * O alvo é o componente roteado, que é filho direto do `main` e já carrega o
+   * próprio padding. O teto é generoso de propósito: as tabelas de operações e
+   * de lançamentos são largas, e apertá-las para uma medida de texto corrido
+   * cobraria o preço no lugar errado.
+   */
+  > * {
+    display: block;
+    max-width: var(--content-max);
+    margin-inline: auto;
   }
 }
 

@@ -205,6 +205,9 @@
   /* ---- casca ---- */
   --sidebar-width: 15rem;
   --header-height: 3.5rem;
+  /* Teto da coluna de conteúdo. Largo porque as tabelas do app são largas; o
+     que ele impede é o parágrafo de 1.500px, não a tabela de oito colunas. */
+  --content-max: 86rem;
 
   color-scheme: light;
 }

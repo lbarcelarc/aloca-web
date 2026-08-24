@@ -12,13 +12,21 @@
 
     <!--
       Três ícones, e cada um existe por um motivo diferente:
-      · SVG é o que navegador moderno usa, e escala sem serrilhar;
+      · o .ico fecha a cauda de navegador que só olha para a raiz;
       · o PNG de 32 é `alternate` porque Safari antigo ignora SVG em favicon;
-      · o .ico fecha a cauda de navegador que só olha para a raiz.
+      · SVG é o que navegador moderno usa, e escala sem serrilhar.
+
+      A ORDEM É O QUE DECIDE, e ela estava invertida: entre vários
+      `rel="icon"` que ele sabe ler, o Chrome fica com o ÚLTIMO. Com o SVG
+      declarado primeiro, quem valia era o `.ico` — que até agora era o
+      arquivo padrão do Angular, byte a byte, então a aba mostrava o logo do
+      framework num app que tem marca própria. O `.ico` foi regerado a partir
+      da mesma geometria do `favicon.svg` (16, 32 e 48), e o SVG passou para o
+      fim para ser ele o escolhido onde houver suporte.
     -->
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="alternate icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="alternate icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="apple-touch-icon" href="icons/aloca-appicon-192.png" />
 
     <!--
