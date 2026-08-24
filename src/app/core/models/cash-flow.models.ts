@@ -169,7 +169,15 @@ export interface CreateTransferPayload {
  * A resposta é um ARRAY: uma linha por parcela, todas já PAID.
  */
 export interface CreateCardPurchasePayload {
-  /** `EXPENSE` é compra; `INCOME` é ESTORNO, que é evento novo e cai na fatura aberta. */
+  /**
+   * `EXPENSE` é compra; `INCOME` é ESTORNO — evento NOVO, nunca edição da
+   * compra original.
+   *
+   * Ele cai na fatura da sua PRÓPRIA data, pela mesma regra de fechamento da
+   * compra, e não na fatura aberta: medido em 24/08/2026 com fechamento 25,
+   * estorno em 20/08 foi para a fatura de setembro e em 26/08 para a de
+   * outubro. Exige categoria de RECEITA (400 com a de despesa).
+   */
   type: CashFlowType;
   description: string;
   categoryId: string;

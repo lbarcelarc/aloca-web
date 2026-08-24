@@ -176,8 +176,12 @@ export interface CardInvoice {
   closed: boolean;
   convention: CardInvoiceConvention;
   purchases: string;
-  /** Estorno é evento NOVO, nunca edição da compra original. */
+  /**
+   * Estorno é evento NOVO, nunca edição da compra original — e entra pela
+   * data DELE, que pode cair numa fatura já fechada.
+   */
   refunds: string;
+  /** Compras menos estornos. Fica NEGATIVO quando o estorno supera as compras. */
   total: string;
   /** Transferências PAGAS recebidas pelo cartão com esta competência. */
   paid: string;

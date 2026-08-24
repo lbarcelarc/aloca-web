@@ -58,8 +58,11 @@
       <a appButton routerLink="/lancamentos">Lançar uma compra</a>
     </app-empty-state>
   } @else {
+    <!-- CORTE DECLARADO: a lista de meses cresce um item por mês para sempre.
+         Aparecem os mais recentes, e o que ficou de fora é dito com número —
+         corte silencioso pareceria "não tenho fatura mais antiga". -->
     <div class="months">
-      @for (item of months(); track item) {
+      @for (item of visibleMonths(); track item) {
         <button
           type="button"
           class="month"
@@ -67,6 +70,11 @@
           (click)="loadInvoice(item.slice(0, 7))"
         >
           {{ label(item) }}
+        </button>
+      }
+      @if (olderCount() > 0) {
+        <button type="button" appButton="ghost" size="sm" (click)="showOlder()">
+          Mais {{ olderCount() === 1 ? 'um mês' : olderCount() + ' meses' }} anteriores
         </button>
       }
     </div>
@@ -115,6 +123,14 @@
           </div>
         </dl>
 
+        @if (nothingToPay()) {
+          <p class="notice">
+            Nada a pagar nesta fatura. Quando o estorno passa das compras do mês, o total fica
+            <strong>negativo</strong>: é crédito a seu favor no cartão, não dívida — a operadora
+            abate na fatura seguinte.
+          </p>
+        }
+
         <p class="muted dates">Fecha em {{ data.closingDate }} · vence em {{ data.dueDate }}</p>
 
         <table appDataTable>
@@ -152,41 +168,45 @@
         </table>
       </app-card>
 
-      <!-- PAGAMENTO: transferência de sempre, com a competência vinda DAQUI. -->
-      <app-card>
-        <h2>Pagar esta fatura</h2>
-        <p class="muted">
-          O pagamento é uma <strong>transferência</strong> da sua conta para o cartão — não é uma
-          despesa nova, porque o gasto já foi lançado quando você comprou. O mês da fatura é o que
-          liga o pagamento a ela, e sai desta tela: não é campo para digitar.
-        </p>
+      <!-- PAGAMENTO: transferência de sempre, com a competência vinda DAQUI.
+           Fatura zerada ou negativa não abre o bloco: mandar transferência de
+           valor negativo para o cartão não é pagamento de nada. -->
+      @if (!nothingToPay()) {
+        <app-card>
+          <h2>Pagar esta fatura</h2>
+          <p class="muted">
+            O pagamento é uma <strong>transferência</strong> da sua conta para o cartão — não é uma
+            despesa nova, porque o gasto já foi lançado quando você comprou. O mês da fatura é o que
+            liga o pagamento a ela, e sai desta tela: não é campo para digitar.
+          </p>
 
-        @if (payError()) {
-          <p class="ui-alert is-negative" role="alert">{{ payError() }}</p>
-        }
-        @if (paid(); as done) {
-          <p class="ui-alert" role="status">{{ done }}</p>
-        }
+          @if (payError()) {
+            <p class="ui-alert is-negative" role="alert">{{ payError() }}</p>
+          }
+          @if (paid(); as done) {
+            <p class="ui-alert" role="status">{{ done }}</p>
+          }
 
-        <div class="pay">
-          <label>
-            <span class="ui-stamp">Pagar de</span>
-            <select [value]="payFrom()" (change)="payFrom.set($any($event.target).value)">
-              <option value="">Selecione a conta…</option>
-              @for (option of accounts.cash(); track option.id) {
-                <option [value]="option.id">{{ option.name }}</option>
-              }
-            </select>
-          </label>
-          <span class="amount">
-            <span class="ui-stamp">Valor</span>
-            <strong>{{ data.remaining | money }}</strong>
-          </span>
-          <button type="button" appButton [disabled]="!payFrom() || paying()" (click)="pay()">
-            {{ paying() ? 'Lançando…' : 'Lançar pagamento' }}
-          </button>
-        </div>
-      </app-card>
+          <div class="pay">
+            <label>
+              <span class="ui-stamp">Pagar de</span>
+              <select [value]="payFrom()" (change)="payFrom.set($any($event.target).value)">
+                <option value="">Selecione a conta…</option>
+                @for (option of accounts.cash(); track option.id) {
+                  <option [value]="option.id">{{ option.name }}</option>
+                }
+              </select>
+            </label>
+            <span class="amount">
+              <span class="ui-stamp">Valor</span>
+              <strong>{{ data.remaining | money }}</strong>
+            </span>
+            <button type="button" appButton [disabled]="!payFrom() || paying()" (click)="pay()">
+              {{ paying() ? 'Lançando…' : 'Lançar pagamento' }}
+            </button>
+          </div>
+        </app-card>
+      }
     }
   }
 }

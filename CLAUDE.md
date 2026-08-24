@@ -184,6 +184,44 @@ fechamento muda. Ele diz o que mudou e o que NÃO mudou — lançamento existent
 não é reatribuído. Tratado como o `staleMonthsWarning`: visível, nunca
 escondido.
 
+**O ESTORNO TEM ENTRADA PRÓPRIA**, e não fica escondido atrás de "Receita" —
+no cartão, receita não existe: o que volta é dinheiro que já foi gasto ali.
+Medido contra a produção em 24/08/2026, com fechamento 25 e vencimento 5:
+
+- **Ele cai na fatura da PRÓPRIA data, não na fatura aberta.** Estorno em 20/08
+  (antes do fechamento) foi para a fatura de setembro; em 26/08, para a de
+  outubro. É a mesma regra de fechamento da compra, e pode acertar uma fatura
+  já fechada.
+- **Exige categoria de RECEITA**: com a de despesa a API responde 400 `"O tipo
+da transação não corresponde ao tipo da categoria"`. O formulário já só
+  oferece as do tipo certo, então esse 400 não chega ao usuário.
+- **A API ACEITA estorno parcelado** — um de 30,00 em 3x virou 10,00 em três
+  faturas. A tela NÃO oferece: ninguém pede isso, e o caminho perigoso é
+  herdar o "Parcelar" marcado de uma compra e partir a devolução em silêncio.
+  Trocar para estorno desliga o parcelamento.
+- **A fatura pode ficar NEGATIVA** quando o estorno passa das compras do mês.
+  É crédito a favor, não dívida: a tela diz isso e não oferece pagamento —
+  sem a guarda, o botão mandaria uma transferência de valor negativo.
+
+**Competência e vencimento saem do formulário no cartão, estruturalmente.**
+Não é `[hidden]`: os controles são desabilitados, o que os tira da validação e
+do `value`. Escondidos com `Validators.required` ativo, eles só não travavam o
+envio porque nasciam pré-preenchidos — disciplina, não garantia. Há teste pelo
+negativo, que apaga os dois e exige que a compra saia mesmo assim.
+
+**A faixa de meses das faturas é cortada, com o resto declarado.**
+`GET /invoices` devolve todos os meses e a lista cresce um item por mês para
+sempre — uma compra em 12x abre doze de uma vez. Aparecem os 12 mais recentes e
+um botão que diz quantos ficaram de fora; corte silencioso pareceria "não tenho
+fatura mais antiga".
+
+**DÍVIDA DECLARADA — dois avisos não tratados.** O `retroactiveWarning` nunca
+foi reproduzido, e tratar no escuro um campo cujo formato não se conhece é
+escrever tela contra suposição. O aviso de mudança de `dueDay` também não foi
+exercitado: o `closingRuleChangeWarning` documentado acima é o do dia de
+FECHAMENTO, medido; o do vencimento não. Se algum dos dois vier, hoje ele é
+descartado em silêncio.
+
 **Saldo de cartão é negativo, porque é dívida.** O consolidado
 (`GET /accounts/summary`) separa `totalBalance` (só caixa) de
 `creditCardDebt`, e a tela **não soma os dois**: uma coisa é o que se tem,

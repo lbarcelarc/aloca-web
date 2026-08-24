@@ -7,6 +7,10 @@ import { environment } from '../../../../environments/environment';
 import { TransactionFormComponent } from './transaction-form.component';
 
 const CONTA = { id: 'acc-1', name: 'Corrente', type: 'CHECKING', archivedAt: null };
+const CATEGORIAS = [
+  { id: 'cat-1', name: 'Casa', type: 'EXPENSE', archivedAt: null },
+  { id: 'cat-2', name: 'Reembolso', type: 'INCOME', archivedAt: null },
+];
 const CARTAO = {
   id: 'card-1',
   name: 'Nubank',
@@ -31,7 +35,7 @@ describe('TransactionFormComponent', () => {
     fixture.detectChanges();
     http
       .match((r) => r.url === `${environment.apiUrl}/categories`)
-      .forEach((r) => r.flush([{ id: 'cat-1', name: 'Casa', type: 'EXPENSE', archivedAt: null }]));
+      .forEach((r) => r.flush(CATEGORIAS));
     http
       .match((r) => r.url === `${environment.apiUrl}/accounts`)
       .forEach((r) => r.flush([CONTA, CARTAO]));
@@ -40,6 +44,34 @@ describe('TransactionFormComponent', () => {
 
   function text(): string {
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+  }
+
+  function query(selector: string): HTMLElement | null {
+    return (fixture.nativeElement as HTMLElement).querySelector(selector);
+  }
+
+  /** Troca o tipo pelo SELECT da tela, para passar por `syncCategory`. */
+  function escolherTipo(value: 'EXPENSE' | 'INCOME'): void {
+    const select = query('#tx-type') as HTMLSelectElement;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  function form(): {
+    valid: boolean;
+    patchValue(value: Record<string, string>): void;
+    controls: Record<string, { disabled: boolean }>;
+  } {
+    return (
+      fixture.componentInstance as unknown as {
+        form: {
+          valid: boolean;
+          patchValue(value: Record<string, string>): void;
+          controls: Record<string, { disabled: boolean }>;
+        };
+      }
+    ).form;
   }
 
   function preencher(accountId: string): void {
@@ -88,5 +120,119 @@ describe('TransactionFormComponent', () => {
 
     expect(text()).toContain('Data da compra');
     expect(text()).toContain('é o cartão que decide, pelo dia de fechamento');
+  });
+
+  /**
+   * TESTE PELO NEGATIVO — a razão de a exclusão ser estrutural.
+   *
+   * Antes, competência e vencimento saíam da tela com `[hidden]` e continuavam
+   * no formulário com `Validators.required` ativo; só não travavam o envio
+   * porque `ngOnInit` os pré-preenche. Este teste apaga os dois: se eles
+   * voltarem a ser campos meramente escondidos, o formulário fica inválido e
+   * nenhuma requisição sai — com o usuário olhando para uma tela sem nenhum
+   * campo em vermelho.
+   */
+  it('no cartão, competência e vencimento saem do formulário — vazios não travam o envio', () => {
+    preencher('card-1');
+    form().patchValue({ dueDate: '', competenceMonth: '' });
+    fixture.detectChanges();
+
+    // Fora da tela de verdade, não só invisíveis.
+    expect(query('#tx-due')).toBeNull();
+    expect(query('#tx-competence')).toBeNull();
+    // E fora da validação: desabilitado não conta para `form.invalid`.
+    expect(form().controls['dueDate'].disabled).toBe(true);
+    expect(form().controls['competenceMonth'].disabled).toBe(true);
+    expect(form().valid).toBe(true);
+
+    (fixture.componentInstance as unknown as { submit(): void }).submit();
+    const request = http.expectOne(`${environment.apiUrl}/transactions/card-purchase`);
+    expect((request.request.body as Record<string, unknown>)['dueDate']).toBeUndefined();
+    request.flush([]);
+  });
+
+  it('voltar para conta de caixa devolve os dois campos à tela e à validação', () => {
+    preencher('card-1');
+    expect(query('#tx-due')).toBeNull();
+
+    form().patchValue({ accountId: 'acc-1' });
+    fixture.detectChanges();
+
+    expect(query('#tx-due')).not.toBeNull();
+    expect(query('#tx-competence')).not.toBeNull();
+    expect(form().controls['dueDate'].disabled).toBe(false);
+  });
+
+  it('no cartão o tipo é compra ou ESTORNO, com o nome do estorno na tela', () => {
+    preencher('card-1');
+
+    const opcoes = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('#tx-type option'),
+    ).map((option) => (option.textContent ?? '').trim());
+    // "Receita" não existe no cartão: o que volta é dinheiro que já foi gasto ali.
+    expect(opcoes).toEqual(['Compra', 'Estorno']);
+  });
+
+  it('o estorno explica que é lançamento novo e que cai pela data dele', () => {
+    preencher('card-1');
+    escolherTipo('INCOME');
+
+    // Medido na produção: o estorno NÃO cai na fatura aberta, e sim na fatura
+    // da data dele — a tela precisa dizer isso onde ele é lançado.
+    expect(text()).toContain('lançamento novo');
+    expect(text()).toContain('data do estorno');
+    expect(text()).toContain('Data do estorno');
+    expect(text()).toContain('negativa');
+  });
+
+  it('manda o estorno como INCOME para /card-purchase, com a data como purchaseDate', () => {
+    preencher('card-1');
+    escolherTipo('INCOME');
+    form().patchValue({ categoryId: 'cat-2' });
+    fixture.detectChanges();
+    (fixture.componentInstance as unknown as { submit(): void }).submit();
+
+    const request = http.expectOne(`${environment.apiUrl}/transactions/card-purchase`);
+    const body = request.request.body as Record<string, unknown>;
+    expect(body['type']).toBe('INCOME');
+    expect(body['purchaseDate']).toBe('2026-08-26');
+    // Categoria de RECEITA: com a de despesa a API responde 400, e a tela só
+    // oferece as do tipo certo para que esse 400 não chegue ao usuário.
+    expect(body['categoryId']).toBe('cat-2');
+    request.flush([]);
+  });
+
+  it('estorno não é parcelado, e não herda o "Parcelar" marcado da compra', () => {
+    preencher('card-1');
+    const component = fixture.componentInstance as unknown as {
+      toggleInstallments(): void;
+      submit(): void;
+    };
+    component.toggleInstallments();
+    fixture.detectChanges();
+    expect(text()).toContain('Parcelar');
+
+    escolherTipo('INCOME');
+    form().patchValue({ categoryId: 'cat-2' });
+    fixture.detectChanges();
+
+    // O campo some da tela E o parcelamento é desligado: a API ACEITA estorno
+    // parcelado (medido), e herdá-lo partiria a devolução em várias faturas.
+    expect(text()).not.toContain('Parcelar');
+    component.submit();
+    const request = http.expectOne(`${environment.apiUrl}/transactions/card-purchase`);
+    expect((request.request.body as Record<string, unknown>)['installmentTotal']).toBeUndefined();
+    request.flush([]);
+  });
+
+  it('só oferece categoria de receita quando o tipo é estorno', () => {
+    preencher('card-1');
+    escolherTipo('INCOME');
+
+    const categorias = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('#tx-category option'),
+    ).map((option) => (option.textContent ?? '').trim());
+    expect(categorias).toContain('Reembolso');
+    expect(categorias).not.toContain('Casa');
   });
 });

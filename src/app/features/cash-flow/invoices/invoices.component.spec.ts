@@ -71,15 +71,25 @@ describe('InvoicesComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  function render(): string {
+  /** `YYYY-MM-01` de N meses, do mais novo para o mais antigo, como a API manda. */
+  function meses(total: number): string[] {
+    return Array.from({ length: total }, (_, index) => {
+      const month = 10 - index;
+      const year = 2026 + Math.floor((month - 1) / 12);
+      const normalized = ((((month - 1) % 12) + 12) % 12) + 1;
+      return `${year}-${String(normalized).padStart(2, '0')}-01`;
+    });
+  }
+
+  function render(months = ['2026-10-01', '2026-09-01'], data = invoice()): string {
     fixture.detectChanges();
     http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([CARTAO]));
     fixture.detectChanges();
-    http
-      .expectOne(`${environment.apiUrl}/accounts/card-1/invoices`)
-      .flush(['2026-10-01', '2026-09-01']);
+    http.expectOne(`${environment.apiUrl}/accounts/card-1/invoices`).flush(months);
     fixture.detectChanges();
-    http.expectOne(`${environment.apiUrl}/accounts/card-1/invoices/2026-10`).flush(invoice());
+    http
+      .expectOne(`${environment.apiUrl}/accounts/card-1/invoices/${months[0].slice(0, 7)}`)
+      .flush(data);
     fixture.detectChanges();
     // O `Intl` separa "R$" do número com espaço não-quebrável, e a variante
     // muda entre versões do Node — normalizar qualquer espaço evita um teste
@@ -128,5 +138,69 @@ describe('InvoicesComponent', () => {
     expect(body['fromAccountId']).toBe('conta-1');
     expect(body['amount']).toBe('100.00');
     request.flush({ id: 'tr-1' });
+  });
+
+  /**
+   * CORTE NA FAIXA DE MESES. A lista cresce um item por mês para sempre: uma
+   * compra em 12x abre doze meses de uma vez, e anos de histórico virariam uma
+   * parede de botões empurrando a fatura para fora da tela.
+   */
+  it('mostra os doze meses mais recentes e DIZ quantos ficaram de fora', () => {
+    const text = render(meses(30));
+
+    const botoes = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.months .month'),
+    );
+    expect(botoes).toHaveLength(12);
+    // O corte nunca é silencioso: sem o número, a tela pareceria dizer que não
+    // existe fatura mais antiga.
+    expect(text).toContain('Mais 18 meses anteriores');
+  });
+
+  it('o botão traz os anteriores aos poucos, e some quando acabam', () => {
+    render(meses(20));
+
+    const mais = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.months button'),
+    ).find((button) => (button.textContent ?? '').includes('anteriores')) as HTMLElement;
+    mais.click();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.months .month')).toHaveLength(
+      20,
+    );
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain('anteriores');
+  });
+
+  it('com poucos meses não aparece corte nenhum', () => {
+    const text = render(meses(3));
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.months .month')).toHaveLength(
+      3,
+    );
+    expect(text).not.toContain('anteriores');
+  });
+
+  /**
+   * ESTORNO MAIOR QUE AS COMPRAS — medido na produção em 24/08/2026: `total` e
+   * `remaining` voltam NEGATIVOS. Sem esta guarda a tela ofereceria pagar a
+   * fatura e mandaria uma transferência de valor negativo para o cartão.
+   */
+  it('fatura negativa por estorno não oferece pagamento, e explica que é crédito', () => {
+    const text = render(
+      ['2026-10-01'],
+      invoice({ refunds: '110.00', total: '-10.00', remaining: '-10.00' }),
+    );
+
+    expect(text).toContain('Nada a pagar');
+    expect(text).toContain('crédito a seu favor');
+    expect(text).not.toContain('Pagar esta fatura');
+  });
+
+  it('fatura zerada também não oferece pagamento', () => {
+    const text = render(['2026-10-01'], invoice({ paid: '100.00', remaining: '0.00' }));
+
+    expect(text).toContain('Nada a pagar');
+    expect(text).not.toContain('Pagar esta fatura');
   });
 });

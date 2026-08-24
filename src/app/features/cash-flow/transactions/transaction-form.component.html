@@ -20,13 +20,31 @@
     }
 
     @if (mode() === 'create') {
+      <!-- NO CARTÃO, "receita" NÃO EXISTE: o que volta é dinheiro que já tinha
+           sido gasto ali. Por isso o estorno tem entrada própria, com o nome
+           dele, em vez de ficar escondido atrás do rótulo genérico. -->
       <div class="ui-field">
         <label for="tx-type">Tipo</label>
         <select id="tx-type" formControlName="type" (change)="syncCategory()">
-          <option value="EXPENSE">Despesa</option>
-          <option value="INCOME">Receita</option>
+          @if (onCard()) {
+            <option value="EXPENSE">Compra</option>
+            <option value="INCOME">Estorno</option>
+          } @else {
+            <option value="EXPENSE">Despesa</option>
+            <option value="INCOME">Receita</option>
+          }
         </select>
       </div>
+
+      @if (refund()) {
+        <p class="notice">
+          Estorno é um <strong>lançamento novo</strong>, não uma edição da compra: a compra original
+          continua na fatura dela. Ele entra na fatura correspondente à
+          <strong>data do estorno</strong>, pela mesma regra de fechamento da compra — pode ser uma
+          fatura já fechada, e não necessariamente a que está aberta. Se passar das compras do mês,
+          a fatura fica <strong>negativa</strong>: é crédito a seu favor.
+        </p>
+      }
     }
 
     <div class="ui-field">
@@ -96,7 +114,11 @@
     @if (mode() !== 'series') {
       <div class="ui-field">
         <label for="tx-amount">
-          {{ installmentsOn() ? 'Valor total da compra' : 'Valor' }}
+          @if (refund()) {
+            Valor do estorno
+          } @else {
+            {{ installmentsOn() ? 'Valor total da compra' : 'Valor' }}
+          }
         </label>
         <input id="tx-amount" type="text" appDecimalMask formControlName="amount" />
         @if (installmentsOn()) {
@@ -125,36 +147,41 @@
              fechamento: a tela pede a data da compra e some com os outros
              dois, em vez de mostrá-los desabilitados. -->
         <div class="ui-field">
-          <label for="tx-purchase">Data da compra</label>
+          <label for="tx-purchase">{{ refund() ? 'Data do estorno' : 'Data da compra' }}</label>
           <input id="tx-purchase" type="date" [formControl]="purchaseDate" />
           <span class="hint">
-            Em qual fatura ela cai é o cartão que decide, pelo dia de fechamento — não é escolha
-            deste formulário.
+            Em qual fatura {{ refund() ? 'ele cai' : 'ela cai' }} é o cartão que decide, pelo dia de
+            fechamento — não é escolha deste formulário.
             @if (installmentsOn()) {
               As parcelas nascem <strong>todas já pagas</strong> e comprometem o limite inteiro
               hoje; a fatura de cada mês mostra só a parcela dela.
             }
           </span>
+          @if (purchaseDate.touched && purchaseDate.invalid) {
+            <app-field-errors [messages]="['Informe a data.']" />
+          }
         </div>
       }
 
-      <div class="ui-field" [hidden]="onCard()">
-        <label for="tx-competence">Mês a que pertence</label>
-        <input id="tx-competence" type="month" formControlName="competenceMonth" />
-        <span class="hint">
-          @if (installmentsOn()) {
-            Mês da primeira parcela; as demais seguem nos meses seguintes.
-          } @else {
-            É a <app-termo key="competencia" /> do lançamento — nem sempre o mês em que o dinheiro
-            sai.
-          }
-        </span>
-        <app-field-errors [messages]="apiError().fields['competenceDate'] ?? []" />
-      </div>
+      @if (!onCard()) {
+        <div class="ui-field">
+          <label for="tx-competence">Mês a que pertence</label>
+          <input id="tx-competence" type="month" formControlName="competenceMonth" />
+          <span class="hint">
+            @if (installmentsOn()) {
+              Mês da primeira parcela; as demais seguem nos meses seguintes.
+            } @else {
+              É a <app-termo key="competencia" /> do lançamento — nem sempre o mês em que o dinheiro
+              sai.
+            }
+          </span>
+          <app-field-errors [messages]="apiError().fields['competenceDate'] ?? []" />
+        </div>
+      }
     }
 
-    @if (mode() !== 'series') {
-      <div class="ui-field" [hidden]="onCard()">
+    @if (mode() !== 'series' && !onCard()) {
+      <div class="ui-field">
         <label for="tx-due">
           {{ installmentsOn() ? 'Vencimento da primeira parcela' : 'Vencimento' }}
         </label>
@@ -166,7 +193,10 @@
       </div>
     }
 
-    @if (mode() === 'create') {
+    <!-- Parcelar não vale para estorno: a API aceita (medido), mas devolução
+         partida em três faturas não é o que ninguém pede — e herdar o
+         "Parcelar" marcado de uma compra faria isso em silêncio. -->
+    @if (mode() === 'create' && !refund()) {
       <div class="ui-field checkbox">
         <label>
           <input type="checkbox" [checked]="installmentsOn()" (change)="toggleInstallments()" />

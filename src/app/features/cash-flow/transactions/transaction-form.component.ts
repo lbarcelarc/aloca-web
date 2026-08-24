@@ -3,12 +3,13 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { parseApiError } from '../../../core/http/api-errors';
@@ -145,16 +146,66 @@ export class TransactionFormComponent implements OnInit {
     initialValue: this.form.controls.accountId.value,
   });
 
-  protected readonly onCard = computed(() =>
-    this.accounts.cards().some((account) => account.id === this.chosenAccount()),
+  protected readonly onCard = computed(
+    () =>
+      this.mode() === 'create' &&
+      this.accounts.cards().some((account) => account.id === this.chosenAccount()),
   );
+
+  /**
+   * ESTORNO — o `type: INCOME` da rota de cartão, com entrada própria.
+   *
+   * No cartão, "receita" não existe: o que volta é dinheiro que já tinha sido
+   * gasto ali. Oferecer o rótulo genérico deixava o caminho existir na API e
+   * não existir na tela — quem quisesse lançar um estorno teria de adivinhar
+   * que "Receita" era ele.
+   *
+   * Medido contra a produção em 24/08/2026, com fechamento 25 e vencimento 5:
+   *
+   * - **O estorno cai na fatura da DATA dele**, pela mesma regra de fechamento
+   *   da compra — NÃO na fatura aberta. Estorno em 20/08 (antes do fechamento)
+   *   foi para a fatura de setembro; em 26/08 (depois), para a de outubro.
+   * - **A categoria precisa ser de RECEITA.** Com categoria de despesa a API
+   *   responde 400 `"O tipo da transação não corresponde ao tipo da
+   *   categoria"` — o formulário já só oferece as de receita quando o tipo é
+   *   estorno, então esse 400 não tem como chegar ao usuário.
+   * - **O estorno pode zerar ou inverter a fatura**: `total` e `remaining`
+   *   voltam NEGATIVOS quando o estorno supera as compras do mês. É crédito a
+   *   favor, e a tela de faturas trata isso.
+   */
+  protected readonly refund = computed(() => this.onCard() && this.typeSignal() === 'INCOME');
 
   /**
    * No cartão a competência e o vencimento são DERIVADOS da regra de
    * fechamento: a tela pede a data da COMPRA e some com os outros dois, em vez
    * de mostrá-los desabilitados. Campo cinza sugere que um dia habilita.
    */
-  protected readonly purchaseDate = this.builder.nonNullable.control(todayIso());
+  protected readonly purchaseDate = this.builder.nonNullable.control(todayIso(), [
+    Validators.required,
+  ]);
+
+  /**
+   * A EXCLUSÃO DOS CAMPOS DERIVADOS É ESTRUTURAL, não visual.
+   *
+   * Antes eles saíam da tela com `[hidden]` e continuavam no formulário, com
+   * `Validators.required` ativo — só não travavam o envio porque `ngOnInit` os
+   * pré-preenche. Isso é disciplina, não garantia: qualquer caminho que
+   * limpasse o vencimento (um `reset`, um valor inválido vindo da API, um
+   * campo que amanhã nasça vazio) deixaria o formulário inválido por causa de
+   * um campo que a tela não mostra e que a API RECUSA — erro sem lugar onde
+   * aparecer.
+   *
+   * `disable()` tira o controle da validação E do `form.value`. Ele volta
+   * sozinho quando a conta deixa de ser cartão.
+   */
+  constructor() {
+    effect(() => {
+      if (this.mode() !== 'create') return;
+      const card = this.onCard();
+      setEnabled(this.form.controls.competenceMonth, !card);
+      setEnabled(this.form.controls.dueDate, !card);
+    });
+  }
 
   ngOnInit(): void {
     this.categories.ensureLoaded();
@@ -214,6 +265,17 @@ export class TransactionFormComponent implements OnInit {
   protected syncCategory(): void {
     this.typeSignal.set(this.form.controls.type.value);
     this.form.controls.categoryId.setValue('');
+    /**
+     * Estorno não é parcelado por este formulário.
+     *
+     * A API ACEITA `installmentTotal` num estorno — medido: um estorno de
+     * 30,00 em 3x virou 10,00 em três faturas seguidas. Só que ninguém pede
+     * isso, e o caminho perigoso é o silencioso: quem marcou "Parcelar" para
+     * uma compra e depois trocou para estorno partiria a devolução em três
+     * faturas sem ter pedido. Desligar aqui é o que impede o parcelamento
+     * herdado; o campo também some da tela enquanto o tipo for estorno.
+     */
+    if (this.refund() && this.installmentsOn()) this.toggleInstallments();
   }
 
   protected toggleInstallments(): void {
@@ -230,7 +292,11 @@ export class TransactionFormComponent implements OnInit {
     this.form.markAllAsTouched();
     this.submitError.set('');
     this.apiError.set(parseApiError(null));
+    // No cartão a data da compra é o único campo de data, e é ela que decide a
+    // fatura: entra na validação no lugar dos dois que saíram do formulário.
+    if (this.onCard()) this.purchaseDate.markAsTouched();
     if (this.form.invalid || this.saving()) return;
+    if (this.onCard() && this.purchaseDate.invalid) return;
 
     this.saving.set(true);
     this.request().subscribe({
@@ -369,6 +435,17 @@ export class TransactionFormComponent implements OnInit {
     const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     return monthOf(iso) === this.month() ? iso : `${this.month()}-01`;
   }
+}
+
+/**
+ * Liga/desliga um controle sem repetir o estado atual — `enable()` e
+ * `disable()` disparam `valueChanges`, e chamá-los de novo a cada
+ * recomputação seria ruído em quem escuta.
+ */
+function setEnabled(control: AbstractControl, enabled: boolean): void {
+  if (enabled === control.enabled) return;
+  if (enabled) control.enable();
+  else control.disable();
 }
 
 /** Hoje em `YYYY-MM-DD`, para o saldo inicial da conta criada inline. */

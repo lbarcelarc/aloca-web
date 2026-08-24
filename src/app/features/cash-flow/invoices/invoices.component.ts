@@ -76,6 +76,25 @@ export class InvoicesComponent {
   );
 
   protected readonly months = signal<string[]>([]);
+
+  /**
+   * CORTE NA FAIXA DE MESES, com o resto declarado.
+   *
+   * `GET /invoices` devolve TODOS os meses com fatura, do mais novo para o mais
+   * antigo, e a lista cresce um item por mês para sempre — uma compra em 12x
+   * abre doze meses de uma vez. Doze botões cabem; sessenta viram uma parede
+   * que empurra a fatura para fora da tela, e o mês que alguém procura é quase
+   * sempre um dos recentes.
+   *
+   * O corte é por janela e nunca silencioso: a tela diz quantos meses ficaram
+   * de fora e o botão os traz aos poucos. Nada é filtrado do dado — só do que
+   * é desenhado de primeira.
+   */
+  private readonly PAGE = 12;
+  protected readonly shown = signal(this.PAGE);
+  protected readonly visibleMonths = computed(() => this.months().slice(0, this.shown()));
+  protected readonly olderCount = computed(() => Math.max(0, this.months().length - this.shown()));
+
   protected readonly invoice = signal<CardInvoice | null>(null);
   protected readonly month = signal('');
   protected readonly loading = signal(false);
@@ -98,6 +117,8 @@ export class InvoicesComponent {
   private loadMonths(cardId: string): void {
     this.loading.set(true);
     this.loadError.set('');
+    // Trocar de cartão recomeça a janela: o histórico é outro.
+    this.shown.set(this.PAGE);
     this.accounts.invoiceMonths(cardId).subscribe({
       next: (months) => {
         this.months.set(months);
@@ -142,6 +163,25 @@ export class InvoicesComponent {
 
   protected readonly label = (month: string) => monthLabel(month.slice(0, 7));
 
+  protected showOlder(): void {
+    this.shown.update((count) => count + this.PAGE);
+  }
+
+  /**
+   * Fatura sem nada a pagar: zerada, ou NEGATIVA por estorno maior que as
+   * compras do mês. Medido em 24/08/2026 — um estorno de 100,00 numa fatura de
+   * 100,00 devolve `remaining: "-10.00"` quando há outros créditos, e o
+   * pagamento perde o sentido: é crédito a favor, não dívida.
+   *
+   * Sem esta guarda a tela mandaria uma transferência de valor negativo para o
+   * cartão. Comparar o sinal da string não é converter valor: nada é exibido a
+   * partir daqui, e é a mesma leitura que `signed-value.component` já faz.
+   */
+  protected readonly nothingToPay = computed(() => {
+    const value = this.invoice()?.remaining?.trim() ?? '';
+    return value === '' || value.startsWith('-') || /^0+([.,]0+)?$/.test(value);
+  });
+
   /**
    * Paga a fatura aberta na tela.
    *
@@ -152,7 +192,7 @@ export class InvoicesComponent {
   protected pay(): void {
     const invoice = this.invoice();
     const from = this.payFrom();
-    if (!invoice || !from || this.paying()) return;
+    if (!invoice || !from || this.paying() || this.nothingToPay()) return;
 
     this.paying.set(true);
     this.payError.set('');
