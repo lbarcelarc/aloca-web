@@ -179,6 +179,36 @@ runtime. A resposta é um ARRAY, uma linha por parcela, **todas PAID**.
 da série. "Fatura de outubro" é ambíguo: pode ser a que fecha ou a que vence
 em outubro, e as duas leituras diferem por um mês inteiro de compras.
 
+**DOIS REGIMES NA MESMA LISTA, e a tela declara qual está olhando.**
+Lançamento em conta aparece no mês em que acontece; compra no cartão, no mês
+da FATURA. Medido na produção em 25/08/2026, com fechamento 4 e vencimento
+11: as quatro compras feitas entre 14/08 e 25/08 tinham todas competência
+setembro, e a Início dizia "Nada lançado em agosto de 2026" — verdadeiro no
+vocabulário do app e falso para quem gastou R$ 535 naquele mês. Três lugares
+tratam isso, e nenhum deles recalcula a regra de fechamento:
+
+- **A Início não afirma vazio quando existe cartão.** O bloco do mês consulta
+  só a EXISTÊNCIA do cartão (nenhuma chamada nova) e troca a frase. O valor da
+  fatura NÃO é repetido ali: ele já está no bloco de saldo, logo acima, e o
+  mesmo número duas vezes na mesma tela é o que faz parecer erro de conta.
+- **Lançamentos declara o regime de forma permanente**, acima da lista, para
+  quem tem cartão. Não é aviso — é o que a tela é. Um cabeçalho de mês só,
+  sobre dois regimes, promete o que não entrega.
+- **Depois de salvar, a tela diz em qual fatura caiu**, com o
+  `competenceDate` que veio na RESPOSTA, e oferece ir para lá. Fica muda
+  quando tudo caiu no mês visível: aviso que aparece sempre deixa de ser lido.
+
+**NOMEAR A FATURA ANTES DE SALVAR DEPENDE DE A API DIZER QUAL É.** A tela
+poderia calcular o destino a partir de `closingDay`/`dueDay`, que ela já tem
+— e não faz, de propósito. Seria a quarta ocorrência da regra do `answers`
+resolvida ao contrário: quando a API sabe a resposta, o front RENDERIZA a
+dela; recalcular cria uma segunda fonte de verdade que continua afirmando a
+regra antiga no dia em que a API mudar a dela. O caminho certo para fechar
+isso é a API devolver a fatura de destino num preview do
+`POST /transactions/card-purchase` (ou rota irmã) — aí a tela nomeia antes de
+salvar, renderizando, não calculando. Enquanto não existir, o formulário
+explica a regra sem nomear o mês, e quem nomeia é a resposta do salvamento.
+
 **`closingRuleChangeWarning`** volta do `PATCH /accounts/:id` quando o dia de
 fechamento muda. Ele diz o que mudou e o que NÃO mudou — lançamento existente
 não é reatribuído. Tratado como o `staleMonthsWarning`: visível, nunca
@@ -493,6 +523,26 @@ meta de alocação duplicada (o módulo inteiro foi removido, e o `UniqueViolati
 que nasceu dali continua traduzindo unique em 409 para o resto) e a ausência de
 agregado mensal do fluxo de caixa — `GET /transactions/summary?month=` existe e o
 dashboard consome.
+
+- **Não há recorte por DATA DA COMPRA — "quanto gastei em agosto" não é
+  respondível.** Conferido na produção em 25/08/2026: `GET /transactions`
+  filtra por `month` (que é COMPETÊNCIA), `status`, `type`, `categoryId` e
+  `accountId`; `GET /transactions/summary` aceita só `month`. Nenhum dos dois
+  recorta por `paidAt` nem por data da compra.
+
+  Consequência: para quem usa cartão, a pergunta que a Início naturalmente
+  provoca — quanto saiu no mês corrente — não tem resposta. A competência de
+  uma compra de agosto é a fatura de setembro, e o resumo de agosto vem zerado.
+  O app hoje consegue ser CLARO sobre isso (ver "Dois regimes na mesma lista"),
+  mas não consegue dar o número.
+
+  ⚠️ **Não contornar com varredura de meses vizinhos.** É a saída que parece
+  óbvia e falha em silêncio: uma compra em 24x gera 24 competências espalhadas
+  por dois anos, todas com o MESMO `paidAt`. Qualquer janela fixa de meses
+  acerta em 1x e 2x — que é o que existe numa conta de teste — e passa a
+  perder parcelas no primeiro parcelamento longo, sem erro nenhum aparecer. O
+  conserto é na API: um recorte por `paidAt`/janela de compra, ou um
+  `purchaseMonth` no agregado.
 
 - **A conta tem escrita parcial; falta excluir e falta encerrar sessões.**
   Conferido rota a rota em 18/08/2026, quando a superfície era só

@@ -147,3 +147,32 @@ ul.series .numeric {
     display: none;
   }
 }
+
+/* A declaração de regime: permanente e discreta, acima da lista. */
+.regime {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+/* Onde a linha caiu. Tom de atenção, não de erro: nada deu errado — o
+   lançamento foi para outro mês, e a tela diz para qual. */
+.landed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.empty-card-note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}

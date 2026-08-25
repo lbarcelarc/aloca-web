@@ -5,6 +5,7 @@ import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
+import { AccountsService } from '../../../core/services/accounts.service';
 
 /**
  * Receitas, despesas e saldo do mês.
@@ -52,6 +53,26 @@ export class MonthBlockComponent {
     if (!moved) return null;
     return moved.count.pending + moved.count.paid > 0 ? moved : null;
   });
+
+  /**
+   * TEM CARTÃO? — e por isso "nada lançado" pode ser falso.
+   *
+   * O resumo do mês vem por COMPETÊNCIA, e no cartão competência é o mês da
+   * FATURA. Com fechamento dia 4, tudo comprado entre 05/08 e 04/09 tem
+   * competência setembro: quem gastou R$ 535 em agosto abria a Início e lia
+   * "Nada lançado em agosto de 2026". Verdadeiro no vocabulário do app e
+   * falso para quem leu.
+   *
+   * Só a EXISTÊNCIA do cartão é consultada — nenhuma chamada nova. O valor da
+   * fatura já está no bloco de saldo, logo acima, e repeti-lo aqui poria o
+   * mesmo número duas vezes na mesma tela.
+   */
+  private readonly accounts = inject(AccountsService);
+  protected readonly hasCard = computed(() => this.accounts.cards().length > 0);
+
+  constructor() {
+    this.accounts.ensureLoaded();
+  }
 
   protected readonly hasPending = computed(() => {
     const data = this.state().data;

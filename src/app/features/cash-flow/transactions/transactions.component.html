@@ -31,6 +31,39 @@
   </div>
 </header>
 
+<!-- DOIS REGIMES NA MESMA LISTA, e o cabeçalho mostra um mês só. Lançamento
+     em conta aparece no mês em que acontece; compra no cartão, no mês da
+     FATURA. Sem esta linha, "Agosto de 2026" parece prometer as compras de
+     agosto — e elas podem estar todas em setembro. Permanente, e não aviso:
+     é o que a tela é, não um problema que apareceu. -->
+@if (accounts.cards().length > 0) {
+  <p class="regime muted">
+    Compra no cartão aparece no mês da <strong>fatura</strong>, não no mês em que foi feita — é o
+    dia de fechamento que decide.
+    <a routerLink="/lancamentos/faturas">Ver faturas</a>
+  </p>
+}
+
+<!-- ONDE A LINHA CAIU: o mês vem do `competenceDate` da resposta, não de
+     recálculo da regra de fechamento aqui. -->
+@if (landedElsewhere().length > 0) {
+  <p class="landed" role="status">
+    @if (landedElsewhere().length === 1) {
+      Salvo — e entrou na fatura de <strong>{{ landedLabel(landedElsewhere()[0]) }}</strong
+      >, não em {{ labelLower() }}.
+    } @else {
+      Salvo — as parcelas entraram nas faturas de
+      <strong>{{ landedLabel(landedElsewhere()[0]) }}</strong> a
+      <strong>{{ landedLabel(landedElsewhere()[landedElsewhere().length - 1]) }}</strong
+      >, não em {{ labelLower() }}.
+    }
+    <button type="button" appButton="ghost" size="sm" (click)="goToLanded(landedElsewhere()[0])">
+      Ver {{ landedLabel(landedElsewhere()[0]) }}
+    </button>
+    <button type="button" appButton="ghost" size="sm" (click)="dismissLanded()">Ficar aqui</button>
+  </p>
+}
+
 @if (accountId()) {
   <p class="filtered">
     <span>
@@ -88,6 +121,13 @@
     title="Nada lançado em {{ label().toLowerCase() }}"
     description="Receitas e despesas aparecem aqui pelo mês de competência. Uma compra parcelada é lançada uma vez e a API a desmembra em parcelas mensais — cada mês mostra só a parcela dele."
   >
+    @if (accounts.cards().length > 0) {
+      <p class="empty-card-note muted">
+        Se você comprou no cartão neste mês e não vê nada aqui, a compra está na fatura — ela entra
+        pelo mês do <strong>vencimento</strong>, que costuma ser o seguinte.
+        <a routerLink="/lancamentos/faturas">Ver faturas</a>
+      </p>
+    }
     <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
   </app-empty-state>
 } @else {
@@ -264,7 +304,7 @@
     [mode]="mode"
     [transaction]="editing()"
     [month]="month()"
-    (saved)="onSaved()"
+    (saved)="onSaved($event)"
     (dismissed)="closeForm()"
   />
 }

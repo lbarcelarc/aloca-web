@@ -324,10 +324,48 @@ export class TransactionsComponent {
     }
   }
 
-  protected onSaved(): void {
+  /**
+   * ONDE A LINHA CAIU, dito com o `competenceDate` que a API DEVOLVEU.
+   *
+   * No cartão a fatura de destino sai da regra de fechamento, e ela pode não
+   * ser o mês que está na tela: com fechamento dia 4, uma compra em 25/08 cai
+   * na fatura de setembro. Antes disto, salvar em agosto não mostrava nada e
+   * a linha parecia ter sumido.
+   *
+   * A tela RENDERIZA o mês que veio na resposta — não recalcula a regra. É a
+   * mesma disciplina do `answers` da série e da convenção da fatura: quando a
+   * API sabe a resposta, o front exibe a dela.
+   */
+  protected onSaved(rows: Transaction[]): void {
     this.closeForm();
     this.actionError.set('');
+    this.landedElsewhere.set(monthsOutsideCurrent(rows, this.month()));
     this.reload();
+  }
+
+  /**
+   * Meses de competência das linhas recém-gravadas que NÃO são o mês da tela.
+   * Vazio quando tudo caiu aqui — e aí não há nada a dizer.
+   */
+  protected readonly landedElsewhere = signal<string[]>([]);
+
+  /** O mês da tela, também minúsculo, pelo mesmo motivo. */
+  protected readonly labelLower = computed(() => monthLabel(this.month()).toLowerCase());
+
+  /** Mês por extenso em MINÚSCULA: estes rótulos aparecem no meio da frase. */
+  protected readonly landedLabel = (month: string) => monthLabel(month).toLowerCase();
+
+  protected goToLanded(month: string): void {
+    this.landedElsewhere.set([]);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { month },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected dismissLanded(): void {
+    this.landedElsewhere.set([]);
   }
 
   protected pay(item: Transaction): void {
@@ -436,4 +474,19 @@ export class TransactionsComponent {
       },
     });
   }
+}
+
+/**
+ * Os meses de competência distintos das linhas gravadas, menos o da tela.
+ *
+ * `competenceDate` vem `YYYY-MM-DD` e o recorte da tela é `YYYY-MM`. Fica
+ * fora do componente para ter teste próprio: é a parte que decide se a frase
+ * aparece, e ela precisa ficar MUDA quando tudo caiu no mês visível — um
+ * aviso que aparece sempre deixa de ser lido.
+ */
+export function monthsOutsideCurrent(rows: Transaction[], current: string): string[] {
+  const months = rows
+    .map((row) => (row.competenceDate ?? '').slice(0, 7))
+    .filter((month) => month.length === 7 && month !== current.slice(0, 7));
+  return [...new Set(months)].sort();
 }

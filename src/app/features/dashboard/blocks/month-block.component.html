@@ -14,11 +14,25 @@
       </button>
     </p>
   } @else if (empty()) {
-    <p class="muted">
-      Nada lançado em {{ label() }}.
-      <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Lance o primeiro</a> para
-      acompanhar receitas e despesas por aqui.
-    </p>
+    <!-- "NADA LANÇADO" NÃO PODE SER DITO SOZINHO QUANDO HÁ CARTÃO. O resumo
+         é por competência, e no cartão competência é o mês da FATURA: as
+         compras do mês em curso costumam estar no mês seguinte. Afirmar vazio
+         aqui é a mesma classe de erro do "por isso é maior que a fatura" —
+         a frase certa para um caso, dita como se valesse para todos. -->
+    @if (hasCard()) {
+      <p class="muted">
+        Nenhum lançamento em conta em {{ label() }}.
+        <strong>Compra no cartão não aparece aqui</strong> — ela entra pelo mês da fatura, que
+        costuma ser o seguinte.
+        <a routerLink="/lancamentos/faturas">Ver faturas</a>
+      </p>
+    } @else {
+      <p class="muted">
+        Nada lançado em {{ label() }}.
+        <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Lance o primeiro</a>
+        para acompanhar receitas e despesas por aqui.
+      </p>
+    }
   } @else if (state().data; as data) {
     <dl class="figures">
       <div>
@@ -66,6 +80,13 @@
         fora.
       } @else {
         Conta o que está lançado no mês. Cancelados ficam de fora.
+      }
+      <!-- Com números na tela o vazio não engana, mas o total continua
+           INCOMPLETO para quem usa cartão: a compra deste mês está na fatura
+           do mês que vem. Dizer isso aqui é o mesmo motivo da linha de
+           transferência logo acima. -->
+      @if (hasCard()) {
+        Compra no cartão entra pelo mês da <strong>fatura</strong>, não pelo da compra.
       }
     </p>
   }

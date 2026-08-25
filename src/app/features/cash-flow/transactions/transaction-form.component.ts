@@ -70,7 +70,15 @@ export class TransactionFormComponent implements OnInit {
   /** Mês exibido na lista, usado como competência padrão do lançamento novo. */
   readonly month = input.required<string>();
 
-  readonly saved = output<void>();
+  /**
+   * As linhas que a API GRAVOU, não um aviso de que salvou.
+   *
+   * No cartão a compra vira uma linha por parcela, e cada uma com o
+   * `competenceDate` já resolvido pela regra de fechamento — que é a única
+   * fonte de verdade sobre em qual fatura ela caiu. Quem recebe RENDERIZA
+   * esse mês; ninguém aqui recalcula a regra.
+   */
+  readonly saved = output<Transaction[]>();
   readonly dismissed = output<void>();
 
   private readonly builder = inject(FormBuilder);
@@ -306,9 +314,13 @@ export class TransactionFormComponent implements OnInit {
 
     this.saving.set(true);
     this.request().subscribe({
-      next: () => {
+      next: (result) => {
         this.saving.set(false);
-        this.saved.emit();
+        // `card-purchase` devolve ARRAY (uma linha por parcela); as demais
+        // rotas devolvem a linha só. Normaliza para quem recebe não precisar
+        // saber por qual rota foi.
+        const rows = Array.isArray(result) ? (result as Transaction[]) : [result as Transaction];
+        this.saved.emit(rows.filter(Boolean));
       },
       error: (error: unknown) => {
         this.saving.set(false);

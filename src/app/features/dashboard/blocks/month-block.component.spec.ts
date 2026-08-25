@@ -49,11 +49,33 @@ describe('MonthBlockComponent', () => {
     fixture = TestBed.createComponent(MonthBlockComponent);
   });
 
-  function render(body: Record<string, unknown>): string {
+  function render(body: Record<string, unknown>, cards: Record<string, unknown>[] = []): string {
     store.loadMonthSummary();
     http.expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`).flush(body);
     fixture.detectChanges();
-    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
+    // O bloco consulta a EXISTÊNCIA de cartão para não afirmar vazio à toa.
+    http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush(cards));
+    fixture.detectChanges();
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\u00a0/g, ' ');
+  }
+
+  /** Um cartão, com o mínimo que `AccountsService.cards()` usa para filtrar. */
+  const CARTAO = { id: 'card-1', name: 'Nubank', type: 'CREDIT_CARD', archivedAt: null };
+
+  /** Mês sem nenhum lançamento de competência — o caso que mentia. */
+  function vazio() {
+    const zero = {
+      pending: '0.00',
+      paid: '0.00',
+      canceled: '0.00',
+      total: '0.00',
+      count: { pending: 0, paid: 0, canceled: 0 },
+    };
+    return summary({
+      income: zero,
+      expense: zero,
+      balance: { pending: '0.00', paid: '0.00', total: '0.00' },
+    });
   }
 
   it('mostra os totais exatamente como a API mandou, sem somar nada aqui', () => {
@@ -107,5 +129,54 @@ describe('MonthBlockComponent', () => {
 
     expect(content).toContain('Nada lançado em');
     expect(content).toContain('Lance o primeiro');
+  });
+
+  /**
+   * "NADA LANÇADO" NÃO PODE SER DITO SOZINHO QUANDO HÁ CARTÃO.
+   *
+   * O resumo é por COMPETÊNCIA, e no cartão competência é o mês da fatura.
+   * Medido na produção em 25/08/2026: um cartão que fecha dia 4 põe tudo que
+   * foi comprado entre 05/08 e 04/09 na fatura de setembro. O dono gastou
+   * R$ 535 em agosto e a Início dizia "Nada lançado em agosto de 2026" —
+   * verdadeiro no vocabulário do app, falso para quem lê.
+   */
+  describe('mês vazio', () => {
+    it('com cartão: não afirma vazio, e diz onde a compra está', () => {
+      const content = render(vazio(), [CARTAO]);
+
+      // TESTE PELO NEGATIVO: a frase falsa não pode estar na tela.
+      expect(content).not.toContain('Nada lançado em');
+      expect(content).toContain('Nenhum lançamento em conta');
+      expect(content).toContain('Compra no cartão não aparece aqui');
+      expect(content).toContain('Ver faturas');
+    });
+
+    it('TESTE PELO NEGATIVO: sem cartão, a frase de sempre — e nada de fatura', () => {
+      // Falar de fatura para quem não tem cartão é ruído permanente, e é o
+      // jeito fácil de "resolver" isto errado.
+      const content = render(vazio(), []);
+
+      expect(content).toContain('Nada lançado em');
+      expect(content).toContain('Lance o primeiro');
+      expect(content).not.toContain('fatura');
+      expect(content).not.toContain('Nenhum lançamento em conta');
+    });
+  });
+
+  describe('mês com números', () => {
+    it('com cartão: a nota permanente diz que o total não inclui a compra do mês', () => {
+      const content = render(summary(), [CARTAO]);
+
+      expect(content).toContain('Conta o que está lançado no mês');
+      expect(content).toContain('Compra no cartão entra pelo mês da');
+      expect(content).toContain('fatura');
+    });
+
+    it('TESTE PELO NEGATIVO: sem cartão, a nota não fala de fatura', () => {
+      const content = render(summary(), []);
+
+      expect(content).toContain('Conta o que está lançado no mês');
+      expect(content).not.toContain('fatura');
+    });
   });
 });

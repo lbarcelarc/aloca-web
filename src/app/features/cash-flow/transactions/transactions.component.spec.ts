@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Transaction } from '../../../core/models/cash-flow.models';
 import { environment } from '../../../../environments/environment';
 import { QuickAddState } from '../../../state/quick-add.state';
-import { TransactionsComponent } from './transactions.component';
+import { TransactionsComponent, monthsOutsideCurrent } from './transactions.component';
 
 /** Molde de parcela, no formato exato que a API de produção devolve. */
 function parcel(overrides: Partial<Transaction> = {}): Transaction {
@@ -267,5 +267,142 @@ describe('TransactionsComponent', () => {
 
       expect(quickAdd().isSuppressed()).toBe(false);
     });
+  });
+
+  /**
+   * DOIS REGIMES NA MESMA LISTA, sob um cabeçalho de mês só.
+   *
+   * Lançamento em conta aparece no mês em que acontece; compra no cartão, no
+   * mês da FATURA. Medido na produção em 25/08/2026: com fechamento dia 4,
+   * quatro compras feitas em agosto estavam todas na competência de setembro,
+   * e "Agosto de 2026" prometia o que não entregava.
+   */
+  describe('regime declarado', () => {
+    function renderComCartao(transactions: Transaction[]): HTMLElement {
+      fixture.detectChanges();
+      http
+        .expectOne((request) => request.url === `${environment.apiUrl}/transactions`)
+        .flush(transactions);
+      http.match(`${environment.apiUrl}/categories`).forEach((r) => r.flush([]));
+      http
+        .match((request) => request.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) =>
+          r.flush([
+            { id: 'acc-1', name: 'Corrente', type: 'CHECKING', archivedAt: null },
+            { id: 'card-1', name: 'Nubank', type: 'CREDIT_CARD', archivedAt: null },
+          ]),
+        );
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('com cartão: a linha de regime fica na tela, permanente', () => {
+      const element = renderComCartao([parcel()]);
+
+      expect(text(element)).toContain('Compra no cartão aparece no mês da');
+      expect(element.querySelector('.regime')).not.toBeNull();
+    });
+
+    it('TESTE PELO NEGATIVO: sem cartão, a linha não existe', () => {
+      // Falar de fatura para quem não tem cartão é ruído permanente.
+      const element = render([parcel()]);
+
+      expect(element.querySelector('.regime')).toBeNull();
+      expect(text(element)).not.toContain('Compra no cartão aparece no mês da');
+    });
+  });
+
+  /**
+   * ONDE A LINHA CAIU, com o `competenceDate` que a API DEVOLVEU.
+   *
+   * A tela RENDERIZA o mês da resposta; ela não recalcula a regra de
+   * fechamento. Antes disto, salvar uma compra olhando agosto não mostrava
+   * nada e a linha parecia ter sumido.
+   */
+  describe('onde a linha caiu', () => {
+    function salvar(rows: Transaction[]): HTMLElement {
+      const element = render([]);
+      const component = fixture.componentInstance as unknown as {
+        onSaved(rows: Transaction[]): void;
+      };
+      component.onSaved(rows);
+      fixture.detectChanges();
+      // O `reload` dispara nova listagem; responder mantém o teste limpo.
+      http
+        .match((request) => request.url === `${environment.apiUrl}/transactions`)
+        .forEach((r) => r.flush([]));
+      fixture.detectChanges();
+      return element;
+    }
+
+    it('nomeia a fatura e oferece ir para lá', () => {
+      const element = salvar([parcel({ competenceDate: '2026-09-01' })]);
+
+      expect(text(element)).toContain('entrou na fatura de');
+      expect(text(element)).toContain('setembro de 2026');
+      expect(element.querySelector('.landed')).not.toBeNull();
+    });
+
+    it('parcelado: diz o intervalo de faturas, não só a primeira', () => {
+      const element = salvar([
+        parcel({ competenceDate: '2026-09-01' }),
+        parcel({ id: 'tx-2', competenceDate: '2026-10-01' }),
+      ]);
+
+      expect(text(element)).toContain('setembro de 2026');
+      expect(text(element)).toContain('outubro de 2026');
+      expect(text(element)).toContain('as parcelas entraram nas faturas de');
+    });
+
+    it('TESTE PELO NEGATIVO: caiu no mês da tela, a frase NÃO aparece', () => {
+      // Um aviso que aparece sempre deixa de ser lido — e aqui não houve
+      // divergência nenhuma a explicar.
+      const element = salvar([parcel({ competenceDate: '2026-08-01' })]);
+
+      expect(element.querySelector('.landed')).toBeNull();
+      expect(text(element)).not.toContain('entrou na fatura de');
+    });
+
+    it('"Ficar aqui" dispensa a frase sem sair do mês', () => {
+      const element = salvar([parcel({ competenceDate: '2026-09-01' })]);
+      const ficar = Array.from(element.querySelectorAll('.landed button')).find(
+        (b) => (b.textContent ?? '').trim() === 'Ficar aqui',
+      ) as HTMLButtonElement;
+
+      ficar.click();
+      fixture.detectChanges();
+
+      expect(element.querySelector('.landed')).toBeNull();
+    });
+  });
+});
+
+/**
+ * A parte que DECIDE se a frase aparece, com teste próprio.
+ *
+ * Ela precisa ficar muda quando tudo caiu no mês visível: é o que separa
+ * "avisar de uma divergência" de "avisar sempre".
+ */
+describe('monthsOutsideCurrent', () => {
+  const row = (competenceDate: string) => ({ competenceDate }) as Transaction;
+
+  it('devolve os meses distintos que não são o da tela, em ordem', () => {
+    expect(
+      monthsOutsideCurrent([row('2026-10-01'), row('2026-09-01'), row('2026-10-01')], '2026-08'),
+    ).toEqual(['2026-09', '2026-10']);
+  });
+
+  it('TESTE PELO NEGATIVO: tudo no mês da tela devolve vazio', () => {
+    expect(monthsOutsideCurrent([row('2026-08-01'), row('2026-08-01')], '2026-08')).toEqual([]);
+  });
+
+  it('aceita o mês da tela com dia junto, como vem da rota', () => {
+    expect(monthsOutsideCurrent([row('2026-08-01')], '2026-08-01')).toEqual([]);
+  });
+
+  it('ignora linha sem competência em vez de inventar um mês', () => {
+    expect(monthsOutsideCurrent([{} as Transaction, row('2026-09-01')], '2026-08')).toEqual([
+      '2026-09',
+    ]);
   });
 });
