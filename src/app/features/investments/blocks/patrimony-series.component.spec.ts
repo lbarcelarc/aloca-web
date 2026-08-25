@@ -86,4 +86,36 @@ describe('PatrimonySeriesComponent', () => {
     expect(text).toContain('também estão desatualizados');
     expect(text).toContain('Reconstruir agora');
   });
+
+  /**
+   * "FECHAR O MÊS" ESTAVA EM INGLÊS.
+   *
+   * O `<input type="month">` nativo escreve "August 2026" no Chrome: o campo
+   * usa o locale do NAVEGADOR, não o da página, e `lang="pt-BR"` no <html>
+   * não o alcança. O projeto já tinha decidido isso — `app-month-picker`
+   * existe exatamente por essa razão, com teste próprio, e já servia
+   * Lançamentos, Orçamento e Fiscal. Este campo só não tinha sido convertido.
+   */
+  describe('escolha do mês a fechar', () => {
+    it('usa o seletor do projeto, em português', () => {
+      render([]);
+      const root = fixture.nativeElement as HTMLElement;
+
+      expect(root.querySelector('app-month-picker')).not.toBeNull();
+      // O rótulo do gatilho é o mês por extenso, em pt-BR.
+      expect(root.querySelector('app-month-picker')?.textContent ?? '').toMatch(
+        /janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro/i,
+      );
+    });
+
+    it('TESTE PELO NEGATIVO: o campo nativo de mês some daqui', () => {
+      // Enquanto o `<input type="month">` estiver na árvore, o texto em inglês
+      // volta em qualquer navegador cujo idioma não seja português.
+      render([]);
+      const root = fixture.nativeElement as HTMLElement;
+      const capture = root.querySelector('.capture');
+
+      expect(capture?.querySelector('input[type="month"]')).toBeNull();
+    });
+  });
 });

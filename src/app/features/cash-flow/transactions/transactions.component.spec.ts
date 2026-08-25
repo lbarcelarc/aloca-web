@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Transaction } from '../../../core/models/cash-flow.models';
 import { environment } from '../../../../environments/environment';
+import { QuickAddState } from '../../../state/quick-add.state';
 import { TransactionsComponent } from './transactions.component';
 
 /** Molde de parcela, no formato exato que a API de produção devolve. */
@@ -194,5 +195,77 @@ describe('TransactionsComponent', () => {
 
     expect(element.querySelector('.installment')).toBeNull();
     expect(actionsOf(element)).toEqual(['Pagar', 'Editar', 'Cancelar', 'Excluir']);
+  });
+
+  /**
+   * UM BOTÃO PRIMÁRIO POR VEZ.
+   *
+   * Medido na produção em 500px: "Novo lançamento" aparecia TRÊS vezes na
+   * mesma janela de 723px de altura — no cabeçalho (y 268), no estado vazio
+   * (y 517) e no botão flutuante (y 595), este último por cima da borda do
+   * cartão que continha o segundo.
+   *
+   * O do cabeçalho some abaixo de 900px por CSS (o flutuante é a forma móvel
+   * dele) e o flutuante cede quando o estado vazio está na tela — é o estado
+   * vazio que explica o que a ação faz, e o flutuante é um "+" sem rótulo.
+   */
+  describe('lançamento rápido', () => {
+    function quickAdd(): QuickAddState {
+      return TestBed.inject(QuickAddState);
+    }
+
+    it('lista com itens: o flutuante fica, e o do cabeçalho é o que some no mobile', () => {
+      const element = render([parcel()]);
+
+      expect(quickAdd().isSuppressed()).toBe(false);
+      // O do cabeçalho continua no DOM — some por largura, não por condição,
+      // porque acima de 900px não há flutuante e ele é a ação da tela.
+      const header = element.querySelector('.header-actions .only-pointer');
+      expect(header?.textContent?.trim()).toBe('Novo lançamento');
+    });
+
+    it('lista vazia: o flutuante cede para o estado vazio', () => {
+      render([]);
+
+      expect(quickAdd().isSuppressed()).toBe(true);
+    });
+
+    it('sem conta ativa: o flutuante também cede', () => {
+      // Aqui o estado vazio manda CADASTRAR CONTA, e lançar é impossível —
+      // um "+" flutuante levaria a um formulário que a API recusaria.
+      fixture.detectChanges();
+      http.expectOne((request) => request.url === `${environment.apiUrl}/transactions`).flush([]);
+      http.match(`${environment.apiUrl}/categories`).forEach((r) => r.flush([]));
+      http
+        .match((request) => request.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) => r.flush([]));
+      fixture.detectChanges();
+
+      expect(quickAdd().isSuppressed()).toBe(true);
+    });
+
+    it('TESTE PELO NEGATIVO: sair da tela DEVOLVE o flutuante ao resto do app', () => {
+      // Sem o release do destroy, abrir Lançamentos vazio uma vez apagaria o
+      // botão da Início até recarregar a página.
+      render([]);
+      expect(quickAdd().isSuppressed()).toBe(true);
+
+      fixture.destroy();
+
+      expect(quickAdd().isSuppressed()).toBe(false);
+    });
+
+    it('TESTE PELO NEGATIVO: voltar a ter itens devolve o flutuante sem sair da tela', () => {
+      render([]);
+      expect(quickAdd().isSuppressed()).toBe(true);
+
+      const component = fixture.componentInstance as unknown as {
+        items: { set(value: Transaction[]): void };
+      };
+      component.items.set([parcel()]);
+      fixture.detectChanges();
+
+      expect(quickAdd().isSuppressed()).toBe(false);
+    });
   });
 });

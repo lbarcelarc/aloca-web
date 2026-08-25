@@ -148,3 +148,39 @@ table + h3 {
   align-items: center;
   gap: var(--space-2);
 }
+
+/**
+ * O input nativo sai da vista, NÃO da árvore.
+ *
+ * `display: none` e `visibility: hidden` o tirariam do foco e do leitor de
+ * tela; o gatilho visível é um `<label for>`, que não é focável por si. Assim
+ * o Tab continua chegando ao controle de verdade, e o rótulo em português é o
+ * que se vê.
+ */
+.file-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* O foco do input escondido precisa aparecer em ALGUM lugar: aparece no
+   gatilho, senão navegar por teclado passa por um controle invisível. */
+.file-native:focus-visible + .file-row .ui-button {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.file-name {
+  font-size: var(--text-sm);
+}

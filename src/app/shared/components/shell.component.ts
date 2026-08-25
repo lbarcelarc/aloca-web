@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { AuthState } from '../../state/auth.state';
+import { QuickAddState } from '../../state/quick-add.state';
 import { ButtonDirective } from '../directives/button.directive';
 import { ToastHostComponent } from './toast-host.component';
 import { UpdateBannerComponent } from './update-banner.component';
@@ -92,7 +93,17 @@ export class ShellComponent {
    * disputando o mesmo canto viram ruído; no Fiscal e em Ajustes não existe
    * ação de lançar.
    */
-  protected readonly showQuickAdd = toSignal(
+  private readonly quickAdd = inject(QuickAddState);
+
+  /**
+   * A rota diz ONDE o botão cabe; a tela diz se ele SOBRA ali agora. As duas
+   * condições, e não só a primeira — ver `QuickAddState`.
+   */
+  protected readonly showQuickAdd = computed(
+    () => this.quickAddRoute() && !this.quickAdd.isSuppressed(),
+  );
+
+  private readonly quickAddRoute = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
       map((event) => quickAddApplies(event.urlAfterRedirects)),

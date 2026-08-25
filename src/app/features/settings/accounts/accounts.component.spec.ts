@@ -219,4 +219,104 @@ describe('AccountsComponent', () => {
       expect(text).not.toContain('2026-08-24');
     });
   });
+
+  /**
+   * O DESFECHO QUE NÃO VOLTA precisa parecer diferente dos que voltam.
+   *
+   * Medido na produção em 25/08/2026, tema escuro: "Editar", "Arquivar" e
+   * "Excluir" saíam os três em rgb(138,176,255), a 16px um do outro. A altura
+   * de 44px estava certa (isso eu tinha errado no diagnóstico); o que faltava
+   * era distinguir o único que apaga. A classe já existia e já era usada em
+   * Lançamentos, Renda fixa e Importação.
+   */
+  describe('excluir conta', () => {
+    function renderConta(): HTMLElement {
+      TestBed.inject(AccountsService).list().subscribe();
+      http
+        .match((r) => r.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) =>
+          r.flush([
+            {
+              id: 'acc-1',
+              name: 'Conta corrente Nubank',
+              type: 'CHECKING',
+              closingDay: null,
+              dueDay: null,
+              initialBalance: '0.00',
+              initialDate: '2026-08-24',
+              paidIncome: '0.00',
+              paidExpense: '0.00',
+              transfersIn: '0.00',
+              transfersOut: '0.00',
+              currentBalance: '0.00',
+              disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+              archivedAt: null,
+            },
+          ]),
+        );
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    function botao(root: HTMLElement, texto: string): HTMLElement {
+      return Array.from(root.querySelectorAll('td.actions *')).find(
+        (el) => (el.textContent ?? '').trim() === texto,
+      ) as HTMLElement;
+    }
+
+    it('Excluir carrega a classe destrutiva do projeto', () => {
+      const root = renderConta();
+
+      expect(botao(root, 'Excluir').classList).toContain('is-danger-text');
+    });
+
+    it('TESTE PELO NEGATIVO: Arquivar e Editar NÃO a carregam', () => {
+      // Se a classe caísse em todos, ela deixaria de distinguir — que é o
+      // problema que ela existe para resolver.
+      const root = renderConta();
+
+      expect(botao(root, 'Arquivar').classList).not.toContain('is-danger-text');
+      expect(botao(root, 'Editar').classList).not.toContain('is-danger-text');
+      expect(botao(root, 'Ver lançamentos').classList).not.toContain('is-danger-text');
+    });
+
+    it('Excluir é afastado do vizinho que mais se parece com ele', () => {
+      const root = renderConta();
+
+      expect(botao(root, 'Excluir').classList).toContain('destructive');
+      expect(botao(root, 'Arquivar').classList).not.toContain('destructive');
+    });
+
+    it('TESTE PELO NEGATIVO: cartão não oferece Excluir', () => {
+      // Cartão com lançamento não se exclui — a tela nem oferece o caminho.
+      TestBed.inject(AccountsService).list().subscribe();
+      http
+        .match((r) => r.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) =>
+          r.flush([
+            {
+              id: 'card-1',
+              name: 'Nubank',
+              type: 'CREDIT_CARD',
+              closingDay: 4,
+              dueDay: 11,
+              initialBalance: '0.00',
+              initialDate: '2026-08-24',
+              paidIncome: '0.00',
+              paidExpense: '0.00',
+              transfersIn: '0.00',
+              transfersOut: '0.00',
+              currentBalance: '0.00',
+              disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+              archivedAt: null,
+            },
+          ]),
+        );
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+
+      expect(botao(root, 'Excluir')).toBeUndefined();
+      expect(botao(root, 'Arquivar')).toBeDefined();
+    });
+  });
 });

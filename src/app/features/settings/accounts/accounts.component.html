@@ -86,7 +86,20 @@
                 >
                   Arquivar
                 </button>
-                <button type="button" appButton="ghost" size="sm" (click)="confirming.set(account)">
+                <!-- EXCLUIR É O ÚNICO DESFECHO QUE NÃO VOLTA, e estava com a
+                     mesma cor de "Editar" e "Arquivar" — medido no tema
+                     escuro: os três em rgb(138,176,255). A classe já existia e
+                     já era usada em Lançamentos, Renda fixa e Importação;
+                     Contas era a única tela com exclusão de verdade que a
+                     ignorava. O afastamento é do mesmo motivo: 16px do
+                     "Arquivar", que é o vizinho mais fácil de confundir. -->
+                <button
+                  type="button"
+                  appButton="ghost"
+                  size="sm"
+                  class="is-danger-text destructive"
+                  (click)="confirming.set(account)"
+                >
                   Excluir
                 </button>
               </td>

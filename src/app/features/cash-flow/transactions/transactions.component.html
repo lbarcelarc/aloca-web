@@ -22,7 +22,12 @@
     <button type="button" appButton="secondary" (click)="transferring.set(true)">
       Transferir entre contas
     </button>
-    <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
+    <!-- ESCONDIDO NO MOBILE, não removido: abaixo de 900px o botão flutuante
+         é a forma móvel desta mesma ação, e os dois apareciam juntos na
+         mesma janela. Acima disso não há flutuante, e este é a ação. -->
+    <button type="button" appButton class="only-pointer" (click)="openCreate()">
+      Novo lançamento
+    </button>
   </div>
 </header>
 

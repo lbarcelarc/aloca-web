@@ -76,3 +76,39 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
+.ui-button.is-danger-text {
+  color: var(--negative);
+
+  &:hover:not(:disabled) {
+    background: var(--negative-soft);
+  }
+}
+
+/* Afasta o desfecho irreversível do vizinho que mais se parece com ele. */
+.destructive {
+  margin-left: var(--space-3);
+}
+
+/**
+ * O NOME É O IDENTIFICADOR, e empilhado ele era o que menos espaço recebia.
+ *
+ * No modo cartão o `td` vira `flex` com `justify-content: space-between`, e a
+ * célula de identidade tem TRÊS filhos: o rótulo do `::before`, o nome e a
+ * linha auxiliar. Os três viravam itens lado a lado. Medido em 500px: numa
+ * célula de 426px o nome ficava com 98px (quebrando "Conta correte Nubank" em
+ * duas linhas) e o texto auxiliar levava 256px — dois e meio para um.
+ *
+ * A auxiliar passa a ocupar a linha inteira, abaixo. O nome fica com o que
+ * sobra da primeira linha, que é o que a linha da tabela larga já fazia.
+ */
+@container (max-width: 44rem) {
+  td:has(> .account-name) {
+    flex-wrap: wrap;
+  }
+
+  .breakdown {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}

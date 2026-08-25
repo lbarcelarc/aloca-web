@@ -226,4 +226,48 @@ describe('ImportComponent', () => {
     expect(component.decisionOf('XP INVESTIMENTOS CCTVM S/A')).toBe('xp-id');
     expect(text()).toContain('Rico Investimentos');
   });
+
+  /**
+   * O BOTÃO DO CAMPO DE ARQUIVO ESTAVA EM INGLÊS ("Choose File / No file
+   * chosen"): esse texto vive no shadow DOM do controle e não é alcançável
+   * por `lang` nem por CSS.
+   *
+   * O controle NÃO foi trocado por um custom — continua sendo um
+   * `<input type="file">`, com seletor nativo, `accept` e acessibilidade
+   * próprios. O que mudou é quem aparece.
+   */
+  describe('campo de arquivo', () => {
+    it('o gatilho visível está em português e aciona o input nativo', () => {
+      const root = fixture.nativeElement as HTMLElement;
+      const trigger = root.querySelector('label[for="csv"].ui-button');
+
+      expect(trigger?.textContent?.trim()).toBe('Escolher arquivo');
+      expect(text()).toContain('Nenhum arquivo escolhido');
+    });
+
+    it('TESTE PELO NEGATIVO: o input continua na árvore, apenas fora da vista', () => {
+      // `display: none` ou remover o input tiraria o controle do foco e do
+      // leitor de tela — o `<label for>` não é focável por si.
+      const root = fixture.nativeElement as HTMLElement;
+      const input = root.querySelector('input#csv[type="file"]') as HTMLInputElement;
+
+      expect(input).not.toBeNull();
+      expect(input.classList).toContain('file-native');
+      expect(input.hasAttribute('hidden')).toBe(false);
+      expect(input.disabled).toBe(false);
+      // O `accept` é o que faz o seletor do sistema abrir só em CSV.
+      expect(input.getAttribute('accept')).toBe('.csv,text/csv');
+    });
+
+    it('mostra o nome do arquivo escolhido no lugar do texto do navegador', () => {
+      const component = fixture.componentInstance as unknown as {
+        file: { set(value: File): void };
+      };
+      component.file.set(new File(['x'], 'negociacao-2026.csv'));
+      fixture.detectChanges();
+
+      expect(text()).toContain('negociacao-2026.csv');
+      expect(text()).not.toContain('Nenhum arquivo escolhido');
+    });
+  });
 });

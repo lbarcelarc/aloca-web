@@ -29,15 +29,15 @@
   <!-- Fechar um mês específico serve a quem acabou de importar histórico: dá
        para completar a série sem reconstruir tudo. -->
   <p class="capture">
-    <label>
+    <!-- O `<input type="month">` nativo escreve "August 2026": o campo usa o
+         locale do NAVEGADOR, não o da página, e `lang="pt-BR"` no <html> não
+         o alcança. O projeto já tinha resolvido isso em `app-month-picker`,
+         usado em Lançamentos, Orçamento e Fiscal — aqui só não tinha sido
+         aplicado. Este campo sempre tem valor, então a troca é direta. -->
+    <span class="capture-month">
       <span class="ui-stamp">Fechar o mês</span>
-      <input
-        type="month"
-        [value]="captureMonth()"
-        (change)="captureMonth.set($any($event.target).value)"
-        aria-label="Mês a fechar"
-      />
-    </label>
+      <app-month-picker [month]="captureMonth()" (monthChange)="captureMonth.set($event)" />
+    </span>
     <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
       Gravar este mês
     </button>

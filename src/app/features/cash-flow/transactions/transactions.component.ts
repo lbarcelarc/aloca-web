@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -15,6 +16,7 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CategoriesService } from '../../../core/services/categories.service';
 import { categoryColor } from '../../../shared/format/category-color';
 import { AccountsService } from '../../../core/services/accounts.service';
+import { QuickAddState } from '../../../state/quick-add.state';
 import { TransactionsService, seriesRootId } from '../../../core/services/transactions.service';
 import {
   fullDate,
@@ -203,7 +205,38 @@ export class TransactionsComponent {
     });
     this.categories.ensureLoaded();
     this.accounts.ensureLoaded();
+
+    /**
+     * UM BOTÃO PRIMÁRIO POR VEZ, e o botão flutuante é o que cede.
+     *
+     * Enquanto há lista, o flutuante É a forma móvel de "Novo lançamento" —
+     * o do cabeçalho fica escondido abaixo de 900px por CSS. Quando a lista
+     * está vazia, quem carrega a ação é o estado vazio, no meio da tela e com
+     * a explicação junto; aí o flutuante vira a segunda cópia da mesma ação,
+     * flutuando por cima do cartão que contém a primeira.
+     *
+     * O estado vazio ganha porque o flutuante é um ícone sem rótulo: numa
+     * tela sem nenhum dado, ele não diz o que faz.
+     */
+    effect(() => {
+      if (this.mostraEstadoVazio()) this.quickAdd.suppress();
+      else this.quickAdd.release();
+    });
+    // Sair da tela devolve o botão ao resto do app — sem isto ele sumiria da
+    // Início também.
+    inject(DestroyRef).onDestroy(() => this.quickAdd.release());
   }
+
+  private readonly quickAdd = inject(QuickAddState);
+
+  /**
+   * As mesmas condições dos `@else if` do template, na ordem deles: em
+   * qualquer uma a tela mostra um `app-empty-state` com ação própria.
+   */
+  private readonly mostraEstadoVazio = computed(
+    () =>
+      (this.accounts.ready() && this.accounts.active().length === 0) || this.items().length === 0,
+  );
 
   protected clearCategory(): void {
     void this.router.navigate([], {

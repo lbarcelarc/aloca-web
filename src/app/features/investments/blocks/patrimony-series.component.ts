@@ -8,6 +8,7 @@ import {
   SeriesChartComponent,
 } from '../../../shared/components/series-chart.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { currentMonth, monthLabel } from '../../../shared/format/month';
@@ -40,7 +41,13 @@ const SERIES: ChartSeries[] = [
 @Component({
   selector: 'app-patrimony-series',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SeriesChartComponent, ButtonDirective, DataTableDirective, MoneyPipe],
+  imports: [
+    SeriesChartComponent,
+    ButtonDirective,
+    DataTableDirective,
+    MoneyPipe,
+    MonthPickerComponent,
+  ],
   templateUrl: './patrimony-series.component.html',
   styleUrl: './patrimony-series.component.scss',
 })

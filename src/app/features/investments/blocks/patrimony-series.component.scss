@@ -86,3 +86,12 @@
   font-family: inherit;
   font-size: var(--text-sm);
 }
+
+/* O rótulo deixou de ser <label> quando o campo virou componente: o gatilho
+   do seletor é um <button>, e um <label> apontando para ele não acrescenta
+   nada. O carimbo continua acima, como em todo campo do app. */
+.capture-month {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

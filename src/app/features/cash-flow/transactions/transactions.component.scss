@@ -1,3 +1,5 @@
+@use '../../../shared/styles/breakpoints' as bp;
+
 .month-nav {
   display: flex;
   align-items: center;
@@ -130,4 +132,18 @@ ul.series .numeric {
   margin-right: 0.5rem;
   border-radius: 999px;
   vertical-align: baseline;
+}
+
+/**
+ * A ação que só vale onde NÃO há botão flutuante.
+ *
+ * Mesmo corte da casca (`.quick-add` some acima de 900px): abaixo disso o
+ * flutuante carrega "Novo lançamento", e manter o do cabeçalho colocava a
+ * mesma ação duas vezes no mesmo campo de visão. Some por largura, e não por
+ * capacidade do ponteiro, porque é o mesmo eixo que decide o flutuante.
+ */
+.only-pointer {
+  @include bp.below(bp.$bp-md) {
+    display: none;
+  }
 }
