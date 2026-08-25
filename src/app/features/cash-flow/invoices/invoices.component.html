@@ -41,14 +41,40 @@
           <strong>inclusive as parcelas que vencem nos próximos meses</strong>: no cartão, a compra
           parcelada compromete o limite inteiro no dia da compra.
         </p>
+        <!-- O QUE A DÍVIDA NÃO CONTOU, dito onde o número aparece. Sem isto, a
+             dívida saía R$ 0,00 ao lado de uma fatura de R$ 455,00 e não havia
+             na tela nada que explicasse a diferença. -->
+        @if (current.disregardedBeforeInitialDate.count > 0) {
+          <p class="muted">
+            <strong>{{ current.disregardedBeforeInitialDate.count }}</strong>
+            compra(s) paga(s) são anteriores a
+            <strong>{{ date(current.initialDate) }}</strong> e ficam de fora desta dívida, somando
+            <strong>{{ debt(current.disregardedBeforeInitialDate.net) | money }}</strong
+            >. Elas continuam nas faturas abaixo, que não têm esse corte.
+          </p>
+        }
       </div>
       @if (invoice(); as data) {
         <div>
           <span class="ui-stamp">Fatura de {{ label(data.referenceMonth) }}</span>
           <strong class="ui-figure">{{ data.total | money }}</strong>
+          <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA — ver `invoiceVsDebt`. -->
           <p class="muted">
             Só o que cai <strong>nesta</strong> fatura — de uma compra em 12x, apenas a parcela do
-            mês. Por isso este número é menor que a dívida, e os dois estão certos.
+            mês.
+            @switch (invoiceVsDebt()) {
+              @case (-1) {
+                Por isso este número é menor que a dívida, e os dois estão certos.
+              }
+              @case (0) {
+                Hoje ele é igual à dívida: não há parcela de mês seguinte em aberto.
+              }
+              @case (1) {
+                Este número está MAIOR que a dívida, o que parece erro e não é: a dívida conta a
+                partir da data de saldo inicial do cartão e a fatura agrupa por competência, sem
+                esse corte.
+              }
+            }
           </p>
         </div>
       }

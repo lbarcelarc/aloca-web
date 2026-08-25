@@ -53,12 +53,36 @@
             <p class="muted">Buscando a fatura…</p>
           }
 
+          <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA. Ver `debtVsInvoice`: a
+               frase "por isso é maior que a fatura" era escrita direto e saía
+               falsa nos casos de igualdade e de compra anterior ao início do
+               cartão. -->
           <p class="debt muted">
             <span class="ui-stamp">Dívida total</span>
             <strong>{{ balance.creditCardDebt | money }}</strong>
             em {{ balance.creditCardCount }}
             {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }} — inclui as parcelas que
-            vencem nos próximos meses, por isso é maior que a fatura.
+            vencem nos próximos meses.
+            @switch (debtVsInvoice()) {
+              @case (1) {
+                Por isso é maior que a fatura.
+              }
+              @case (0) {
+                Hoje é igual à fatura: não há parcela de mês seguinte em aberto.
+              }
+              @case (-1) {
+                É MENOR que a fatura, o que parece erro e não é:
+                @if (soleCardDisregarded(); as fora) {
+                  {{ fora.count }} compra(s) paga(s) são anteriores à data de saldo inicial do
+                  cartão e ficam de fora da dívida, somando {{ abs(fora.net) | money }}. A fatura
+                  não tem esse corte.
+                } @else {
+                  a fatura agrupa por competência e a dívida conta a partir da data de saldo inicial
+                  do cartão.
+                }
+                <a routerLink="/ajustes/contas">Ver o cartão</a>
+              }
+            }
             <a routerLink="/lancamentos/faturas">Ver faturas</a>
           </p>
         </div>

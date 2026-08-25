@@ -18,6 +18,7 @@ import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { fullDate, monthLabel } from '../../../shared/format/month';
+import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 import { describeTransactionError } from '../utils/transaction-errors';
 
 /**
@@ -172,20 +173,32 @@ export class InvoicesComponent {
   protected readonly date = (value: string) => fullDate(value);
 
   /**
-   * A dívida do cartão em POSITIVO, como na Início.
+   * A dívida do cartão em POSITIVO, como na Início e em Ajustes › Contas.
    *
-   * O saldo da conta de cartão é negativo porque é dívida — e sob o rótulo
-   * "Dívida no cartão" isso vira dívida negativa, que lê como crédito. A
-   * Início mostra o mesmo conceito positivo (`creditCardDebt` do consolidado),
-   * então os dois lugares mostravam sinais opostos para o mesmo número.
-   *
-   * Só o sinal é retirado, com corte de string: o valor não passa por
-   * `number`, então nenhuma casa se perde.
+   * O corte de sinal virou `absDecimalText`, compartilhado, quando a terceira
+   * tela precisou dele: Ajustes › Contas imprimia o `currentBalance` cru sob o
+   * cabeçalho "Dívida" e era a única das três que ainda mostrava o número
+   * negativo.
    */
-  protected readonly debt = (value: string) => {
-    const trimmed = value.trim();
-    return trimmed.startsWith('-') ? trimmed.slice(1) : trimmed;
-  };
+  protected readonly debt = (value: string) => absDecimalText(value);
+
+  /**
+   * DÍVIDA CONTRA A FATURA ABERTA, COMPARADAS DE VERDADE.
+   *
+   * "Por isso este número é menor que a dívida" era afirmação escrita, e saía
+   * falsa em dois casos: quando não há parcela de mês seguinte em aberto (são
+   * iguais) e quando compras anteriores ao `initialDate` do cartão ficam fora
+   * da dívida e dentro da fatura, que agrupa por competência e não tem esse
+   * corte — medido na produção em 25/08/2026.
+   *
+   * Devolve o lado da FATURA: 1 se a fatura é maior que a dívida.
+   */
+  protected readonly invoiceVsDebt = computed<-1 | 0 | 1 | null>(() => {
+    const current = this.card();
+    const data = this.invoice();
+    if (!current || !data) return null;
+    return compareDecimalText(data.total, this.debt(current.currentBalance));
+  });
 
   protected loadInvoice(month: string): void {
     const card = this.cardId();

@@ -23,6 +23,8 @@ import { DataTableDirective } from '../../../shared/directives/data-table.direct
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
+import { absDecimalText } from '../../../shared/format/decimal-format';
+import { fullDate } from '../../../shared/format/month';
 
 /** Hoje, em `YYYY-MM-DD` — o `initialDate` normal é o dia do cadastro. */
 function today(): string {
@@ -168,6 +170,19 @@ export class AccountsComponent {
     this.creating.set(false);
     this.editing.set(account);
   }
+
+  /**
+   * A DÍVIDA DO CARTÃO EM POSITIVO, como na Início e em Faturas.
+   *
+   * O `currentBalance` de um cartão vem negativo porque é dívida. Impresso cru
+   * sob o cabeçalho "Dívida" ele virava "-R$ 535,00" — dívida negativa lê como
+   * crédito — enquanto as outras duas telas mostravam o mesmo número positivo.
+   * Um conceito, três telas, dois sinais.
+   */
+  protected readonly abs = (value: string) => absDecimalText(value);
+
+  /** Data da API (`YYYY-MM-DD`) no formato que o resto do app usa. */
+  protected readonly date = (value: string) => fullDate(value);
 
   /**
    * "Tem lançamento?" sem uma chamada a mais: o saldo já vem quebrado nas

@@ -260,4 +260,109 @@ describe('InvoicesComponent', () => {
     expect(text).toContain('R$ 1.200,00');
     expect(text).not.toContain('-R$ 1.200,00');
   });
+
+  /**
+   * Como `render`, mas com o cartão dado — os casos abaixo dependem do
+   * `currentBalance` e do `disregardedBeforeInitialDate` dele.
+   */
+  function renderComCartao(card: Record<string, unknown>, data = invoice()): string {
+    fixture.detectChanges();
+    http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([card]));
+    fixture.detectChanges();
+    http
+      .expectOne(`${environment.apiUrl}/accounts/card-1/invoices`)
+      .flush([monthFromToday(1), monthFromToday(0)]);
+    fixture.detectChanges();
+    const call = http.expectOne((r) =>
+      r.url.startsWith(`${environment.apiUrl}/accounts/card-1/invoices/`),
+    );
+    const month = call.request.url.split('/').pop() ?? '';
+    call.flush({ ...data, referenceMonth: `${month}-01` });
+    fixture.detectChanges();
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+  }
+
+  /**
+   * A COMPARAÇÃO DÍVIDA × FATURA, LIDA NA TELA.
+   *
+   * A frase "por isso este número é menor que a dívida" era escrita direto no
+   * template, sem comparar nada. Na produção ela apareceu sob uma dívida de
+   * R$ 0,00 ao lado de uma fatura de R$ 455,00 — dizendo que 455 era o menor
+   * dos dois. Método existir não prova que a tela usa; o que prova é ler o
+   * texto renderizado.
+   */
+  describe('dívida × fatura', () => {
+    it('caso comum: a fatura é MENOR que a dívida e a tela diz isso', () => {
+      const text = renderComCartao(CARTAO);
+
+      expect(text).toContain('menor que a dívida');
+      expect(text).not.toContain('igual à dívida');
+      expect(text).not.toContain('MAIOR que a dívida');
+    });
+
+    it('dívida zerada por corte de data: a tela NÃO diz que a fatura é a menor', () => {
+      // O caso medido na produção em 25/08/2026: as compras são anteriores ao
+      // `initialDate` do cartão, ficam fora da dívida e dentro da fatura.
+      const text = renderComCartao({
+        ...CARTAO,
+        initialDate: '2026-08-24',
+        paidExpense: '0.00',
+        currentBalance: '0.00',
+        disregardedBeforeInitialDate: { count: 4, net: '-535.00' },
+      });
+
+      // TESTE PELO NEGATIVO: a frase falsa não pode estar na tela.
+      expect(text).not.toContain('menor que a dívida');
+      expect(text).toContain('MAIOR que a dívida');
+      expect(text).toContain('parece erro e não é');
+    });
+
+    it('igualdade: nenhuma das duas frases servia, e agora há uma', () => {
+      const text = renderComCartao(
+        { ...CARTAO, paidExpense: '100.00', currentBalance: '-100.00' },
+        invoice({ total: '100.00' }),
+      );
+
+      expect(text).toContain('igual à dívida');
+      expect(text).not.toContain('menor que a dívida');
+      expect(text).not.toContain('MAIOR que a dívida');
+    });
+
+    it('a escala da API não conta como diferença', () => {
+      // "-100.00" contra "100.0000": mesmo número, escalas diferentes. Uma
+      // comparação por texto cru diria que são diferentes.
+      const text = renderComCartao(
+        { ...CARTAO, paidExpense: '100.00', currentBalance: '-100.00' },
+        invoice({ total: '100.0000' }),
+      );
+
+      expect(text).toContain('igual à dívida');
+    });
+  });
+
+  describe('o que a dívida não contou', () => {
+    it('mostra a linha do desconsiderado, com contagem e valor', () => {
+      const text = renderComCartao({
+        ...CARTAO,
+        initialDate: '2026-08-24',
+        currentBalance: '0.00',
+        disregardedBeforeInitialDate: { count: 4, net: '-535.00' },
+      });
+
+      expect(text).toContain('4 compra(s) paga(s) são anteriores a');
+      expect(text).toContain('24/08/2026');
+      // Quantia, não saldo: sai POSITIVA, embora a API mande "-535.00".
+      expect(text).toContain('R$ 535,00');
+      expect(text).not.toContain('-R$ 535,00');
+    });
+
+    it('TESTE PELO NEGATIVO: sem desconsiderado, a linha não aparece', () => {
+      // Contar um corte que não houve seria inventar uma razão para uma
+      // diferença que não existe.
+      const text = renderComCartao(CARTAO);
+
+      expect(text).not.toContain('ficam de fora desta dívida');
+      expect(text).not.toContain('compra(s) paga(s) são anteriores a');
+    });
+  });
 });

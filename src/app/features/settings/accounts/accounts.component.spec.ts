@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
+import { AccountsService } from '../../../core/services/accounts.service';
 import { AccountsComponent } from './accounts.component';
 
 /**
@@ -134,5 +135,88 @@ describe('AccountsComponent', () => {
     expect(body['closingDay']).toBeUndefined();
     expect(body['dueDay']).toBeUndefined();
     request.flush({ id: 'acc-2' });
+  });
+
+  /**
+   * A LINHA QUE FALTAVA NA TABELA DE CARTÕES.
+   *
+   * A tabela de caixa já dizia quanto ficou de fora do saldo por ser anterior
+   * ao `initialDate`. A de cartões não tinha essa linha — o campo vinha no
+   * payload e o template o descartava. Na produção isso deixou a dívida em
+   * R$ 0,00 ao lado de uma fatura de R$ 455,00 sem nada na tela explicando a
+   * diferença, e com o texto ainda afirmando que a dívida era a maior das duas.
+   *
+   * Só um teste que lê o `textContent` pega isso: os dados existiam no
+   * componente o tempo todo.
+   */
+  describe('cartão: o que a dívida não contou', () => {
+    const CARTAO = {
+      id: 'card-1',
+      name: 'Cartão de crédito Nubank',
+      type: 'CREDIT_CARD',
+      closingDay: 4,
+      dueDay: 11,
+      initialBalance: '0.00',
+      initialDate: '2026-08-24',
+      paidIncome: '0.00',
+      paidExpense: '0.00',
+      transfersIn: '0.00',
+      transfersOut: '0.00',
+      currentBalance: '0.00',
+      disregardedBeforeInitialDate: { count: 4, net: '-535.00' },
+      archivedAt: null,
+    };
+
+    function render(card: Record<string, unknown>): string {
+      // O `beforeEach` já respondeu a lista vazia; aqui ela é recarregada com
+      // o cartão, pelo mesmo signal que a tela lê.
+      TestBed.inject(AccountsService).list().subscribe();
+      http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([card]));
+      fixture.detectChanges();
+      return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+    }
+
+    it('mostra contagem, data e valor do que ficou de fora', () => {
+      const text = render(CARTAO);
+
+      expect(text).toContain('4 compra(s) paga(s) são anteriores a');
+      expect(text).toContain('24/08/2026');
+      expect(text).toContain('R$ 535,00');
+      expect(text).toContain('pode ficar menor que a fatura');
+    });
+
+    it('TESTE PELO NEGATIVO: sem desconsiderado, a linha não aparece', () => {
+      const text = render({
+        ...CARTAO,
+        paidExpense: '535.00',
+        currentBalance: '-535.00',
+        disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+      });
+
+      expect(text).not.toContain('ficam de fora desta dívida');
+      expect(text).not.toContain('compra(s) paga(s) são anteriores a');
+    });
+
+    it('TESTE PELO NEGATIVO: a dívida NÃO sai negativa', () => {
+      // O `currentBalance` do cartão vem negativo porque é dívida. Impresso
+      // cru sob o cabeçalho "Dívida" ele lê como crédito — e a Início e
+      // Faturas mostram o mesmo número positivo.
+      const text = render({
+        ...CARTAO,
+        paidExpense: '535.00',
+        currentBalance: '-535.00',
+        disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+      });
+
+      expect(text).toContain('R$ 535,00');
+      expect(text).not.toContain('-R$ 535,00');
+      expect(text).not.toContain('aparece negativo');
+    });
+
+    it('a data do saldo inicial sai em pt-BR, não em ISO', () => {
+      const text = render(CARTAO);
+
+      expect(text).not.toContain('2026-08-24');
+    });
   });
 });

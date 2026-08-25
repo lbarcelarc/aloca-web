@@ -48,7 +48,8 @@
                      número parecer errado, a própria linha diz de onde veio. -->
                 <span class="breakdown muted">
                   {{ account.initialBalance | money }} de saldo inicial em
-                  {{ account.initialDate }} · entradas {{ account.paidIncome | money }} · saídas
+                  {{ date(account.initialDate) }} · entradas {{ account.paidIncome | money }} ·
+                  saídas
                   {{ account.paidExpense | money }}
                   <!-- Transferência não é entrada nem saída de dinheiro do
                        conjunto de contas, então aparece como parcela PRÓPRIA
@@ -99,8 +100,8 @@
                 <td colspan="4">
                   <strong>{{ account.disregardedBeforeInitialDate.count }}</strong>
                   lançamento(s) pago(s) são anteriores a
-                  <strong>{{ account.initialDate }}</strong> e ficam de fora deste saldo, somando
-                  <strong>{{ account.disregardedBeforeInitialDate.net | money }}</strong
+                  <strong>{{ date(account.initialDate) }}</strong> e ficam de fora deste saldo,
+                  somando <strong>{{ account.disregardedBeforeInitialDate.net | money }}</strong
                   >. Eles continuam na lista de lançamentos. Para trazê-los para o saldo, lance um
                   ajuste explícito — o saldo inicial não é reescrito.
                 </td>
@@ -119,8 +120,9 @@
            total de caixa, e a tela não soma um com o outro: são respostas
            diferentes — o que eu tenho e o que eu devo. -->
       <p class="muted section-note">
-        O saldo de um cartão é a <strong>dívida</strong>, e por isso aparece negativo. Ele fica fora
-        do total em conta: uma coisa é o que você tem, outra é o que você deve.
+        O saldo de um cartão é a <strong>dívida</strong>. Ele aparece positivo aqui, como na Início
+        e em Faturas — é o quanto você deve — e fica fora do total em conta: uma coisa é o que você
+        tem, outra é o que você deve.
       </p>
 
       <app-card [flush]="true">
@@ -143,7 +145,7 @@
                   </span>
                 </td>
                 <td>fecha dia {{ card.closingDay }} · vence dia {{ card.dueDay }}</td>
-                <td class="numeric balance">{{ card.currentBalance | money }}</td>
+                <td class="numeric balance">{{ abs(card.currentBalance) | money }}</td>
                 <td class="numeric actions">
                   <a
                     appButton="ghost"
@@ -167,6 +169,28 @@
                   </button>
                 </td>
               </tr>
+
+              <!-- COMPRA QUE A FATURA MOSTRA E A DÍVIDA NÃO CONTOU. A mesma
+                   linha que a tabela de caixa já tinha, que faltava aqui — e a
+                   falta era o defeito: a dívida do cartão saía R$ 0,00 ao lado
+                   de uma fatura de R$ 455,00 sem nada dizendo por quê, e o
+                   texto ainda afirmava que a dívida era a maior das duas.
+                   O corte é por `initialDate` e existe para não contar duas
+                   vezes a dívida inicial declarada; a fatura agrupa por
+                   competência e não tem esse corte. Daí os dois números. -->
+              @if (card.disregardedBeforeInitialDate.count > 0) {
+                <tr class="disregarded">
+                  <td colspan="4">
+                    <strong>{{ card.disregardedBeforeInitialDate.count }}</strong>
+                    compra(s) paga(s) são anteriores a
+                    <strong>{{ date(card.initialDate) }}</strong> e ficam de fora desta dívida,
+                    somando <strong>{{ abs(card.disregardedBeforeInitialDate.net) | money }}</strong
+                    >. Elas continuam nas faturas, que não têm esse corte — é por isso que a dívida
+                    pode ficar menor que a fatura. Para trazê-las para a dívida, lance um ajuste no
+                    cartão: o saldo inicial não é reescrito.
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

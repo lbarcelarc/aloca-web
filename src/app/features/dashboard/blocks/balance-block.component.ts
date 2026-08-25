@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
@@ -7,6 +14,7 @@ import { AccountsService } from '../../../core/services/accounts.service';
 import { CardInvoice } from '../../../core/models/account.models';
 import { currentInvoiceMonth } from '../../../shared/format/invoice-month';
 import { fullDate } from '../../../shared/format/month';
+import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 
 /**
  * Saldo em conta — quanto existe de dinheiro disponível agora.
@@ -81,6 +89,49 @@ export class BalanceBlockComponent {
       }
     });
   }
+
+  /**
+   * DÍVIDA CONTRA FATURA, COMPARADAS DE VERDADE.
+   *
+   * A linha afirmava que a dívida é "maior que a fatura", sempre. É a leitura
+   * certa do caso comum — um 12x compromete o limite inteiro hoje e a fatura
+   * cobra uma parcela — mas ela era escrita, não conferida, e havia dois casos
+   * em que saía falsa:
+   *
+   * - **Igual**, num cartão sem parcela de mês seguinte em aberto. Nenhuma das
+   *   duas frases cobria esse caso.
+   * - **Menor**, quando compras anteriores ao `initialDate` do cartão ficam
+   *   fora da dívida e dentro da fatura, que não tem esse corte. Medido na
+   *   produção em 25/08/2026: dívida R$ 0,00 ao lado de fatura R$ 455,00, com
+   *   o texto dizendo que a primeira era a maior.
+   *
+   * SÓ COMPARA COM UM CARTÃO. Com dois ou mais, o outro lado seria a soma das
+   * faturas — e somar dinheiro no front é o cálculo financeiro que este
+   * projeto não faz. Sem o par, a frase não afirma comparação nenhuma.
+   */
+  protected readonly debtVsInvoice = computed<-1 | 0 | 1 | null>(() => {
+    const balance = this.state().data;
+    const invoices = this.invoices();
+    if (!balance || balance.creditCardCount !== 1 || invoices.length !== 1) return null;
+    return compareDecimalText(balance.creditCardDebt, invoices[0].total);
+  });
+
+  /**
+   * O desconsiderado do ÚNICO cartão — a explicação do caso "menor".
+   *
+   * Vem de `GET /accounts`, que este bloco já carrega para saber as faturas;
+   * o consolidado de `/accounts/summary` não traz o campo. Sem cartão único
+   * não há o que atribuir, e a tela prefere não dar razão a não inventar uma.
+   */
+  protected readonly soleCardDisregarded = computed(() => {
+    const cards = this.accounts.cards();
+    if (cards.length !== 1) return null;
+    const disregarded = cards[0].disregardedBeforeInitialDate;
+    return disregarded.count > 0 ? disregarded : null;
+  });
+
+  /** O desconsiderado vem negativo; aqui ele é uma quantia, não um saldo. */
+  protected readonly abs = (value: string) => absDecimalText(value);
 
   protected readonly date = (value: string) => fullDate(value);
 }
