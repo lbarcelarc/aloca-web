@@ -231,8 +231,10 @@
       <!-- AS CORRETORAS SÃO A DECISÃO MAIS CARA DESTA TELA. Preço médio é
            por corretora, e a trava de venda acima da custódia também: uma
            corretora duplicada parte a posição em duas pernas, cada uma com
-           preço médio plausível e errado. Como não existe edição de operação,
-           não há conserto pelo app depois de confirmar. -->
+           preço médio plausível e errado. A edição de operação NÃO troca a
+           corretora (a API recusa: mudar o par ativo+corretora reescreveria
+           dois históricos de uma vez), então continua não havendo conserto
+           pelo app depois de confirmar — só excluir e registrar de novo. -->
       @if (data.newCustodians.length > 0 || alreadyMatched().length > 0) {
         <h3>Corretoras do arquivo</h3>
         <p class="muted">
@@ -240,7 +242,8 @@
           ou uma nova.
           <strong>
             Preço médio e o bloqueio de venda são por corretora: associar errado parte sua posição
-            em duas, e não há edição de operação para desfazer depois.
+            em duas. Corrigir uma operação depois não muda a corretora dela — só excluir e registrar
+            de novo.
           </strong>
         </p>
 

@@ -56,6 +56,56 @@
   }
 </div>
 
+<!-- O DESFECHO DA CORREÇÃO. Nada aqui regrava nada sozinho: os dois avisos
+     da API apontam para uma ação, e a ação é escolha de quem lê. -->
+@if (lastResult(); as result) {
+  <div class="result" role="status">
+    <p class="head">
+      <strong>Operação corrigida.</strong>
+      <button type="button" appButton="ghost" size="sm" (click)="dismissResult()">Dispensar</button>
+    </p>
+
+    @if (cashChange(); as cash) {
+      <p class="line">{{ cash }}</p>
+    }
+
+    @if (result.detachedFromImportBatch) {
+      <p class="line">
+        Esta operação <strong>saiu do lote de importação</strong>. Desfazer aquela importação não a
+        remove mais — o valor gravado é o que você digitou, não o que o arquivo dizia.
+      </p>
+    }
+
+    @if (result.snapshotStaleWarning; as warning) {
+      <p class="ui-alert warning full-message">
+        {{ warning }}
+        <button
+          type="button"
+          appButton="ghost"
+          size="sm"
+          [disabled]="backfilling()"
+          (click)="backfill()"
+        >
+          {{ backfilling() ? 'Reconstruindo…' : 'Reconstruir série' }}
+        </button>
+      </p>
+    }
+
+    @if (backfillDone(); as done) {
+      <p class="line">{{ done }}</p>
+    }
+
+    @if (result.taxAssessmentWarning; as warning) {
+      <p class="ui-alert warning full-message">
+        {{ warning }}
+        <a appButton="ghost" routerLink="/fiscal" [queryParams]="{ year: taxYear() }">
+          Conferir a apuração de {{ taxYear() }}
+        </a>
+      </p>
+    }
+  </div>
+}
+
 @if (loadError()) {
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 }
@@ -111,11 +161,23 @@
             <td>
               <span [appBadge]="tone(operation.type)">{{ label(operation.type) }}</span>
             </td>
-            <td>{{ tickerOf(operation) }}</td>
+            <td>
+              {{ tickerOf(operation) }}
+              <!-- A linha que esta sessão tirou do lote: quem desfizer a
+                   importação depois não vai encontrá-la lá. -->
+              @if (wasDetached(operation)) {
+                <span class="ui-stamp" title="Corrigida à mão: saiu do lote de importação">
+                  fora do lote
+                </span>
+              }
+            </td>
             <td>{{ custodianOf(operation) }}</td>
             <td class="numeric">{{ quantityOf(operation) }}</td>
             <td class="numeric">{{ valueOf(operation) }}</td>
-            <td class="numeric">
+            <td class="numeric actions">
+              <button type="button" appButton="ghost" size="sm" (click)="edit(operation)">
+                Corrigir
+              </button>
               <button type="button" appButton="ghost" size="sm" (click)="remove(operation)">
                 Excluir
               </button>
@@ -125,4 +187,17 @@
       </tbody>
     </table>
   </app-card>
+}
+
+<!-- A correção é diálogo, e não rota: o desfecho dela (movimento de caixa,
+     avisos de série e de apuração) pertence a esta tela, que é onde a linha
+     corrigida aparece. -->
+@if (editing(); as operation) {
+  <app-operation-edit
+    [operation]="operation"
+    [ticker]="tickerOf(operation)"
+    [custodian]="custodianOf(operation)"
+    (saved)="onSaved($event)"
+    (dismiss)="editing.set(null)"
+  />
 }

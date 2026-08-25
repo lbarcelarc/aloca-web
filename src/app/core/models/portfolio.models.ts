@@ -73,6 +73,16 @@ export interface Operation {
   bonusCostValue: string | null;
   totalAmount: string | null;
   notes: string | null;
+  /**
+   * Lote de importação a que a operação pertence, quando veio da B3.
+   *
+   * Importa para a tela porque `DELETE /imports/:id` remove as operações do
+   * lote — e a EDIÇÃO DESVINCULA: corrigir quantidade, preço, taxas, data ou
+   * a conta de caixa de uma linha importada zera este campo, e o desfazer do
+   * lote deixa de removê-la. O valor gravado passou a ser o que a pessoa
+   * digitou, não o que o arquivo dizia.
+   */
+  importBatchId?: string | null;
 }
 
 /**
@@ -107,6 +117,62 @@ export interface CreateOperationPayload {
   bonusCostValue?: string;
   totalAmount?: string;
   notes?: string;
+}
+
+/**
+ * Corpo de `PATCH /operations/:id`.
+ *
+ * ESCOPO ESTREITO por decisão da API: só o que é erro de registro sobre um
+ * fato que aconteceu uma vez. Ativo, corretora e tipo são RECUSADOS com 400 e
+ * a razão escrita — o par (ativo, corretora) é a chave da custódia e do preço
+ * médio, e movê-lo reescreveria dois ledgers de uma vez. Corretora errada se
+ * corrige excluindo e registrando de novo.
+ *
+ * A ARMADILHA DO CONTRATO ESTÁ NO `null`, e ela mora nesta interface: em
+ * `fees`, `notes` e `cashAccountId`, `null` LIMPA o campo e AUSENTE é "não
+ * mexe". As duas coisas são diferentes e a diferença é destrutiva: mandar
+ * `cashAccountId: null` porque o formulário tinha um `select` vazio APAGA a
+ * transferência vinculada e muda o saldo da conta — em silêncio, porque a
+ * edição "deu certo". Por isso o `?` e o `| null` convivem aqui, e por isso o
+ * formulário compara com o valor original antes de incluir cada chave.
+ */
+export interface UpdateOperationPayload {
+  quantity?: string;
+  unitPrice?: string;
+  /** `null` zera as taxas. Muda o preço médio E o valor do movimento de caixa. */
+  fees?: string | null;
+  operationDate?: string;
+  notes?: string | null;
+  /** Informar CRIA ou MOVE o movimento; `null` REMOVE; ausente mantém. */
+  cashAccountId?: string | null;
+}
+
+/**
+ * O que aconteceu com a transferência vinculada nesta edição.
+ *
+ * `NONE` (não tinha e continua sem) e `UNCHANGED` (tinha, e nada a afetou)
+ * são estados diferentes de propósito: um diz que não há ponte com o caixa, o
+ * outro que a ponte existe e ficou como estava.
+ */
+export type CashMovementChange = 'NONE' | 'CREATED' | 'UPDATED' | 'REMOVED' | 'UNCHANGED';
+
+/**
+ * Resposta de `PATCH /operations/:id` — NÃO é a operação crua.
+ *
+ * A edição tem consequência fora do ledger, e nenhuma delas é inferível do
+ * objeto editado: o caixa mudou (ou não), a série de patrimônio ficou
+ * obsoleta, a apuração do ano pode ter mudado, e a linha pode ter deixado de
+ * pertencer ao lote de importação. Engolir esses campos devolve exatamente a
+ * divergência silenciosa que a feature existe para evitar.
+ */
+export interface UpdateOperationResult {
+  operation: Operation;
+  cashMovementChange: CashMovementChange;
+  detachedFromImportBatch: boolean;
+  /** Mesma forma do `staleMonthsWarning` da série: avisa e NÃO regrava nada. */
+  snapshotStaleWarning?: string;
+  /** Um DARF já emitido pode ter mudado. Também não regrava nada. */
+  taxAssessmentWarning?: string;
 }
 
 /** Posição consolidada: `GET /portfolio/positions` já traz asset e custodian. */

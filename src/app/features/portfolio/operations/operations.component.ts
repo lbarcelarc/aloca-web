@@ -9,7 +9,13 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Operation, OperationFilters, OperationType } from '../../../core/models/portfolio.models';
+import {
+  CashMovementChange,
+  Operation,
+  OperationFilters,
+  OperationType,
+  UpdateOperationResult,
+} from '../../../core/models/portfolio.models';
 import { formatMoney, formatQuantity } from '../../../shared/format/decimal-format';
 import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
@@ -20,13 +26,39 @@ import { BadgeDirective, BadgeTone } from '../../../shared/directives/badge.dire
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { ToastService } from '../../../core/services/toast.service';
+import { PatrimonyService } from '../../../core/services/patrimony.service';
 import { OperationsService } from '../services/operations.service';
+import { OperationEditComponent } from './operation-edit.component';
 import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
+
+/**
+ * O que aconteceu com a transferência vinculada, em uma frase.
+ *
+ * `NONE` não vira frase: dizer "nada aconteceu com o caixa" numa operação que
+ * nunca tocou no caixa é ruído. Os outros quatro viram, inclusive
+ * `UNCHANGED` — quem corrigiu a data de uma compra que debita a conta quer
+ * saber que o débito continua lá.
+ */
+const CASH_CHANGE_MESSAGES: Record<CashMovementChange, string> = {
+  NONE: '',
+  CREATED:
+    'O movimento de caixa foi CRIADO: a transferência vinculada já aparece nos seus lançamentos.',
+  UPDATED:
+    'O movimento de caixa foi ATUALIZADO — valor, data ou conta mudaram na transferência vinculada.',
+  REMOVED:
+    'O movimento de caixa foi REMOVIDO: a transferência vinculada saiu dos seus lançamentos e o saldo da conta mudou.',
+  UNCHANGED: 'O movimento de caixa continua como estava.',
+};
 
 /**
  * Ledger de operações. Diferente de `/portfolio/positions`, a API devolve aqui
  * só `assetId`/`custodianId`, então o nome é resolvido no cliente a partir das
  * listas já carregadas.
+ *
+ * A CORREÇÃO É DIÁLOGO NESTA TELA, e não rota própria: o que a API responde
+ * ao `PATCH` (o que aconteceu com o caixa, se a série ficou obsoleta, se a
+ * apuração pode ter mudado, se a linha saiu do lote de importação) pertence à
+ * lista, que é onde a linha corrigida aparece logo em seguida.
  *
  * OS FILTROS VIVEM NA URL (`?assetId=…&custodianId=…&type=…`). Isso os torna
  * linkáveis — é o que permite "ver as operações deste ativo" a partir da
@@ -45,12 +77,14 @@ import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
     BadgeDirective,
     ButtonDirective,
     DataTableDirective,
+    OperationEditComponent,
   ],
   templateUrl: './operations.component.html',
   styleUrl: './operations.component.scss',
 })
 export class OperationsComponent {
   private readonly service = inject(OperationsService);
+  private readonly patrimony = inject(PatrimonyService);
   private readonly toasts = inject(ToastService);
   protected readonly assets = inject(AssetsService);
   protected readonly custodians = inject(CustodiansService);
@@ -67,6 +101,45 @@ export class OperationsComponent {
   protected readonly operations = signal<Operation[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
+
+  /** A operação sendo corrigida. `null` fecha o diálogo. */
+  protected readonly editing = signal<Operation | null>(null);
+
+  /**
+   * O DESFECHO DA ÚLTIMA CORREÇÃO, e ele fica na tela até a próxima ação.
+   *
+   * Os dois avisos da resposta (`snapshotStaleWarning` e
+   * `taxAssessmentWarning`) não regravam nada: um manda reconstruir a série,
+   * o outro diz que um DARF já emitido pode ter mudado. Engolir os dois
+   * devolve a divergência silenciosa que a edição existe para evitar — é o
+   * mesmo tratamento do `staleMonthsWarning` da série de patrimônio.
+   */
+  protected readonly lastResult = signal<UpdateOperationResult | null>(null);
+  protected readonly backfilling = signal(false);
+  protected readonly backfillDone = signal('');
+
+  protected readonly cashChange = computed(() => {
+    const result = this.lastResult();
+    return result ? CASH_CHANGE_MESSAGES[result.cashMovementChange] : '';
+  });
+
+  /**
+   * Ano da operação corrigida, para o link da apuração — o Fiscal entra em
+   * modo anual pela PRESENÇA de `year` na query string.
+   */
+  protected readonly taxYear = computed(() =>
+    Number(this.lastResult()?.operation.operationDate.slice(0, 4) ?? 0),
+  );
+
+  /**
+   * Linhas que ESTA sessão desvinculou do lote de importação.
+   *
+   * Depois de salvar, `importBatchId` volta nulo e a linha fica
+   * indistinguível de uma lançada à mão — mas quem acabou de desvinculá-la
+   * precisa ver qual foi, porque desfazer aquela importação não a remove
+   * mais.
+   */
+  protected readonly detached = signal<ReadonlySet<string>>(new Set());
 
   protected readonly hasFilters = computed(
     () => !!(this.filterAsset() || this.filterCustodian() || this.filterType()),
@@ -191,6 +264,60 @@ export class OperationsComponent {
         this.loadError.set('Não foi possível carregar as operações.');
       },
     });
+  }
+
+  protected edit(operation: Operation): void {
+    this.editing.set(operation);
+  }
+
+  /**
+   * Fecha o diálogo, guarda o desfecho e recarrega a lista. A recarga é o que
+   * traz a linha corrigida e o `importBatchId` já nulo.
+   */
+  protected onSaved(result: UpdateOperationResult): void {
+    this.editing.set(null);
+    this.lastResult.set(result);
+    this.backfillDone.set('');
+    if (result.detachedFromImportBatch) {
+      this.detached.update((ids) => new Set([...ids, result.operation.id]));
+    }
+    this.toasts.show(`Operação de ${this.tickerOf(result.operation)} corrigida.`, 'positive');
+    this.load();
+  }
+
+  protected wasDetached(operation: Operation): boolean {
+    return this.detached().has(operation.id);
+  }
+
+  /**
+   * A correção do aviso de série obsoleta. É idempotente e recalcula do
+   * ledger — o mesmo botão da série de patrimônio, oferecido aqui porque é
+   * aqui que a pessoa acabou de causar a obsolescência.
+   */
+  protected backfill(): void {
+    if (this.backfilling()) return;
+    this.backfilling.set(true);
+    this.patrimony.backfill().subscribe({
+      next: (result) => {
+        this.backfilling.set(false);
+        this.lastResult.update((current) =>
+          current ? { ...current, snapshotStaleWarning: undefined } : current,
+        );
+        this.backfillDone.set(
+          `Série reconstruída: ${result.monthsCaptured} mês(es) gravados` +
+            (result.monthsRecalculated > 0 ? `, ${result.monthsRecalculated} recalculados.` : '.'),
+        );
+      },
+      error: () => {
+        this.backfilling.set(false);
+        this.loadError.set('Não foi possível reconstruir a série de patrimônio.');
+      },
+    });
+  }
+
+  protected dismissResult(): void {
+    this.lastResult.set(null);
+    this.backfillDone.set('');
   }
 
   protected remove(operation: Operation): void {

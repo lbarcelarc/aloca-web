@@ -116,3 +116,53 @@ export function caretAfterMask(masked: string, digitsBefore: number): number {
 export function digitsBefore(value: string, position: number): number {
   return (value.slice(0, position).match(/\d/g) ?? []).length;
 }
+
+/**
+ * Tira os zeros à direita da parte decimal, sem passar por `number`.
+ *
+ * A API devolve com escala fixa por tipo de campo — quantidade com 8 casas,
+ * dinheiro com 2 —, então `"100.00000000"` e `"34.90000000"` são o normal.
+ * Jogar isso direto num campo de digitação faria a pessoa apagar sete zeros
+ * para corrigir um preço, e faria a máscara pt-BR ler os oito decimais como
+ * separador de milhar. É recorte de texto, não arredondamento: nenhum dígito
+ * significativo sai daqui.
+ */
+export function trimDecimalZeros(value: string): string {
+  if (!value.includes('.')) return value;
+  return value.replace(/\.?0+$/, '') || '0';
+}
+
+/**
+ * Valor da API pronto para entrar num campo com `appDecimalMask`.
+ *
+ * `"1234.56"` → `"1.234,56"` · `"100.00000000"` → `"100"`.
+ */
+export function toDisplayDecimal(value: string | null): string {
+  if (value === null || value.trim() === '') return '';
+  return maskDecimalBR(trimDecimalZeros(value.trim()));
+}
+
+/**
+ * Os dois textos representam o MESMO número?
+ *
+ * Comparação, não cálculo: nada é somado, arredondado nem convertido para
+ * `number` — a regra do projeto continua valendo. Só normaliza a grafia
+ * (zeros à esquerda e à direita) e compara caractere a caractere.
+ *
+ * Existe por causa da escala fixa da API: o campo mostra `"34,9"`, a pessoa
+ * não toca nele, e o valor original é `"34.90000000"`. Sem esta comparação,
+ * toda edição mandaria `unitPrice` de volta como se tivesse sido alterado —
+ * o que, num contrato onde a presença da chave é significativa, é o mesmo
+ * erro de mandar `cashAccountId` sem querer.
+ */
+export function sameDecimalText(a: string | null, b: string | null): boolean {
+  if (a === null || b === null) return a === b;
+  return normalizeDecimalText(a) === normalizeDecimalText(b);
+}
+
+function normalizeDecimalText(value: string): string {
+  const trimmed = trimDecimalZeros(value.trim());
+  const negative = trimmed.startsWith('-');
+  const digits = (negative ? trimmed.slice(1) : trimmed).replace(/^0+(?=\d)/, '');
+  return `${negative ? '-' : ''}${digits}`;
+}

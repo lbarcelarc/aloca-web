@@ -269,8 +269,9 @@ Regras que a tela precisa manter:
 bloqueia a confirmação. Preço médio é por corretora, e o bloqueio de venda
 acima da custódia também: uma corretora duplicada parte a posição em duas
 pernas, cada uma com preço médio plausível e errado, e a trava dispara no
-lugar errado. Como `PATCH /operations/:id` não existe, **não há conserto pelo
-app depois de confirmar**.
+lugar errado. `PATCH /operations/:id` existe, mas **não troca a corretora**
+(recusa com 400 e a razão), então continua **não havendo conserto pelo app
+depois de confirmar** — só excluir e registrar de novo.
 
 - Cada instituição do arquivo aparece com o desfecho: usar uma corretora
   existente ou criar nova. A sugestão por similaridade é **sugestão** — nunca
@@ -318,6 +319,54 @@ onde o patrimônio veio antes de para onde vai.
 - **A divergência contra a Início é dita, não escondida**: a série é a custo, e
   o total da Início soma posições a custo com renda fixa a valor de hoje — base
   mista. Nenhum dos dois está errado.
+
+## Correção de operação (`PATCH /operations/:id`)
+
+Escopo estreito, o mesmo da API: quantidade, preço, taxas, data, observação e
+a conta de caixa. **Ativo, corretora e tipo não são oferecidos** — a API os
+recusa com 400 e a razão escrita, e o par (ativo, corretora) é a chave da
+custódia e do preço médio. A tela diz que corretora errada se corrige
+excluindo e registrando de novo, em vez de só omitir o campo.
+
+**`null` LIMPA, ausente é "não mexe"** — em `fees`, `notes` e `cashAccountId`.
+É a armadilha da feature, e o corpo é montado POR DIFERENÇA
+(`operation-edit-payload.ts`), nunca com tudo o que o formulário tem na mão:
+um `select` de conta vazio enviado por reflexo APAGA a transferência vinculada
+e muda o saldo, em silêncio, para quem só quis corrigir a quantidade. Há teste
+pelo negativo — editar só a quantidade não pode mandar `cashAccountId` — no
+util e no DOM.
+
+Dois corolários:
+
+- A escala fixa da API (`"34.90000000"`) não conta como mudança: a comparação
+  é textual (`sameDecimalText`), senão todo envio reenviaria preço e
+  quantidade como se tivessem sido alterados.
+- **A conta vinculada que não está entre as ativas ganha opção própria no
+  seletor.** Sem ela o campo abriria vazio e a próxima correção mandaria
+  `cashAccountId: null` — a ponte com o caixa morreria por causa de um item
+  faltando numa lista.
+
+**A resposta é `UpdateOperationResult`, e as três partes dela têm tela:**
+
+- `snapshotStaleWarning` e `taxAssessmentWarning`, exibidos como vieram e com
+  a ação ao lado (reconstruir a série; conferir a apuração do ano). Nenhum dos
+  dois regrava nada — mesmo tratamento do `staleMonthsWarning` da série.
+- `cashMovementChange` vira frase nos quatro casos; `NONE` não vira, porque
+  dizer "nada aconteceu com o caixa" numa operação que nunca o tocou é ruído.
+- `detachedFromImportBatch` marca a linha: ela saiu do lote e o desfazer da
+  importação não a remove mais.
+
+**As recusas são exibidas INTEIRAS.** O 400 de custódia revalida a série toda
+e NOMEIA a venda futura que ficaria sem lastro, com data e id; truncar tiraria
+a única parte que diz o que fazer. Idem para o 409 de conta arquivada, que
+nomeia a conta.
+
+**DÍVIDA DECLARADA — os dois avisos citam rota de API ao usuário.** Medido em
+25/08/2026: o texto que a API manda diz "Rode POST
+/patrimony/snapshots/backfill" e "confira GET /tax/report/annual". A tela os
+renderiza como vieram (mesma regra do `answers`) e põe o botão e o link ao
+lado, mas a frase continua falando de endpoint com quem não tem terminal. O
+conserto é no texto da mensagem, no `aloca-api`.
 
 ## Marca e cor
 

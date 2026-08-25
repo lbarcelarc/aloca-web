@@ -6,6 +6,8 @@ import {
   CreateOperationPayload,
   Operation,
   OperationFilters,
+  UpdateOperationPayload,
+  UpdateOperationResult,
 } from '../../../core/models/portfolio.models';
 
 @Injectable({ providedIn: 'root' })
@@ -23,6 +25,19 @@ export class OperationsService {
 
   create(payload: CreateOperationPayload): Observable<Operation> {
     return this.http.post<Operation>(this.url, payload);
+  }
+
+  /**
+   * Corrige uma operação. O corpo é MONTADO POR DIFERENÇA em quem chama —
+   * ver `buildUpdatePayload` — porque neste contrato `null` limpa o campo e
+   * ausente é "não mexe". Este método não completa nada: o que chegar aqui é
+   * exatamente o que vai no corpo.
+   *
+   * A resposta é `UpdateOperationResult`, não a operação: os avisos e o
+   * `cashMovementChange` vêm com ela e precisam de tela.
+   */
+  update(id: string, payload: UpdateOperationPayload): Observable<UpdateOperationResult> {
+    return this.http.patch<UpdateOperationResult>(`${this.url}/${id}`, payload);
   }
 
   remove(id: string): Observable<unknown> {

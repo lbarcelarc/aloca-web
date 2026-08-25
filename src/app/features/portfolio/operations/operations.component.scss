@@ -43,3 +43,47 @@
 .filtered strong {
   color: var(--text-strong);
 }
+
+/* Desfecho da correção: fica na tela até ser dispensado, porque os avisos
+   apontam para uma ação que não é imediata. */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+
+.result .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.result .line {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* As mensagens da API são longas e nomeiam operação, data e id: quebram
+   linha e aparecem inteiras — cortar tiraria justamente o que fazer. */
+.result .full-message {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+td.actions {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}

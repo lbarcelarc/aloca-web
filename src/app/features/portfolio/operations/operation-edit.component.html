@@ -1,0 +1,110 @@
+<app-modal title="Corrigir operação" size="md" (dismiss)="dismiss.emit()">
+  <form class="edit" [formGroup]="form" (ngSubmit)="submit()">
+    @if (error(); as message) {
+      <!-- A recusa da API vai INTEIRA: no 400 de custódia é ela que nomeia a
+           venda que ficaria sem lastro, com data e id. Truncar tiraria a
+           única parte que diz o que fazer antes de tentar de novo. -->
+      <p class="ui-alert is-negative full-message" role="alert">{{ message }}</p>
+    }
+
+    <!-- O QUE NÃO SE EDITA, dito em vez de omitido. -->
+    <div class="identity">
+      <p>
+        <strong>{{ typeLabel() }}</strong> de <strong>{{ ticker() || '—' }}</strong> na
+        <strong>{{ custodian() || '—' }}</strong>
+      </p>
+      <p class="hint">
+        Tipo, ativo e corretora não se editam. Custódia e preço médio são calculados por par (ativo,
+        corretora), então mudar o par aqui reescreveria dois históricos de uma vez.
+        <strong>Corretora errada se corrige excluindo esta operação e registrando de novo.</strong>
+      </p>
+    </div>
+
+    @if (trade()) {
+      <div class="ui-field">
+        <label for="edit-quantity">Quantidade</label>
+        <input id="edit-quantity" type="text" appDecimalMask formControlName="quantity" />
+      </div>
+
+      <div class="ui-field">
+        <label for="edit-unitPrice">Preço unitário</label>
+        <input id="edit-unitPrice" type="text" appDecimalMask formControlName="unitPrice" />
+      </div>
+
+      <div class="ui-field">
+        <label for="edit-fees">Taxas <span class="muted">(opcional)</span></label>
+        <input id="edit-fees" type="text" appDecimalMask formControlName="fees" />
+        <span class="hint">
+          Deixar em branco <strong>zera</strong> as taxas desta operação. Elas mudam o preço médio e
+          o valor do movimento de caixa — que são dois números diferentes de propósito.
+        </span>
+      </div>
+    } @else {
+      <p class="hint">
+        Em desdobramento, grupamento, bonificação e provento a correção cobre só a data e a
+        observação. Quantidade, proporção e valor se corrigem excluindo e registrando de novo.
+      </p>
+    }
+
+    <div class="ui-field">
+      <label for="edit-operationDate">Data em que aconteceu</label>
+      <input id="edit-operationDate" type="date" formControlName="operationDate" />
+      <span class="hint">
+        Mudar a data reordena a operação no histórico — e, havendo movimento de caixa, move o dia em
+        que o dinheiro andou.
+      </span>
+    </div>
+
+    @if (trade()) {
+      <!-- A PONTE COM O CAIXA. É aqui que o contrato distingue vazio de não
+           enviado, e é aqui que a tela precisa dizer o que cada escolha faz. -->
+      <div class="ui-field">
+        <label for="edit-cashAccountId">Conta do dinheiro</label>
+        <select id="edit-cashAccountId" formControlName="cashAccountId">
+          <option value="">Nenhuma — não movimenta o caixa</option>
+          @if (detachedAccount(); as orphan) {
+            <option [value]="orphan.id">{{ orphan.name }}</option>
+          }
+          @for (account of accounts.active(); track account.id) {
+            <option [value]="account.id">{{ account.name }}</option>
+          }
+        </select>
+        <span class="hint">
+          Escolher uma conta {{ cashVerb() }} o valor lá e cria a transferência vinculada; trocar
+          por outra move o movimento; deixar em <strong>Nenhuma</strong> apaga a transferência que
+          existia. <strong>Aportar não é gastar:</strong> o movimento é transferência, não despesa.
+        </span>
+      </div>
+    }
+
+    <div class="ui-field">
+      <label for="edit-notes">Observação <span class="muted">(opcional)</span></label>
+      <input id="edit-notes" type="text" formControlName="notes" maxlength="500" />
+      <span class="hint">Deixar em branco apaga a observação.</span>
+    </div>
+
+    @if (willDetach()) {
+      <p class="ui-alert warning" role="status">
+        Esta operação veio de uma importação. Corrigi-la a <strong>desvincula do lote</strong>: o
+        valor gravado passa a ser o que você digitou, e desfazer aquela importação não vai mais
+        removê-la.
+      </p>
+    }
+
+    <footer>
+      <span class="hint">
+        @if (untouched()) {
+          Nada mudou ainda. Só os campos alterados são enviados.
+        } @else {
+          Vai enviar: {{ changedFields().join(', ') }}.
+        }
+      </span>
+      <div class="actions">
+        <button type="button" appButton="secondary" (click)="dismiss.emit()">Cancelar</button>
+        <button type="submit" appButton [disabled]="saving()">
+          {{ saving() ? 'Salvando…' : 'Salvar correção' }}
+        </button>
+      </div>
+    </footer>
+  </form>
+</app-modal>

@@ -56,3 +56,42 @@ export function describeOperationError(
 
   return raw || 'Não foi possível registrar a operação.';
 }
+
+/**
+ * A recusa da EDIÇÃO é exibida INTEIRA, sem tradução e sem corte.
+ *
+ * A diferença para a criação é o conteúdo da mensagem. Ali, a API recusa uma
+ * venda contra a custódia de hoje e o texto é curto e previsível, então vale
+ * reescrevê-lo com o ticker e a corretora à vista. Aqui, a API revalida a
+ * SÉRIE INTEIRA com a operação já substituída e a recusa NOMEIA a venda
+ * futura que ficaria sem lastro — data, quantidade e o id da operação. Nada
+ * disso o front sabe reconstruir, e truncar a frase tiraria justamente a
+ * parte que diz o que fazer: qual linha corrigir antes desta.
+ *
+ * Vale o mesmo para o 409 (conta arquivada, que a API nomeia) e para o 400 de
+ * campo não editável, que vem com a razão escrita — trocar corretora é
+ * desfazer e refazer, e é a própria API quem explica isso.
+ */
+export function describeOperationUpdateError(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) {
+    return 'Não foi possível salvar a correção.';
+  }
+
+  if (error.status === 0) {
+    return 'Não foi possível falar com a API. Verifique sua conexão e tente novamente.';
+  }
+
+  const body = error.error as { message?: unknown } | null;
+  const raw = Array.isArray(body?.message)
+    ? body.message.filter((m): m is string => typeof m === 'string').join(' ')
+    : typeof body?.message === 'string'
+      ? body.message
+      : '';
+
+  if (raw) return raw;
+
+  if (error.status === 404) {
+    return 'Operação ou conta não encontrada. Recarregue a página e tente de novo.';
+  }
+  return 'Não foi possível salvar a correção.';
+}

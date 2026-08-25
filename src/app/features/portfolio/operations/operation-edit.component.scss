@@ -1,0 +1,35 @@
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* A recusa de custódia é uma frase longa, com id de operação no meio: ela
+   precisa quebrar linha e caber, nunca ser cortada. */
+.full-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.identity p {
+  margin: 0 0 var(--space-1);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
