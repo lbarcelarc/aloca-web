@@ -40,3 +40,23 @@ td.actions .ui-button.is-ghost + .ui-button.is-ghost {
 tr.is-highlighted {
   background: var(--primary-soft);
 }
+
+/**
+ * Valor apurado só até onde a série do indexador chegou. Fica GRUDADO no
+ * número, não num rodapé: o valor é real e é parcial, e as duas coisas
+ * precisam ser lidas juntas.
+ */
+.partial {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--warning);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: right;
+  white-space: normal;
+}
+
+.no-edit {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  font-size: var(--text-sm);
+}

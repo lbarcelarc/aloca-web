@@ -32,6 +32,15 @@ export class PatrimonyBlockComponent {
 
   protected readonly composition = computed(() => this.state().data?.compositionByClass ?? []);
 
+  /**
+   * Aviso de cobertura da renda fixa indexada. `null` na maioria das
+   * respostas — quando vem, o patrimônio acima está apurado só até onde a
+   * série do CDI alcança.
+   */
+  protected readonly coverageWarning = computed(
+    () => this.state().data?.fixedIncomeCoverageWarning ?? '',
+  );
+
   protected readonly label = (assetClass: AssetClass) => CLASS_LABELS[assetClass];
   protected readonly color = (assetClass: AssetClass) => CLASS_COLORS[assetClass];
 

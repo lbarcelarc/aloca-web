@@ -350,6 +350,94 @@ onde o patrimônio veio antes de para onde vai.
   o total da Início soma posições a custo com renda fixa a valor de hoje — base
   mista. Nenhum dos dois está errado.
 
+## Renda fixa indexada ao CDI
+
+Uma aplicação pode ter a taxa contratada de duas formas, e **as duas coexistem
+em definitivo** — `RESOLVED` não é legado a ser migrado.
+
+- **`RESOLVED`**: a taxa efetiva anualizada vem pronta em `contractedRate`
+  (`"13.65"` = 13,65% a.a.). É o default quando `rateMode` vem AUSENTE — a API
+  nasceu assim para não quebrar rota existente —, e é o único modo possível de
+  papel PREFIXADO, que não tem indexador a resolver.
+- **`INDEXED`**: o contrato é um PERCENTUAL do indexador
+  (`indexPercentage: "115"`), `contractedRate` fica `null`, e o rendimento sai
+  do produtório da série real do Banco Central, dia útil a dia útil.
+
+**IPCA em INDEXED é recusado com 400** (defasagem de publicação e pro-rata
+próprios). Quem sabe o indexador é o front, então a tela não deixa o caminho
+ser alcançado e esse 400 não chega ao usuário — mesma disciplina da rota de
+compra no cartão.
+
+**115 É O MESMO TEXTO NOS DOIS CAMPOS, COM SIGNIFICADOS MIL VEZES DISTANTES**,
+e o erro já aconteceu de verdade aqui: 115 digitado num campo que esperava taxa
+efetiva virou 115% ao ano. A defesa NÃO é um aviso pedindo cuidado — um campo
+que aceita os dois significados continua aceitando o errado. São três camadas
+estruturais, no `application-form.component.ts`:
+
+1. **A escolha do modo não tem default.** Nenhum campo de taxa existe antes de
+   a pessoa dizer COMO contratou. Modo pré-selecionado devolveria o campo
+   ambíguo de antes com rótulo novo, e quem não lê o rótulo digita no que
+   estiver aberto. Atravessar a fronteira do indexador (ir para IPCA e voltar)
+   REFAZ a escolha, em vez de deixar um modo escolhido por tabela.
+2. **Um campo por vez, e o outro DESABILITADO** — não `[hidden]`: controle
+   desabilitado sai da validação e do `value`. Trocar de modo LIMPA o campo que
+   sai, inclusive na VOLTA: reencontrar 13,65 num campo de "% do CDI" é
+   exatamente o erro que a tela existe para impedir. O payload é montado POR
+   MODO e o tipo é união discriminada, então os dois campos juntos nem se
+   escrevem.
+3. **O eco por extenso, embaixo do campo, na hora da digitação** ("Você
+   contratou 115% do CDI"). É onde o erro fica visível antes de salvar — e ele
+   passa por `toApiDecimal` antes de `formatRate`, senão `Number("13,65")` é
+   `NaN` e o eco sai sem o `%`, virando "13,65 ao ano".
+
+**`contractedRate` PODE VIR NULL NA LISTAGEM**, e a tela não pode assumir que
+sempre há taxa efetiva. Quem escreve a frase é `rateLabel`, que consulta o MODO
+ANTES do valor: papel indexado se escreve **"115% do CDI"** e NUNCA como
+percentual ao ano — a taxa efetiva de um indexado só existe em relação a um
+período. Papel resolvido leva o "a.a." explícito; sem ele os dois números
+voltam a ser indistinguíveis na tela.
+
+**A cobertura da série viaja com o dado**, na mesma regra do `answers`: a taxa
+de ontem costuma sair só amanhã, a API NUNCA extrapola, e `coverage` diz até
+onde o rendimento foi de fato apurado. As duas rotas divergem de propósito, e a
+tela segue a divergência:
+
+- **`simulate-redemption` aceita cobertura parcial** e ganhou `businessDays` e
+  `coverage` (ambos `null` em RESOLVED — um `0` ali diria "nenhum dia útil",
+  que é outra coisa). Com `coverage.complete` falso, o valor é REAL e é
+  PARCIAL, e a `note` da API aparece colada nele, na listagem e na simulação.
+  Enquanto isso vale, **o botão de registrar resgate nem é oferecido**: a API
+  recusaria, e botão que existe só para ser recusado é pior que a explicação.
+- **`redeem` responde 409** com cobertura incompleta, porque grava valores
+  FINAIS. Ele continua tratado mesmo com o botão escondido — a ponta da série
+  pode virar entre simular e confirmar. Lê-se como "aguarde ou simule de novo",
+  com a frase da API inteira (é ela que nomeia as datas) e dizendo que **nada
+  foi alterado**.
+- **503** é outra coisa: a fonte fora do ar. O rendimento não é zero, é
+  desconhecido.
+- **Nenhum dos dois é vermelho.** São estados temporários do mundo, não erro de
+  quem clicou. Cuidado com a classe `.warning` LOCAL do `redemption.component`:
+  ela é o vermelho do resgate irreversível e sobrescreve o âmbar global do
+  `ui-alert warning`. Os blocos de cobertura usam `.is-coverage`, e há teste
+  que exige isso.
+- **`dashboard/summary` ganhou `fixedIncomeCoverageWarning`**, `null` na
+  maioria dos casos. Quando vem, o `totalPatrimony` está apurado só até onde a
+  série alcança — continua sendo número real, nunca zero e nunca estimado — e o
+  aviso aparece colado nele na Início.
+
+**NÃO EXISTE `PATCH` DE APLICAÇÃO**: corrigir um `indexPercentage` errado é
+excluir e recadastrar. A tela diz isso nos dois lugares onde alguém procura
+editar — acima da lista de ativas, onde o botão estaria, e no formulário, antes
+de salvar (conferir agora é mais barato que descobrir depois).
+
+**DÍVIDA DECLARADA — o aviso da Início não foi exercitado contra a produção.**
+Em 26/08/2026 a série do CDI estava completa até a véspera, então
+`fixedIncomeCoverageWarning` voltou `null` e o caminho não-nulo só foi verificado
+por teste de DOM. O caminho PARCIAL da simulação e do resgate, esse sim, foi
+medido na produção: um CDB de R$ 10.000,00 a 115% do CDI desde 05/01/2026 valia
+R$ 11.046,22 (161 dias úteis), e pedir resgate em 31/08 devolveu cobertura
+incompleta com a nota nomeando 2026-08-25.
+
 ## Correção de operação (`PATCH /operations/:id`)
 
 Escopo estreito, o mesmo da API: quantidade, preço, taxas, data, observação e

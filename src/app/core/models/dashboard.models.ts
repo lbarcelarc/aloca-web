@@ -45,5 +45,16 @@ export interface DashboardSummary {
    * e o item de DARF simplesmente não aparece.
    */
   taxLastMonth: SummaryTax | null;
+  /**
+   * ADITIVO e `null` na maioria dos casos — só existe quando há aplicação de
+   * renda fixa indexada ao CDI que NÃO pôde ser apurada até hoje (a taxa da
+   * ponta ainda não foi publicada, ou o Banco Central não respondeu).
+   *
+   * Quando vem, o `totalPatrimony` continua sendo um número real: é o apurado
+   * até onde a série alcança, nunca zero e nunca estimado. Este campo é o que
+   * impede que ele seja lido como definitivo, e é renderizado como veio — a
+   * frase da API nomeia a data até onde foi.
+   */
+  fixedIncomeCoverageWarning: string | null;
   generatedAt: string;
 }

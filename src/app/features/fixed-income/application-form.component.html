@@ -73,27 +73,125 @@
       <app-field-errors [messages]="error().fields['indexType'] ?? []" />
     </div>
 
-    <div class="ui-field">
-      <label for="fi-rate">Taxa contratada</label>
-      <input id="fi-rate" type="text" appDecimalMask formControlName="contractedRate" />
-      <!-- A API não busca CDI nem IPCA de fonte externa nesta versão: quem
-           resolve a taxa é o usuário, e a tela precisa dizer isso. -->
-      <span class="hint">
-        Informe a taxa já resolvida em % ao ano. O sistema não consulta CDI nem IPCA em nenhuma
-        fonte externa — para papéis indexados, converta antes (ex.: 110% do CDI ≈ 13,2), e não
-        digite o percentual do indexador.
-      </span>
-      @if (form.controls.contractedRate.touched && form.controls.contractedRate.errors; as errors) {
-        <app-field-errors
-          [messages]="[
-            errors['required']
-              ? 'Informe a taxa contratada.'
-              : 'Use apenas números, com vírgula ou ponto decimal.',
-          ]"
-        />
+    <!-- A ESCOLHA DO MODO VEM ANTES DO NÚMERO, e não tem opção pré-marcada:
+         115% do CDI e 115% ao ano se escrevem igual e são mil vezes
+         diferentes. Só depois de dizer COMO contratou é que aparece um campo
+         de taxa — e aparece um só. -->
+    <fieldset class="rate-mode">
+      <legend>Como a taxa foi contratada</legend>
+
+      @if (indexedAvailable()) {
+        <label class="choice">
+          <input type="radio" formControlName="rateMode" value="INDEXED" />
+          <span>
+            <strong>Um percentual do CDI</strong>
+            <span class="muted"
+              >Ex.: 115% do CDI. O rendimento sai da série real do Banco Central, dia útil a dia
+              útil — e por isso o mesmo contrato rende diferente em períodos diferentes.</span
+            >
+          </span>
+        </label>
+        <label class="choice">
+          <input type="radio" formControlName="rateMode" value="RESOLVED" />
+          <span>
+            <strong>Uma taxa efetiva em % ao ano</strong>
+            <span class="muted"
+              >Ex.: 13,65% a.a. É a taxa já resolvida, como a corretora informou.</span
+            >
+          </span>
+        </label>
+        @if (form.controls.rateMode.touched && form.controls.rateMode.invalid) {
+          <app-field-errors [messages]="['Diga como a taxa foi contratada.']" />
+        }
+      } @else {
+        <!-- Sem escolha a fazer: só existe um modo possível para este
+             indexador, e a tela diz qual e por quê em vez de omitir o
+             bloco. -->
+        <p class="single-mode">
+          <strong>Uma taxa efetiva em % ao ano.</strong>
+          {{ indexedUnavailableReason() }}
+        </p>
       }
-      <app-field-errors [messages]="error().fields['contractedRate'] ?? []" />
-    </div>
+      <app-field-errors [messages]="error().fields['rateMode'] ?? []" />
+    </fieldset>
+
+    @if (mode() === 'INDEXED') {
+      <div class="ui-field">
+        <label for="fi-index-percentage">Percentual do CDI contratado</label>
+        <div class="suffixed">
+          <input
+            id="fi-index-percentage"
+            type="text"
+            appDecimalMask
+            formControlName="indexPercentage"
+          />
+          <span class="suffix">% do CDI</span>
+        </div>
+        @if (indexedEcho()) {
+          <!-- O eco é onde o erro fica visível ANTES de salvar. -->
+          <span class="echo"
+            >Você contratou <strong>{{ indexedEcho() }}</strong
+            >.</span
+          >
+        }
+        <span class="hint">
+          O número do contrato, não uma taxa ao ano: um CDB a 115% do CDI se cadastra como
+          <strong>115</strong>. Não converta nada — quem resolve o rendimento é a série do CDI.
+        </span>
+        @if (
+          form.controls.indexPercentage.touched && form.controls.indexPercentage.errors;
+          as errors
+        ) {
+          <app-field-errors
+            [messages]="[
+              errors['required']
+                ? 'Informe o percentual do CDI contratado.'
+                : 'Use apenas números, com vírgula ou ponto decimal.',
+            ]"
+          />
+        }
+        <app-field-errors [messages]="error().fields['indexPercentage'] ?? []" />
+      </div>
+    } @else if (mode() === 'RESOLVED') {
+      <div class="ui-field">
+        <label for="fi-rate">Taxa efetiva contratada</label>
+        <div class="suffixed">
+          <input id="fi-rate" type="text" appDecimalMask formControlName="contractedRate" />
+          <span class="suffix">% ao ano</span>
+        </div>
+        @if (resolvedEcho()) {
+          <span class="echo"
+            >O papel rende <strong>{{ resolvedEcho() }}</strong
+            >.</span
+          >
+        }
+        <span class="hint">
+          A taxa já resolvida, em % ao ano — o número que a corretora informou como rendimento anual
+          do papel.
+        </span>
+        @if (
+          form.controls.contractedRate.touched && form.controls.contractedRate.errors;
+          as errors
+        ) {
+          <app-field-errors
+            [messages]="[
+              errors['required']
+                ? 'Informe a taxa efetiva contratada.'
+                : 'Use apenas números, com vírgula ou ponto decimal.',
+            ]"
+          />
+        }
+        <app-field-errors [messages]="error().fields['contractedRate'] ?? []" />
+      </div>
+    }
+
+    <!-- Não existe PATCH de aplicação na API: o conserto de um número errado é
+         excluir e cadastrar de novo. Dizer isso antes de salvar é mais barato
+         do que descobrir depois. -->
+    <p class="no-edit muted">
+      Depois de salvar, <strong>não há edição</strong>: corrigir a taxa, o percentual do CDI ou
+      qualquer outro campo é excluir a aplicação e cadastrá-la de novo. Confira os números agora.
+    </p>
 
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="dismissed.emit()">Cancelar</button>

@@ -41,6 +41,14 @@
       </p>
     }
 
+    <!-- O total é REAL e pode estar apurado só até onde a série do CDI
+         alcançou. O aviso vem da API e é renderizado como veio, colado no
+         número que ele qualifica — mesma regra do `staleMonthsWarning` da
+         série de patrimônio. -->
+    @if (coverageWarning(); as warning) {
+      <p class="ui-alert warning coverage" role="status">{{ warning }}</p>
+    }
+
     <!-- A base é mista, e dizer isso é o que impede a leitura errada: o número
          não é o que a carteira valeria se fosse vendida hoje. -->
     <p class="basis muted">

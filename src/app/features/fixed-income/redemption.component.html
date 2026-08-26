@@ -4,8 +4,8 @@
 >
   <p class="subject">
     <span appBadge="primary">{{ application().paperType }}</span>
-    {{ custodianName() }} · aplicado em {{ appliedOn() }} ·
-    {{ application().principal | money }}
+    {{ custodianName() }} · aplicado em {{ appliedOn() }} · {{ application().principal | money }} ·
+    {{ contracted() }}
   </p>
 
   @if (!confirming()) {
@@ -27,8 +27,37 @@
     </div>
   }
 
-  @if (error()) {
-    <p class="ui-alert is-negative" role="alert">{{ error() }}</p>
+  <!-- A recusa é exibida INTEIRA e com a moldura do que ela significa: a
+       frase da API nomeia as datas, que é a única parte que diz o que fazer.
+       409 e 503 são estados temporários e não erro de quem clicou, e por isso
+       nenhum dos dois se veste do vermelho de falha. -->
+  @if (error(); as failure) {
+    @if (failure.kind === 'coverage') {
+      <div class="ui-alert is-coverage" role="alert">
+        <strong>O resgate não foi registrado: falta CDI publicado até essa data.</strong>
+        <p>{{ failure.message }}</p>
+        <p class="muted">
+          Nada foi alterado — a aplicação continua ativa. A taxa costuma sair no dia útil seguinte;
+          até lá, a simulação continua respondendo com o que já está publicado.
+        </p>
+        <button type="button" appButton="secondary" size="sm" (click)="simulate()">
+          Simular de novo
+        </button>
+      </div>
+    } @else if (failure.kind === 'unavailable') {
+      <div class="ui-alert is-coverage" role="alert">
+        <strong>A série do CDI não respondeu agora.</strong>
+        <p>{{ failure.message }}</p>
+        <p class="muted">
+          O rendimento não foi calculado — e não é zero, é desconhecido. Nada foi alterado.
+        </p>
+        <button type="button" appButton="secondary" size="sm" (click)="simulate()">
+          Tentar de novo
+        </button>
+      </div>
+    } @else {
+      <p class="ui-alert is-negative" role="alert">{{ failure.message }}</p>
+    }
   }
 
   @if (loading()) {
@@ -46,7 +75,18 @@
       <div>
         <dt>
           Rendimento no período
-          <span class="note">{{ simulation.daysElapsed }} dias de aplicação</span>
+          <span class="note">
+            {{ simulation.daysElapsed }} dias de aplicação
+            <!-- AS DUAS CONTAGENS, cada uma com o que ela decide. O rendimento
+                 indexado acresce por dia ÚTIL (o CDI só é publicado em pregão);
+                 IOF e IR são tabelas por dias CORRIDOS. Exibir só uma faria
+                 parecer que a mesma contagem responde as duas coisas. -->
+            @if (simulation.businessDays !== null) {
+              <span class="business-days">
+                · {{ simulation.businessDays }} dias úteis de CDI acumulados
+              </span>
+            }
+          </span>
         </dt>
         <dd>{{ simulation.grossYield | money }}</dd>
       </div>
@@ -54,6 +94,16 @@
         <dt>Valor bruto</dt>
         <dd>{{ simulation.grossValue | money }}</dd>
       </div>
+
+      @if (coverage(); as coverage) {
+        <!-- A nota da série vem da API e é renderizada como veio. Fica DENTRO
+             da cascata, colada nos valores que ela qualifica, e ocupa a linha
+             INTEIRA: é uma frase, não um valor de coluna. -->
+        <div class="coverage" [class.is-partial]="!coverage.complete">
+          <dt>{{ coverage.complete ? 'Apurado com a série do CDI' : 'Valor parcial' }}</dt>
+          <dd>{{ coverage.note }}</dd>
+        </div>
+      }
 
       @if (!exempt()) {
         <div class="deduction">
@@ -102,6 +152,23 @@
         </button>
         <button type="button" appButton="danger" [disabled]="saving()" (click)="redeem()">
           {{ saving() ? 'Registrando…' : 'Confirmar resgate' }}
+        </button>
+      </div>
+    } @else if (partial()) {
+      <!-- Sem cobertura completa o resgate não é oferecido: a API o recusaria
+           com 409, e o valor acima ainda vai subir quando a série alcançar a
+           data. Um botão que existe só para ser recusado é pior do que a
+           explicação. -->
+      <p class="ui-alert is-coverage" role="status">
+        <strong>O resgate ainda não pode ser registrado nesta data.</strong>
+        O resgate grava valores finais, e a série do CDI ainda não alcançou o período inteiro —
+        registrar agora congelaria um valor menor que o devido. A simulação acima continua válida:
+        ela é o que já está publicado.
+      </p>
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="dismissed.emit()">Fechar</button>
+        <button type="button" appButton [disabled]="loading()" (click)="simulate()">
+          Simular de novo
         </button>
       </div>
     } @else {

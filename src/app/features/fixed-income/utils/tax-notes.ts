@@ -1,4 +1,8 @@
-import { PaperType } from '../../../core/models/fixed-income.models';
+import {
+  FixedIncomeApplication,
+  PaperType,
+  rateModeOf,
+} from '../../../core/models/fixed-income.models';
 
 /**
  * Textos que explicam a mordida de imposto na simulação de resgate.
@@ -47,6 +51,37 @@ export function formatRate(rate: string | null | undefined): string {
   const value = Number(rate);
   if (!Number.isFinite(value)) return rate;
   return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 4 }).format(value)}%`;
+}
+
+/**
+ * COMO A TAXA DESTE PAPEL SE ESCREVE — e é aqui que a confusão que motivou a
+ * feature é impedida na leitura.
+ *
+ * Papel INDEXED se escreve `115% do CDI`, NUNCA como percentual ao ano: a
+ * taxa efetiva de um indexado só existe em relação a um período, e `115%`
+ * seguido de "a.a." seria um rendimento de 115% ao ano — a mesma leitura
+ * errada que fazia alguém digitar 115 num campo de taxa efetiva.
+ *
+ * Papel RESOLVED se escreve `13,65% a.a.`, com o "a.a." presente: sem ele os
+ * dois números voltam a ser indistinguíveis na tela.
+ *
+ * `contractedRate` nulo não é dado faltando quando o modo é INDEXED, e por
+ * isso o modo é consultado ANTES do valor — inverter a ordem devolveria "—"
+ * para toda aplicação indexada.
+ */
+export function rateLabel(
+  application: Pick<
+    FixedIncomeApplication,
+    'rateMode' | 'contractedRate' | 'indexPercentage' | 'indexType'
+  >,
+): string {
+  if (rateModeOf(application) === 'INDEXED') {
+    const percentage = formatRate(application.indexPercentage);
+    return percentage === '—' ? '—' : `${percentage} do ${application.indexType}`;
+  }
+
+  const rate = formatRate(application.contractedRate);
+  return rate === '—' ? '—' : `${rate} a.a.`;
 }
 
 /**

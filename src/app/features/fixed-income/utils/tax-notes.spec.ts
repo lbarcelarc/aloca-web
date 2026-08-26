@@ -7,6 +7,7 @@ import {
   irBracketLabel,
   irNote,
   isExempt,
+  rateLabel,
 } from './tax-notes';
 
 describe('tax-notes', () => {
@@ -71,5 +72,58 @@ describe('tax-notes', () => {
   it('explica a isenção em vez de mostrar zero sem contexto', () => {
     expect(exemptionNote('LCI')).toContain('isenta de IR e de IOF');
     expect(exemptionNote('CDB')).toBe('');
+  });
+
+  describe('rateLabel', () => {
+    it('escreve o indexado como percentual do indexador, nunca ao ano', () => {
+      expect(
+        rateLabel({
+          rateMode: 'INDEXED',
+          contractedRate: null,
+          indexPercentage: '115.0000',
+          indexType: 'CDI',
+        }),
+      ).toBe('115% do CDI');
+    });
+
+    it('escreve a taxa resolvida com o "a.a." explícito', () => {
+      expect(
+        rateLabel({
+          rateMode: 'RESOLVED',
+          contractedRate: '13.6500',
+          indexPercentage: null,
+          indexType: 'CDI',
+        }),
+      ).toBe('13,65% a.a.');
+    });
+
+    /**
+     * `rateMode` ausente é RESOLVED: é o default da API, e é o que responde
+     * para toda linha gravada antes do CDI indexado.
+     */
+    it('trata rateMode ausente como taxa resolvida', () => {
+      expect(
+        rateLabel({
+          contractedRate: '11.0000',
+          indexPercentage: null,
+          indexType: 'PREFIXADO',
+        }),
+      ).toBe('11% a.a.');
+    });
+
+    /**
+     * Pelo negativo: o modo é consultado ANTES do valor. Invertida a ordem,
+     * `contractedRate` nulo devolveria "—" para toda aplicação indexada.
+     */
+    it('não devolve travessão só porque não há taxa efetiva num indexado', () => {
+      expect(
+        rateLabel({
+          rateMode: 'INDEXED',
+          contractedRate: null,
+          indexPercentage: '110.5000',
+          indexType: 'CDI',
+        }),
+      ).toBe('110,5% do CDI');
+    });
   });
 });

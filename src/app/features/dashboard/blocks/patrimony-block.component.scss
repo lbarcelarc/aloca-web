@@ -57,3 +57,12 @@ ul.legend li {
 .legend strong {
   font-variant-numeric: tabular-nums;
 }
+
+/**
+ * O aviso de cobertura fica entre o número e a nota de base: qualifica o
+ * total, e um aviso abaixo da explicação de base seria lido como rodapé.
+ */
+.coverage {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+}

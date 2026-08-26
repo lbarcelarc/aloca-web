@@ -59,6 +59,16 @@ dl.cascade dd {
   font-size: 1.125rem;
   font-weight: 700;
 }
+/**
+ * O aviso do resgate irreversível. É vermelho de propósito: ali a ação é
+ * destrutiva e definitiva.
+ *
+ * NÃO confundir com `.is-coverage` abaixo — cobertura incompleta e série fora
+ * do ar são estados TEMPORÁRIOS do mundo, não erro de quem clicou, e pintá-los
+ * de vermelho diria que alguém fez algo errado. Foi o que aconteceu quando
+ * estes blocos nasceram reusando esta classe: o `.warning` daqui é local do
+ * componente e sobrescrevia o âmbar do `ui-alert warning` global.
+ */
 .warning {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
@@ -67,4 +77,69 @@ dl.cascade dd {
   background: var(--negative-soft);
   color: var(--negative);
   font-size: 0.875rem;
+}
+
+/** A segunda contagem de dias, ao lado da primeira e nunca no lugar dela. */
+.business-days {
+  white-space: nowrap;
+}
+
+/**
+ * Até onde a série do indexador alcançou. É linha da própria cascata — o
+ * número e a qualificação dele são a mesma leitura —, mas ocupa a largura
+ * INTEIRA: a coluna de valores é estreita e `nowrap`, e a nota da API é uma
+ * frase de uma linha e meia. Em duas colunas ela vazava para fora do modal.
+ */
+dl.cascade > div.coverage {
+  display: block;
+}
+
+dl.cascade .coverage {
+  dt {
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  dd {
+    margin-top: 0.15rem;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-align: left;
+    white-space: normal;
+  }
+
+  &.is-partial {
+    dt,
+    dd {
+      color: var(--warning);
+    }
+  }
+}
+
+/**
+ * Cobertura incompleta e série indisponível: âmbar, nunca vermelho. Os dois
+ * passam sozinhos — a taxa sai no dia útil seguinte — e nada foi alterado.
+ */
+.ui-alert.is-coverage {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warning);
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0.5rem 0 0;
+  }
+
+  .muted {
+    color: inherit;
+    opacity: 0.85;
+  }
+
+  button {
+    margin-top: 0.75rem;
+  }
 }

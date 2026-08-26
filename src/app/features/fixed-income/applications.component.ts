@@ -18,7 +18,8 @@ import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { ApplicationFormComponent, today } from './application-form.component';
 import { RedemptionComponent } from './redemption.component';
 import { FixedIncomeService } from './services/fixed-income.service';
-import { formatRate, isExempt } from './utils/tax-notes';
+import { isExempt, rateLabel } from './utils/tax-notes';
+import { rateModeOf } from '../../core/models/fixed-income.models';
 import { CardComponent } from '../../shared/components/card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
@@ -88,8 +89,23 @@ export class ApplicationsComponent {
     this.applications().filter((application) => application.status === 'RESGATADA'),
   );
 
-  protected readonly rate = formatRate;
+  /**
+   * A frase da taxa, escolhida pelo MODO — `115% do CDI` num indexado,
+   * `13,65% a.a.` num de taxa resolvida. A listagem não pode assumir que há
+   * taxa efetiva: `contractedRate` chega nulo em papel indexado, e imprimi-lo
+   * direto daria "—" para toda aplicação de CDI.
+   */
+  protected readonly rate = rateLabel;
   protected readonly exempt = isExempt;
+
+  /**
+   * O indexador embaixo da taxa — e VAZIO no papel indexado, onde a frase
+   * principal já o nomeia ("115% do CDI"). Repetir "CDI" logo abaixo faria a
+   * célula parecer duas informações quando é uma.
+   */
+  protected rateSub(application: FixedIncomeApplication): string {
+    return rateModeOf(application) === 'INDEXED' ? '' : application.indexType;
+  }
 
   constructor() {
     this.custodians.ensureLoaded();

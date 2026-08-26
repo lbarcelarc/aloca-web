@@ -25,6 +25,12 @@
   }
 } @else {
   <h2 class="section">Ativas</h2>
+  <!-- Onde alguém procuraria "editar": a API não tem PATCH de aplicação, e a
+       tela diz o que fazer no lugar em vez de deixar a pessoa caçar o botão. -->
+  <p class="no-edit muted">
+    Uma aplicação não se edita: para corrigir a taxa, o percentual do CDI ou qualquer outro campo,
+    exclua e cadastre de novo.
+  </p>
   @if (active().length === 0) {
     <p class="muted">Nenhuma aplicação ativa.</p>
   } @else {
@@ -54,8 +60,14 @@
               <td>{{ date(application.applicationDate) }}</td>
               <td class="numeric">{{ application.principal | money }}</td>
               <td class="numeric">
-                {{ rate(application.contractedRate) }}
-                <span class="sub">{{ application.indexType }}</span>
+                <!-- A frase inteira vem de `rateLabel`: papel indexado se
+                     escreve "115% do CDI" e NUNCA como percentual ao ano — a
+                     taxa efetiva de um indexado só existe em relação a um
+                     período. -->
+                {{ rate(application) }}
+                @if (rateSub(application); as sub) {
+                  <span class="sub">{{ sub }}</span>
+                }
               </td>
               <td class="numeric">
                 <!-- A lista da API não traz valor acumulado: cada linha
@@ -67,6 +79,15 @@
                   } @else if (value.simulation; as simulation) {
                     {{ simulation.grossValue | money }}
                     <span class="sub"> líquido hoje: {{ simulation.netValue | money }} </span>
+                    <!-- Cobertura incompleta: o número é REAL, e é parcial. A
+                         nota da API vai junto do valor, não num rodapé — sem
+                         ela um valor apurado até anteontem se lê como o de
+                         hoje. -->
+                    @if (simulation.coverage; as coverage) {
+                      @if (!coverage.complete) {
+                        <span class="partial">Parcial · {{ coverage.note }}</span>
+                      }
+                    }
                   } @else {
                     <span class="muted" title="Não foi possível calcular agora">—</span>
                   }
@@ -160,8 +181,9 @@
       <strong>{{ application.paperType }}</strong> ({{ custodianName(application.custodianId) }})?
     </p>
     <p class="muted">
-      Serve para desfazer um cadastro errado. Para registrar a saída do dinheiro, use "Simular
-      resgate" — o resgate guarda os valores e o imposto retido.
+      Serve para desfazer um cadastro errado — e é também como se corrige um número, já que a
+      aplicação não tem edição: exclua esta e cadastre de novo com o valor certo. Para registrar a
+      saída do dinheiro, use "Simular resgate", que guarda os valores e o imposto retido.
     </p>
     <div class="ui-form-actions">
       <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>
