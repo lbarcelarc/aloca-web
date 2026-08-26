@@ -400,9 +400,9 @@ export class TransactionsComponent {
   protected onTransferred(): void {
     this.closeTransfer();
     this.actionError.set('');
-    // A transferência muda o saldo das duas contas: a lista em memória
-    // ficaria desatualizada nos dois lados sem este recarregamento.
-    this.accounts.list().subscribe({ error: () => undefined });
+    // A transferência muda o saldo das DUAS contas, e a lista em memória é
+    // recarregada pelo `refreshOnWriteInterceptor`: aqui só resta recarregar
+    // o que é desta tela.
     this.reload();
   }
 

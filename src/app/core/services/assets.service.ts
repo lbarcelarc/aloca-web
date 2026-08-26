@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CacheRegistry, ServerCache } from '../cache/server-cache';
 import { Asset, CreateAssetPayload, UpdateAssetPayload } from '../models/portfolio.models';
 
 /**
@@ -10,7 +11,7 @@ import { Asset, CreateAssetPayload, UpdateAssetPayload } from '../models/portfol
  * `assetId` solto — operações, posições e renda fixa entram por aí.
  */
 @Injectable({ providedIn: 'root' })
-export class AssetsService {
+export class AssetsService implements ServerCache {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/assets`;
 
@@ -18,6 +19,19 @@ export class AssetsService {
   readonly assets = this.assetsSignal.asReadonly();
 
   private loaded = false;
+
+  constructor() {
+    inject(CacheRegistry).register(this);
+  }
+
+  /**
+   * Recarga disparada por qualquer escrita do app — ver `CacheRegistry`. A
+   * importação da B3 cria ativo que não passou por esta tela.
+   */
+  refreshAfterWrite(): void {
+    if (!this.loaded) return;
+    this.list().subscribe({ error: () => undefined });
+  }
 
   list(): Observable<Asset[]> {
     return this.http.get<Asset[]>(this.url).pipe(

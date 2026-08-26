@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CacheRegistry, ServerCache } from '../cache/server-cache';
 import { Category, CreateCategoryPayload, UpdateCategoryPayload } from '../models/cash-flow.models';
 
 /**
@@ -16,7 +17,7 @@ import { Category, CreateCategoryPayload, UpdateCategoryPayload } from '../model
  * desarquivá-las, e ela compartilha este signal com quem lança.
  */
 @Injectable({ providedIn: 'root' })
-export class CategoriesService {
+export class CategoriesService implements ServerCache {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/categories`;
 
@@ -31,6 +32,18 @@ export class CategoriesService {
   private readonly active = computed(() => this.categories().filter((item) => !item.archivedAt));
 
   private loaded = false;
+  /** O último recorte pedido, para a recarga manter o que a tela mostrava. */
+  private includedArchived = false;
+
+  constructor() {
+    inject(CacheRegistry).register(this);
+  }
+
+  /** Recarga disparada por qualquer escrita do app — ver `CacheRegistry`. */
+  refreshAfterWrite(): void {
+    if (!this.loaded) return;
+    this.list(this.includedArchived).subscribe({ error: () => undefined });
+  }
 
   /**
    * `includeArchived` é a string exata que a API espera; ela ignora '1'/'yes'
@@ -41,6 +54,7 @@ export class CategoriesService {
     const params = includeArchived
       ? new HttpParams().set('includeArchived', 'true')
       : new HttpParams();
+    this.includedArchived = includeArchived;
     return this.http.get<Category[]>(this.url, { params }).pipe(
       tap((categories) => {
         this.categoriesSignal.set(categories);

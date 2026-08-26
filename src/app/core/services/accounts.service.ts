@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CacheRegistry, ServerCache } from '../cache/server-cache';
 import {
   Account,
   AccountEntity,
@@ -25,7 +26,7 @@ import {
  * compartilha este signal com quem lança.
  */
 @Injectable({ providedIn: 'root' })
-export class AccountsService {
+export class AccountsService implements ServerCache {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/accounts`;
 
@@ -55,6 +56,23 @@ export class AccountsService {
   private loaded = false;
   /** O último recorte pedido, para o refresh depois de escrever manter o mesmo. */
   private includedArchived = false;
+
+  constructor() {
+    inject(CacheRegistry).register(this);
+  }
+
+  /**
+   * TODA escrita do app recarrega esta lista, não só as daqui.
+   *
+   * O saldo e a dívida são derivados de lançamento e operação, que são
+   * escritos por outros serviços: sem isto, Faturas mostrava a dívida de
+   * antes da compra que o usuário acabou de salvar. Quem dispara é o
+   * `refreshOnWriteInterceptor` — nenhuma tela precisa lembrar.
+   */
+  refreshAfterWrite(): void {
+    if (!this.loaded) return;
+    this.refresh();
+  }
 
   /**
    * `includeArchived` é a string exata que a API espera — ela ignora '1' e
@@ -101,9 +119,14 @@ export class AccountsService {
    *
    * Quem chama recebe a entidade crua, que é o suficiente para o único uso
    * fora daqui: pegar o `id` recém-criado e selecioná-lo no formulário.
+   *
+   * A RECARGA NÃO ESTÁ MAIS AQUI, e não porque deixou de ser necessária: ela
+   * passou para o `refreshOnWriteInterceptor`, que faz o mesmo para as
+   * escritas dos OUTROS serviços — que também mexem em saldo. Repetir aqui
+   * seria uma segunda busca pela mesma resposta.
    */
   create(payload: CreateAccountPayload): Observable<AccountEntity> {
-    return this.http.post<AccountEntity>(this.url, payload).pipe(tap(() => this.refresh()));
+    return this.http.post<AccountEntity>(this.url, payload);
   }
 
   /**
@@ -112,9 +135,7 @@ export class AccountsService {
    * isso em vez de descartar.
    */
   update(id: string, payload: UpdateAccountPayload): Observable<AccountUpdateResult> {
-    return this.http
-      .patch<AccountUpdateResult>(`${this.url}/${id}`, payload)
-      .pipe(tap(() => this.refresh()));
+    return this.http.patch<AccountUpdateResult>(`${this.url}/${id}`, payload);
   }
 
   /** Meses de fatura do cartão, do mais novo para o mais antigo (`YYYY-MM-01`). */
@@ -128,15 +149,11 @@ export class AccountsService {
   }
 
   archive(id: string): Observable<AccountEntity> {
-    return this.http
-      .post<AccountEntity>(`${this.url}/${id}/archive`, {})
-      .pipe(tap(() => this.refresh()));
+    return this.http.post<AccountEntity>(`${this.url}/${id}/archive`, {});
   }
 
   unarchive(id: string): Observable<AccountEntity> {
-    return this.http
-      .post<AccountEntity>(`${this.url}/${id}/unarchive`, {})
-      .pipe(tap(() => this.refresh()));
+    return this.http.post<AccountEntity>(`${this.url}/${id}/unarchive`, {});
   }
 
   /** Só conta sem lançamento; com histórico a API responde 409 pedindo arquivar. */
@@ -150,7 +167,33 @@ export class AccountsService {
     );
   }
 
+  /**
+   * Uma recarga por vez. Uma escrita só devolve uma resposta, mas duas em
+   * sequência curta (salvar e marcar como pago) chegariam com a busca
+   * anterior ainda no ar — e a resposta mais antiga poderia chegar por
+   * último, devolvendo à tela justamente o estado que a segunda escrita
+   * mudou. Quem chega durante a busca marca `pendente` e ela é refeita uma
+   * vez ao fim.
+   */
+  private refreshing = false;
+  private pendingRefresh = false;
+
   private refresh(): void {
-    this.list(this.includedArchived).subscribe({ error: () => undefined });
+    if (this.refreshing) {
+      this.pendingRefresh = true;
+      return;
+    }
+    this.refreshing = true;
+    this.list(this.includedArchived).subscribe({
+      next: () => undefined,
+      error: () => undefined,
+      complete: () => {
+        this.refreshing = false;
+        if (this.pendingRefresh) {
+          this.pendingRefresh = false;
+          this.refresh();
+        }
+      },
+    });
   }
 }

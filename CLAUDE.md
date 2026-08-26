@@ -501,6 +501,32 @@ Consequências práticas:
 - O gráfico de projeção exibe a premissa usada (a taxa de retorno informada) visível
   na tela, ao lado do resultado — nunca escondida atrás da curva.
 
+### Depois de escrever, o que está em memória é recarregado sozinho
+
+As listas de raiz (contas, categorias, corretoras, ativos) vivem em signal porque o
+cold start do Render torna caro recarregar a cada navegação. O preço disso é que
+elas são lidas por telas que NÃO as escreveram — e **saldo e dívida são derivados
+de lançamento e de operação**, escritos por outros serviços.
+
+Isso já mordeu: em 25/08/2026, salvar uma compra de R$ 1.200,00 em 12x deixava
+Faturas dizendo "Dívida no cartão R$ 0,00" ao lado de uma fatura de R$ 100,00. A
+invalidação era manual — três `list()` na mão no app inteiro — e o esquecimento não
+quebrava teste nenhum: a tela renderiza igual, só que com o número de antes.
+
+Hoje quem garante é o **`refreshOnWriteInterceptor`**: TODA escrita bem-sucedida
+recarrega TODOS os caches registrados no `CacheRegistry`. Consequências:
+
+- **Não escreva `list()` na mão depois de gravar.** Vira uma segunda busca pela
+  mesma resposta.
+- **A exceção é que precisa ser escrita**, em `SEM_EFEITO_EM_CACHE` — rota de
+  sessão, simulação, conferência de importação. Uma rota de escrita nova, de uma
+  feature que ainda não existe, já nasce coberta, e isso é a propriedade: o padrão
+  é invalidar.
+- **`GET` sai antes de tudo**, e é o que impede o laço — a recarga é uma leitura.
+- Cache novo em `core/` implementa `ServerCache` e se registra no construtor;
+  `refreshAfterWrite()` é no-op enquanto a lista nunca foi carregada, senão o
+  `POST /auth/login` buscaria contas antes de existir sessão.
+
 ## Regras de produto que a UI precisa respeitar
 
 - **Não existe alerta de concentração, e a ausência é deliberada.** Ele era calculado

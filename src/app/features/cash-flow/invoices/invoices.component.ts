@@ -337,8 +337,9 @@ export class InvoicesComponent {
           this.paid.set(
             'Pagamento lançado como transferência PENDENTE. Marque como paga em Lançamentos quando o dinheiro sair da conta.',
           );
+          // A dívida do cartão vem da lista de contas, e ela é recarregada
+          // pelo `refreshOnWriteInterceptor` — não é papel desta tela lembrar.
           this.loadInvoice(this.month());
-          this.accounts.list().subscribe({ error: () => undefined });
         },
         error: (error: unknown) => {
           this.paying.set(false);

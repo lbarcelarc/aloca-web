@@ -11,6 +11,7 @@ import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
+import { refreshOnWriteInterceptor } from './core/interceptors/refresh-on-write.interceptor';
 import { requestStatusInterceptor } from './core/interceptors/request-status.interceptor';
 import { routes } from './app.routes';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -20,9 +21,18 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideRouter(routes, withComponentInputBinding()),
-    // Ordem importa: o contador de requisições envolve a chamada inteira,
-    // inclusive a retentativa disparada pelo interceptor de auth.
-    provideHttpClient(withInterceptors([requestStatusInterceptor, authInterceptor])),
+    /**
+     * Ordem importa. O contador de requisições envolve a chamada inteira,
+     * inclusive a retentativa disparada pelo interceptor de auth — por isso
+     * vem primeiro.
+     *
+     * A recarga depois de escrever vem DEPOIS do auth: assim ela vê a
+     * resposta da requisição que de fato deu certo, e não a primeira, que
+     * pode ter tomado 401 e sido refeita com o token novo.
+     */
+    provideHttpClient(
+      withInterceptors([requestStatusInterceptor, authInterceptor, refreshOnWriteInterceptor]),
+    ),
     // Instancia o AuthService antes da primeira navegação: é ele quem hidrata
     // o AuthState a partir do localStorage. Sem isso, um F5 direto numa rota
     // protegida faz o guard rodar com o estado ainda vazio e expulsar para o
