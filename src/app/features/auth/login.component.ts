@@ -7,6 +7,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { FieldErrorsComponent } from '../../shared/components/field-errors.component';
 import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
+import { ControlA11yDirective } from '../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../shared/a11y/form-a11y.directive';
 
 const FIELDS = ['email', 'password'] as const;
 
@@ -14,6 +16,8 @@ const FIELDS = ['email', 'password'] as const;
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     ReactiveFormsModule,
     RouterLink,
     ColdStartNoticeComponent,

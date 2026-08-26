@@ -1,6 +1,13 @@
 .field-errors {
+  /* Sem marcador de lista: o glifo de atenção faz esse papel, e dois
+     marcadores na mesma linha viram ruído. */
   margin: var(--space-1) 0 0;
-  padding-left: var(--space-4);
+  padding-left: 0;
+  list-style: none;
   color: var(--negative);
   font-size: var(--text-sm);
+}
+
+.mark {
+  font-style: normal;
 }

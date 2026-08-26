@@ -302,6 +302,31 @@
   }
 }
 
+/**
+ * A APARÊNCIA DE UM CONTROLE, SEPARADA DO LAYOUT DO CAMPO.
+ *
+ * Estava só dentro de `.ui-field`, então todo controle fora de um campo
+ * rotulado — o filtro "Conta" de Lançamentos é o caso — caía no widget cru do
+ * navegador: Arial, borda `rgb(133,133,133)`, cantos retos e 19px de altura
+ * ao lado de botões de 39px. Agora `.ui-control` carrega a aparência e pode
+ * ser usada solta; `.ui-field` continua cuidando de rótulo, dica e erro.
+ */
+.ui-control,
+.ui-field :is(input, select, textarea) {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: var(--text-base);
+
+  &:disabled {
+    background: var(--surface-sunken);
+    color: var(--text-muted);
+  }
+}
+
 .ui-field {
   display: flex;
   flex-direction: column;
@@ -314,23 +339,6 @@
     font-weight: 600;
   }
 
-  input,
-  select,
-  textarea {
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    background: var(--surface-card);
-    color: var(--text-strong);
-    font-family: inherit;
-    font-size: var(--text-base);
-
-    &:disabled {
-      background: var(--surface-sunken);
-      color: var(--text-muted);
-    }
-  }
-
   .hint {
     margin-top: var(--space-1);
     color: var(--text-muted);
@@ -338,11 +346,66 @@
   }
 }
 
+/**
+ * O CAMPO INVÁLIDO PRECISA DIZER ISSO SOZINHO.
+ *
+ * Medido antes: a borda do campo com erro era `rgb(59,66,80)` — idêntica à do
+ * campo válido. O único sinal era a mensagem, que em Categoria caía 52px
+ * abaixo do controle, depois da dica.
+ *
+ * O anel é `box-shadow: inset`, não `border-width` nem `outline`, por dois
+ * motivos: largura de borda empurraria o layout a cada erro, e `outline` é do
+ * foco — as duas marcas precisam poder aparecer JUNTAS, num campo inválido
+ * que está focado.
+ *
+ * A cor não está sozinha (1.4.1): o anel tem espessura própria, e a mensagem
+ * abaixo traz o glifo ⚠ e a frase. Quem não distingue vermelho continua com
+ * dois sinais.
+ */
+.ui-field :is(input, select, textarea).is-invalid {
+  border-color: var(--negative);
+  box-shadow: inset 0 0 0 2px var(--negative);
+}
+
 .ui-form-actions {
   display: flex;
   gap: var(--space-3);
   justify-content: flex-end;
   margin-top: var(--space-6);
+}
+
+/**
+ * A AÇÃO PRIMÁRIA DO DIÁLOGO NÃO SAI DA TELA.
+ *
+ * Medido antes de mexer: no formulário de lançamento (9 campos) o "Salvar"
+ * ficava em y=984 num viewport de 667 — 317px abaixo da dobra, dentro de um
+ * cartão que rola sozinho, dentro de uma página que também rola. Na
+ * transferência, cartão de 651px em viewport de 723px, "Salvar" invisível ao
+ * abrir. Só o de conta (4 campos) cabia.
+ *
+ * A regra vale para TODOS os diálogos, e não a partir de um número de campos.
+ * Um limiar ("6 ou mais") faria a ação primária mudar de lugar de um diálogo
+ * para outro conforme o formulário crescesse — e a pessoa passaria a procurar
+ * o botão em vez de saber onde ele está. Em diálogo curto o `sticky` não faz
+ * nada: sem rolagem, o elemento fica no fluxo, no mesmo lugar de sempre.
+ *
+ * Mora aqui, e não em `modal.component.scss`, porque o conteúdo é projetado:
+ * ele carrega o atributo de encapsulamento de QUEM abriu o diálogo, não o do
+ * `app-modal`, e a folha do componente não o alcançaria.
+ *
+ * As margens negativas sangram a faixa até as bordas do cartão — com o
+ * padding do cartão de cada lado, a barra terminaria antes deles e o
+ * conteúdo passaria por baixo pelas frestas.
+ */
+app-modal .ui-form-actions {
+  position: sticky;
+  /* O deslocamento negativo cola a faixa no fim do padding do cartão. */
+  bottom: calc(-1 * var(--space-6));
+  z-index: 1;
+  margin: var(--space-6) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface-card);
 }
 
 /**

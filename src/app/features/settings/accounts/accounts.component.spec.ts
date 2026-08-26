@@ -165,6 +165,55 @@ describe('AccountsComponent', () => {
    * Só um teste que lê o `textContent` pega isso: os dados existiam no
    * componente o tempo todo.
    */
+  /**
+   * O campo é pt-BR e a API manda escala fixa com PONTO. Sem conversão na
+   * abertura, editar uma conta de R$ 1.234,56 mostrava `1234.56` numa tela em
+   * que todo o resto é `R$ 1.234,56` — e o ponto só virava vírgula depois da
+   * primeira tecla, o que faz a pessoa duvidar se aquilo é decimal ou milhar
+   * justamente no único valor de caixa que o sistema não recalcula.
+   */
+  describe('saldo inicial ao abrir a edição', () => {
+    const CONTA = {
+      id: 'acc-9',
+      name: 'Conta corrente',
+      type: 'CHECKING',
+      closingDay: null,
+      dueDay: null,
+      initialBalance: '1234.56',
+      initialDate: '2026-08-01',
+      paidIncome: '0.00',
+      paidExpense: '0.00',
+      transfersIn: '0.00',
+      transfersOut: '0.00',
+      currentBalance: '1234.56',
+      disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+      archivedAt: null,
+    };
+
+    function abrirEdicao(): HTMLInputElement {
+      TestBed.inject(AccountsService).list().subscribe();
+      http
+        .match((r) => r.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) => r.flush([CONTA]));
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      [...element.querySelectorAll('button')]
+        .find((b) => (b.textContent ?? '').trim() === 'Editar')!
+        .click();
+      fixture.detectChanges();
+      return element.querySelector<HTMLInputElement>('#account-balance')!;
+    }
+
+    it('abre no formato da tela, não no da API', () => {
+      const campo = abrirEdicao();
+
+      expect(campo.value).toBe('1.234,56');
+      // Pelo negativo: o formato cru da API não pode aparecer no campo.
+      expect(campo.value).not.toBe('1234.56');
+      expect(campo.value).not.toContain('.56');
+    });
+  });
+
   describe('cartão: o que a dívida não contou', () => {
     const CARTAO = {
       id: 'card-1',

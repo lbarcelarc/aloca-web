@@ -23,6 +23,8 @@ import {
 } from '../../../shared/format/decimal-input';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { Transaction } from '../../../core/models/cash-flow.models';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 /**
  * Transferência entre contas próprias.
@@ -43,6 +45,8 @@ import { Transaction } from '../../../core/models/cash-flow.models';
   selector: 'app-transfer-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     ReactiveFormsModule,
     ModalComponent,
     FieldErrorsComponent,

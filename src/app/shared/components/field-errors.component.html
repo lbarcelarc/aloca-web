@@ -1,7 +1,13 @@
 @if (messages().length) {
-  <ul class="field-errors">
+  <!-- `role="alert"` faz a mensagem ser ANUNCIADA quando aparece. Sem ele o
+       submit inválido era silencioso para leitor de tela: o texto entrava no
+       DOM e nada avisava. -->
+  <ul class="field-errors" role="alert">
     @for (message of messages(); track message) {
-      <li>{{ message }}</li>
+      <!-- O glifo não é enfeite: é o sinal que não depende de enxergar
+           vermelho (1.4.1). `aria-hidden` porque a frase já diz tudo — sem
+           ele o leitor lê "sinal de atenção" antes de cada erro. -->
+      <li><span class="mark" aria-hidden="true">⚠</span> {{ message }}</li>
     }
   </ul>
 }

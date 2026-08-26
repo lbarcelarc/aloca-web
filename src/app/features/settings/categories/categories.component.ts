@@ -16,11 +16,15 @@ import {
   categoryColor,
   suggestCategoryColor,
 } from '../../../shared/format/category-color';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 @Component({
   selector: 'app-categories',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     ReactiveFormsModule,
     ModalComponent,
     FieldErrorsComponent,

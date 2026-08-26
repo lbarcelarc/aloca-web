@@ -709,6 +709,88 @@ timezone)"`. Devolve o usuário inteiro.
   hoje é só leitura, e isso deixou de ser contorno de limitação da API: é
   trabalho ainda não feito.
 
+## Acessibilidade e casca — o que é garantia estrutural
+
+Fechado a partir de auditoria medida na produção (26/08/2026). O que está aqui
+é regra, não preferência: cada item tem teste e cada teste morreu por mutação.
+
+**A BARRA INFERIOR NÃO SOBREPÕE O CONTEÚDO — ela é linha do layout.** Abaixo de
+900px a casca é uma coluna de `100dvh` (cabeçalho, corpo que rola, barra), e
+quem rola é `.shell-content`. Antes a barra era `fixed` e o conteúdo reservava
+espaço com `padding-bottom`: isso resolve só o FIM da página, e o defeito não
+estava lá. Medido no estado vazio de Lançamentos: o botão "Novo lançamento"
+caía 12px por baixo da barra no meio da tela, e `elementFromPoint` na base dele
+devolvia o item de NAVEGAÇÃO — tocar na ação principal levava para outro
+destino. Sumia ao rolar, então parecia intermitente. `min-height: 0` no
+`.shell-body` é o que permite o filho encolher; sem ele a coluna estoura os
+100dvh e a barra sai da tela. O botão flutuante CONTINUA sobreposição, e por
+isso continua com reserva no fim.
+
+**O diálogo torna o fundo `inert` e trava a rolagem.** O ciclo de Tab já
+existia e funciona — a auditoria disse que não, e estava errada: a medição
+tinha dado `.focus()` num link do cabeçalho antes de contar as tabulações.
+O que faltava de verdade: `inert` (o ciclo de Tab não cobre clique, `.focus()`
+de terceiros, ⌘F nem cursor virtual de leitor de tela) e trava de rolagem. É
+ATRIBUTO, não a propriedade `.inert`: o jsdom não implementa a propriedade, e
+usá-la daria teste verde sobre página sem efeito. A varredura sobe a árvore
+marcando IRMÃOS do caminho — o diálogo é descendente da tela que o abriu, e
+marcar ancestral o apagaria junto.
+
+⚠️ **`keydown.tab` do Angular casa APENAS com Tab sem modificador.** O ramo de
+shift+Tab do ciclo existia e nunca era chamado: faltava
+`(document:keydown.shift.tab)`. Teste de navegador não pegou — com o foco no
+meio de um formulário longo, oito shift+Tabs andam para trás sem alcançar a
+borda. Quem pegou foi o teste que dispara a tecla NA primeira borda.
+
+**Campo inválido diz isso sozinho, e não só com cor.** `ControlA11yDirective`
+casa com `[formControlName]` e dá `aria-invalid`, a classe `is-invalid` (anel
+`box-shadow: inset` — não `border-width`, que empurraria o layout, nem
+`outline`, que é do foco e precisa poder aparecer junto) e o
+`aria-describedby`. `FormA11yDirective` leva o foco ao primeiro inválido no
+submit. As mensagens têm `role="alert"` e o glifo ⚠, que é o sinal que não
+depende de enxergar vermelho. Cada formulário precisa IMPORTAR as diretivas —
+é o preço do standalone.
+
+⚠️ **`aria-describedby` é recalculado por `MutationObserver`, não por
+`effect`.** Um campo tem DOIS `app-field-errors`: o local, dentro de um `@if`
+que só existe depois do toque, e o das mensagens da API, sempre presente e
+quase sempre vazio. Fixando os ids uma vez só, a ligação apontava para o
+segundo — medido na tela: resolvia, e o texto descrito vinha VAZIO. Com
+`effect` também não funcionou: a ordem da detecção de mudanças não garante que
+o `@if` já materializou o nó. Só entram elementos COM texto.
+
+⚠️ **`NgControl.control` é `null` no construtor da diretiva** — `formControlName`
+só resolve depois do primeiro `ngOnChanges`. A assinatura de `control.events`
+mora no `ngOnInit`; no construtor ela nunca acontecia, com build verde.
+
+**A ação primária do diálogo é `sticky` no rodapé, em TODOS os diálogos.** Não
+a partir de um número de campos: um limiar faria o botão mudar de lugar entre
+diálogos conforme o formulário crescesse. Em diálogo curto o `sticky` não faz
+nada. Medido antes: no lançamento (9 campos) o "Salvar" ficava em y=984 num
+viewport de 667. A regra mora em `styles.scss`, não no componente — conteúdo
+projetado carrega o atributo de encapsulamento de QUEM abriu o diálogo.
+
+**As três abas de Lançamentos carregam o mês, Faturas inclusive.** Faturas não
+USA o mês, e era por isso que o link nascera sem ele: a ida apagava o `?month`
+e a volta caía no mês corrente, com a mesma tela e outros números. A barra
+inferior e a lateral continuam sem mês de propósito — são destinos de topo.
+
+**`.ui-control` carrega a aparência de um controle, separada do layout do
+campo.** Estava só dentro de `.ui-field`, então todo controle fora de um campo
+rotulado caía no widget cru do navegador: o filtro "Conta" de Lançamentos
+media Arial, borda `rgb(133,133,133)`, cantos retos e 19px ao lado de botões
+de 39px.
+
+**Campo de dinheiro abre no formato da TELA.** `toDisplayDecimal` na
+inicialização: sem ele o saldo inicial abria `1234.56` numa tela toda em
+`R$ 1.234,56`, e só virava vírgula depois da primeira tecla.
+
+**DÍVIDA DECLARADA — os 16 valores de espaçamento fora da grade de 4** (`.block`
+com 17.6/22.4px, `.ui-figure` com 2.4/13/14.4px, `li` com 5.6px, `p.muted` com
+15px) continuam lá. São `rem` escritos à mão convivendo com os tokens
+`--space-*`; mexer neles é decisão de sistema, não conserto, e ficou para a
+rodada de direção visual.
+
 ## Testes
 
 **Feature de tela exige pelo menos um teste que leia o DOM RENDERIZADO.** Não

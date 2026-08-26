@@ -9,7 +9,15 @@
   @if (accounts.active().length > 1) {
     <label class="account-filter">
       <span class="ui-stamp">Conta</span>
-      <select [value]="accountId()" (change)="pickAccount($any($event.target).value)">
+      <!-- `ui-control` é o que dá a este `select` a mesma aparência dos
+           demais: fora de um `.ui-field`, ele não recebia regra nenhuma e
+           renderizava como widget do navegador — Arial, borda cinza do
+           sistema e 19px de altura ao lado de botões de 39px. -->
+      <select
+        class="ui-control"
+        [value]="accountId()"
+        (change)="pickAccount($any($event.target).value)"
+      >
         <option value="">Todas as contas</option>
         @for (account of accounts.active(); track account.id) {
           <option [value]="account.id">{{ account.name }}</option>

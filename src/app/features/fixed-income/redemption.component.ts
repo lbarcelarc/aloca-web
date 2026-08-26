@@ -31,6 +31,7 @@ import { today } from './application-form.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { BadgeDirective } from '../../shared/directives/badge.directive';
 import { TermComponent } from '../../shared/components/term.component';
+import { ControlA11yDirective } from '../../shared/a11y/control-a11y.directive';
 
 /**
  * Simulação de resgate e, a partir dela, o resgate efetivo.
@@ -69,6 +70,7 @@ import { TermComponent } from '../../shared/components/term.component';
   selector: 'app-redemption',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
     TermComponent,
     ReactiveFormsModule,
     ModalComponent,

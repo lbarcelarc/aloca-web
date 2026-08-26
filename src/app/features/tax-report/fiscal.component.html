@@ -51,10 +51,25 @@
     }
 
     <!-- Diz o ano em vez de "Exportar CSV": a API só gera CSV anual, e o
-         rótulo genérico prometeria o arquivo do mês que está na tela. -->
-    <button type="button" class="export" appButton [disabled]="downloading()" (click)="exportCsv()">
-      {{ downloading() ? 'Gerando…' : 'Exportar ' + year() }}
-    </button>
+         rótulo genérico prometeria o arquivo do mês que está na tela.
+         O rótulo continua sendo o ano — ele é o que o arquivo contém —, e o
+         que faltava era dizer POR QUE ele fala de ano com a tela em um mês:
+         sem isso, "Exportar 2026" ao lado de "Junho de 2026" parece engano da
+         tela em vez do recorte que a API oferece. -->
+    <div class="export-group">
+      <button
+        type="button"
+        class="export"
+        appButton
+        [disabled]="downloading()"
+        (click)="exportCsv()"
+      >
+        {{ downloading() ? 'Gerando…' : 'Exportar ' + year() }}
+      </button>
+      @if (!annual()) {
+        <span class="export-note">O arquivo é do ano inteiro; o mês não tem CSV próprio.</span>
+      }
+    </div>
   </div>
 
   @if (downloadError()) {

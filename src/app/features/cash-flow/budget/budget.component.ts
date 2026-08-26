@@ -25,6 +25,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state.comp
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 import { categoryColor } from '../../../shared/format/category-color';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 /** Orçamento já com o que a tela precisa para desenhar a barra. */
 interface BudgetRow {
@@ -38,6 +40,8 @@ interface BudgetRow {
   selector: 'app-budget',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     DecimalMaskDirective,
     MonthPickerComponent,
     ReactiveFormsModule,

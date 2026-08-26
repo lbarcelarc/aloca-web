@@ -1,7 +1,8 @@
 @use '../styles/breakpoints' as bp;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
@@ -174,23 +175,37 @@
 .shell-content {
   flex: 1;
   min-width: 0;
-  /* Reserva a barra inferior: sem isto a última linha de qualquer tabela
-     fica embaixo dela, e some justamente o total que fecha a lista. */
-  padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
 
   /**
-   * Onde existe botão flutuante, a reserva soma ele também: passar por cima
-   * do conteúdo enquanto se rola é o comportamento dele, mas no FIM da página
-   * o que ficasse embaixo não teria como sair de lá — e é justamente onde
-   * moram o último lançamento e o total.
+   * A barra inferior NÃO sobrepõe mais o conteúdo — ela é uma linha do
+   * layout (ver `.bottom-bar` e o bloco de `:host` abaixo de 900px), então
+   * aqui não há reserva a fazer por ela.
+   *
+   * A reserva por PADDING resolvia só o fim da página, e o defeito não
+   * estava no fim: no estado vazio de Lançamentos o botão "Novo lançamento"
+   * caía no meio da tela, 12px por baixo da barra, e `elementFromPoint` na
+   * base dele devolvia o item de NAVEGAÇÃO — tocar na ação principal levava
+   * para outro destino. Some ao rolar, o que faz o defeito parecer
+   * intermitente para quem usa. Padding no fim nunca cobriria esse caso:
+   * sobreposição de elemento fixo acontece em QUALQUER posição de rolagem.
+   *
+   * O que existe agora é garantia estrutural: a barra ocupa o espaço dela na
+   * coluna e o conteúdo rola dentro do que sobra. Nenhum ponto do conteúdo
+   * pode ficar embaixo dela, em nenhuma posição de rolagem.
+   */
+
+  /**
+   * O botão flutuante continua sendo sobreposição — é o comportamento dele —,
+   * e por isso continua com reserva no FIM: ali o que ficasse embaixo não
+   * teria como sair de lá, e é justamente onde moram o último lançamento e o
+   * total.
    */
   &.has-quick-add {
-    padding-bottom: calc(3.5rem + 3.5rem + var(--space-6) + env(safe-area-inset-bottom));
+    padding-bottom: calc(3.5rem + var(--space-6));
   }
 
   @include bp.up(bp.$bp-md) {
     margin-left: var(--sidebar-width);
-    padding-bottom: 0;
 
     &.has-quick-add {
       padding-bottom: 0;
@@ -214,8 +229,17 @@
  * do indicador do iPhone, e o último item vira intocável.
  */
 .bottom-bar {
-  position: fixed;
-  inset: auto 0 0 0;
+  /**
+   * `static`, não `fixed`: a barra é uma LINHA do layout, e é isso que
+   * garante que nada fique embaixo dela. Como elemento fixo ela cobria o
+   * conteúdo em qualquer posição de rolagem, e o pior caso não era estético
+   * — era o toque na ação principal chegando ao item de navegação.
+   *
+   * Quem rola é `.shell-content`, dentro da altura que sobra (ver o bloco
+   * abaixo de 900px). O preço é a barra sair junto quando não há espaço
+   * vertical nenhum, e ele não existe: a coluna tem `100dvh` fixos.
+   */
+  flex: 0 0 auto;
   z-index: 16;
   display: flex;
   border-top: 1px solid var(--border);
@@ -279,5 +303,36 @@
 
   @include bp.up(bp.$bp-md) {
     display: none;
+  }
+}
+
+/**
+ * ---- a coluna que reserva o espaço da barra (abaixo de 900px) ----
+ *
+ * A casca vira uma coluna de altura FIXA: cabeçalho, corpo que rola, barra.
+ * Acima de 900px nada disso vale — lá a navegação é a lateral, a barra não
+ * existe e quem rola é a página, como sempre foi.
+ */
+@include bp.below(bp.$bp-md) {
+  :host {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .shell-body {
+    flex: 1 1 auto;
+    /* `min-height: 0` é o que PERMITE o filho encolher e rolar. Sem ele o
+       corpo cresce com o conteúdo, a coluna estoura os 100dvh e a barra é
+       empurrada para fora da tela — o defeito de novo, ao contrário. */
+    min-height: 0;
+  }
+
+  .shell-content {
+    height: 100%;
+    overflow-y: auto;
+    /* A rolagem saiu da página e veio para cá; o cabeçalho não precisa mais
+       ser `sticky` porque agora ele é uma linha fixa da coluna. */
+    -webkit-overflow-scrolling: touch;
   }
 }

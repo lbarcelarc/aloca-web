@@ -21,11 +21,15 @@ import {
 } from './operation-fields';
 import { TermComponent } from '../../../shared/components/term.component';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 @Component({
   selector: 'app-operation-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     DecimalMaskDirective,
     TermComponent,
     ReactiveFormsModule,

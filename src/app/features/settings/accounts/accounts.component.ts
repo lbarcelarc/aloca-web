@@ -22,9 +22,15 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
+import {
+  decimalValidator,
+  toApiDecimal,
+  toDisplayDecimal,
+} from '../../../shared/format/decimal-input';
 import { absDecimalText } from '../../../shared/format/decimal-format';
 import { fullDate } from '../../../shared/format/month';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 /** Hoje, em `YYYY-MM-DD` — o `initialDate` normal é o dia do cadastro. */
 function today(): string {
@@ -44,6 +50,8 @@ function today(): string {
   selector: 'app-accounts',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     ReactiveFormsModule,
     ModalComponent,
     RouterLink,
@@ -151,7 +159,10 @@ export class AccountsComponent {
     this.form.reset({
       name: account.name,
       type: account.type,
-      initialBalance: account.initialBalance,
+      // A API devolve escala fixa (`"1234.56"`), e o campo é pt-BR: sem esta
+      // conversão o formulário abria com ponto — `0.00` numa tela em que todo
+      // o resto é `R$ 0,00` — e só virava vírgula depois da primeira tecla.
+      initialBalance: toDisplayDecimal(account.initialBalance),
       initialDate: account.initialDate,
       closingDay: account.closingDay ?? 1,
       dueDay: account.dueDay ?? 1,

@@ -11,11 +11,15 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { CustodiansService } from '../../../core/services/custodians.service';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 @Component({
   selector: 'app-custodians',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     ReactiveFormsModule,
     ModalComponent,
     FieldErrorsComponent,

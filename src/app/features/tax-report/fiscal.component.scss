@@ -75,3 +75,20 @@
 .export {
   margin-left: auto;
 }
+
+/**
+ * O botão de exportar e a nota que explica o recorte dele. A nota só aparece
+ * no modo MÊS, que é onde o ano no rótulo destoa do que está na tela.
+ */
+.export-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.export-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: right;
+}

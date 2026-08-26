@@ -67,6 +67,26 @@ describe('TransactionsComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  /**
+   * O filtro de conta só aparece com mais de uma conta ativa — é quando ele
+   * responde alguma coisa.
+   */
+  function renderComDuasContas(): HTMLElement {
+    fixture.detectChanges();
+    http.expectOne((request) => request.url === `${environment.apiUrl}/transactions`).flush([]);
+    http.match(`${environment.apiUrl}/categories`).forEach((r) => r.flush([]));
+    http
+      .match((request) => request.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) =>
+        r.flush([
+          { id: 'acc-1', name: 'Nubank', archivedAt: null },
+          { id: 'acc-2', name: 'Itaú', archivedAt: null },
+        ]),
+      );
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
   /** O `Intl` separa "R$" do número com espaço não-quebrável. */
   function text(element: HTMLElement): string {
     return (element.textContent ?? '').replace(/\u00a0/g, ' ');
@@ -374,6 +394,20 @@ describe('TransactionsComponent', () => {
 
       expect(element.querySelector('.landed')).toBeNull();
     });
+  });
+
+  /**
+   * Fora de um `.ui-field`, um `select` não recebia estilo nenhum e caía no
+   * widget cru do navegador: medido em produção, Arial, borda
+   * `rgb(133,133,133)` e 19px de altura ao lado de botões de 39px. A classe é
+   * o que o liga aos tokens do app.
+   */
+  it('o filtro de conta usa o controle do app, não o widget cru do navegador', () => {
+    const element = renderComDuasContas();
+    const filtro = element.querySelector('.account-filter select');
+
+    expect(filtro).not.toBeNull();
+    expect(filtro!.classList.contains('ui-control')).toBe(true);
   });
 });
 

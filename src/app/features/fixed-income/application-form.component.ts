@@ -25,6 +25,8 @@ import { ButtonDirective } from '../../shared/directives/button.directive';
 import { TermComponent } from '../../shared/components/term.component';
 import { DecimalMaskDirective } from '../../shared/directives/decimal-mask.directive';
 import { formatRate } from './utils/tax-notes';
+import { ControlA11yDirective } from '../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../shared/a11y/form-a11y.directive';
 
 const PAPER_TYPES: ReadonlyArray<{ value: PaperType; label: string }> = [
   { value: 'CDB', label: 'CDB — Certificado de Depósito Bancário' },
@@ -86,6 +88,8 @@ type RateModeChoice = RateMode | '';
   selector: 'app-application-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     DecimalMaskDirective,
     TermComponent,
     ReactiveFormsModule,

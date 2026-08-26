@@ -20,6 +20,8 @@ import { OperationsService } from '../services/operations.service';
 import { describeOperationUpdateError } from '../utils/operation-errors';
 import { buildUpdatePayload, isTrade, linkedAccountId } from './operation-edit-payload';
 import { OPERATION_TYPE_LABELS } from './operation-fields';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 /** Nome de campo do contrato → como a tela chama a mesma coisa. */
 const PAYLOAD_LABELS: Record<string, string> = {
@@ -57,7 +59,14 @@ const PAYLOAD_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-operation-edit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, ModalComponent, ButtonDirective, DecimalMaskDirective],
+  imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
+    ReactiveFormsModule,
+    ModalComponent,
+    ButtonDirective,
+    DecimalMaskDirective,
+  ],
   templateUrl: './operation-edit.component.html',
   styleUrl: './operation-edit.component.scss',
 })

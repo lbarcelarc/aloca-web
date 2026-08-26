@@ -17,6 +17,8 @@ import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { TermComponent } from '../../../shared/components/term.component';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 const HORIZONS = [
   { months: 12, label: '1 ano' },
@@ -40,6 +42,8 @@ const SERIES: ChartSeries[] = [
   selector: 'app-compound',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     DecimalMaskDirective,
     TermComponent,
     ReactiveFormsModule,

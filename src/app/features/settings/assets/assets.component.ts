@@ -17,12 +17,16 @@ import {
 } from '../../../shared/format/asset-class';
 import { ModalComponent } from '../../../shared/components/modal.component';
 import { AssetsService } from '../../../core/services/assets.service';
+import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 
 /** Renda fixa tem feature própria (aplicação, resgate, simulação) e fica fora daqui. */
 @Component({
   selector: 'app-assets',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ControlA11yDirective,
+    FormA11yDirective,
     ReactiveFormsModule,
     ModalComponent,
     FieldErrorsComponent,
