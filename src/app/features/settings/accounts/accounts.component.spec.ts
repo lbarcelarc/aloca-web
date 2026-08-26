@@ -83,6 +83,22 @@ describe('AccountsComponent', () => {
     expect(query('#account-due')).not.toBeNull();
   });
 
+  it('a dica do valor inicial ACOMPANHA a escolha do tipo', () => {
+    // O rótulo já dizia "Dívida inicial" no cartão enquanto a dica embaixo
+    // dele falava de cheque especial — que não existe em cartão, e cujo
+    // negativo ali significaria o contrário (crédito a favor).
+    abrirFormulario();
+    const dica = () =>
+      (query('#account-balance')?.parentElement?.textContent ?? '').replace(/\s+/g, ' ');
+
+    expect(dica()).toContain('cheque especial');
+
+    escolherTipo('CREDIT_CARD');
+
+    expect(dica()).toContain('Quanto você já devia neste cartão');
+    expect(dica()).not.toContain('cheque especial');
+  });
+
   it('voltar para conta de caixa esconde o ciclo de novo', () => {
     abrirFormulario();
     escolherTipo('CREDIT_CARD');
@@ -179,7 +195,11 @@ describe('AccountsComponent', () => {
     it('mostra contagem, data e valor do que ficou de fora', () => {
       const text = render(CARTAO);
 
-      expect(text).toContain('4 compra(s) paga(s) são anteriores a');
+      expect(text).toContain('4 compras são anteriores a');
+      // TESTE PELO NEGATIVO: o status interno não volta para a tela. O leitor
+      // vê "Falta pagar" na tela de faturas; "compra paga" diz o contrário.
+      expect(text).not.toContain('paga(s)');
+      expect(text).not.toContain('compra(s)');
       expect(text).toContain('24/08/2026');
       expect(text).toContain('R$ 535,00');
       expect(text).toContain('pode ficar menor que a fatura');

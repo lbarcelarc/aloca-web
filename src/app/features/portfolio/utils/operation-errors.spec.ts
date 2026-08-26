@@ -20,7 +20,7 @@ describe('tradução do erro de operação', () => {
       custodian: 'XP Investimentos',
     });
 
-    expect(texto).toContain('Você tem 100 cota(s) de PETR4 na XP Investimentos');
+    expect(texto).toContain('Você tem 100 cotas de PETR4 na XP Investimentos');
     expect(texto).toContain('tentou vender 150');
     expect(texto).toContain('contada por custodiante');
   });
@@ -29,8 +29,18 @@ describe('tradução do erro de operação', () => {
     const texto = describeOperationError(
       badRequest('Venda de 5 excede a custódia disponível (2) nessa corretora/custodiante'),
     );
-    expect(texto).toContain('Você tem 2 cota(s)');
+    expect(texto).toContain('Você tem 2 cotas');
     expect(texto).toContain('nesse custodiante');
+  });
+
+  it('não diz "1 cotas" — o plural acompanha a quantidade', () => {
+    // A quantidade vem como texto decimal e a comparação é textual: `"1"` e
+    // `"1.00000000"` são a mesma cota, e `parseFloat` não entra nisso.
+    const um = describeOperationError(
+      badRequest('Venda de 2 excede a custódia disponível (1) nessa corretora/custodiante'),
+    );
+    expect(um).toContain('Você tem 1 cota ');
+    expect(um).not.toContain('1 cotas');
   });
 
   it('cai na mensagem da API quando o formato muda', () => {
@@ -40,6 +50,6 @@ describe('tradução do erro de operação', () => {
 
   it('trata falha de rede sem corpo', () => {
     const texto = describeOperationError(new HttpErrorResponse({ status: 0 }));
-    expect(texto).toContain('Não foi possível falar com a API');
+    expect(texto).toContain('Não foi possível conectar');
   });
 });

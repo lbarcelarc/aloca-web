@@ -15,7 +15,7 @@ export function describeTransactionError(error: unknown, fallback: string): stri
   if (!(error instanceof HttpErrorResponse)) return fallback;
 
   if (error.status === 0) {
-    return 'Não foi possível falar com a API. Verifique sua conexão e tente novamente.';
+    return 'Não foi possível conectar. Verifique sua internet e tente novamente.';
   }
 
   if (error.status === 404) {

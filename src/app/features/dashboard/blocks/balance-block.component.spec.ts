@@ -119,9 +119,9 @@ describe('BalanceBlockComponent', () => {
       [invoice({ total: '100.00' })],
     );
 
-    expect(text).toContain('maior que a fatura');
-    expect(text).not.toContain('MENOR que a fatura');
-    expect(text).not.toContain('igual à fatura');
+    expect(text).toContain('Inclui as parcelas dos próximos meses, por isso é maior que a fatura');
+    expect(text).not.toContain('Menor que a fatura');
+    expect(text).not.toContain('Igual à fatura');
   });
 
   it('dívida zerada por corte de data: a tela NÃO afirma que é a maior', () => {
@@ -134,9 +134,15 @@ describe('BalanceBlockComponent', () => {
 
     // TESTE PELO NEGATIVO: a frase falsa não pode estar na tela.
     expect(text).not.toContain('por isso é maior que a fatura');
-    expect(text).toContain('MENOR que a fatura');
-    expect(text).toContain('parece erro e não é');
-    expect(text).toContain('4 compra(s) paga(s)');
+    // A REGRA GERAL NÃO É DITA NO CASO QUE A CONTRADIZ.
+    expect(text).not.toContain('Inclui as parcelas dos próximos meses');
+    expect(text).toContain('Menor que a fatura, e não é erro');
+    expect(text).toContain('4 compras de antes de');
+    expect(text).toContain('quando o cartão entrou aqui');
+    // TESTE PELO NEGATIVO: nem o status interno nem o nome do campo de
+    // cadastro chegam à tela.
+    expect(text).not.toContain('paga(s)');
+    expect(text).not.toContain('data de saldo inicial');
     expect(text).toContain('R$ 535,00');
     expect(text).not.toContain('-R$ 535,00');
   });
@@ -148,9 +154,9 @@ describe('BalanceBlockComponent', () => {
       [invoice()],
     );
 
-    expect(text).toContain('igual à fatura');
+    expect(text).toContain('Igual à fatura');
     expect(text).not.toContain('maior que a fatura');
-    expect(text).not.toContain('MENOR que a fatura');
+    expect(text).not.toContain('Menor que a fatura');
   });
 
   it('TESTE PELO NEGATIVO: com dois cartões não afirma comparação nenhuma', () => {
@@ -165,17 +171,52 @@ describe('BalanceBlockComponent', () => {
       [invoice({ total: '100.00' }), invoice({ accountId: 'card-2', total: '80.00' })],
     );
 
-    expect(text).toContain('inclui as parcelas que vencem nos próximos meses');
+    expect(text).toContain('em 2 cartões');
+    // Com dois cartões nenhuma comparação é afirmada — nem a regra geral,
+    // que agora vive dentro do caso que ela explica.
     expect(text).not.toContain('maior que a fatura');
-    expect(text).not.toContain('MENOR que a fatura');
-    expect(text).not.toContain('igual à fatura');
+    expect(text).not.toContain('Menor que a fatura');
+    expect(text).not.toContain('Igual à fatura');
+    expect(text).not.toContain('Inclui as parcelas dos próximos meses');
   });
 
   it('TESTE PELO NEGATIVO: sem desconsiderado, não inventa razão para a diferença', () => {
     const text = render(summary({ creditCardDebt: '0.00' }), [card()], [invoice()]);
 
-    expect(text).toContain('MENOR que a fatura');
-    expect(text).not.toContain('compra(s) paga(s)');
-    expect(text).toContain('agrupa por competência');
+    expect(text).toContain('Menor que a fatura, e não é erro');
+    expect(text).not.toContain('de antes de');
+    expect(text).toContain('a fatura conta todas as compras');
+  });
+
+  /**
+   * A NOTA DO SALDO ENCOSTA NO SALDO.
+   *
+   * "Soma de N conta ativa, contando só o que já foi pago ou recebido"
+   * explica o número do topo, e ficava DEPOIS do bloco do cartão — medido na
+   * produção em 25/08/2026: ~290px abaixo do número que explica, com dois
+   * outros números no meio. Ligar as duas exigia rolar de volta.
+   */
+  it('a explicação do saldo vem antes do bloco do cartão, não depois', () => {
+    render(
+      summary({ totalBalance: '0.00', creditCardDebt: '1200.00' }),
+      [card({ currentBalance: '-1200.00' })],
+      [invoice({ total: '100.00' })],
+    );
+    const root = fixture.nativeElement as HTMLElement;
+    const nota = root.querySelector('.basis');
+    const cartoes = root.querySelector('.cards');
+
+    expect(nota).not.toBeNull();
+    expect(cartoes).not.toBeNull();
+    // DOCUMENT_POSITION_FOLLOWING: `cartoes` vem DEPOIS de `nota`.
+    expect(nota!.compareDocumentPosition(cartoes!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('TESTE PELO NEGATIVO: sem cartão a nota continua logo abaixo do número', () => {
+    render(summary({ creditCardCount: 0, creditCardDebt: '0.00' }), [], []);
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('.cards')).toBeNull();
+    expect(root.querySelector('.basis')).not.toBeNull();
   });
 });

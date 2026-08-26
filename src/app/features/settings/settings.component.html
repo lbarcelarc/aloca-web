@@ -42,9 +42,8 @@
       </dl>
 
       <p class="note muted">
-        Estes dados ainda não podem ser alterados por aqui: a API não tem endpoint de edição de
-        perfil nem de troca de senha. Está registrado como pendência — quando existir, os campos
-        passam a ser editáveis nesta mesma tela.
+        Editar o perfil e trocar a senha ainda não estão nesta tela. Está na lista do que falta —
+        quando chegar, os campos passam a ser editáveis aqui mesmo.
       </p>
     } @else {
       <p class="muted">Carregando…</p>
@@ -58,8 +57,8 @@
          e não há endpoint para encerrar todas as sessões. -->
     <p class="note">
       Sair encerra <strong>esta</strong> sessão neste navegador. Se você entrou em outro
-      dispositivo, ele continua conectado até o acesso dele expirar — a API não oferece "encerrar
-      todas as sessões".
+      dispositivo, ele continua conectado até o acesso dele expirar — ainda não dá para encerrar
+      todas as sessões de uma vez.
     </p>
     <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
   </section>
@@ -68,7 +67,7 @@
     <h2>Sobre</h2>
     <dl>
       <div>
-        <dt>API em uso</dt>
+        <dt>Servidor</dt>
         <dd>
           <code>{{ apiUrl }}</code>
         </dd>
@@ -97,8 +96,8 @@
       </div>
     </dl>
     <p class="note muted">
-      A API roda em plano gratuito e hiberna depois de alguns minutos parada. Uma primeira resposta
-      demorada costuma ser o serviço acordando, não uma falha — este teste ajuda a distinguir uma
+      O servidor roda em plano gratuito e hiberna depois de alguns minutos parado. Uma primeira
+      resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir uma
       coisa da outra.
     </p>
   </section>

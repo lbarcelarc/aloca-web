@@ -112,7 +112,12 @@
               <tr class="disregarded">
                 <td colspan="4">
                   <strong>{{ account.disregardedBeforeInitialDate.count }}</strong>
-                  lançamento(s) pago(s) são anteriores a
+                  {{
+                    account.disregardedBeforeInitialDate.count === 1
+                      ? 'lançamento já pago é anterior'
+                      : 'lançamentos já pagos são anteriores'
+                  }}
+                  a
                   <strong>{{ date(account.initialDate) }}</strong> e ficam de fora deste saldo,
                   somando <strong>{{ account.disregardedBeforeInitialDate.net | money }}</strong
                   >. Eles continuam na lista de lançamentos. Para trazê-los para o saldo, lance um
@@ -195,7 +200,12 @@
                 <tr class="disregarded">
                   <td colspan="4">
                     <strong>{{ card.disregardedBeforeInitialDate.count }}</strong>
-                    compra(s) paga(s) são anteriores a
+                    {{
+                      card.disregardedBeforeInitialDate.count === 1
+                        ? 'compra é anterior'
+                        : 'compras são anteriores'
+                    }}
+                    a
                     <strong>{{ date(card.initialDate) }}</strong> e ficam de fora desta dívida,
                     somando <strong>{{ abs(card.disregardedBeforeInitialDate.net) | money }}</strong
                     >. Elas continuam nas faturas, que não têm esse corte — é por isso que a dívida
@@ -308,10 +318,21 @@
       <div class="ui-field">
         <label for="account-balance">{{ formIsCard() ? 'Dívida inicial' : 'Saldo inicial' }}</label>
         <input id="account-balance" type="text" appDecimalMask formControlName="initialBalance" />
+        <!-- A DICA ACOMPANHA A ESCOLHA, como o rótulo logo acima. "Quanto a
+             conta tinha, aceita negativo para cheque especial" descreve conta
+             bancária, e num cartão o campo é DÍVIDA: cheque especial não
+             existe ali, e o negativo que faria sentido seria crédito a favor,
+             que é o contrário do que a frase sugere. -->
         <span class="hint">
-          Quanto a conta tinha na data abaixo. Aceita negativo, para cheque especial. É o único
-          valor de caixa que o sistema não calcula sozinho — daqui para frente, quem move o saldo
-          são os lançamentos pagos.
+          @if (formIsCard()) {
+            Quanto você já devia neste cartão na data abaixo. Zero se não há fatura em aberto. É o
+            único valor que o sistema não calcula sozinho — daqui para frente, quem move a dívida
+            são as compras e os pagamentos de fatura.
+          } @else {
+            Quanto a conta tinha na data abaixo. Aceita negativo, para cheque especial. É o único
+            valor de caixa que o sistema não calcula sozinho — daqui para frente, quem move o saldo
+            são os lançamentos pagos.
+          }
           @if (form.controls.initialBalance.disabled) {
             <strong class="locked">
               Esta conta já tem lançamento: o ponto de partida não pode mais ser reescrito, porque
@@ -321,17 +342,30 @@
           }
         </span>
         @if (form.controls.initialBalance.touched && form.controls.initialBalance.errors) {
-          <app-field-errors [messages]="['Informe o saldo, como 1.500,00 ou -80,00.']" />
+          <app-field-errors
+            [messages]="[
+              formIsCard()
+                ? 'Informe a dívida, como 1.500,00 ou 0,00.'
+                : 'Informe o saldo, como 1.500,00 ou -80,00.',
+            ]"
+          />
         }
         <app-field-errors [messages]="formError().fields['initialBalance'] ?? []" />
       </div>
 
       <div class="ui-field">
-        <label for="account-date">Data do saldo inicial</label>
+        <label for="account-date">
+          {{ formIsCard() ? 'Data da dívida inicial' : 'Data do saldo inicial' }}
+        </label>
         <input id="account-date" type="date" formControlName="initialDate" />
         <span class="hint">
-          Normalmente hoje. Lançamentos pagos a partir dela entram no saldo; anteriores ficam de
-          fora e são mostrados à parte.
+          @if (formIsCard()) {
+            Normalmente hoje. Compras a partir dela entram na dívida; anteriores ficam de fora e são
+            mostradas à parte.
+          } @else {
+            Normalmente hoje. Lançamentos pagos a partir dela entram no saldo; anteriores ficam de
+            fora e são mostrados à parte.
+          }
         </span>
         <app-field-errors [messages]="formError().fields['initialDate'] ?? []" />
       </div>
@@ -384,8 +418,8 @@
         >?
       </p>
       <p class="muted">
-        Só é possível enquanto a conta não tem nenhum lançamento. Com histórico, a API recusa e
-        oferece o arquivamento — o histórico não pode ficar sem conta.
+        Só é possível enquanto a conta não tem nenhum lançamento. Com histórico, a exclusão é
+        recusada e o caminho passa a ser arquivar — o histórico não pode ficar sem conta.
       </p>
       <div class="ui-form-actions">
         <button type="button" appButton="secondary" (click)="confirming.set(null)">Cancelar</button>

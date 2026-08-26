@@ -65,8 +65,7 @@
         }
       </select>
       <span class="hint">
-        Só aparecem categorias de {{ typeNoun() }} — a API recusa lançamento com categoria do outro
-        tipo.
+        Só aparecem categorias de {{ typeNoun() }}. Categoria do outro tipo não vale aqui.
         <button type="button" appButton="ghost" size="sm" (click)="quickCategory.set(true)">
           Cadastrar categoria
         </button>
@@ -81,7 +80,13 @@
          entrou e saiu" em "quanto eu tenho". Arquivadas não aparecem — a API
          recusa lançamento novo nelas com 409. -->
     <div class="ui-field">
-      <label for="tx-account">Conta</label>
+      <!-- O RÓTULO INCLUI O CARTÃO QUANDO HÁ CARTÃO. "Conta" sozinho, com a
+           dica "de onde o dinheiro sai", descreve conta bancária — e num
+           cartão de crédito o dinheiro não sai de conta nenhuma. Quem não tem
+           cartão continua vendo só "Conta". -->
+      <label for="tx-account">{{
+        accounts.cards().length > 0 ? 'Conta ou cartão' : 'Conta'
+      }}</label>
       <select id="tx-account" formControlName="accountId">
         <option value="">Selecione…</option>
         @if (accounts.cash().length > 0) {
@@ -99,8 +104,16 @@
           </optgroup>
         }
       </select>
+      <!-- A DICA ACOMPANHA A ESCOLHA: "de onde o dinheiro sai" é falso para
+           cartão de crédito, e era o texto exibido mesmo com um cartão
+           escolhido. -->
       <span class="hint">
-        De onde o dinheiro sai, ou para onde entra.
+        @if (onCard()) {
+          A compra entra na fatura deste cartão — o dinheiro sai da conta quando você pagar a
+          fatura.
+        } @else {
+          De onde o dinheiro sai, ou para onde entra.
+        }
         <button type="button" appButton="ghost" size="sm" (click)="quickAccount.set(true)">
           Cadastrar conta
         </button>
@@ -123,9 +136,9 @@
         <input id="tx-amount" type="text" appDecimalMask formControlName="amount" />
         @if (installmentsOn()) {
           <span class="hint">
-            É o total do plano, não o da parcela: a API divide em
-            {{ form.controls.installmentTotal.value }} parcelas mensais e a última absorve o resíduo
-            de arredondamento.
+            É o total da compra, não o da parcela: ele é dividido em
+            {{ form.controls.installmentTotal.value }} parcelas mensais, e a última absorve as
+            diferenças de arredondamento.
           </span>
         }
         @if (form.controls.amount.touched && form.controls.amount.errors; as errors) {
@@ -153,8 +166,8 @@
             Em qual fatura {{ refund() ? 'ele cai' : 'ela cai' }} é o cartão que decide, pelo dia de
             fechamento — não é escolha deste formulário.
             @if (installmentsOn()) {
-              As parcelas nascem <strong>todas já pagas</strong> e comprometem o limite inteiro
-              hoje; a fatura de cada mês mostra só a parcela dela.
+              O limite é comprometido <strong>inteiro hoje</strong>, não parcela a parcela; cada
+              fatura cobra só a parcela dela.
             }
           </span>
           @if (purchaseDate.touched && purchaseDate.invalid) {
@@ -215,8 +228,8 @@
             formControlName="installmentTotal"
           />
           <span class="hint">
-            A API cria uma transação por parcela, vinculadas entre si; a lista do mês mostra apenas
-            a parcela daquele mês.
+            Cada parcela vira uma linha própria; a lista de cada mês mostra só a parcela daquele
+            mês.
           </span>
           @if (form.controls.installmentTotal.touched && form.controls.installmentTotal.invalid) {
             <app-field-errors [messages]="['Informe um número entre 2 e 360.']" />

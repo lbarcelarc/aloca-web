@@ -147,7 +147,7 @@ function nextDay(date: string): string {
 /** A API recusa em português e com frase única; ela é melhor que um genérico. */
 function describe(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) return fallback;
-  if (error.status === 0) return 'Não foi possível falar com a API. Verifique sua conexão.';
+  if (error.status === 0) return 'Não foi possível conectar. Verifique sua internet.';
   const raw = (error.error as { message?: unknown } | null)?.message;
   if (typeof raw === 'string') return raw;
   if (Array.isArray(raw)) return raw.filter((m): m is string => typeof m === 'string').join(' ');

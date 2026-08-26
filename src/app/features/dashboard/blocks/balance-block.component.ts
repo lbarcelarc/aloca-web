@@ -127,7 +127,12 @@ export class BalanceBlockComponent {
     const cards = this.accounts.cards();
     if (cards.length !== 1) return null;
     const disregarded = cards[0].disregardedBeforeInitialDate;
-    return disregarded.count > 0 ? disregarded : null;
+    if (disregarded.count === 0) return null;
+    // A DATA VAI JUNTO, e não o nome do campo que a produz. "Data de saldo
+    // inicial do cartão" é vocabulário de cadastro: quem lê a Início nunca viu
+    // esse campo. A frase diz a data e o que ela significa — quando o cartão
+    // entrou aqui —, que é a informação, não o rótulo interno.
+    return { ...disregarded, initialDate: cards[0].initialDate };
   });
 
   /** O desconsiderado vem negativo; aqui ele é uma quantia, não um saldo. */

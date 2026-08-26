@@ -57,7 +57,7 @@ export function parseApiError(error: unknown, knownFields: readonly string[] = [
   if (error.status === 0) {
     return {
       fields: {},
-      general: ['Não foi possível falar com a API. Verifique sua conexão e tente novamente.'],
+      general: ['Não foi possível conectar. Verifique sua internet e tente novamente.'],
     };
   }
 

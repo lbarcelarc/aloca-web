@@ -34,6 +34,6 @@ describe('parseApiError', () => {
 
   it('explica falha de rede', () => {
     const parsed = parseApiError(new HttpErrorResponse({ status: 0 }));
-    expect(parsed.general[0]).toContain('Verifique sua conexão');
+    expect(parsed.general[0]).toContain('Verifique sua internet');
   });
 });

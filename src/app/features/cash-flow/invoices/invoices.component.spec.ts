@@ -297,7 +297,7 @@ describe('InvoicesComponent', () => {
 
       expect(text).toContain('menor que a dívida');
       expect(text).not.toContain('igual à dívida');
-      expect(text).not.toContain('MAIOR que a dívida');
+      expect(text).not.toContain('maior que a dívida');
     });
 
     it('dívida zerada por corte de data: a tela NÃO diz que a fatura é a menor', () => {
@@ -313,8 +313,8 @@ describe('InvoicesComponent', () => {
 
       // TESTE PELO NEGATIVO: a frase falsa não pode estar na tela.
       expect(text).not.toContain('menor que a dívida');
-      expect(text).toContain('MAIOR que a dívida');
-      expect(text).toContain('parece erro e não é');
+      expect(text).toContain('maior que a dívida');
+      expect(text).toContain('os dois estão certos');
     });
 
     it('igualdade: nenhuma das duas frases servia, e agora há uma', () => {
@@ -325,7 +325,7 @@ describe('InvoicesComponent', () => {
 
       expect(text).toContain('igual à dívida');
       expect(text).not.toContain('menor que a dívida');
-      expect(text).not.toContain('MAIOR que a dívida');
+      expect(text).not.toContain('maior que a dívida');
     });
 
     it('a escala da API não conta como diferença', () => {
@@ -349,7 +349,12 @@ describe('InvoicesComponent', () => {
         disregardedBeforeInitialDate: { count: 4, net: '-535.00' },
       });
 
-      expect(text).toContain('4 compra(s) paga(s) são anteriores a');
+      expect(text).toContain('4 compras de antes de');
+      expect(text).toContain('quando o cartão entrou aqui');
+      // TESTE PELO NEGATIVO: nem o status interno nem o nome do campo de
+      // cadastro chegam à tela.
+      expect(text).not.toContain('paga(s)');
+      expect(text).not.toContain('data de saldo inicial');
       expect(text).toContain('24/08/2026');
       // Quantia, não saldo: sai POSITIVA, embora a API mande "-535.00".
       expect(text).toContain('R$ 535,00');
@@ -361,8 +366,153 @@ describe('InvoicesComponent', () => {
       // diferença que não existe.
       const text = renderComCartao(CARTAO);
 
-      expect(text).not.toContain('ficam de fora desta dívida');
-      expect(text).not.toContain('compra(s) paga(s) são anteriores a');
+      expect(text).not.toContain('Fora deste número');
+      expect(text).not.toContain('de antes de');
+    });
+  });
+
+  /**
+   * CINCO NÚMEROS ONDE QUATRO ERAM O MESMO.
+   *
+   * Medido na produção em 25/08/2026: R$ 705,00 aparecia cinco vezes na tela.
+   * Numa fatura sem estorno e sem pagamento parcial, compras, total e falta
+   * pagar são o MESMO valor — mostrá-los lado a lado obriga a conferir se são
+   * o mesmo. Cada figura passa a aparecer quando ACRESCENTA.
+   */
+  describe('figuras da fatura', () => {
+    function rotulos(): string[] {
+      return Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.figures .ui-stamp'),
+      ).map((el) => (el.textContent ?? '').trim());
+    }
+
+    it('sem estorno e sem pagamento, sobra a figura que responde a pergunta', () => {
+      render(
+        undefined,
+        invoice({
+          purchases: '705.00',
+          refunds: '0.00',
+          total: '705.00',
+          paid: '0.00',
+          remaining: '705.00',
+        }),
+      );
+
+      expect(rotulos()).toEqual(['Falta pagar']);
+      // TESTE PELO NEGATIVO: as que repetiam não estão na tela.
+      expect(rotulos()).not.toContain('Compras');
+      expect(rotulos()).not.toContain('Total');
+      expect(rotulos()).not.toContain('Estornos');
+      expect(rotulos()).not.toContain('Pago');
+    });
+
+    it('com estorno, compras e estornos voltam — é quando eles carregam informação', () => {
+      // O julgamento anterior tinha sido feito no estado zero; a regra existe
+      // para eles voltarem inteiros quando têm valor.
+      render(
+        undefined,
+        invoice({
+          purchases: '705.00',
+          refunds: '100.00',
+          total: '605.00',
+          paid: '0.00',
+          remaining: '605.00',
+        }),
+      );
+
+      expect(rotulos()).toContain('Compras');
+      expect(rotulos()).toContain('Estornos');
+      expect(rotulos()).toContain('Falta pagar');
+      // Sem pagamento, "Total" ainda É o "Falta pagar" — a mesma repetição.
+      expect(rotulos()).not.toContain('Total');
+    });
+
+    it('com estorno E pagamento parcial, as cinco aparecem', () => {
+      // O único estado em que os cinco números são cinco valores diferentes.
+      render(
+        undefined,
+        invoice({
+          purchases: '705.00',
+          refunds: '100.00',
+          total: '605.00',
+          paid: '200.00',
+          remaining: '405.00',
+        }),
+      );
+
+      expect(rotulos()).toEqual(['Compras', 'Estornos', 'Total', 'Pago', 'Falta pagar']);
+    });
+
+    it('com pagamento parcial, "Pago" e "Compras" voltam', () => {
+      render(
+        undefined,
+        invoice({
+          purchases: '705.00',
+          refunds: '0.00',
+          total: '705.00',
+          paid: '200.00',
+          remaining: '505.00',
+        }),
+      );
+
+      expect(rotulos()).toContain('Pago');
+      expect(rotulos()).toContain('Compras');
+      expect(rotulos()).toContain('Falta pagar');
+      // Sem estorno, "Total" continua sendo o mesmo que "Compras".
+      expect(rotulos()).not.toContain('Total');
+    });
+
+    it('TESTE PELO NEGATIVO: "Falta pagar" nunca some', () => {
+      // É a resposta da pergunta que traz alguém a esta tela.
+      render(
+        undefined,
+        invoice({
+          purchases: '0.00',
+          refunds: '0.00',
+          total: '0.00',
+          paid: '0.00',
+          remaining: '0.00',
+        }),
+      );
+
+      expect(rotulos()).toContain('Falta pagar');
+    });
+  });
+
+  /**
+   * O PRIMEIRO CHIP É A FATURA QUE A TELA ABRE.
+   *
+   * `GET /invoices` vem do mais novo para o mais antigo, e o mais novo é a
+   * última parcela de qualquer parcelamento em aberto: a tela abria em
+   * "Setembro" com "Outubro" à esquerda dele.
+   */
+  describe('ordem dos meses', () => {
+    it('a fatura corrente vem primeiro, e é a selecionada', () => {
+      const futuro = monthFromToday(3);
+      const corrente = monthFromToday(1);
+      render([futuro, corrente, monthFromToday(0)]);
+
+      const chips = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.months .month'),
+      );
+      expect(chips[0].classList).toContain('active');
+      // TESTE PELO NEGATIVO: o mês futuro não abre a lista.
+      expect((chips[0].textContent ?? '').trim()).not.toBe(
+        (chips.find((c) => !c.classList.contains('active'))?.textContent ?? '').trim(),
+      );
+    });
+
+    it('TESTE PELO NEGATIVO: nenhum mês é duplicado ao reordenar', () => {
+      // `currentMonth` devolve `YYYY-MM` e a lista vem `YYYY-MM-01`: comparar
+      // cru não casa e o corrente entraria duas vezes.
+      render(meses(6));
+
+      const chips = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.months .month'),
+      ).map((c) => (c.textContent ?? '').trim());
+
+      expect(chips).toHaveLength(6);
+      expect(new Set(chips).size).toBe(6);
     });
   });
 });

@@ -19,6 +19,15 @@
     } @else {
       <span class="ui-stamp label">Em conta · saldo disponível</span>
       <strong class="ui-figure is-closing total">{{ balance.totalBalance | money }}</strong>
+      <!-- ENCOSTADA NO NÚMERO QUE EXPLICA. Ela ficava depois do bloco do cartão,
+           a ~290px do saldo, e ligar as duas exigia rolar de volta. Diz de que
+           o número é feito, como o carimbo do patrimônio: sem isso
+           a pessoa não sabe se o pendente do mês já está aqui dentro. -->
+      <p class="basis muted">
+        Soma de {{ balance.accountCount }}
+        {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já foi
+        pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
+      </p>
 
       <!-- A FATURA CORRENTE VEM PRIMEIRO: é o número que se paga agora. A
            dívida total inclui as parcelas dos próximos meses e responde outra
@@ -61,24 +70,28 @@
             <span class="ui-stamp">Dívida total</span>
             <strong>{{ balance.creditCardDebt | money }}</strong>
             em {{ balance.creditCardCount }}
-            {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }} — inclui as parcelas que
-            vencem nos próximos meses.
+            {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }}.
+            <!-- A REGRA GERAL VIVE DENTRO DO CASO QUE ELA EXPLICA. Antes, a
+                 frase "inclui as parcelas que vencem nos próximos meses" era
+                 dita sempre, e o caso `-1` a contradizia na mesma linha ("é
+                 MENOR que a fatura"). O `@switch` já sabe qual caso é. -->
             @switch (debtVsInvoice()) {
               @case (1) {
-                Por isso é maior que a fatura.
+                Inclui as parcelas dos próximos meses, por isso é maior que a fatura.
               }
               @case (0) {
-                Hoje é igual à fatura: não há parcela de mês seguinte em aberto.
+                Igual à fatura: não há parcela de mês seguinte em aberto.
               }
               @case (-1) {
-                É MENOR que a fatura, o que parece erro e não é:
+                Menor que a fatura, e não é erro.
                 @if (soleCardDisregarded(); as fora) {
-                  {{ fora.count }} compra(s) paga(s) são anteriores à data de saldo inicial do
-                  cartão e ficam de fora da dívida, somando {{ abs(fora.net) | money }}. A fatura
-                  não tem esse corte.
+                  Fora deste número: {{ fora.count }}
+                  {{ fora.count === 1 ? 'compra' : 'compras' }} de antes de
+                  {{ date(fora.initialDate) }}, quando o cartão entrou aqui —
+                  {{ abs(fora.net) | money }} no total. A fatura conta todas.
                 } @else {
-                  a fatura agrupa por competência e a dívida conta a partir da data de saldo inicial
-                  do cartão.
+                  A dívida conta a partir da entrada do cartão aqui; a fatura conta todas as
+                  compras.
                 }
                 <a routerLink="/ajustes/contas">Ver o cartão</a>
               }
@@ -87,13 +100,6 @@
           </p>
         </div>
       }
-      <!-- Diz de que o número é feito, como o carimbo do patrimônio: sem isso
-           a pessoa não sabe se o pendente do mês já está aqui dentro. -->
-      <p class="basis muted">
-        Soma de {{ balance.accountCount }}
-        {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já foi
-        pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
-      </p>
     }
   }
 </section>

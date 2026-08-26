@@ -72,7 +72,7 @@
         <input id="ticker" type="text" formControlName="ticker" />
         @if (isEdit()) {
           <span class="hint">
-            O ticker não pode ser alterado depois da criação — a API só aceita mudar nome e moeda.
+            O ticker não pode ser alterado depois de criado. Dá para mudar o nome e a moeda.
           </span>
         }
         <app-field-errors [messages]="formError().fields['ticker'] ?? []" />

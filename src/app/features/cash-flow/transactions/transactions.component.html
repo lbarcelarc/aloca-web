@@ -119,7 +119,7 @@
 } @else if (items().length === 0) {
   <app-empty-state
     title="Nada lançado em {{ label().toLowerCase() }}"
-    description="Receitas e despesas aparecem aqui pelo mês de competência. Uma compra parcelada é lançada uma vez e a API a desmembra em parcelas mensais — cada mês mostra só a parcela dele."
+    description="Receitas e despesas aparecem aqui pelo mês de competência. Uma compra parcelada é lançada uma vez e vira uma parcela por mês — cada mês mostra só a parcela dele."
   >
     @if (accounts.cards().length > 0) {
       <p class="empty-card-note muted">

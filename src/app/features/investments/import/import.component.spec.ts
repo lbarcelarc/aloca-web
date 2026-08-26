@@ -95,7 +95,7 @@ describe('ImportComponent', () => {
     expect(text()).toContain('rateia proporcionalmente ao valor financeiro');
     expect(text()).toContain('rateio, não o valor real daquela operação');
     // E o aviso de quantos ficaram sem taxa.
-    expect(text()).toContain('3 negócio(s) sem taxa');
+    expect(text()).toContain('3 negócios sem taxa');
   });
 
   it('não deixa importar antes de a pessoa marcar que leu os avisos', () => {

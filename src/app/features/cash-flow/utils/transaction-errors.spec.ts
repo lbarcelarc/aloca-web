@@ -32,7 +32,7 @@ describe('describeTransactionError', () => {
       'não existe mais',
     );
     expect(describeTransactionError(new HttpErrorResponse({ status: 0 }), 'falhou')).toContain(
-      'Verifique sua conexão',
+      'Verifique sua internet',
     );
   });
 

@@ -346,7 +346,7 @@ export class ImportComponent {
    */
   private describe(error: unknown): void {
     if (!(error instanceof HttpErrorResponse)) {
-      this.error.set('Não foi possível falar com a API.');
+      this.error.set('Não foi possível conectar.');
       return;
     }
 
@@ -405,7 +405,7 @@ export class ImportComponent {
       return;
     }
 
-    this.error.set(message ?? 'A API recusou a importação.');
+    this.error.set(message ?? 'Não foi possível importar este arquivo.');
   }
 }
 

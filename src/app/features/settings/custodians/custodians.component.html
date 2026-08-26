@@ -14,7 +14,7 @@
 } @else if (service.custodians().length === 0) {
   <app-empty-state
     title="Nenhuma corretora cadastrada"
-    description="A corretora é onde o ativo fica de fato guardado — o que a API chama de custodiante — e toda operação precisa de uma. Cadastre a primeira para começar a registrar a carteira."
+    description="A corretora é onde o ativo fica de fato guardado, e toda operação precisa de uma. Cadastre a primeira para começar a registrar a carteira."
   >
     <button type="button" appButton (click)="openCreate()">Nova corretora</button>
   </app-empty-state>

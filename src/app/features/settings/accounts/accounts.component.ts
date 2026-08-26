@@ -356,5 +356,5 @@ export class AccountsComponent {
 function messageOf(error: HttpErrorResponse): string {
   const body = error.error as { message?: string | string[] } | null;
   const message = Array.isArray(body?.message) ? body?.message[0] : body?.message;
-  return message ?? 'A API recusou a operação.';
+  return message ?? 'Não foi possível concluir essa ação.';
 }

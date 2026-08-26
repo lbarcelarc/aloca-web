@@ -51,7 +51,7 @@ describe('SettingsComponent', () => {
     expect(content).toContain('BRL');
     expect(content).toContain('America/Sao_Paulo');
     expect(content).toContain('18/08/2026');
-    expect(content).toContain('a API não tem endpoint de edição de perfil');
+    expect(content).toContain('Editar o perfil e trocar a senha ainda não estão nesta tela');
     // Campo desabilitado sugeriria que um dia habilita sozinho.
     expect(element.querySelectorAll('input')).toHaveLength(0);
   });
@@ -70,7 +70,7 @@ describe('SettingsComponent', () => {
 
     expect(content).toContain('encerra esta sessão neste navegador');
     expect(content).toContain('continua conectado até o acesso dele expirar');
-    expect(content).toContain('não oferece "encerrar todas as sessões"');
+    expect(content).toContain('ainda não dá para encerrar todas as sessões de uma vez');
   });
 
   it('mostra para qual API a tela está apontando', () => {
@@ -88,7 +88,7 @@ describe('SettingsComponent', () => {
     const content = load({ healthFails: true });
 
     expect(content).toContain('sem resposta');
-    expect(content).toContain('hiberna depois de alguns minutos parada');
+    expect(content).toContain('hiberna depois de alguns minutos parado');
   });
 
   it('falha do perfil não derruba a tela', () => {

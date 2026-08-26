@@ -37,20 +37,21 @@
              Dois lugares, um conceito, sinais opostos. -->
         <strong class="ui-figure">{{ debt(current.currentBalance) | money }}</strong>
         <p class="muted">
-          Tudo o que já foi comprado e ainda não foi pago,
-          <strong>inclusive as parcelas que vencem nos próximos meses</strong>: no cartão, a compra
-          parcelada compromete o limite inteiro no dia da compra.
+          O que você comprou e ainda não pagou, incluindo as parcelas dos próximos meses: no cartão,
+          a compra parcelada compromete o limite inteiro no dia da compra.
         </p>
         <!-- O QUE A DÍVIDA NÃO CONTOU, dito onde o número aparece. Sem isto, a
              dívida saía R$ 0,00 ao lado de uma fatura de R$ 455,00 e não havia
              na tela nada que explicasse a diferença. -->
         @if (current.disregardedBeforeInitialDate.count > 0) {
           <p class="muted">
+            Fora deste número:
             <strong>{{ current.disregardedBeforeInitialDate.count }}</strong>
-            compra(s) paga(s) são anteriores a
-            <strong>{{ date(current.initialDate) }}</strong> e ficam de fora desta dívida, somando
-            <strong>{{ debt(current.disregardedBeforeInitialDate.net) | money }}</strong
-            >. Elas continuam nas faturas abaixo, que não têm esse corte.
+            {{ current.disregardedBeforeInitialDate.count === 1 ? 'compra' : 'compras' }} de antes
+            de <strong>{{ date(current.initialDate) }}</strong
+            >, quando o cartão entrou aqui —
+            <strong>{{ debt(current.disregardedBeforeInitialDate.net) | money }}</strong> no total.
+            As faturas abaixo contam todas.
           </p>
         }
       </div>
@@ -70,9 +71,8 @@
                 Hoje ele é igual à dívida: não há parcela de mês seguinte em aberto.
               }
               @case (1) {
-                Este número está MAIOR que a dívida, o que parece erro e não é: a dívida conta a
-                partir da data de saldo inicial do cartão e a fatura agrupa por competência, sem
-                esse corte.
+                Está maior que a dívida, e os dois estão certos: a dívida deixa de fora as compras
+                anteriores à entrada do cartão aqui.
               }
             }
           </p>
@@ -131,23 +131,37 @@
           </span>
         </header>
 
+        <!-- CADA FIGURA APARECE QUANDO ACRESCENTA — ver `showPurchases` e as
+             irmãs. Sem estorno e sem pagamento parcial, compras, total e falta
+             pagar são o MESMO número, e mostrá-los lado a lado obriga a
+             conferir se são o mesmo. Estorno e pago não somem por serem
+             pequenos: somem por serem zero, e voltam inteiros quando não
+             forem. -->
         <dl class="figures">
-          <div>
-            <dt class="ui-stamp">Compras</dt>
-            <dd>{{ data.purchases | money }}</dd>
-          </div>
-          <div>
-            <dt class="ui-stamp">Estornos</dt>
-            <dd>{{ data.refunds | money }}</dd>
-          </div>
-          <div>
-            <dt class="ui-stamp">Total</dt>
-            <dd>{{ data.total | money }}</dd>
-          </div>
-          <div>
-            <dt class="ui-stamp">Pago</dt>
-            <dd>{{ data.paid | money }}</dd>
-          </div>
+          @if (showPurchases()) {
+            <div>
+              <dt class="ui-stamp">Compras</dt>
+              <dd>{{ data.purchases | money }}</dd>
+            </div>
+          }
+          @if (showRefunds()) {
+            <div>
+              <dt class="ui-stamp">Estornos</dt>
+              <dd>{{ data.refunds | money }}</dd>
+            </div>
+          }
+          @if (showTotal()) {
+            <div>
+              <dt class="ui-stamp">Total</dt>
+              <dd>{{ data.total | money }}</dd>
+            </div>
+          }
+          @if (showPaid()) {
+            <div>
+              <dt class="ui-stamp">Pago</dt>
+              <dd>{{ data.paid | money }}</dd>
+            </div>
+          }
           <div>
             <dt class="ui-stamp">Falta pagar</dt>
             <dd class="ui-figure is-closing">{{ data.remaining | money }}</dd>

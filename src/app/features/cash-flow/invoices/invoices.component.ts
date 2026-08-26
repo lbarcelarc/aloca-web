@@ -93,7 +93,67 @@ export class InvoicesComponent {
    */
   private readonly PAGE = 12;
   protected readonly shown = signal(this.PAGE);
-  protected readonly visibleMonths = computed(() => this.months().slice(0, this.shown()));
+  /**
+   * A FATURA CORRENTE É O PRIMEIRO CHIP.
+   *
+   * `GET /invoices` devolve do mais novo para o mais antigo, e o mais novo é a
+   * última parcela de qualquer parcelamento em aberto — então a tela abria em
+   * "Setembro" com "Outubro" à esquerda dele. Ler da esquerda para a direita
+   * dava um mês que não era o selecionado, toda visita.
+   *
+   * A ordem passa a ser: a corrente primeiro (a mesma que `currentMonth`
+   * escolhe para abrir), e o resto atrás, do mais novo para o mais antigo.
+   */
+  protected readonly orderedMonths = computed(() => {
+    const months = this.months();
+    // `currentMonth` devolve `YYYY-MM` e a lista vem `YYYY-MM-01`: comparar
+    // cru não casa nunca e duplicaria o chip corrente.
+    const current = this.currentMonth(months);
+    if (!current) return months;
+    const found = months.find((item) => item.slice(0, 7) === current);
+    if (!found) return months;
+    return [found, ...months.filter((item) => item !== found)];
+  });
+
+  protected readonly visibleMonths = computed(() => this.orderedMonths().slice(0, this.shown()));
+
+  /**
+   * QUANTO EXIBIR DE CADA FIGURA DA FATURA.
+   *
+   * Eram cinco números e quatro deles repetiam o mesmo valor numa fatura sem
+   * estorno e sem pagamento parcial — medido na produção em 25/08/2026:
+   * R$ 705,00 aparecia cinco vezes na tela. Repetição obriga a conferir se são
+   * o mesmo número.
+   *
+   * A regra é: cada figura aparece quando ACRESCENTA. "Falta pagar" é a
+   * resposta da pergunta que traz alguém aqui e fica sempre; as outras entram
+   * quando divergem dela ou quando deixam de ser zero — e aí carregam
+   * informação que nada mais na tela dá.
+   */
+  private readonly naoZero = (value: string) => compareDecimalText(value, '0') !== 0;
+
+  protected readonly showRefunds = computed(() => {
+    const data = this.invoice();
+    return !!data && this.naoZero(data.refunds);
+  });
+
+  protected readonly showPaid = computed(() => {
+    const data = this.invoice();
+    return !!data && this.naoZero(data.paid);
+  });
+
+  /** Compras só acrescenta quando difere do que falta pagar. */
+  protected readonly showPurchases = computed(() => {
+    const data = this.invoice();
+    return !!data && compareDecimalText(data.purchases, data.remaining) !== 0;
+  });
+
+  /** Total só acrescenta quando há estorno: sem estorno ele É o de compras. */
+  protected readonly showTotal = computed(() => {
+    const data = this.invoice();
+    if (!data) return false;
+    return this.naoZero(data.refunds) && compareDecimalText(data.total, data.remaining) !== 0;
+  });
   protected readonly olderCount = computed(() => Math.max(0, this.months().length - this.shown()));
 
   protected readonly invoice = signal<CardInvoice | null>(null);

@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { compareDecimalText } from '../../../shared/format/decimal-format';
+
 /**
  * A API recusa venda acima da custódia com uma mensagem única, em texto:
  *
@@ -13,6 +15,16 @@ import { HttpErrorResponse } from '@angular/common/http';
  * seria cálculo no front, e a autoridade sobre custódia é a API.
  */
 const CUSTODIA = /Venda de ([\d.,]+) excede a custódia disponível \(([\d.,]+)\)/i;
+
+/**
+ * "cota(s)" era pluralização defensiva — lê como mensagem de sistema numa
+ * frase que já está difícil (o usuário acabou de ter uma venda recusada). A
+ * quantidade vem como texto decimal e pode ser fracionária, então quem decide
+ * é a comparação com 1, não `Number`.
+ */
+function cota(quantidade: string): string {
+  return compareDecimalText(quantidade, '1') === 0 ? 'cota' : 'cotas';
+}
 
 export interface OperationErrorContext {
   ticker?: string;
@@ -28,7 +40,7 @@ export function describeOperationError(
   }
 
   if (error.status === 0) {
-    return 'Não foi possível falar com a API. Verifique sua conexão e tente novamente.';
+    return 'Não foi possível conectar. Verifique sua internet e tente novamente.';
   }
 
   const body = error.error as { message?: unknown } | null;
@@ -44,7 +56,7 @@ export function describeOperationError(
     const ativo = context.ticker ? ` de ${context.ticker}` : '';
     const onde = context.custodian ? ` na ${context.custodian}` : ' nesse custodiante';
     return (
-      `Você tem ${disponivel} cota(s)${ativo}${onde} e tentou vender ${tentou}. ` +
+      `Você tem ${disponivel} ${cota(disponivel)}${ativo}${onde} e tentou vender ${tentou}. ` +
       'A custódia é contada por custodiante — cotas do mesmo ativo em outra ' +
       'corretora não entram nesta venda.'
     );
@@ -78,7 +90,7 @@ export function describeOperationUpdateError(error: unknown): string {
   }
 
   if (error.status === 0) {
-    return 'Não foi possível falar com a API. Verifique sua conexão e tente novamente.';
+    return 'Não foi possível conectar. Verifique sua internet e tente novamente.';
   }
 
   const body = error.error as { message?: unknown } | null;

@@ -120,7 +120,7 @@ export class CompoundComponent {
 
 function describe(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return 'Não foi possível projetar.';
-  if (error.status === 0) return 'Não foi possível falar com a API. Verifique sua conexão.';
+  if (error.status === 0) return 'Não foi possível conectar. Verifique sua internet.';
   const raw = (error.error as { message?: unknown } | null)?.message;
   if (typeof raw === 'string') return raw;
   if (Array.isArray(raw)) return raw.filter((m): m is string => typeof m === 'string').join(' ');
