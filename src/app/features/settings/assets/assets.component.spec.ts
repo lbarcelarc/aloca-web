@@ -7,7 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { AssetsComponent } from './assets.component';
 
 const ATIVO = {
-  id: 'asset-1',
+  id: 1,
   ticker: 'PETR4',
   name: 'Petrobras PN',
   class: 'ACAO',

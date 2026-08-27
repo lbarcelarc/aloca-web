@@ -11,6 +11,15 @@
     <app-cold-start-notice />
 
     @if (apiError().general.length) {
+      @if (sessaoDescartada()) {
+        <!-- Migração de ids: todo token emitido antes dela deixou de valer.
+             É fluxo esperado, então a moldura não é a de erro. -->
+        <p class="ui-alert" role="status">
+          O sistema foi atualizado e as sessões anteriores deixaram de valer. Entre de novo — nada
+          do que você registrou foi perdido.
+        </p>
+      }
+
       <div class="ui-alert is-negative" role="alert">
         @for (message of apiError().general; track message) {
           <p>{{ message }}</p>

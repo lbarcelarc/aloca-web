@@ -22,6 +22,7 @@ import { buildUpdatePayload, isTrade, linkedAccountId } from './operation-edit-p
 import { OPERATION_TYPE_LABELS } from './operation-fields';
 import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
+import { idToControl } from '../../../shared/format/id';
 
 /** Nome de campo do contrato → como a tela chama a mesma coisa. */
 const PAYLOAD_LABELS: Record<string, string> = {
@@ -167,7 +168,7 @@ export class OperationEditComponent implements OnInit {
       fees: toDisplayDecimal(operation.fees),
       operationDate: operation.operationDate.slice(0, 10),
       notes: operation.notes ?? '',
-      cashAccountId: linkedAccountId(operation) ?? '',
+      cashAccountId: idToControl(linkedAccountId(operation)),
     });
   }
 

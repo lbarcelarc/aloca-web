@@ -31,9 +31,9 @@ export interface TaxAssessment {
 
 /** Um resgate de renda fixa ocorrido no mês. O IR aqui já foi retido. */
 export interface FixedIncomeRedemptionEntry {
-  applicationId: string;
+  applicationId: number;
   paperType: string;
-  custodianId: string;
+  custodianId: number;
   principal: string;
   applicationDate: string;
   redemptionDate: string;

@@ -28,7 +28,7 @@ export class BudgetsService {
     return this.http.post<Budget>(this.url, payload);
   }
 
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http.delete(`${this.url}/${id}`);
   }
 }

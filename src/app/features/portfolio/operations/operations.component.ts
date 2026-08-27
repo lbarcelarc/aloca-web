@@ -30,6 +30,7 @@ import { PatrimonyService } from '../../../core/services/patrimony.service';
 import { OperationsService } from '../services/operations.service';
 import { OperationEditComponent } from './operation-edit.component';
 import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
+import { toId } from '../../../shared/format/id';
 
 /**
  * O que aconteceu com a transferência vinculada, em uma frase.
@@ -139,7 +140,7 @@ export class OperationsComponent {
    * precisa ver qual foi, porque desfazer aquela importação não a remove
    * mais.
    */
-  protected readonly detached = signal<ReadonlySet<string>>(new Set());
+  protected readonly detached = signal<ReadonlySet<number>>(new Set());
 
   protected readonly hasFilters = computed(
     () => !!(this.filterAsset() || this.filterCustodian() || this.filterType()),
@@ -147,12 +148,12 @@ export class OperationsComponent {
 
   /** Nome do ativo filtrado, para o aviso de "mostrando só isto". */
   protected readonly filteredAsset = computed(
-    () => this.assets.assets().find((asset) => asset.id === this.filterAsset())?.ticker ?? '',
+    () => this.assets.assets().find((a) => a.id === toId(this.filterAsset()))?.ticker ?? '',
   );
 
   protected readonly filteredCustodian = computed(
     () =>
-      this.custodians.custodians().find((item) => item.id === this.filterCustodian())?.name ?? '',
+      this.custodians.custodians().find((i) => i.id === toId(this.filterCustodian()))?.name ?? '',
   );
 
   /** O que falta cadastrar antes de registrar a primeira operação. */
@@ -250,8 +251,10 @@ export class OperationsComponent {
     this.loading.set(true);
     this.loadError.set('');
     const filters: OperationFilters = {};
-    if (this.filterAsset()) filters.assetId = this.filterAsset();
-    if (this.filterCustodian()) filters.custodianId = this.filterCustodian();
+    const asset = toId(this.filterAsset());
+    const custodian = toId(this.filterCustodian());
+    if (asset !== null) filters.assetId = asset;
+    if (custodian !== null) filters.custodianId = custodian;
     if (this.filterType()) filters.type = this.filterType() as OperationType;
 
     this.service.list(filters).subscribe({

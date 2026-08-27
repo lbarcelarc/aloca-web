@@ -25,6 +25,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state.compone
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { BadgeDirective } from '../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../shared/directives/data-table.directive';
+import { toId } from '../../shared/format/id';
 
 /** Valor de hoje de uma aplicação ativa, carregado linha a linha. */
 interface CurrentValue {
@@ -61,13 +62,18 @@ export class ApplicationsComponent {
    * resgate no relatório de IR. Serve para destacar a linha; nada mais depende
    * dela, e um id inexistente simplesmente não casa com linha nenhuma.
    */
-  protected readonly highlighted = computed(() => this.params()?.get('application') ?? '');
+  protected readonly highlighted = computed(() => toId(this.params()?.get('application')));
 
   /** Quem chegou por "Adicionar investimento" já entra com o formulário aberto. */
   private readonly openByLink = computed(() => this.params()?.get('novo') === '1');
 
   protected readonly applications = signal<FixedIncomeApplication[]>([]);
-  protected readonly current = signal<Record<string, CurrentValue>>({});
+  /**
+   * Chave numérica: o id da aplicação. Em JS a chave do objeto vira texto de
+   * qualquer forma, e ler com `current()[42]` funciona — o tipo aqui é para
+   * quem lê o código não achar que a chave é outra coisa.
+   */
+  protected readonly current = signal<Record<number, CurrentValue>>({});
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly actionError = signal('');
@@ -162,11 +168,11 @@ export class ApplicationsComponent {
     }
   }
 
-  private setCurrent(id: string, value: CurrentValue): void {
+  private setCurrent(id: number, value: CurrentValue): void {
     this.current.update((all) => ({ ...all, [id]: value }));
   }
 
-  protected custodianName(id: string): string {
+  protected custodianName(id: number): string {
     return this.custodians.custodians().find((custodian) => custodian.id === id)?.name ?? '—';
   }
 

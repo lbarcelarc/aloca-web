@@ -1,5 +1,6 @@
 import { Operation, UpdateOperationPayload } from '../../../core/models/portfolio.models';
 import { sameDecimalText, toApiDecimal } from '../../../shared/format/decimal-input';
+import { toId } from '../../../shared/format/id';
 
 /** O que o formulário de edição tem para oferecer, tudo como texto de campo. */
 export interface OperationEditValue {
@@ -18,7 +19,7 @@ export function isTrade(operation: Operation): boolean {
 }
 
 /** A conta de caixa vinculada hoje, ou `null` se a operação não toca no caixa. */
-export function linkedAccountId(operation: Operation): string | null {
+export function linkedAccountId(operation: Operation): number | null {
   return operation.cashMovement?.accountId ?? null;
 }
 
@@ -88,7 +89,13 @@ export function buildUpdatePayload(
   }
 
   const current = linkedAccountId(operation);
-  const chosen = value.cashAccountId || null;
+  // O `<select>` devolve TEXTO; a operação traz NÚMERO. Sem `toId`, a
+  // comparação é entre `"42"` e `42` e dá diferente SEMPRE — o corpo passaria
+  // a carregar `cashAccountId` em toda edição, inclusive nas que só mexem na
+  // quantidade. É o oposto do que este arquivo existe para garantir, e o modo
+  // de falha é o pior possível: seletor vazio vira `null`, e `null` APAGA a
+  // transferência vinculada.
+  const chosen = toId(value.cashAccountId);
   if (chosen !== current) payload.cashAccountId = chosen;
 
   return payload;

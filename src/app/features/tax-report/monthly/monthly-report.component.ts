@@ -75,7 +75,7 @@ export class MonthlyReportComponent {
   }
 
   /** O resgate traz só o id; o nome vem do cadastro compartilhado. */
-  protected custodian(id: string): string {
+  protected custodian(id: number): string {
     return this.custodians.custodians().find((item) => item.id === id)?.name ?? '—';
   }
 

@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { AuthSession } from '../models/auth.models';
+import { toId } from '../../shared/format/id';
 
 const STORAGE_KEY = 'aloca.auth';
 
@@ -22,6 +23,17 @@ const STORAGE_KEY = 'aloca.auth';
  */
 @Injectable({ providedIn: 'root' })
 export class TokenStorageService {
+  private readonly staleSignal = signal(false);
+
+  /**
+   * A sessão guardada era de ANTES da migração de ids e foi descartada.
+   *
+   * Existe para a tela de login poder dizer o que aconteceu. Sem isso, quem
+   * estava logado seria deslogado sem explicação — e "entre de novo" sem
+   * motivo é indistinguível de defeito.
+   */
+  readonly discardedStaleSession = this.staleSignal.asReadonly();
+
   private readonly sessionSignal = signal<AuthSession | null>(this.read());
 
   /** Sessão corrente, reativa a mudanças feitas em qualquer aba. */
@@ -35,13 +47,36 @@ export class TokenStorageService {
     });
   }
 
-  /** Lê direto do storage, sem passar pelo signal (usado dentro do lock). */
+  /**
+   * Lê direto do storage, sem passar pelo signal (usado dentro do lock).
+   *
+   * ---
+   * SESSÃO DE ANTES DA MIGRAÇÃO DE IDS É DESCARTADA AQUI
+   *
+   * Os ids da API viraram inteiros, e o `sub` do JWT junto: todo token
+   * emitido antes disso é inválido do outro lado, e o refresh token também
+   * não existe mais. A sessão guardada aponta para nada.
+   *
+   * Dá para saber isso SEM ida ao servidor: o `user.id` gravado é um uuid, e
+   * `toId` responde `null` para ele. Descartar na leitura troca uma rajada de
+   * 401 (uma por bloco da tela, cada um com sua mensagem de erro) por uma ida
+   * limpa ao login. É fluxo esperado de uma migração, não falha.
+   *
+   * A checagem é de FORMATO, não de validade: token válido continua sendo
+   * assunto do servidor. Aqui só sai o que comprovadamente não pode servir.
+   */
   read(): AuthSession | null {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw) as AuthSession;
-      return parsed?.accessToken && parsed?.refreshToken ? parsed : null;
+      if (!parsed?.accessToken || !parsed?.refreshToken) return null;
+      if (toId(parsed.user?.id) === null) {
+        localStorage.removeItem(STORAGE_KEY);
+        this.staleSignal.set(true);
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }

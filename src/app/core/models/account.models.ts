@@ -34,7 +34,7 @@ export interface DisregardedBeforeInitialDate {
  * isso em resposta de escrita. Conferido contra a produção em 20/08/2026.
  */
 export interface AccountEntity {
-  id: string;
+  id: number;
   name: string;
   type: AccountType;
   initialBalance: string;
@@ -44,7 +44,7 @@ export interface AccountEntity {
 
 /** Conta COM o saldo derivado, como vem de `GET /accounts`. */
 export interface Account {
-  id: string;
+  id: number;
   name: string;
   type: AccountType;
   /** Aceita negativo: conta corrente pode estar no cheque especial. */
@@ -155,7 +155,7 @@ export interface CardInvoiceConvention {
 }
 
 export interface CardInvoiceItem {
-  id: string;
+  id: number;
   description: string;
   type: 'EXPENSE' | 'INCOME';
   amount: string;
@@ -167,7 +167,7 @@ export interface CardInvoiceItem {
 }
 
 export interface CardInvoice {
-  accountId: string;
+  accountId: number;
   accountName: string;
   /** Dia 1 do mês de VENCIMENTO — ver `convention`. */
   referenceMonth: string;

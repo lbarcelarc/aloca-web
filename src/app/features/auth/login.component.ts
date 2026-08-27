@@ -9,6 +9,7 @@ import { FieldErrorsComponent } from '../../shared/components/field-errors.compo
 import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
 import { ControlA11yDirective } from '../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../shared/a11y/form-a11y.directive';
+import { TokenStorageService } from '../../core/services/token-storage.service';
 
 const FIELDS = ['email', 'password'] as const;
 
@@ -35,6 +36,13 @@ export class LoginComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
   });
+
+  /**
+   * A sessão anterior foi descartada por ser de antes da migração de ids.
+   * Não é erro: é o que uma migração de schema faz com token emitido antes
+   * dela. A tela diz isso em vez de deixar a pessoa achar que errou a senha.
+   */
+  protected readonly sessaoDescartada = inject(TokenStorageService).discardedStaleSession;
 
   protected readonly loading = signal(false);
   protected readonly apiError = signal<ParsedApiError>({ fields: {}, general: [] });

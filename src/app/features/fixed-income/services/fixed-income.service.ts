@@ -22,7 +22,7 @@ export class FixedIncomeService {
   }
 
   /** Só aplicação ATIVA pode ser excluída; a API recusa a resgatada com 400. */
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http.delete(`${this.url}/${id}`);
   }
 
@@ -33,14 +33,14 @@ export class FixedIncomeService {
    * Só vale para aplicação ATIVA: a API recusa com 400 a simulação de uma já
    * resgatada, que está encerrada e não rende mais.
    */
-  simulate(id: string, redemptionDate: string): Observable<RedemptionSimulation> {
+  simulate(id: number, redemptionDate: string): Observable<RedemptionSimulation> {
     return this.http.post<RedemptionSimulation>(`${this.url}/${id}/simulate-redemption`, {
       redemptionDate,
     });
   }
 
   /** Irreversível: persiste os valores e muda o status para RESGATADA. */
-  redeem(id: string, redemptionDate: string): Observable<FixedIncomeApplication> {
+  redeem(id: number, redemptionDate: string): Observable<FixedIncomeApplication> {
     return this.http.post<FixedIncomeApplication>(`${this.url}/${id}/redeem`, { redemptionDate });
   }
 }

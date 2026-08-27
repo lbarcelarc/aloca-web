@@ -51,8 +51,8 @@ export interface SeriesCoverage {
 }
 
 export interface FixedIncomeApplication {
-  id: string;
-  custodianId: string;
+  id: number;
+  custodianId: number;
   paperType: PaperType;
   indexType: IndexType;
   /** Ausente em linha gravada antes do CDI indexado — ver `rateModeOf`. */
@@ -88,7 +88,7 @@ export interface FixedIncomeApplication {
 export type CreateApplicationPayload = CreateResolvedPayload | CreateIndexedPayload;
 
 interface CreateApplicationBase {
-  custodianId: string;
+  custodianId: number;
   paperType: PaperType;
   indexType: IndexType;
   principal: string;

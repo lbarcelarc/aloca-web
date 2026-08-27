@@ -14,8 +14,8 @@ const APPLICATIONS_URL = `${environment.apiUrl}/fixed-income/applications`;
 
 function application(overrides: Partial<FixedIncomeApplication> = {}): FixedIncomeApplication {
   return {
-    id: 'app-1',
-    custodianId: 'cus-1',
+    id: 1,
+    custodianId: 2,
     paperType: 'CDB',
     indexType: 'CDI',
     rateMode: 'RESOLVED',
@@ -35,7 +35,7 @@ function application(overrides: Partial<FixedIncomeApplication> = {}): FixedInco
 
 /** CDB a 115% do CDI: sem taxa efetiva nenhuma, e é isso a armadilha. */
 const INDEXED = application({
-  id: 'app-cdi',
+  id: 3,
   rateMode: 'INDEXED',
   contractedRate: null,
   indexPercentage: '115.0000',
@@ -76,7 +76,7 @@ describe('ApplicationsComponent', () => {
     fixture.detectChanges();
     http
       .match((request) => request.url === `${environment.apiUrl}/custodians`)
-      .forEach((request) => request.flush([{ id: 'cus-1', name: 'Corretora Teste' }]));
+      .forEach((request) => request.flush([{ id: 2, name: 'Corretora Teste' }]));
     http.expectOne(APPLICATIONS_URL).flush(applications);
     fixture.detectChanges();
 
@@ -124,7 +124,7 @@ describe('ApplicationsComponent', () => {
 
   it('marca o valor de hoje como parcial e traz a nota da API junto dele', () => {
     const element = load([INDEXED], {
-      'app-cdi': simulation({
+      '3': simulation({
         coverage: {
           indexType: 'CDI',
           from: '2026-01-05',

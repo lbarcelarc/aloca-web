@@ -20,9 +20,9 @@ const SUMMARY = {
 };
 
 const BUDGET_ESTOURADO = {
-  id: 'b1',
-  categoryId: 'c1',
-  category: { id: 'c1', name: 'Mercado', type: 'EXPENSE', color: null, icon: null },
+  id: 1,
+  categoryId: 2,
+  category: { id: 2, name: 'Mercado', type: 'EXPENSE', color: null, icon: null },
   referenceMonth: '2026-08-01',
   limitAmount: '800.00',
   spent: '1200.00',
@@ -95,7 +95,7 @@ describe('AttentionBlockComponent', () => {
     const content = text(
       load({
         summary: SUMMARY,
-        pending: [{ id: 't1', dueDate: '2026-08-20', description: 'Mercado', amount: '1200.00' }],
+        pending: [{ id: 3, dueDate: '2026-08-20', description: 'Mercado', amount: '1200.00' }],
       }),
     );
 
@@ -123,8 +123,8 @@ describe('AttentionBlockComponent', () => {
       load({
         summary: SUMMARY,
         pending: [
-          { id: 't1', dueDate: '2026-08-20', description: 'Mercado', amount: '1200.00' },
-          { id: 't2', dueDate: '2026-08-10', description: 'Luz', amount: '300.00' },
+          { id: 3, dueDate: '2026-08-20', description: 'Mercado', amount: '1200.00' },
+          { id: 4, dueDate: '2026-08-10', description: 'Luz', amount: '300.00' },
         ],
       }),
     );

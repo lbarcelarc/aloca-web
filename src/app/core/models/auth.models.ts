@@ -5,7 +5,7 @@
 
 /** Resposta de `GET /users/me`. */
 export interface User {
-  id: string;
+  id: number;
   email: string;
   name: string;
   baseCurrency?: string;

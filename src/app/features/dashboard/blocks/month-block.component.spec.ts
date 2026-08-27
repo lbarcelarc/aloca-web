@@ -60,7 +60,7 @@ describe('MonthBlockComponent', () => {
   }
 
   /** Um cartão, com o mínimo que `AccountsService.cards()` usa para filtrar. */
-  const CARTAO = { id: 'card-1', name: 'Nubank', type: 'CREDIT_CARD', archivedAt: null };
+  const CARTAO = { id: 1, name: 'Nubank', type: 'CREDIT_CARD', archivedAt: null };
 
   /** Mês sem nenhum lançamento de competência — o caso que mentia. */
   function vazio() {

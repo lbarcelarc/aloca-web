@@ -23,6 +23,7 @@ import { DataTableDirective } from '../../../shared/directives/data-table.direct
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
 import { ASSET_CLASSES } from '../../../shared/format/asset-class';
+import { toId } from '../../../shared/format/id';
 
 /** Os campos que a tela deixa remapear, na ordem em que aparecem no arquivo. */
 const MAPPABLE: { field: MappableField; label: string; hint: string }[] = [
@@ -152,9 +153,20 @@ export class ImportComponent {
     return suggestCustodian(institution, this.custodians.custodians());
   }
 
-  protected decide(institution: string, value: string): void {
+  /**
+   * Registra a decisão de uma instituição do arquivo.
+   *
+   * Aceita os dois formatos porque as duas origens são diferentes: o
+   * `<select>` entrega TEXTO e o botão "usar a sugerida" entrega o id
+   * NUMÉRICO da corretora sugerida. O mapa guarda texto — é o que o
+   * `[value]` do seletor compara —, e a conversão para inteiro acontece uma
+   * vez só, em `custodianIds()`, na hora de montar o corpo.
+   *
+   * A CHAVE continua sendo a grafia exata do arquivo, intocada.
+   */
+  protected decide(institution: string, value: string | number): void {
     this.rejectedInstitution.set('');
-    this.decisions.update((current) => ({ ...current, [institution]: value }));
+    this.decisions.update((current) => ({ ...current, [institution]: String(value) }));
   }
 
   protected decisionOf(institution: string): string | undefined {
@@ -173,8 +185,22 @@ export class ImportComponent {
    * A chave sai daqui exatamente como entrou — nenhum `trim`, nenhum
    * `toLowerCase`, nenhuma reescrita.
    */
-  private custodianIds(): Record<string, string> | undefined {
-    const chosen = Object.entries(this.decisions()).filter(([, id]) => id !== '');
+  /**
+   * O mapa de decisões, pronto para a API.
+   *
+   * A CHAVE é a grafia EXATA do arquivo e não pode ser tocada — a API compara
+   * por igualdade sensível a maiúsculas, e qualquer normalização faz o
+   * import criar corretora duplicada em silêncio. O que muda aqui é só o
+   * VALOR: o `<select>`/botão devolve texto, e a API agora exige inteiro.
+   *
+   * `toId` também é o filtro: "" (criar nova) e qualquer coisa que não seja
+   * id inteiro caem fora do mapa, que é exatamente o que "criar nova"
+   * significa para a API — a ausência da chave.
+   */
+  private custodianIds(): Record<string, number> | undefined {
+    const chosen = Object.entries(this.decisions())
+      .map(([nomeNoArquivo, id]) => [nomeNoArquivo, toId(id)] as const)
+      .filter((par): par is readonly [string, number] => par[1] !== null);
     return chosen.length > 0 ? Object.fromEntries(chosen) : undefined;
   }
 

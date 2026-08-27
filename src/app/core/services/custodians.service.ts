@@ -60,7 +60,7 @@ export class CustodiansService implements ServerCache {
       .pipe(tap((created) => this.custodiansSignal.update((all) => [...all, created])));
   }
 
-  update(id: string, name: string): Observable<Custodian> {
+  update(id: number, name: string): Observable<Custodian> {
     return this.http
       .patch<Custodian>(`${this.url}/${id}`, { name })
       .pipe(
@@ -72,7 +72,7 @@ export class CustodiansService implements ServerCache {
       );
   }
 
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http
       .delete(`${this.url}/${id}`)
       .pipe(tap(() => this.custodiansSignal.update((all) => all.filter((item) => item.id !== id))));

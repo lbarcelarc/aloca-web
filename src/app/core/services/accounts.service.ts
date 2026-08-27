@@ -134,30 +134,30 @@ export class AccountsService implements ServerCache {
    * fechamento não reatribui o que já existe, e quem chama precisa mostrar
    * isso em vez de descartar.
    */
-  update(id: string, payload: UpdateAccountPayload): Observable<AccountUpdateResult> {
+  update(id: number, payload: UpdateAccountPayload): Observable<AccountUpdateResult> {
     return this.http.patch<AccountUpdateResult>(`${this.url}/${id}`, payload);
   }
 
   /** Meses de fatura do cartão, do mais novo para o mais antigo (`YYYY-MM-01`). */
-  invoiceMonths(accountId: string): Observable<string[]> {
+  invoiceMonths(accountId: number): Observable<string[]> {
     return this.http.get<string[]>(`${this.url}/${accountId}/invoices`);
   }
 
   /** Uma fatura, identificada pelo mês de VENCIMENTO (`YYYY-MM`). */
-  invoice(accountId: string, month: string): Observable<CardInvoice> {
+  invoice(accountId: number, month: string): Observable<CardInvoice> {
     return this.http.get<CardInvoice>(`${this.url}/${accountId}/invoices/${month}`);
   }
 
-  archive(id: string): Observable<AccountEntity> {
+  archive(id: number): Observable<AccountEntity> {
     return this.http.post<AccountEntity>(`${this.url}/${id}/archive`, {});
   }
 
-  unarchive(id: string): Observable<AccountEntity> {
+  unarchive(id: number): Observable<AccountEntity> {
     return this.http.post<AccountEntity>(`${this.url}/${id}/unarchive`, {});
   }
 
   /** Só conta sem lançamento; com histórico a API responde 409 pedindo arquivar. */
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http.delete(`${this.url}/${id}`).pipe(
       tap(() => {
         // Aqui dá para tirar da lista na hora: a conta deixou de existir, e

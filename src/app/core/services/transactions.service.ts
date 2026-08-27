@@ -58,7 +58,7 @@ export class TransactionsService {
       .pipe(map((created) => (Array.isArray(created) ? created : [created])));
   }
 
-  update(id: string, payload: UpdateTransactionPayload): Observable<Transaction> {
+  update(id: number, payload: UpdateTransactionPayload): Observable<Transaction> {
     return this.http.patch<Transaction>(`${this.url}/${id}`, payload);
   }
 
@@ -66,11 +66,11 @@ export class TransactionsService {
    * Edita a parcela indicada e as futuras da mesma série. A API só aplica nas
    * parcelas PENDING — as já pagas não entram na resposta e não são alteradas.
    */
-  updateSeries(id: string, payload: UpdateTransactionSeriesPayload): Observable<Transaction[]> {
+  updateSeries(id: number, payload: UpdateTransactionSeriesPayload): Observable<Transaction[]> {
     return this.http.patch<Transaction[]>(`${this.url}/${id}/series`, payload);
   }
 
-  markPaid(id: string): Observable<Transaction> {
+  markPaid(id: number): Observable<Transaction> {
     // Sem `paidAt`: a API assume "agora", que é o caso de uso da tela.
     return this.http.patch<Transaction>(`${this.url}/${id}/pay`, {});
   }
@@ -83,7 +83,7 @@ export class TransactionsService {
    * este endpoint. Enquanto pendente, o valor sai do saldo da conta: o
    * dinheiro volta a ser "previsto", não "movido".
    */
-  unpay(id: string): Observable<Transaction> {
+  unpay(id: number): Observable<Transaction> {
     return this.http.patch<Transaction>(`${this.url}/${id}/unpay`, {});
   }
 
@@ -116,11 +116,11 @@ export class TransactionsService {
     return this.http.post<Transaction>(`${this.url}/transfer`, payload);
   }
 
-  cancel(id: string): Observable<Transaction> {
+  cancel(id: number): Observable<Transaction> {
     return this.http.patch<Transaction>(`${this.url}/${id}/cancel`, {});
   }
 
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http.delete(`${this.url}/${id}`);
   }
 
@@ -135,7 +135,7 @@ export class TransactionsService {
    * A raiz da série é a **primeira parcela** (ver `cash-flow.models.ts`): ela
    * entra pelo próprio id, as demais pelo `parentTransactionId`.
    */
-  series(rootId: string): Observable<Transaction[]> {
+  series(rootId: number): Observable<Transaction[]> {
     return this.list().pipe(
       map((all) =>
         all
@@ -147,6 +147,6 @@ export class TransactionsService {
 }
 
 /** Id da raiz da série a que uma parcela pertence. */
-export function seriesRootId(transaction: Transaction): string {
+export function seriesRootId(transaction: Transaction): number {
   return transaction.parentTransactionId ?? transaction.id;
 }

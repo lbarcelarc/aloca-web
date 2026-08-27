@@ -34,6 +34,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
+import { toId } from '../../../shared/format/id';
 
 const STATUS_LABEL: Record<TransactionStatus, string> = {
   PENDING: 'Pendente',
@@ -88,7 +89,7 @@ export class TransactionsComponent {
    * só um apoio visual e deve acompanhar o cadastro de hoje. Sem categoria
    * (transferência) não há ponto.
    */
-  protected corDaCategoria(categoryId: string | null): string | null {
+  protected corDaCategoria(categoryId: number | null): string | null {
     if (!categoryId) return null;
     const found = this.categories.categories().find((category) => category.id === categoryId);
     return found ? categoryColor(found) : null;
@@ -106,13 +107,19 @@ export class TransactionsComponent {
    * Recorte por categoria, vindo da URL. É o que permite ir do limite
    * estourado no orçamento direto para os lançamentos que o estouraram.
    */
-  protected readonly categoryId = computed(() => this.params()?.get('categoryId') ?? '');
+  /**
+   * Recorte por categoria, vindo da QUERY STRING — que é texto sempre, mesmo
+   * com id numérico na URL. Sem `toId`, o `===` lá embaixo compara `"42"` com
+   * `42` e nunca casa: a lista renderiza e o nome do recorte fica vazio, sem
+   * erro nenhum aparecer.
+   */
+  protected readonly categoryId = computed(() => toId(this.params()?.get('categoryId')));
   /**
    * Recorte por conta, também vindo da URL — é o que faltava para responder
    * "o que passou nesta conta", já que o saldo por conta existe desde a
    * rodada de contas e os lançamentos dela nunca tiveram recorte.
    */
-  protected readonly accountId = computed(() => this.params()?.get('accountId') ?? '');
+  protected readonly accountId = computed(() => toId(this.params()?.get('accountId')));
   protected readonly accountName = computed(
     () => this.accounts.accounts().find((item) => item.id === this.accountId())?.name ?? '',
   );
@@ -173,7 +180,7 @@ export class TransactionsComponent {
    * pareceria defeito.
    */
   protected transferRoute(item: Transaction): string {
-    const name = (id: string | null) =>
+    const name = (id: number | null) =>
       id === null
         ? 'Investimento'
         : (this.accounts.accounts().find((account) => account.id === id)?.name ?? 'conta removida');
@@ -246,14 +253,18 @@ export class TransactionsComponent {
     });
   }
 
-  private load(month: string, categoryId = '', accountId = ''): void {
+  private load(
+    month: string,
+    categoryId: number | null = null,
+    accountId: number | null = null,
+  ): void {
     this.loading.set(true);
     this.loadError.set('');
     this.service
       .list({
         month,
-        ...(categoryId ? { categoryId } : {}),
-        ...(accountId ? { accountId } : {}),
+        ...(categoryId !== null ? { categoryId } : {}),
+        ...(accountId !== null ? { accountId } : {}),
       })
       .subscribe({
         next: (transactions) => {
@@ -271,6 +282,7 @@ export class TransactionsComponent {
     this.load(this.month(), this.categoryId(), this.accountId());
   }
 
+  /** Vem do `<select>`, então é TEXTO — a URL guarda o texto e `toId` converte na leitura. */
   protected pickAccount(accountId: string): void {
     void this.router.navigate([], {
       relativeTo: this.route,

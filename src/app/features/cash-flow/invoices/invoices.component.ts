@@ -20,6 +20,7 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { fullDate, monthLabel } from '../../../shared/format/month';
 import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 import { describeTransactionError } from '../utils/transaction-errors';
+import { requireId, toId } from '../../../shared/format/id';
 
 /**
  * Faturas do cartão.
@@ -66,10 +67,18 @@ export class InvoicesComponent {
 
   private readonly params = toSignal(this.route.queryParamMap);
 
-  protected readonly cardId = computed(() => {
-    const asked = this.params()?.get('cartao');
+  /**
+   * Cartão pedido por `?cartao=<id>`, ou o primeiro da lista.
+   *
+   * `toId` converte o texto da query string. Sem isso, `card.id === asked`
+   * compara `42` com `"42"`, o cartão pedido nunca é encontrado e a tela
+   * mostra silenciosamente o PRIMEIRO cartão — com a fatura de outro cartão
+   * debaixo do link que a pessoa clicou.
+   */
+  protected readonly cardId = computed<number | null>(() => {
+    const asked = toId(this.params()?.get('cartao'));
     const cards = this.accounts.cards();
-    return cards.some((card) => card.id === asked) ? asked! : (cards[0]?.id ?? '');
+    return cards.some((card) => card.id === asked) ? asked : (cards[0]?.id ?? null);
   });
 
   protected readonly card = computed<Account | null>(
@@ -164,7 +173,11 @@ export class InvoicesComponent {
   protected readonly payError = signal('');
   protected readonly paid = signal('');
 
-  /** Conta de caixa para pagar a fatura; cartão não paga cartão. */
+  /**
+   * Conta de caixa para pagar a fatura; cartão não paga cartão.
+   *
+   * Guarda TEXTO porque vem de um `<select>`; vira número no envio.
+   */
   protected readonly payFrom = signal('');
 
   constructor() {
@@ -175,7 +188,7 @@ export class InvoicesComponent {
     });
   }
 
-  private loadMonths(cardId: string): void {
+  private loadMonths(cardId: number): void {
     this.loading.set(true);
     this.loadError.set('');
     // Trocar de cartão recomeça a janela: o histórico é outro.
@@ -324,7 +337,7 @@ export class InvoicesComponent {
     this.payError.set('');
     this.transactions
       .transfer({
-        fromAccountId: from,
+        fromAccountId: requireId(from),
         toAccountId: invoice.accountId,
         amount: invoice.remaining,
         description: `Pagamento da fatura de ${this.label(invoice.referenceMonth)}`,

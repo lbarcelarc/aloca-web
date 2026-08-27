@@ -8,7 +8,7 @@ import { CategoriesComponent } from './categories.component';
 
 function category(overrides: Partial<Category> = {}): Category {
   return {
-    id: 'cat-1',
+    id: 1,
     name: 'Mercado',
     type: 'EXPENSE',
     color: '#1D4ED8',
@@ -57,7 +57,7 @@ describe('CategoriesComponent', () => {
   it('separa as arquivadas numa seção própria, dizendo o que elas ainda valem', () => {
     const { element } = render([
       category(),
-      category({ id: 'cat-2', name: 'Lazer', archivedAt: '2026-08-20T10:00:00.000Z' }),
+      category({ id: 2, name: 'Lazer', archivedAt: '2026-08-20T10:00:00.000Z' }),
     ]);
     const content = text(element);
 
@@ -91,7 +91,7 @@ describe('CategoriesComponent', () => {
       ?.click();
     fixture.detectChanges();
 
-    const request = http.expectOne(`${environment.apiUrl}/categories/cat-1/archive`);
+    const request = http.expectOne(`${environment.apiUrl}/categories/1/archive`);
     expect(request.request.method).toBe('POST');
     request.flush(category({ archivedAt: '2026-08-20T10:00:00.000Z' }));
     fixture.detectChanges();
@@ -107,7 +107,7 @@ describe('CategoriesComponent', () => {
       ?.click();
     fixture.detectChanges();
 
-    http.expectOne(`${environment.apiUrl}/categories/cat-1/unarchive`).flush(category());
+    http.expectOne(`${environment.apiUrl}/categories/1/unarchive`).flush(category());
     fixture.detectChanges();
 
     expect(text(fixture.nativeElement as HTMLElement)).not.toContain('Arquivadas');
@@ -129,7 +129,7 @@ describe('CategoriesComponent', () => {
     fixture.detectChanges();
 
     http
-      .expectOne(`${environment.apiUrl}/categories/cat-1`)
+      .expectOne(`${environment.apiUrl}/categories/1`)
       .flush(
         { statusCode: 409, message: '"Mercado" tem 3 lançamento(s) e não pode ser excluída' },
         { status: 409, statusText: 'Conflict' },
@@ -155,7 +155,7 @@ describe('CategoriesComponent', () => {
     fixture.detectChanges();
 
     http
-      .expectOne(`${environment.apiUrl}/categories/cat-1`)
+      .expectOne(`${environment.apiUrl}/categories/1`)
       .flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
 

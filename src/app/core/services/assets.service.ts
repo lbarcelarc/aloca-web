@@ -55,7 +55,7 @@ export class AssetsService implements ServerCache {
   }
 
   /** Só nome e moeda: ticker e classe são imutáveis na API. */
-  update(id: string, payload: UpdateAssetPayload): Observable<Asset> {
+  update(id: number, payload: UpdateAssetPayload): Observable<Asset> {
     return this.http
       .patch<Asset>(`${this.url}/${id}`, payload)
       .pipe(
@@ -65,7 +65,7 @@ export class AssetsService implements ServerCache {
       );
   }
 
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http
       .delete(`${this.url}/${id}`)
       .pipe(tap(() => this.assetsSignal.update((all) => all.filter((item) => item.id !== id))));

@@ -9,7 +9,7 @@
 export type AssetClass = 'ACAO' | 'BDR' | 'CRIPTO' | 'RENDA_FIXA';
 
 export interface Asset {
-  id: string;
+  id: number;
   ticker: string;
   name: string;
   /** Imutável após a criação: `PATCH /assets/{id}` só aceita nome e moeda. */
@@ -32,7 +32,7 @@ export interface UpdateAssetPayload {
 }
 
 export interface Custodian {
-  id: string;
+  id: number;
   name: string;
   createdAt?: string;
 }
@@ -49,17 +49,17 @@ export type OperationType =
  * da posição, que a API calcula à parte.
  */
 export interface CashMovement {
-  transactionId: string;
-  accountId: string;
+  transactionId: number;
+  accountId: number;
   direction: 'DEBIT' | 'CREDIT';
   amount: string;
   paidAt: string;
 }
 
 export interface Operation {
-  id: string;
-  assetId: string;
-  custodianId: string;
+  id: number;
+  assetId: number;
+  custodianId: number;
   type: OperationType;
   operationDate: string;
   quantity: string | null;
@@ -82,7 +82,7 @@ export interface Operation {
    * lote deixa de removê-la. O valor gravado passou a ser o que a pessoa
    * digitou, não o que o arquivo dizia.
    */
-  importBatchId?: string | null;
+  importBatchId?: number | null;
 }
 
 /**
@@ -94,8 +94,8 @@ export interface Operation {
  */
 export interface CreateOperationPayload {
   type: OperationType;
-  assetId: string;
-  custodianId: string;
+  assetId: number;
+  custodianId: number;
   operationDate: string;
   quantity?: string;
   unitPrice?: string;
@@ -110,7 +110,7 @@ export interface CreateOperationPayload {
    * O nome é `cashAccountId`, e não "origem", porque numa VENDA a conta é o
    * DESTINO — "origem" seria mentira em metade dos casos.
    */
-  cashAccountId?: string;
+  cashAccountId?: number;
   splitRatioFrom?: number;
   splitRatioTo?: number;
   bonusQuantity?: string;
@@ -144,7 +144,7 @@ export interface UpdateOperationPayload {
   operationDate?: string;
   notes?: string | null;
   /** Informar CRIA ou MOVE o movimento; `null` REMOVE; ausente mantém. */
-  cashAccountId?: string | null;
+  cashAccountId?: number | null;
 }
 
 /**
@@ -185,7 +185,7 @@ export interface Position {
 }
 
 export interface OperationFilters {
-  assetId?: string;
-  custodianId?: string;
+  assetId?: number;
+  custodianId?: number;
   type?: OperationType;
 }

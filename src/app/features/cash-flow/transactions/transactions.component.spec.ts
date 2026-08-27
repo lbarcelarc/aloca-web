@@ -11,13 +11,13 @@ import { TransactionsComponent, monthsOutsideCurrent } from './transactions.comp
 /** Molde de parcela, no formato exato que a API de produção devolve. */
 function parcel(overrides: Partial<Transaction> = {}): Transaction {
   return {
-    id: 'tx-1',
+    id: 1,
     type: 'EXPENSE',
     status: 'PENDING',
     amount: '100.00',
     description: 'Geladeira',
-    categoryId: 'cat-1',
-    accountId: 'acc-1',
+    categoryId: 2,
+    accountId: 3,
     destinationAccountId: null,
     operationId: null,
     categoryNameSnapshot: 'Casa',
@@ -60,9 +60,7 @@ describe('TransactionsComponent', () => {
     const categories = http.match(`${environment.apiUrl}/categories`);
     categories.forEach((request) => request.flush([]));
     const accounts = http.match((request) => request.url === `${environment.apiUrl}/accounts`);
-    accounts.forEach((request) =>
-      request.flush([{ id: 'acc-1', name: 'Nubank', archivedAt: null }]),
-    );
+    accounts.forEach((request) => request.flush([{ id: 3, name: 'Nubank', archivedAt: null }]));
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -79,8 +77,8 @@ describe('TransactionsComponent', () => {
       .match((request) => request.url === `${environment.apiUrl}/accounts`)
       .forEach((r) =>
         r.flush([
-          { id: 'acc-1', name: 'Nubank', archivedAt: null },
-          { id: 'acc-2', name: 'Itaú', archivedAt: null },
+          { id: 3, name: 'Nubank', archivedAt: null },
+          { id: 4, name: 'Itaú', archivedAt: null },
         ]),
       );
     fixture.detectChanges();
@@ -142,7 +140,7 @@ describe('TransactionsComponent', () => {
         type: 'TRANSFER',
         categoryId: null,
         categoryNameSnapshot: null,
-        destinationAccountId: 'acc-2',
+        destinationAccountId: 4,
         installmentNumber: 1,
         installmentTotal: 1,
         description: 'Reserva do mês',
@@ -170,9 +168,9 @@ describe('TransactionsComponent', () => {
         status: 'PAID',
         categoryId: null,
         categoryNameSnapshot: null,
-        accountId: 'acc-1',
+        accountId: 3,
         destinationAccountId: null,
-        operationId: 'op-1',
+        operationId: 5,
         installmentNumber: 1,
         installmentTotal: 1,
         description: 'Compra de PETR4',
@@ -194,8 +192,8 @@ describe('TransactionsComponent', () => {
         categoryId: null,
         categoryNameSnapshot: null,
         accountId: null,
-        destinationAccountId: 'acc-1',
-        operationId: 'op-2',
+        destinationAccountId: 3,
+        operationId: 6,
         installmentNumber: 1,
         installmentTotal: 1,
         description: 'Venda de PETR4',
@@ -308,8 +306,8 @@ describe('TransactionsComponent', () => {
         .match((request) => request.url === `${environment.apiUrl}/accounts`)
         .forEach((r) =>
           r.flush([
-            { id: 'acc-1', name: 'Corrente', type: 'CHECKING', archivedAt: null },
-            { id: 'card-1', name: 'Nubank', type: 'CREDIT_CARD', archivedAt: null },
+            { id: 3, name: 'Corrente', type: 'CHECKING', archivedAt: null },
+            { id: 7, name: 'Nubank', type: 'CREDIT_CARD', archivedAt: null },
           ]),
         );
       fixture.detectChanges();
@@ -366,7 +364,7 @@ describe('TransactionsComponent', () => {
     it('parcelado: diz o intervalo de faturas, não só a primeira', () => {
       const element = salvar([
         parcel({ competenceDate: '2026-09-01' }),
-        parcel({ id: 'tx-2', competenceDate: '2026-10-01' }),
+        parcel({ id: 8, competenceDate: '2026-10-01' }),
       ]);
 
       expect(text(element)).toContain('setembro de 2026');

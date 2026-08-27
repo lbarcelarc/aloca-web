@@ -25,6 +25,7 @@ import { describeTransactionError } from '../utils/transaction-errors';
 import { Transaction } from '../../../core/models/cash-flow.models';
 import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
+import { idToControl, requireId } from '../../../shared/format/id';
 
 /**
  * Transferência entre contas próprias.
@@ -109,8 +110,8 @@ export class TransferFormComponent {
       const target = this.transaction();
       if (!target) return;
       this.form.patchValue({
-        fromAccountId: target.accountId ?? '',
-        toAccountId: target.destinationAccountId ?? '',
+        fromAccountId: idToControl(target.accountId),
+        toAccountId: idToControl(target.destinationAccountId),
         // A API devolve "1000.00"; o campo é mascarado em pt-BR, e sem
         // passar pela máscara o valor aparecia cru na edição.
         amount: maskDecimalBR(target.amount),
@@ -146,8 +147,8 @@ export class TransferFormComponent {
           notes,
         })
       : this.transactions.transfer({
-          fromAccountId: value.fromAccountId,
-          toAccountId: value.toAccountId,
+          fromAccountId: requireId(value.fromAccountId),
+          toAccountId: requireId(value.toAccountId),
           amount: toApiDecimal(value.amount),
           description: value.description,
           // A competência de uma transferência é o mês do próprio movimento:

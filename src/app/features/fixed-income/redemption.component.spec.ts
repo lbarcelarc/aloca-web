@@ -12,8 +12,8 @@ import { RedemptionComponent } from './redemption.component';
 
 function application(overrides: Partial<FixedIncomeApplication> = {}): FixedIncomeApplication {
   return {
-    id: 'app-1',
-    custodianId: 'cus-1',
+    id: 1,
+    custodianId: 2,
     paperType: 'CDB',
     indexType: 'CDI',
     rateMode: 'RESOLVED',
@@ -62,7 +62,7 @@ const EXEMPT: RedemptionSimulation = {
 /** Aplicação indexada: 115% do CDI, sem taxa efetiva nenhuma. */
 function indexedApplication(): FixedIncomeApplication {
   return application({
-    id: 'app-cdi',
+    id: 3,
     rateMode: 'INDEXED',
     contractedRate: null,
     indexPercentage: '115.0000',
@@ -164,10 +164,7 @@ describe('RedemptionComponent', () => {
   });
 
   it('em LCI explica a isenção e não mostra linhas de imposto zeradas', () => {
-    const element = open(
-      application({ id: 'app-2', paperType: 'LCI', principal: '5000.00' }),
-      EXEMPT,
-    );
+    const element = open(application({ id: 4, paperType: 'LCI', principal: '5000.00' }), EXEMPT);
 
     expect(text()).toContain('LCI é isenta de IR e de IOF');
     expect(element.querySelectorAll('.deduction').length).toBe(0);
@@ -202,7 +199,7 @@ describe('RedemptionComponent', () => {
       .find((button) => button.textContent?.includes('Confirmar resgate'))
       ?.click();
 
-    const request = http.expectOne(`${environment.apiUrl}/fixed-income/applications/app-1/redeem`);
+    const request = http.expectOne(`${environment.apiUrl}/fixed-income/applications/1/redeem`);
     expect(request.request.body).toEqual({ redemptionDate: date });
   });
 
@@ -219,7 +216,7 @@ describe('RedemptionComponent', () => {
       ?.click();
 
     http
-      .expectOne(`${environment.apiUrl}/fixed-income/applications/app-cdi/redeem`)
+      .expectOne(`${environment.apiUrl}/fixed-income/applications/3/redeem`)
       .flush({ statusCode: status, message }, { status, statusText: 'Error' });
     fixture.detectChanges();
     return element;

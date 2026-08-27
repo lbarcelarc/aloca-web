@@ -38,6 +38,7 @@ import { TermComponent } from '../../../shared/components/term.component';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
+import { idToControl, requireId, toId } from '../../../shared/format/id';
 
 /**
  * `create` lança do zero; `edit` altera uma parcela/transação isolada; `series`
@@ -162,11 +163,14 @@ export class TransactionFormComponent implements OnInit {
     initialValue: this.form.controls.accountId.value,
   });
 
-  protected readonly onCard = computed(
-    () =>
-      this.mode() === 'create' &&
-      this.accounts.cards().some((account) => account.id === this.chosenAccount()),
-  );
+  protected readonly onCard = computed(() => {
+    // O `<select>` devolve `string`; `account.id` é `number`. Sem a
+    // conversão, `===` é sempre falso e a tela deixa de reconhecer o cartão:
+    // a compra sairia pela rota de conta comum, que responde 400 apontando a
+    // rota do cartão — o 400 que o front existe para não deixar acontecer.
+    const escolhida = toId(this.chosenAccount());
+    return this.mode() === 'create' && this.accounts.cards().some((c) => c.id === escolhida);
+  });
 
   /**
    * ESTORNO — o `type: INCOME` da rota de cartão, com entrada própria.
@@ -256,11 +260,14 @@ export class TransactionFormComponent implements OnInit {
     this.form.patchValue({
       type: kind,
       description: target.description,
-      categoryId: target.categoryId ?? '',
+      // O controle guarda TEXTO (é o que o `<select>` devolve); o id que vem
+      // da API é número. A conversão é nas duas pontas: aqui para dentro,
+      // `requireId` na hora de montar o payload.
+      categoryId: idToControl(target.categoryId),
       // `?? ''` porque conta virou nula do lado de fora do caixa (venda de
       // ativo). Este formulário nunca abre nesse caso — a linha vinculada a
       // operação não oferece edição —, e o fallback mantém o controle válido.
-      accountId: target.accountId ?? '',
+      accountId: idToControl(target.accountId),
       // A API devolve "1000.00"; o campo é mascarado em pt-BR, e sem
       // passar pela máscara o valor aparecia cru na edição.
       amount: maskDecimalBR(target.amount),
@@ -356,7 +363,7 @@ export class TransactionFormComponent implements OnInit {
     if (this.mode() === 'series') {
       return this.transactions.updateSeries(target!.id, {
         description: value.description,
-        categoryId: value.categoryId,
+        categoryId: requireId(value.categoryId),
         notes,
       });
     }
@@ -364,8 +371,8 @@ export class TransactionFormComponent implements OnInit {
     if (this.mode() === 'edit') {
       return this.transactions.update(target!.id, {
         description: value.description,
-        categoryId: value.categoryId,
-        accountId: value.accountId,
+        categoryId: requireId(value.categoryId),
+        accountId: requireId(value.accountId),
         amount: toApiDecimal(value.amount),
         dueDate: value.dueDate,
         notes,
@@ -376,8 +383,8 @@ export class TransactionFormComponent implements OnInit {
       const card: CreateCardPurchasePayload = {
         type: value.type,
         description: value.description,
-        categoryId: value.categoryId,
-        accountId: value.accountId,
+        categoryId: requireId(value.categoryId),
+        accountId: requireId(value.accountId),
         amount: toApiDecimal(value.amount),
         purchaseDate: this.purchaseDate.value,
       };
@@ -389,8 +396,8 @@ export class TransactionFormComponent implements OnInit {
     const payload: CreateTransactionPayload = {
       type: value.type,
       description: value.description,
-      categoryId: value.categoryId,
-      accountId: value.accountId,
+      categoryId: requireId(value.categoryId),
+      accountId: requireId(value.accountId),
       amount: toApiDecimal(value.amount),
       competenceDate: `${value.competenceMonth}-01`,
       dueDate: value.dueDate,
@@ -407,7 +414,7 @@ export class TransactionFormComponent implements OnInit {
       .create({ name: this.categoryForm.getRawValue().name, type: this.typeSignal() })
       .subscribe({
         next: (created) => {
-          this.form.controls.categoryId.setValue(created.id);
+          this.form.controls.categoryId.setValue(idToControl(created.id));
           this.categoryForm.reset({ name: '' });
           this.quickCategory.set(false);
         },
@@ -432,7 +439,7 @@ export class TransactionFormComponent implements OnInit {
       })
       .subscribe({
         next: (created) => {
-          this.form.controls.accountId.setValue(created.id);
+          this.form.controls.accountId.setValue(idToControl(created.id));
           this.accountForm.reset({
             name: '',
             type: 'CHECKING',

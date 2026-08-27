@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import { SettingsComponent, formatUptime } from './settings.component';
 
 const USER = {
-  id: 'u1',
+  id: 1,
   email: 'lucas@aloca.test',
   name: 'Lucas',
   baseCurrency: 'BRL',

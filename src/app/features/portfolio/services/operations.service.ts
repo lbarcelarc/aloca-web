@@ -36,11 +36,11 @@ export class OperationsService {
    * A resposta é `UpdateOperationResult`, não a operação: os avisos e o
    * `cashMovementChange` vêm com ela e precisam de tela.
    */
-  update(id: string, payload: UpdateOperationPayload): Observable<UpdateOperationResult> {
+  update(id: number, payload: UpdateOperationPayload): Observable<UpdateOperationResult> {
     return this.http.patch<UpdateOperationResult>(`${this.url}/${id}`, payload);
   }
 
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http.delete(`${this.url}/${id}`);
   }
 }

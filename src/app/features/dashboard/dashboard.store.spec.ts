@@ -59,7 +59,7 @@ describe('DashboardStore', () => {
     const all = requests();
 
     all.summary.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
-    all.budgets.flush([{ id: 'b1' }]);
+    all.budgets.flush([{ id: 1 }]);
     all.pending.flush([]);
 
     expect(store.summary().error).toBe(true);

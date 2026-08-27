@@ -158,9 +158,9 @@ describe('MonthlyReportComponent', () => {
         fixedIncome: {
           redemptions: [
             {
-              applicationId: 'app-1',
+              applicationId: 1,
               paperType: 'CDB',
-              custodianId: 'cus-1',
+              custodianId: 2,
               principal: '10000.00',
               applicationDate: '2026-08-01',
               redemptionDate: '2026-08-20',

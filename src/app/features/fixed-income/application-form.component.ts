@@ -27,6 +27,7 @@ import { DecimalMaskDirective } from '../../shared/directives/decimal-mask.direc
 import { formatRate } from './utils/tax-notes';
 import { ControlA11yDirective } from '../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../shared/a11y/form-a11y.directive';
+import { idToControl, requireId } from '../../shared/format/id';
 
 const PAPER_TYPES: ReadonlyArray<{ value: PaperType; label: string }> = [
   { value: 'CDB', label: 'CDB — Certificado de Depósito Bancário' },
@@ -234,7 +235,7 @@ export class ApplicationFormComponent {
     const payload: CreateApplicationPayload =
       mode === 'INDEXED'
         ? {
-            custodianId: value.custodianId,
+            custodianId: requireId(value.custodianId),
             paperType: value.paperType,
             indexType: 'CDI',
             rateMode: 'INDEXED',
@@ -243,7 +244,7 @@ export class ApplicationFormComponent {
             applicationDate: value.applicationDate,
           }
         : {
-            custodianId: value.custodianId,
+            custodianId: requireId(value.custodianId),
             paperType: value.paperType,
             indexType: value.indexType,
             rateMode: 'RESOLVED',
@@ -281,7 +282,7 @@ export class ApplicationFormComponent {
     this.custodianError.set('');
     this.custodians.create(this.custodianForm.getRawValue().name).subscribe({
       next: (created) => {
-        this.form.controls.custodianId.setValue(created.id);
+        this.form.controls.custodianId.setValue(idToControl(created.id));
         this.custodianForm.reset({ name: '' });
         this.quickCustodian.set(false);
       },

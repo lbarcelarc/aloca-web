@@ -34,7 +34,7 @@ describe('ApplicationFormComponent', () => {
     fixture.detectChanges();
     http
       .match((request) => request.url === CUSTODIANS_URL)
-      .forEach((request) => request.flush([{ id: 'cus-1', name: 'Corretora Teste' }]));
+      .forEach((request) => request.flush([{ id: 1, name: 'Corretora Teste' }]));
     fixture.detectChanges();
   });
 
@@ -57,7 +57,7 @@ describe('ApplicationFormComponent', () => {
   }
 
   function fillCommon(): void {
-    set('#fi-custodian', 'cus-1');
+    set('#fi-custodian', '1');
     set('#fi-principal', '10000,00');
     set('#fi-date', '2026-01-05');
   }
@@ -108,7 +108,7 @@ describe('ApplicationFormComponent', () => {
 
     const request = http.expectOne(APPLICATIONS_URL);
     expect(request.request.body).toEqual({
-      custodianId: 'cus-1',
+      custodianId: 1,
       paperType: 'CDB',
       indexType: 'CDI',
       rateMode: 'INDEXED',
@@ -129,7 +129,7 @@ describe('ApplicationFormComponent', () => {
 
     const request = http.expectOne(APPLICATIONS_URL);
     expect(request.request.body).toEqual({
-      custodianId: 'cus-1',
+      custodianId: 1,
       paperType: 'CDB',
       indexType: 'CDI',
       rateMode: 'RESOLVED',
@@ -205,7 +205,7 @@ describe('ApplicationFormComponent', () => {
 
     const request = http.expectOne(APPLICATIONS_URL);
     expect(request.request.body).toEqual({
-      custodianId: 'cus-1',
+      custodianId: 1,
       paperType: 'CDB',
       indexType: 'IPCA',
       rateMode: 'RESOLVED',

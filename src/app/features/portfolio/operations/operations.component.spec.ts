@@ -9,9 +9,9 @@ import { OperationsComponent } from './operations.component';
 
 function buy(overrides: Partial<Operation> = {}): Operation {
   return {
-    id: 'op-1',
-    assetId: 'asset-1',
-    custodianId: 'cust-1',
+    id: 1,
+    assetId: 2,
+    custodianId: 3,
     type: 'BUY',
     operationDate: '2026-03-10',
     quantity: '100.00000000',
@@ -25,8 +25,8 @@ function buy(overrides: Partial<Operation> = {}): Operation {
     notes: null,
     importBatchId: null,
     cashMovement: {
-      transactionId: 'tx-1',
-      accountId: 'acc-1',
+      transactionId: 4,
+      accountId: 5,
       direction: 'DEBIT',
       amount: '3499.90',
       paidAt: '2026-03-10T12:00:00.000Z',
@@ -55,11 +55,11 @@ describe('OperationsComponent', () => {
     http
       .match((request) => request.url === `${environment.apiUrl}/assets`)
       .forEach((request) =>
-        request.flush([{ id: 'asset-1', ticker: 'PETR4', name: 'Petrobras', class: 'ACAO' }]),
+        request.flush([{ id: 2, ticker: 'PETR4', name: 'Petrobras', class: 'ACAO' }]),
       );
     http
       .match((request) => request.url === `${environment.apiUrl}/custodians`)
-      .forEach((request) => request.flush([{ id: 'cust-1', name: 'XP' }]));
+      .forEach((request) => request.flush([{ id: 3, name: 'XP' }]));
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -108,7 +108,7 @@ describe('OperationsComponent', () => {
     fixture.detectChanges();
     http
       .match((request) => request.url === `${environment.apiUrl}/accounts`)
-      .forEach((request) => request.flush([{ id: 'acc-1', name: 'Nubank', archivedAt: null }]));
+      .forEach((request) => request.flush([{ id: 5, name: 'Nubank', archivedAt: null }]));
     fixture.detectChanges();
 
     expect(element.querySelector('#edit-quantity')).not.toBeNull();
@@ -165,7 +165,7 @@ describe('OperationsComponent', () => {
    * mais encontrá-la lá, e precisa saber qual foi.
    */
   it('marca a linha que saiu do lote de importação', () => {
-    const element0 = render([buy({ importBatchId: 'lote-1' })]);
+    const element0 = render([buy({ importBatchId: 6 })]);
     expect(text(element0)).not.toContain('fora do lote');
 
     const element = reportSaved({ detachedFromImportBatch: true });

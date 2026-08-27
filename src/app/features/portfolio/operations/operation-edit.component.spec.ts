@@ -9,9 +9,9 @@ import { OperationEditComponent } from './operation-edit.component';
 
 function buy(overrides: Partial<Operation> = {}): Operation {
   return {
-    id: 'op-1',
-    assetId: 'asset-1',
-    custodianId: 'cust-1',
+    id: 1,
+    assetId: 2,
+    custodianId: 3,
     type: 'BUY',
     operationDate: '2026-03-10',
     quantity: '100.00000000',
@@ -25,8 +25,8 @@ function buy(overrides: Partial<Operation> = {}): Operation {
     notes: null,
     importBatchId: null,
     cashMovement: {
-      transactionId: 'tx-1',
-      accountId: 'acc-1',
+      transactionId: 4,
+      accountId: 5,
       direction: 'DEBIT',
       amount: '3499.90',
       paidAt: '2026-03-10T12:00:00.000Z',
@@ -66,8 +66,8 @@ describe('OperationEditComponent', () => {
       .match((request) => request.url === `${environment.apiUrl}/accounts`)
       .forEach((request) =>
         request.flush([
-          { id: 'acc-1', name: 'Nubank', type: 'CHECKING', archivedAt: null },
-          { id: 'acc-2', name: 'Inter', type: 'CHECKING', archivedAt: null },
+          { id: 5, name: 'Nubank', type: 'CHECKING', archivedAt: null },
+          { id: 6, name: 'Inter', type: 'CHECKING', archivedAt: null },
         ]),
       );
     fixture.detectChanges();
@@ -100,7 +100,7 @@ describe('OperationEditComponent', () => {
   /** O corpo que saiu na única chamada de PATCH. */
   function sentBody(): Record<string, unknown> {
     const request = http.expectOne(
-      (candidate) => candidate.method === 'PATCH' && candidate.url.endsWith('/operations/op-1'),
+      (candidate) => candidate.method === 'PATCH' && candidate.url.endsWith('/operations/1'),
     );
     return request.request.body as Record<string, unknown>;
   }
@@ -113,7 +113,7 @@ describe('OperationEditComponent', () => {
     // "9.90" entra como "9,9": mesmo número, sem o zero que a escala fixa da
     // API acrescenta. Reenviar "9,9" não conta como mudança.
     expect((field(element, 'edit-fees') as HTMLInputElement).value).toBe('9,9');
-    expect((field(element, 'edit-cashAccountId') as HTMLSelectElement).value).toBe('acc-1');
+    expect((field(element, 'edit-cashAccountId') as HTMLSelectElement).value).toBe('5');
   });
 
   it('não oferece ativo, corretora nem tipo, e diz por quê', () => {
@@ -175,8 +175,8 @@ describe('OperationEditComponent', () => {
     const element = render(
       buy({
         cashMovement: {
-          transactionId: 'tx-1',
-          accountId: 'acc-arquivada',
+          transactionId: 4,
+          accountId: 7,
           direction: 'DEBIT',
           amount: '3499.90',
           paidAt: '2026-03-10T12:00:00.000Z',
@@ -184,7 +184,7 @@ describe('OperationEditComponent', () => {
       }),
     );
 
-    expect((field(element, 'edit-cashAccountId') as HTMLSelectElement).value).toBe('acc-arquivada');
+    expect((field(element, 'edit-cashAccountId') as HTMLSelectElement).value).toBe('7');
     type(element, 'edit-quantity', '120');
     save(element);
     expect(sentBody()).toEqual({ quantity: '120' });
@@ -202,7 +202,7 @@ describe('OperationEditComponent', () => {
   });
 
   it('avisa que corrigir linha importada a tira do lote', () => {
-    const element = render(buy({ importBatchId: 'lote-1' }));
+    const element = render(buy({ importBatchId: 8 }));
     expect(text(element)).not.toContain('desvincula do lote');
 
     type(element, 'edit-quantity', '120');
@@ -235,7 +235,7 @@ describe('OperationEditComponent', () => {
 
   it('mostra o 409 de conta arquivada como a API o escreveu', () => {
     const element = render(buy());
-    type(element, 'edit-cashAccountId', 'acc-2');
+    type(element, 'edit-cashAccountId', '6');
     save(element);
 
     const conflito = 'A conta "Inter" está arquivada e não aceita lançamentos novos.';

@@ -83,7 +83,7 @@ export function nameSimilarity(fileName: string, custodianName: string): number 
  * a corretora errada parte a custódia do mesmo jeito que criar uma duplicada,
  * e não há edição de operação para desfazer.
  */
-export function suggestCustodian<T extends { id: string; name: string }>(
+export function suggestCustodian<T extends { id: number; name: string }>(
   fileName: string,
   custodians: readonly T[],
   threshold = 0.5,

@@ -555,6 +555,60 @@ Instalável, com service worker só em produção.
 - Mexeu em dependência: `npm run lock:regen` e `npm run lock:verify` antes do
   push.
 
+## Ids são INTEIROS, e onde isso quebra em silêncio
+
+A API trocou uuid por inteiro sequencial em todas as tabelas. Nada mudou de
+caminho, verbo ou campo: `/accounts/42`, `"id": 42`, `{"accountId": 42}`,
+`?accountId=42`, `custodianIds: {"XP": 42}`. Id malformado continua 400, agora
+pelo `ParseIntPipe`.
+
+**A conversão mora em `shared/format/id.ts`, e só ali.** `toId` (texto → id ou
+`null`), `requireId` (estoura em vez de devolver `NaN`/`0`) e `idToControl`
+(id → texto de controle). Espalhado como `Number(x)` em cada tela, o próximo
+formulário nasceria sem.
+
+**`toId` valida por FORMATO antes de converter**, porque as coerções da
+linguagem inventam id: `Number('')` é `0` — um id plausível que apagaria a
+coisa errada — e `Number(' 42 ')` é `42`. Uuid, `'4.2'`, `'42x'` e vazio viram
+`null`.
+
+**Quatro superfícies devolvem TEXTO e o TypeScript não vê nenhuma:**
+
+1. **Rota** — `paramMap.get('id')` é `string | null` mesmo com id numérico na
+   URL. Sem conversão, `conta.id === accountId()` é falso sempre: a lista
+   carrega, a tela não quebra, e o recorte só não é reconhecido.
+2. **`===` não converte.** É o mesmo defeito visto de outro ângulo, e o pior
+   caso está em `operation-edit-payload.ts`: com `"42" !== 42` dando diferente
+   SEMPRE, o corpo passaria a levar `cashAccountId` em toda edição — inclusive
+   nas que só mexem na quantidade —, e seletor vazio vira `null`, que APAGA a
+   transferência vinculada.
+3. **`<select>`** — medido, e o resultado decidiu o desenho: com
+   `<option [value]="c.id">` numérico e `formControlName`, o Angular é
+   BASEADO EM TEXTO ponta a ponta. Controle com `'42'` seleciona a opção
+   normalmente, e ao escolher o controle recebe `"42"`, string. Por isso os
+   controles guardam TEXTO e a conversão fica nas bordas: `idToControl` ao
+   preencher, `requireId` ao montar o corpo. Não há `compareWith` a escrever.
+4. **`localStorage`** — a sessão gravada antes da migração aponta para nada. O
+   `TokenStorageService` DESCARTA na leitura o que tem `user.id` não inteiro,
+   sem ida ao servidor, e a tela de login diz o que aconteceu. É fluxo
+   esperado de migração, não erro: sem isso a tela abriria "logada" e cada
+   bloco tomaria 401 por conta própria, com uma mensagem de erro por bloco.
+
+**A chave de `custodianIds` continua sendo a grafia EXATA do arquivo.** Só o
+VALOR virou inteiro. Há teste que mata a mutação que normaliza a chave.
+
+⚠️ **A API ACEITA id em string no corpo — medido, não deduzido.** Rodando o
+DTO compilado pelo mesmo `ValidationPipe` (`transform: true`) com
+`@Type(() => Number)`: `{"accountId": "42"}` é convertido para `42` e PASSA.
+Só uuid e decimal são recusados com 400. Ou seja, mandar string não estoura no
+envio — o defeito aparece depois, em toda comparação de id na tela. Por isso as
+asserções de payload nos testes são de TIPO (`typeof === 'number'`), e não só
+de valor: `toBe(42)` já reprova `'42'`, mas o `typeof` diz por quê.
+
+**Nos testes, id de fixture é número.** Fixture com string continuaria passando
+com o código antigo — e teste que passa com o código antigo não testa a
+conversão.
+
 ## Formatação de valores — importante
 
 A API já devolve todo valor monetário como **string com escala fixa**, resolvida

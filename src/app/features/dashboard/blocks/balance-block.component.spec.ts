@@ -22,7 +22,7 @@ import { BalanceBlockComponent } from './balance-block.component';
  */
 function card(overrides: Record<string, unknown> = {}) {
   return {
-    id: 'card-1',
+    id: 1,
     name: 'Nubank',
     type: 'CREDIT_CARD',
     closingDay: 4,
@@ -42,7 +42,7 @@ function card(overrides: Record<string, unknown> = {}) {
 
 function invoice(overrides: Record<string, unknown> = {}) {
   return {
-    accountId: 'card-1',
+    accountId: 1,
     accountName: 'Nubank',
     referenceMonth: '2026-09-01',
     closingDate: '2026-09-04',
@@ -165,10 +165,10 @@ describe('BalanceBlockComponent', () => {
     const text = render(
       summary({ creditCardDebt: '1200.00', creditCardCount: 2 }),
       [
-        card({ id: 'card-1', currentBalance: '-700.00' }),
-        card({ id: 'card-2', name: 'Itaú', currentBalance: '-500.00' }),
+        card({ id: 1, currentBalance: '-700.00' }),
+        card({ id: 2, name: 'Itaú', currentBalance: '-500.00' }),
       ],
-      [invoice({ total: '100.00' }), invoice({ accountId: 'card-2', total: '80.00' })],
+      [invoice({ total: '100.00' }), invoice({ accountId: 2, total: '80.00' })],
     );
 
     expect(text).toContain('em 2 cartões');

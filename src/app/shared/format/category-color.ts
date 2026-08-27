@@ -32,7 +32,7 @@ export const CATEGORY_PALETTE: string[] = [
 
 /** O que basta para pintar: a API devolve os dois em toda categoria. */
 interface Colorable {
-  id: string;
+  id: number;
   color?: string | null;
 }
 
@@ -43,10 +43,15 @@ interface Colorable {
  * tela e em todo carregamento. Uma cor sorteada a cada render seria pior do
  * que nenhuma — o olho passaria a associar categoria a cor e erraria.
  */
-function indexOfId(id: string): number {
+function indexOfId(id: number): number {
+  // O hash roda sobre o TEXTO do id. Com id inteiro daria para usar
+  // `id % tamanho` direto, e o resultado seria equivalente; manter o hash
+  // evita que a distribuição dependa de os ids serem contíguos, o que deixa
+  // de ser verdade assim que uma categoria é excluída.
+  const texto = String(id);
   let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < texto.length; i++) {
+    hash = (hash * 31 + texto.charCodeAt(i)) >>> 0;
   }
   return hash % CATEGORY_PALETTE.length;
 }

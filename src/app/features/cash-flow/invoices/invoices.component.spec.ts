@@ -8,7 +8,7 @@ import { CardInvoice } from '../../../core/models/account.models';
 import { InvoicesComponent } from './invoices.component';
 
 const CARTAO = {
-  id: 'card-1',
+  id: 1,
   name: 'Nubank',
   type: 'CREDIT_CARD',
   closingDay: 25,
@@ -26,7 +26,7 @@ const CARTAO = {
 
 function invoice(overrides: Partial<CardInvoice> = {}): CardInvoice {
   return {
-    accountId: 'card-1',
+    accountId: 1,
     accountName: 'Nubank',
     referenceMonth: '2026-10-01',
     closingDate: '2026-09-25',
@@ -45,7 +45,7 @@ function invoice(overrides: Partial<CardInvoice> = {}): CardInvoice {
     remaining: '100.00',
     items: [
       {
-        id: 'tx-1',
+        id: 2,
         description: 'Geladeira',
         type: 'EXPENSE',
         amount: '100.00',
@@ -90,10 +90,10 @@ describe('InvoicesComponent', () => {
     fixture.detectChanges();
     http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([CARTAO]));
     fixture.detectChanges();
-    http.expectOne(`${environment.apiUrl}/accounts/card-1/invoices`).flush(months);
+    http.expectOne(`${environment.apiUrl}/accounts/1/invoices`).flush(months);
     fixture.detectChanges();
     const call = http.expectOne((r) =>
-      r.url.startsWith(`${environment.apiUrl}/accounts/card-1/invoices/`),
+      r.url.startsWith(`${environment.apiUrl}/accounts/1/invoices/`),
     );
     requested = call.request.url.split('/').pop() ?? '';
     call.flush({ ...data, referenceMonth: `${requested}-01` });
@@ -132,7 +132,8 @@ describe('InvoicesComponent', () => {
       payFrom: { set(value: string): void };
       pay(): void;
     };
-    component.payFrom.set('conta-1');
+    // O seletor guarda TEXTO (é o que o `<select>` devolve).
+    component.payFrom.set('7');
     component.pay();
 
     const request = http.expectOne(`${environment.apiUrl}/transactions/transfer`);
@@ -141,10 +142,12 @@ describe('InvoicesComponent', () => {
     // O vínculo com a fatura é a competência, e ela é convenção de service:
     // um mês errado quitaria outra fatura em silêncio.
     expect(body['competenceDate']).toBe(`${requested}-01`);
-    expect(body['toAccountId']).toBe('card-1');
-    expect(body['fromAccountId']).toBe('conta-1');
+    expect(body['toAccountId']).toBe(1);
+    // E o corpo sai com INTEIRO. `toBe(7)` já reprova `'7'`.
+    expect(body['fromAccountId']).toBe(7);
+    expect(typeof body['fromAccountId']).toBe('number');
     expect(body['amount']).toBe('100.00');
-    request.flush({ id: 'tr-1' });
+    request.flush({ id: 3 });
   });
 
   /**
@@ -270,11 +273,11 @@ describe('InvoicesComponent', () => {
     http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([card]));
     fixture.detectChanges();
     http
-      .expectOne(`${environment.apiUrl}/accounts/card-1/invoices`)
+      .expectOne(`${environment.apiUrl}/accounts/1/invoices`)
       .flush([monthFromToday(1), monthFromToday(0)]);
     fixture.detectChanges();
     const call = http.expectOne((r) =>
-      r.url.startsWith(`${environment.apiUrl}/accounts/card-1/invoices/`),
+      r.url.startsWith(`${environment.apiUrl}/accounts/1/invoices/`),
     );
     const month = call.request.url.split('/').pop() ?? '';
     call.flush({ ...data, referenceMonth: `${month}-01` });

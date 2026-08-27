@@ -133,7 +133,7 @@ describe('AccountsComponent', () => {
     expect(body['type']).toBe('CREDIT_CARD');
     expect(body['closingDay']).toBe(25);
     expect(body['dueDay']).toBe(5);
-    request.flush({ id: 'acc-1' });
+    request.flush({ id: 1 });
   });
 
   it('conta de caixa NÃO leva os dois dias — a API recusa nos dois sentidos', () => {
@@ -150,7 +150,7 @@ describe('AccountsComponent', () => {
     const body = request.request.body as Record<string, unknown>;
     expect(body['closingDay']).toBeUndefined();
     expect(body['dueDay']).toBeUndefined();
-    request.flush({ id: 'acc-2' });
+    request.flush({ id: 2 });
   });
 
   /**
@@ -174,7 +174,7 @@ describe('AccountsComponent', () => {
    */
   describe('saldo inicial ao abrir a edição', () => {
     const CONTA = {
-      id: 'acc-9',
+      id: 3,
       name: 'Conta corrente',
       type: 'CHECKING',
       closingDay: null,
@@ -216,7 +216,7 @@ describe('AccountsComponent', () => {
 
   describe('cartão: o que a dívida não contou', () => {
     const CARTAO = {
-      id: 'card-1',
+      id: 4,
       name: 'Cartão de crédito Nubank',
       type: 'CREDIT_CARD',
       closingDay: 4,
@@ -306,7 +306,7 @@ describe('AccountsComponent', () => {
         .forEach((r) =>
           r.flush([
             {
-              id: 'acc-1',
+              id: 1,
               name: 'Conta corrente Nubank',
               type: 'CHECKING',
               closingDay: null,
@@ -364,7 +364,7 @@ describe('AccountsComponent', () => {
         .forEach((r) =>
           r.flush([
             {
-              id: 'card-1',
+              id: 4,
               name: 'Nubank',
               type: 'CREDIT_CARD',
               closingDay: 4,

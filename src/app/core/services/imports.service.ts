@@ -16,7 +16,11 @@ import {
 export interface ImportOptions {
   columnMapping?: ColumnMapping;
   assetClasses?: Record<string, AssetClass>;
-  custodianIds?: Record<string, string>;
+  /**
+   * Chave: a grafia EXATA da instituição no arquivo (a API compara sensível a
+   * maiúsculas). Valor: o id INTEIRO da corretora existente.
+   */
+  custodianIds?: Record<string, number>;
   noteCosts?: NoteCostInput[];
 }
 
@@ -67,7 +71,7 @@ export class ImportsService {
   }
 
   /** Desfaz o lote inteiro: as operações criadas por ele somem juntas. */
-  undo(batchId: string): Observable<unknown> {
+  undo(batchId: number): Observable<unknown> {
     return this.http.delete(`${this.url}/${batchId}`);
   }
 

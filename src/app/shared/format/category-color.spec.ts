@@ -3,13 +3,13 @@ import { CATEGORY_PALETTE, categoryColor, suggestCategoryColor } from './categor
 
 describe('categoryColor', () => {
   it('respeita a cor gravada na API', () => {
-    expect(categoryColor({ id: 'a', color: '#123456' })).toBe('#123456');
+    expect(categoryColor({ id: 1, color: '#123456' })).toBe('#123456');
   });
 
   it('sem cor gravada, responde da paleta — e nunca cinza', () => {
     // As categorias semeadas no cadastro nascem sem cor, e a tela mostrava
     // cinza para todas elas: ausência com aparência de escolha.
-    const cor = categoryColor({ id: 'sem-cor', color: null });
+    const cor = categoryColor({ id: 2, color: null });
 
     expect(CATEGORY_PALETTE).toContain(cor);
   });
@@ -17,16 +17,14 @@ describe('categoryColor', () => {
   it('a cor derivada é ESTÁVEL — a mesma categoria não muda de cor', () => {
     // Cor sorteada a cada render seria pior que nenhuma: o olho passa a
     // associar categoria a cor e erraria.
-    const primeira = categoryColor({ id: 'abc-123', color: null });
-    const segunda = categoryColor({ id: 'abc-123', color: null });
+    const primeira = categoryColor({ id: 3, color: null });
+    const segunda = categoryColor({ id: 3, color: null });
 
     expect(segunda).toBe(primeira);
   });
 
   it('ids diferentes tendem a cores diferentes', () => {
-    const cores = new Set(
-      ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => categoryColor({ id, color: null })),
-    );
+    const cores = new Set([1, 2, 3, 4, 5, 6].map((id) => categoryColor({ id, color: null })));
 
     expect(cores.size).toBeGreaterThan(1);
   });
@@ -34,7 +32,7 @@ describe('categoryColor', () => {
 
 describe('suggestCategoryColor', () => {
   it('sugere uma cor ainda não usada', () => {
-    const usadas = CATEGORY_PALETTE.slice(0, 3).map((color, i) => ({ id: `c${i}`, color }));
+    const usadas = CATEGORY_PALETTE.slice(0, 3).map((color, i) => ({ id: i + 10, color }));
 
     expect(usadas.map((c) => c.color)).not.toContain(suggestCategoryColor(usadas));
   });
@@ -47,8 +45,8 @@ describe('suggestCategoryColor', () => {
     // Duas do primeiro tom, uma de cada um dos demais: a sugestão não pode ser
     // o tom repetido.
     const usadas = [
-      { id: 'x', color: CATEGORY_PALETTE[0] },
-      ...CATEGORY_PALETTE.map((color, i) => ({ id: `c${i}`, color })),
+      { id: 99, color: CATEGORY_PALETTE[0] },
+      ...CATEGORY_PALETTE.map((color, i) => ({ id: i + 10, color })),
     ];
 
     expect(suggestCategoryColor(usadas)).not.toBe(CATEGORY_PALETTE[0]);

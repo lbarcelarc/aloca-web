@@ -129,7 +129,7 @@ export interface ImportPreview {
 }
 
 export interface ImportResult {
-  batchId: string;
+  batchId: number;
   fileName: string;
   operationCount: number;
   duplicatesIgnored: number;
@@ -145,7 +145,7 @@ export interface ImportResult {
 export type ImportSource = 'B3_NEGOTIATION';
 
 export interface ImportBatch {
-  id: string;
+  id: number;
   fileName: string;
   operationCount: number;
   createdAt: string;

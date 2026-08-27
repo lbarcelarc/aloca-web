@@ -75,27 +75,27 @@ export class CategoriesService implements ServerCache {
       .pipe(tap((created) => this.categoriesSignal.update((all) => sortByName([...all, created]))));
   }
 
-  update(id: string, payload: UpdateCategoryPayload): Observable<Category> {
+  update(id: number, payload: UpdateCategoryPayload): Observable<Category> {
     return this.http
       .patch<Category>(`${this.url}/${id}`, payload)
       .pipe(tap((updated) => this.replace(updated)));
   }
 
   /** Some da seleção de lançamento novo; continua valendo no que já foi lançado. */
-  archive(id: string): Observable<Category> {
+  archive(id: number): Observable<Category> {
     return this.http
       .post<Category>(`${this.url}/${id}/archive`, {})
       .pipe(tap((updated) => this.replace(updated)));
   }
 
-  unarchive(id: string): Observable<Category> {
+  unarchive(id: number): Observable<Category> {
     return this.http
       .post<Category>(`${this.url}/${id}/unarchive`, {})
       .pipe(tap((updated) => this.replace(updated)));
   }
 
   /** 204 sem corpo. A API recusa com 409 quando há histórico — ver a tela. */
-  remove(id: string): Observable<unknown> {
+  remove(id: number): Observable<unknown> {
     return this.http
       .delete(`${this.url}/${id}`)
       .pipe(tap(() => this.categoriesSignal.update((all) => all.filter((item) => item.id !== id))));

@@ -24,7 +24,7 @@ export type TransactionKind = CashFlowType | 'TRANSFER';
 export type TransactionStatus = 'PENDING' | 'PAID' | 'CANCELED';
 
 export interface Category {
-  id: string;
+  id: number;
   name: string;
   /** Imutável após a criação: `PATCH /categories/{id}` só aceita nome, cor e ícone. */
   type: CashFlowType;
@@ -67,12 +67,12 @@ export interface UpdateCategoryPayload {
  * `installmentPlanAmount: null`.
  */
 export interface Transaction {
-  id: string;
+  id: number;
   type: TransactionKind;
   status: TransactionStatus;
   amount: string;
   description: string;
-  categoryId: string | null;
+  categoryId: number | null;
   /**
    * Conta de onde o dinheiro sai ou para onde entra.
    *
@@ -86,7 +86,7 @@ export interface Transaction {
    * Receita e despesa continuam sempre com conta — quem garante isso agora é
    * um CHECK no banco, não o tipo da coluna.
    */
-  accountId: string | null;
+  accountId: number | null;
   /**
    * Nome da categoria no momento do lançamento. Renomear a categoria **não**
    * altera lançamentos passados — exibir o nome histórico aqui é o
@@ -103,7 +103,7 @@ export interface Transaction {
    * origem. A transferência é UM registro, não duas linhas: um evento, um
    * status, uma data de pagamento.
    */
-  destinationAccountId: string | null;
+  destinationAccountId: number | null;
 
   /**
    * A operação de investimento que gerou esta linha, quando houver.
@@ -112,11 +112,11 @@ export interface Transaction {
    * apontando `/operations/:id`. Mexer nela por fora deixaria o saldo errado
    * em silêncio.
    */
-  operationId: string | null;
+  operationId: number | null;
   competenceDate: string;
   dueDate: string;
   paidAt: string | null;
-  parentTransactionId: string | null;
+  parentTransactionId: number | null;
   installmentNumber: number;
   installmentTotal: number;
   /** Total do plano de parcelamento; só vem preenchido na primeira parcela. */
@@ -127,9 +127,9 @@ export interface Transaction {
 export interface CreateTransactionPayload {
   type: CashFlowType;
   description: string;
-  categoryId: string;
+  categoryId: number;
   /** Obrigatório desde o Bloco 3: sem ele a API responde 400. */
-  accountId: string;
+  accountId: number;
   /** Valor total do plano quando `installmentTotal > 1` — a API é quem divide. */
   amount: string;
   competenceDate: string;
@@ -149,9 +149,9 @@ export interface CreateTransactionPayload {
  */
 export interface CreateTransferPayload {
   description: string;
-  fromAccountId: string;
+  fromAccountId: number;
   /** Precisa ser diferente da origem — a API recusa com 400, e o banco também. */
-  toAccountId: string;
+  toAccountId: number;
   amount: string;
   competenceDate: string;
   dueDate: string;
@@ -180,9 +180,9 @@ export interface CreateCardPurchasePayload {
    */
   type: CashFlowType;
   description: string;
-  categoryId: string;
+  categoryId: number;
   /** Precisa ser conta `CREDIT_CARD` — conta de caixa é recusada com 400. */
-  accountId: string;
+  accountId: number;
   /** Valor total da compra, ou do plano quando parcelada. */
   amount: string;
   purchaseDate: string;
@@ -193,9 +193,9 @@ export interface CreateCardPurchasePayload {
 /** O que a API aceita alterar numa transação, e só enquanto ela está PENDING. */
 export interface UpdateTransactionPayload {
   description?: string;
-  categoryId?: string;
+  categoryId?: number;
   /** Mover de conta é permitido; a API recusa se a conta destino estiver arquivada. */
-  accountId?: string;
+  accountId?: number;
   amount?: string;
   dueDate?: string;
   notes?: string;
@@ -208,7 +208,7 @@ export interface UpdateTransactionPayload {
  */
 export interface UpdateTransactionSeriesPayload {
   description?: string;
-  categoryId?: string;
+  categoryId?: number;
   notes?: string;
 }
 
@@ -256,12 +256,12 @@ export interface TransactionFilters {
   month?: string;
   status?: TransactionStatus;
   type?: CashFlowType;
-  categoryId?: string;
+  categoryId?: number;
   /**
    * Recorte por conta. Traz o que saiu dela e o que entrou nela, inclusive as
    * transferências em que ela é o outro lado.
    */
-  accountId?: string;
+  accountId?: number;
 }
 
 /**
@@ -270,8 +270,8 @@ export interface TransactionFilters {
  * lançado, não o pago (verificado contra a produção).
  */
 export interface Budget {
-  id: string;
-  categoryId: string;
+  id: number;
+  categoryId: number;
   category: Category;
   referenceMonth: string;
   limitAmount: string;
@@ -279,7 +279,7 @@ export interface Budget {
 }
 
 export interface UpsertBudgetPayload {
-  categoryId: string;
+  categoryId: number;
   referenceMonth: string;
   limitAmount: string;
 }

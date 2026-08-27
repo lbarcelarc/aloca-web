@@ -54,7 +54,7 @@ describe('ImportComponent', () => {
     http.expectOne((r) => r.url === `${environment.apiUrl}/imports`).flush([]);
     http
       .match((r) => r.url === `${environment.apiUrl}/custodians`)
-      .forEach((r) => r.flush([{ id: 'xp-id', name: 'XP' }]));
+      .forEach((r) => r.flush([{ id: 1, name: 'XP' }]));
     fixture.detectChanges();
   });
 
@@ -148,7 +148,7 @@ describe('ImportComponent', () => {
     fixture.detectChanges();
     expect(importar()?.disabled).toBe(true);
 
-    component.decide('XP INVESTIMENTOS CCTVM S/A', 'xp-id');
+    component.decide('XP INVESTIMENTOS CCTVM S/A', '1');
     fixture.detectChanges();
     expect(importar()?.disabled).toBe(false);
   });
@@ -178,17 +178,21 @@ describe('ImportComponent', () => {
       acknowledged: { set(value: boolean): void };
       confirm(): void;
     };
-    component.decide(grafia, 'xp-id');
+    component.decide(grafia, '1');
     component.acknowledged.set(true);
     component.confirm();
 
     const request = http.expectOne(`${environment.apiUrl}/imports/b3/confirm`);
     const body = request.request.body as FormData;
-    const enviado = JSON.parse(body.get('custodianIds') as string) as Record<string, string>;
+    const enviado = JSON.parse(body.get('custodianIds') as string) as Record<string, unknown>;
 
     expect(Object.keys(enviado)).toEqual([grafia]);
-    expect(enviado[grafia]).toBe('xp-id');
-    request.flush({ batchId: 'b1', operationCount: 1 });
+    // O VALOR é inteiro — a API recusa o mapa com id que não seja número.
+    // `toBe(1)` já falharia com `'1'`, e o `typeof` deixa a razão explícita
+    // para quem ler a falha.
+    expect(enviado[grafia]).toBe(1);
+    expect(typeof enviado[grafia]).toBe('number');
+    request.flush({ batchId: 2, operationCount: 1 });
   });
 
   it('no 404 da corretora, devolve só aquela decisão e mantém as outras', () => {
@@ -207,7 +211,7 @@ describe('ImportComponent', () => {
       acknowledged: { set(value: boolean): void };
       confirm(): void;
     };
-    component.decide('XP INVESTIMENTOS CCTVM S/A', 'xp-id');
+    component.decide('XP INVESTIMENTOS CCTVM S/A', '1');
     component.decide('Rico Investimentos', 'sumida-id');
     component.acknowledged.set(true);
     component.confirm();
@@ -223,7 +227,7 @@ describe('ImportComponent', () => {
 
     // A que falhou volta a pendente; a outra continua decidida.
     expect(component.decisionOf('Rico Investimentos')).toBeUndefined();
-    expect(component.decisionOf('XP INVESTIMENTOS CCTVM S/A')).toBe('xp-id');
+    expect(component.decisionOf('XP INVESTIMENTOS CCTVM S/A')).toBe('1');
     expect(text()).toContain('Rico Investimentos');
   });
 

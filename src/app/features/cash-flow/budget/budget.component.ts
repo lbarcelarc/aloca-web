@@ -27,6 +27,7 @@ import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.di
 import { categoryColor } from '../../../shared/format/category-color';
 import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
+import { idToControl, requireId } from '../../../shared/format/id';
 
 /** Orçamento já com o que a tela precisa para desenhar a barra. */
 interface BudgetRow {
@@ -147,14 +148,17 @@ export class BudgetComponent {
     });
   }
 
-  protected openCreate(categoryId = ''): void {
-    this.form.reset({ categoryId, limitAmount: '' });
+  protected openCreate(categoryId: number | null = null): void {
+    this.form.reset({ categoryId: idToControl(categoryId), limitAmount: '' });
     this.formError.set(parseApiError(null));
     this.editing.set({});
   }
 
   protected openEdit(budget: Budget): void {
-    this.form.reset({ categoryId: budget.categoryId, limitAmount: budget.limitAmount });
+    this.form.reset({
+      categoryId: idToControl(budget.categoryId),
+      limitAmount: budget.limitAmount,
+    });
     this.formError.set(parseApiError(null));
     this.editing.set(budget);
   }
@@ -168,7 +172,7 @@ export class BudgetComponent {
     // Upsert: uma linha por (categoria, mês) — salvar de novo troca o limite.
     this.service
       .upsert({
-        categoryId,
+        categoryId: requireId(categoryId),
         referenceMonth: toApiMonth(this.month()),
         limitAmount: toApiDecimal(limitAmount),
       })

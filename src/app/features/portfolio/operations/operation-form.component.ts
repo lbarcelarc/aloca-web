@@ -23,6 +23,7 @@ import { TermComponent } from '../../../shared/components/term.component';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
 import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
+import { idToControl, requireId, toId } from '../../../shared/format/id';
 
 @Component({
   selector: 'app-operation-form',
@@ -180,10 +181,12 @@ export class OperationFormComponent {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        const asset = this.assets.assets().find((a) => a.id === this.form.controls.assetId.value);
+        const asset = this.assets
+          .assets()
+          .find((a) => a.id === toId(this.form.controls.assetId.value));
         const custodian = this.custodians
           .custodians()
-          .find((c) => c.id === this.form.controls.custodianId.value);
+          .find((c) => c.id === toId(this.form.controls.custodianId.value));
         this.submitError.set(
           describeOperationError(error, {
             ticker: asset?.ticker,
@@ -205,13 +208,15 @@ export class OperationFormComponent {
     const base = this.form.getRawValue() as Record<string, string>;
     const payload: CreateOperationPayload = {
       type: base['type'] as OperationType,
-      assetId: base['assetId'],
-      custodianId: base['custodianId'],
+      // Os controles guardam texto (é o que `<select>` devolve); a API exige
+      // inteiro. A conversão é aqui, na borda de escrita.
+      assetId: requireId(base['assetId']),
+      custodianId: requireId(base['custodianId']),
       operationDate: base['operationDate'],
     };
     if (base['notes']?.trim()) payload.notes = base['notes'].trim();
     if (this.movesCash() && base['cashAccountId']) {
-      payload.cashAccountId = base['cashAccountId'];
+      payload.cashAccountId = requireId(base['cashAccountId']);
     }
 
     for (const field of OPERATION_FIELDS[this.typeSignal()]) {
@@ -241,7 +246,7 @@ export class OperationFormComponent {
     if (this.custodianForm.invalid) return;
     this.custodians.create(this.custodianForm.getRawValue().name).subscribe({
       next: (created) => {
-        this.form.controls.custodianId.setValue(created.id);
+        this.form.controls.custodianId.setValue(idToControl(created.id));
         this.custodianForm.reset({ name: '' });
         this.quickCustodian.set(false);
       },
@@ -261,7 +266,7 @@ export class OperationFormComponent {
       })
       .subscribe({
         next: (created) => {
-          this.form.controls.assetId.setValue(created.id);
+          this.form.controls.assetId.setValue(idToControl(created.id));
           this.assetForm.reset({ ticker: '', name: '', class: 'ACAO', currency: 'BRL' });
           this.quickAsset.set(false);
         },

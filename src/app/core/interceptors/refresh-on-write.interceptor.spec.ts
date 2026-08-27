@@ -10,7 +10,7 @@ import { refreshOnWriteInterceptor } from './refresh-on-write.interceptor';
 
 function conta(saldo: string): Account {
   return {
-    id: 'card-1',
+    id: 1,
     name: 'Cartão',
     type: 'CREDIT_CARD',
     closingDay: 4,
@@ -70,8 +70,8 @@ describe('recarga depois de escrever', () => {
     transactions
       .cardPurchase({
         type: 'EXPENSE',
-        accountId: 'card-1',
-        categoryId: 'cat-1',
+        accountId: 1,
+        categoryId: 2,
         description: 'Compra',
         amount: '1200.00',
         purchaseDate: '2026-08-25',
@@ -93,15 +93,15 @@ describe('recarga depois de escrever', () => {
 
     transactions
       .transfer({
-        fromAccountId: 'conta-1',
-        toAccountId: 'card-1',
+        fromAccountId: 3,
+        toAccountId: 1,
         amount: '100.00',
         description: 'Pagamento da fatura',
         competenceDate: '2026-09-01',
         dueDate: '2026-09-11',
       })
       .subscribe();
-    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 'tr-1' });
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 4 });
 
     http.expectOne((r) => r.url === URL).flush([conta('0.00')]);
     expect(accounts.accounts()[0].currentBalance).toBe('0.00');
@@ -142,9 +142,9 @@ describe('recarga depois de escrever', () => {
   it('TESTE PELO NEGATIVO: escrita que FALHA não recarrega', () => {
     carrega('0.00');
 
-    transactions.remove('tx-1').subscribe({ error: () => undefined });
+    transactions.remove(5).subscribe({ error: () => undefined });
     http
-      .expectOne(`${environment.apiUrl}/transactions/tx-1`)
+      .expectOne(`${environment.apiUrl}/transactions/5`)
       .flush({ message: 'Linha vinculada' }, { status: 409, statusText: 'Conflict' });
 
     http.expectNone((r) => r.url === URL);
@@ -155,15 +155,15 @@ describe('recarga depois de escrever', () => {
     // sairia sem token.
     transactions
       .transfer({
-        fromAccountId: 'a',
-        toAccountId: 'b',
+        fromAccountId: 7,
+        toAccountId: 8,
         amount: '1.00',
         description: 'x',
         competenceDate: '2026-08-01',
         dueDate: '2026-08-10',
       })
       .subscribe();
-    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 'tr-1' });
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 4 });
 
     http.expectNone((r) => r.url === URL);
   });
@@ -171,15 +171,15 @@ describe('recarga depois de escrever', () => {
   it('duas escritas seguidas não deixam a resposta velha vencer', () => {
     carrega('0.00');
 
-    transactions.markPaid('tx-1').subscribe();
-    http.expectOne(`${environment.apiUrl}/transactions/tx-1/pay`).flush({ id: 'tx-1' });
+    transactions.markPaid(5).subscribe();
+    http.expectOne(`${environment.apiUrl}/transactions/5/pay`).flush({ id: 5 });
     const primeira = http.expectOne((r) => r.url === URL);
 
     // Segunda escrita com a primeira recarga ainda no ar: ela não abre uma
     // busca concorrente, cuja resposta poderia chegar por último com o estado
     // anterior.
-    transactions.markPaid('tx-2').subscribe();
-    http.expectOne(`${environment.apiUrl}/transactions/tx-2/pay`).flush({ id: 'tx-2' });
+    transactions.markPaid(6).subscribe();
+    http.expectOne(`${environment.apiUrl}/transactions/6/pay`).flush({ id: 6 });
     http.expectNone((r) => r.url === URL);
 
     primeira.flush([conta('-10.00')]);

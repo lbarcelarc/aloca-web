@@ -5,9 +5,9 @@ import { buildUpdatePayload, OperationEditValue } from './operation-edit-payload
 /** Compra como a API de produção devolve: escala fixa em tudo. */
 function buy(overrides: Partial<Operation> = {}): Operation {
   return {
-    id: 'op-1',
-    assetId: 'asset-1',
-    custodianId: 'cust-1',
+    id: 1,
+    assetId: 2,
+    custodianId: 3,
     type: 'BUY',
     operationDate: '2026-03-10',
     quantity: '100.00000000',
@@ -21,8 +21,8 @@ function buy(overrides: Partial<Operation> = {}): Operation {
     notes: null,
     importBatchId: null,
     cashMovement: {
-      transactionId: 'tx-1',
-      accountId: 'acc-1',
+      transactionId: 4,
+      accountId: 5,
       direction: 'DEBIT',
       amount: '3499.90',
       paidAt: '2026-03-10T12:00:00.000Z',
@@ -39,7 +39,7 @@ function pristine(overrides: Partial<OperationEditValue> = {}): OperationEditVal
     fees: '9,90',
     operationDate: '2026-03-10',
     notes: '',
-    cashAccountId: 'acc-1',
+    cashAccountId: '5',
     ...overrides,
   };
 }
@@ -89,15 +89,15 @@ describe('buildUpdatePayload', () => {
     expect(buildUpdatePayload(buy(), pristine({ cashAccountId: '' }))).toEqual({
       cashAccountId: null,
     });
-    expect(buildUpdatePayload(buy(), pristine({ cashAccountId: 'acc-2' }))).toEqual({
-      cashAccountId: 'acc-2',
+    expect(buildUpdatePayload(buy(), pristine({ cashAccountId: '6' }))).toEqual({
+      cashAccountId: 6,
     });
   });
 
   it('operação sem caixa que ganha conta manda o id, e só ele', () => {
     const semCaixa = buy({ cashMovement: null });
-    expect(buildUpdatePayload(semCaixa, pristine({ cashAccountId: 'acc-2' }))).toEqual({
-      cashAccountId: 'acc-2',
+    expect(buildUpdatePayload(semCaixa, pristine({ cashAccountId: '6' }))).toEqual({
+      cashAccountId: 6,
     });
     expect(buildUpdatePayload(semCaixa, pristine({ cashAccountId: '' }))).toEqual({});
   });
