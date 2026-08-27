@@ -64,7 +64,23 @@
       <dl>
         <div>
           <dt>Patrimônio de hoje</dt>
-          <dd>{{ data.initialPatrimony | money }}</dd>
+          <dd>
+            {{ data.initialPatrimony | money }}
+            <!-- O PONTO DE PARTIDA TAMBÉM É PREMISSA. Projetar juros
+                 compostos sobre um número cuja natureza a tela não declara
+                 dá precisão a uma base desconhecida — o mesmo defeito que a
+                 taxa visível ao lado da curva existe para evitar. A frase é
+                 a da API e muda conforme haja linha a custo. -->
+            <span class="assumption-note muted">{{
+              data.initialPatrimonyComposition.answers
+            }}</span>
+            @if (data.initialPatrimonyComposition.positionsAtCost > 0) {
+              <span class="assumption-note muted">
+                {{ data.initialPatrimonyComposition.positionsAtCost }} posição(ões) entram pelo
+                custo, por falta de cotação.
+              </span>
+            }
+          </dd>
         </div>
         <div>
           <dt>Aporte mensal</dt>

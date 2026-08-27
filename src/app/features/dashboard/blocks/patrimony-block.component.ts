@@ -1,15 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AssetClass } from '../../../core/models/portfolio.models';
+import { ClassValuation } from '../../../core/models/dashboard.models';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { quoteAgeLabel } from '../../../shared/format/quote-age';
 
 const CLASS_LABELS: Record<AssetClass, string> = {
   ACAO: 'Ações',
   BDR: 'BDRs',
   CRIPTO: 'Cripto',
   RENDA_FIXA: 'Renda fixa',
+};
+
+/**
+ * QUATRO valores, e por isso um mapa e não um ternário.
+ *
+ * Tratar como booleano ("tem cotação ou não") perderia justamente `MISTA`,
+ * que é o caso da classe com papel cotado E papel sem cotação — e que um
+ * rótulo binário não consegue dizer. `MODEL` também não é "sem cotação":
+ * renda fixa não tem preço de mercado por natureza, não por falta.
+ */
+const VALUATION_LABELS: Record<ClassValuation, string> = {
+  MARKET: 'a mercado',
+  COST: 'a custo, sem cotação',
+  MODEL: 'a modelo, com os juros contratados',
+  MISTA: 'parte a mercado, parte a custo',
 };
 
 const CLASS_COLORS: Record<AssetClass, string> = {
@@ -33,6 +50,35 @@ export class PatrimonyBlockComponent {
   protected readonly composition = computed(() => this.state().data?.compositionByClass ?? []);
 
   /**
+   * DE QUE o número é feito — vem pronto da API e é renderizado como veio.
+   *
+   * A frase de `answers` MUDA conforme haja ou não linha a custo ("vale
+   * hoje" contra "vale hoje, com 2 posições entrando a CUSTO"). Reescrevê-la
+   * aqui a congelaria num dos dois casos, que é exatamente o defeito que
+   * este bloco tinha antes: um parágrafo fixo dizendo "posições entram pelo
+   * custo", que passou a ser mentira no dia em que a cotação existiu.
+   */
+  protected readonly patrimony = computed(() => this.state().data?.patrimonyComposition ?? null);
+
+  /** `MARKET` ou `COST` — o carimbo sai daqui, não de texto fixo. */
+  protected readonly basis = computed(() => this.state().data?.patrimonyBasis ?? 'COST');
+
+  protected readonly basisLabel = computed(() =>
+    this.basis() === 'MARKET' ? 'a mercado' : 'a custo',
+  );
+
+  /**
+   * A idade do total é a cotação MAIS VELHA, e é a API que a escolhe.
+   *
+   * A mais nova diria que o número é fresco quando metade dele não é — por
+   * isso a tela não procura o máximo entre as linhas, usa o que veio.
+   */
+  protected readonly priceAge = computed(() => {
+    const oldest = this.patrimony()?.oldestPriceAsOf;
+    return oldest ? quoteAgeLabel(oldest) : '';
+  });
+
+  /**
    * Aviso de cobertura da renda fixa indexada. `null` na maioria das
    * respostas — quando vem, o patrimônio acima está apurado só até onde a
    * série do CDI alcança.
@@ -42,6 +88,10 @@ export class PatrimonyBlockComponent {
   );
 
   protected readonly label = (assetClass: AssetClass) => CLASS_LABELS[assetClass];
+
+  /** Rótulo dos QUATRO valores. Valor novo na API cai em texto vazio, não numa mentira. */
+  protected readonly valuationLabel = (valuation: ClassValuation) =>
+    VALUATION_LABELS[valuation] ?? '';
   protected readonly color = (assetClass: AssetClass) => CLASS_COLORS[assetClass];
 
   /** Geometria da barra: o percentual já vem pronto da API. */

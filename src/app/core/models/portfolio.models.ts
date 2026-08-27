@@ -176,12 +176,52 @@ export interface UpdateOperationResult {
 }
 
 /** Posição consolidada: `GET /portfolio/positions` já traz asset e custodian. */
+/**
+ * COMO a linha foi valorizada. São DOIS valores por posição (a classe tem
+ * quatro — ver `ClassValuation`), e a distinção existe porque uma posição ou
+ * tem cotação ou não tem; uma CLASSE pode ter as duas coisas dentro.
+ */
+export type PositionValuation = 'MARKET' | 'COST';
+
 export interface Position {
   quantity: string;
   avgPrice: string;
   totalCost: string;
   asset: Asset;
   custodian: Custodian;
+
+  /**
+   * Valor a preço de mercado, ou **`null` quando não há cotação**.
+   *
+   * `null` NÃO É ZERO, e a diferença é a tela inteira: zero faria o
+   * patrimônio encolher sem nada ter sido vendido. A posição é FATO DO
+   * LEDGER — existe porque houve compra — então a linha continua na lista
+   * mostrando o `totalCost`, com a marca de sem cotação.
+   */
+  marketValue: string | null;
+
+  /** Preço unitário usado, ou `null`. */
+  marketPrice: string | null;
+
+  /**
+   * Quando o **PREGÃO** negociou esse preço — não quando a API perguntou.
+   *
+   * Numa segunda de manhã é sexta, e é isso que diz o quão velho o número
+   * é. A tela exibe a DATA; escrever "atualizado agora" transformaria a
+   * idade do dado em frescor inventado.
+   */
+  priceAsOf: string | null;
+
+  valuation: PositionValuation;
+
+  /**
+   * Preenchido só em `COST`: por que não há preço, em texto DA API.
+   *
+   * A tela renderiza o que veio. Inventar a frase aqui faria a explicação
+   * divergir da razão real no dia em que a API distinguir "provedor fora do
+   * ar" de "papel desconhecido".
+   */
+  valuationReason: string | null;
 }
 
 export interface OperationFilters {

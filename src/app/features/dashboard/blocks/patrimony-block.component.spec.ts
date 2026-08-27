@@ -39,7 +39,23 @@ describe('PatrimonyBlockComponent', () => {
     store.loadSummary();
     http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({
       totalPatrimony: '19163.46',
-      compositionByClass: [{ assetClass: 'RENDA_FIXA', value: '19163.46', percentage: '100.00' }],
+      patrimonyBasis: 'MARKET',
+      patrimonyComposition: {
+        pricedPositions: 1,
+        positionsAtCost: 0,
+        fixedIncome: 'MODEL',
+        oldestPriceAsOf: '2026-08-27T20:05:53.000Z',
+        answers: 'Quanto meu patrimônio vale hoje',
+        doesNotAnswer: 'Quanto eu aportei',
+      },
+      compositionByClass: [
+        {
+          assetClass: 'RENDA_FIXA',
+          value: '19163.46',
+          percentage: '100.00',
+          valuation: 'MODEL',
+        },
+      ],
       taxLastMonth: null,
       fixedIncomeCoverageWarning,
       generatedAt: '2026-08-26T12:00:00.000Z',
@@ -65,5 +81,141 @@ describe('PatrimonyBlockComponent', () => {
 
     expect(text(element)).toContain('R$ 19.163,46');
     expect(element.querySelector('.coverage')).toBeNull();
+  });
+});
+
+/**
+ * O NÚMERO HERÓI PRECISA DIZER DE QUE É FEITO.
+ *
+ * Antes da cotação, este bloco tinha um parágrafo FIXO dizendo "posições
+ * entram pelo custo". Ele passou a mentir no dia em que a cotação existiu —
+ * e é por isso que a frase agora vem da API, que a monta conforme a
+ * carteira tenha ou não linha a custo.
+ */
+describe('PatrimonyBlockComponent — composição do total', () => {
+  let fixture: ComponentFixture<PatrimonyBlockComponent>;
+  let http: HttpTestingController;
+  let store: DashboardStore;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardStore,
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    store = TestBed.inject(DashboardStore);
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(PatrimonyBlockComponent);
+  });
+
+  function render(over: Record<string, unknown> = {}): string {
+    store.loadSummary();
+    http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({
+      totalPatrimony: '10000.00',
+      patrimonyBasis: 'MARKET',
+      patrimonyComposition: {
+        pricedPositions: 2,
+        positionsAtCost: 1,
+        fixedIncome: 'MODEL',
+        oldestPriceAsOf: '2026-08-25T20:05:53.000Z',
+        answers: 'Quanto meu patrimônio vale hoje, com 1 posição(ões) entrando a CUSTO',
+        doesNotAnswer: 'Quanto eu aportei — para isso, a série a custo',
+      },
+      compositionByClass: [
+        { assetClass: 'ACAO', value: '6000.00', percentage: '60.00', valuation: 'MISTA' },
+        { assetClass: 'RENDA_FIXA', value: '4000.00', percentage: '40.00', valuation: 'MODEL' },
+      ],
+      taxLastMonth: null,
+      fixedIncomeCoverageWarning: null,
+      generatedAt: '2026-08-27T12:00:00.000Z',
+      ...over,
+    });
+    fixture.detectChanges();
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
+  }
+
+  /**
+   * O CARIMBO, e não o texto da página.
+   *
+   * Medido: asserção sobre o texto inteiro passava com o carimbo FIXO em
+   * "a custo", porque "a mercado" também aparece na legenda das classes.
+   * O carimbo é um elemento; é nele que a asserção tem que bater.
+   */
+  function stamp(): string {
+    const el = (fixture.nativeElement as HTMLElement).querySelector('.ui-stamp.label');
+    return (el?.textContent ?? '').replace(/ /g, ' ').trim();
+  }
+
+  it('o carimbo sai do basis da API, não de texto fixo', () => {
+    render();
+
+    expect(stamp()).toBe('Patrimônio · a mercado');
+  });
+
+  it('TESTE PELO NEGATIVO: com basis COST o mesmo carimbo diz "a custo"', () => {
+    // Com o carimbo fixo, este e o anterior não podem passar juntos.
+    render({ patrimonyBasis: 'COST' });
+
+    expect(stamp()).toBe('Patrimônio · a custo');
+  });
+
+  it('renderiza as frases da API, não uma versão reescrita aqui', () => {
+    const text = render();
+
+    expect(text).toContain('com 1 posição(ões) entrando a CUSTO');
+    expect(text).toContain('Quanto eu aportei — para isso, a série a custo');
+  });
+
+  it('mostra quantas posições entraram de cada jeito', () => {
+    const text = render();
+
+    expect(text).toContain('2 posição(ões) a preço de mercado');
+    expect(text).toContain('1 posição(ões) a custo');
+  });
+
+  it('a idade do total usa a cotação MAIS VELHA, que é a que a API manda', () => {
+    // A mais nova diria que o número é fresco quando metade dele não é.
+    const text = render();
+
+    expect(text).toContain('cotação mais antiga');
+    expect(text).toContain('25/08');
+  });
+
+  it('TESTE PELO NEGATIVO: sem linha a custo, a contagem some da tela', () => {
+    const text = render({
+      patrimonyComposition: {
+        pricedPositions: 3,
+        positionsAtCost: 0,
+        fixedIncome: 'MODEL',
+        oldestPriceAsOf: '2026-08-27T20:05:53.000Z',
+        answers: 'Quanto meu patrimônio vale hoje',
+        doesNotAnswer: 'Quanto eu aportei',
+      },
+    });
+
+    expect(text).not.toContain('a custo, por falta de cotação');
+  });
+
+  it('os QUATRO valores de valuation viram rótulo — MISTA inclusive', () => {
+    // Tratar como booleano perderia justamente MISTA, que é a classe com
+    // papel cotado E papel sem cotação.
+    const text = render();
+
+    expect(text).toContain('parte a mercado, parte a custo');
+    expect(text).toContain('a modelo, com os juros contratados');
+  });
+
+  it('TESTE PELO NEGATIVO: classe toda cotada não recebe rótulo de MISTA', () => {
+    const text = render({
+      compositionByClass: [
+        { assetClass: 'ACAO', value: '6000.00', percentage: '100.00', valuation: 'MARKET' },
+      ],
+    });
+
+    expect(text).toContain('a mercado');
+    expect(text).not.toContain('parte a mercado, parte a custo');
   });
 });

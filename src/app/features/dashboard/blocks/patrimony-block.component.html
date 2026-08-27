@@ -9,8 +9,9 @@
       </button>
     </p>
   } @else if (state().data; as summary) {
-    <!-- O carimbo diz de que o número é feito; o fio duplo diz que ele fecha. -->
-    <span class="ui-stamp label">Patrimônio · a custo</span>
+    <!-- O carimbo sai do `patrimonyBasis` da API. Fixo em "a custo", ele
+         passou a mentir no dia em que a cotação existiu. -->
+    <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
     <strong class="ui-figure is-closing total">{{ summary.totalPatrimony | money }}</strong>
 
     @if (composition().length > 0) {
@@ -30,6 +31,10 @@
             {{ label(item.assetClass) }}
             <strong>{{ item.value | money }}</strong>
             <span class="muted">{{ item.percentage }}%</span>
+            <!-- QUATRO valores possíveis, não dois: MISTA é a classe com
+                 papel cotado e papel sem cotação, e é o que um rótulo
+                 binário não conseguiria dizer. -->
+            <span class="valuation muted">{{ valuationLabel(item.valuation) }}</span>
           </li>
         }
       </ul>
@@ -49,11 +54,31 @@
       <p class="ui-alert warning coverage" role="status">{{ warning }}</p>
     }
 
-    <!-- A base é mista, e dizer isso é o que impede a leitura errada: o número
-         não é o que a carteira valeria se fosse vendida hoje. -->
-    <p class="basis muted">
-      Posições entram pelo <strong>custo</strong> (o que foi pago, não cotação de mercado) e a renda
-      fixa pelo valor de hoje, com os juros contratados. Nenhuma cotação de bolsa entra nessa conta.
-    </p>
+    <!-- A MISTURA É DECLARADA, não escondida: o total soma ações a preço,
+         ações sem cotação a custo e renda fixa a modelo. As duas frases vêm
+         da API e mudam conforme a carteira; escrever aqui congelaria uma
+         delas. -->
+    @if (patrimony(); as parts) {
+      <p class="basis">{{ parts.answers }}</p>
+      <p class="basis muted">Não responde: {{ parts.doesNotAnswer }}</p>
+
+      <ul class="parts muted">
+        @if (parts.pricedPositions > 0) {
+          <li>
+            {{ parts.pricedPositions }} posição(ões) a preço de mercado
+            @if (priceAge()) {
+              <!-- A cotação MAIS VELHA das que entraram: é ela que diz a
+                   idade do total. A mais nova diria que o número é fresco
+                   quando metade dele não é. -->
+              <span class="quote-age">— cotação mais antiga: {{ priceAge() }}</span>
+            }
+          </li>
+        }
+        @if (parts.positionsAtCost > 0) {
+          <li>{{ parts.positionsAtCost }} posição(ões) a custo, por falta de cotação</li>
+        }
+        <li>Renda fixa pelo valor de hoje, com os juros contratados</li>
+      </ul>
+    }
   }
 </section>

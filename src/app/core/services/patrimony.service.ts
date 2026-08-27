@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import {
   BackfillResult,
   CaptureSnapshotResult,
+  PatrimonyBasis,
   PatrimonySnapshot,
 } from '../models/patrimony.models';
 
@@ -20,16 +21,40 @@ export class PatrimonyService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/patrimony/snapshots`;
 
-  series(range?: { from?: string; to?: string }): Observable<PatrimonySnapshot[]> {
+  /**
+   * A série de UMA base. Nunca das duas juntas.
+   *
+   * A API filtra por `basis` e devolve uma lista só; misturar COST e MARKET
+   * numa consulta produziria dois pontos por mês sem nada dizendo qual é
+   * qual. Quem quer as duas linhas pede duas vezes — ver
+   * `PatrimonySeriesComponent`.
+   */
+  series(range?: {
+    from?: string;
+    to?: string;
+    basis?: PatrimonyBasis;
+  }): Observable<PatrimonySnapshot[]> {
     let params = new HttpParams();
     if (range?.from) params = params.set('from', range.from);
     if (range?.to) params = params.set('to', range.to);
+    if (range?.basis) params = params.set('basis', range.basis);
     return this.http.get<PatrimonySnapshot[]>(this.url, { params });
   }
 
-  /** Grava um mês fechado. Idempotente: em base COST o valor é recalculado. */
-  capture(month?: string): Observable<CaptureSnapshotResult> {
-    return this.http.post<CaptureSnapshotResult>(this.url, month ? { month } : {});
+  /**
+   * Grava um mês fechado.
+   *
+   * Em `COST` é idempotente e o valor é RECALCULADO — o passado muda
+   * (import retroativo), e um ponto congelado passaria a discordar do
+   * sistema. Em `MARKET` é o oposto: capturar de novo responde **409**,
+   * porque o preço daquele fechamento não é reproduzível e regravar poria a
+   * foto de hoje no lugar do histórico.
+   */
+  capture(month?: string, basis?: PatrimonyBasis): Observable<CaptureSnapshotResult> {
+    const body: Record<string, string> = {};
+    if (month) body['month'] = month;
+    if (basis) body['basis'] = basis;
+    return this.http.post<CaptureSnapshotResult>(this.url, body);
   }
 
   /**

@@ -43,6 +43,7 @@
           <th class="numeric">Quantidade</th>
           <th class="numeric">Preço médio</th>
           <th class="numeric">Custo total</th>
+          <th class="numeric">Valor hoje</th>
           <th class="numeric">Ação</th>
         </tr>
       </thead>
@@ -84,6 +85,24 @@
               {{ position.avgPrice | money: priceDigits(position.asset.class) }}
             </td>
             <td class="numeric">{{ position.totalCost | money }}</td>
+            <!-- SEM COTAÇÃO NÃO É ZERO, e a linha não some: a posição é fato
+                 do ledger, existe porque houve compra. Mostra o custo com a
+                 marca, e a explicação é a FRASE DA API — inventá-la aqui
+                 divergiria da razão real no dia em que a API distinguir
+                 "provedor fora do ar" de "papel desconhecido". -->
+            <td class="numeric market">
+              @if (position.valuation === 'MARKET') {
+                <strong>{{ position.marketValue | money }}</strong>
+                <!-- A data é do PREGÃO. "Atualizado agora" seria frescor
+                     inventado: numa segunda de manhã o preço é de sexta. -->
+                <span class="quote-age muted" [title]="position.priceAsOf ?? ''">
+                  {{ quoteAge(position) }}
+                </span>
+              } @else {
+                <span class="no-quote" [appBadge]="'neutral'">sem cotação</span>
+                <span class="quote-reason muted">{{ position.valuationReason }}</span>
+              }
+            </td>
             <td class="numeric">
               <a
                 appButton="ghost"
@@ -109,4 +128,12 @@
     <app-termo key="custodia" /> é contada por corretora: o mesmo ativo em duas aparece em duas
     linhas.
   </p>
+
+  @if (semCotacao() > 0) {
+    <p class="ui-alert warning" role="status">
+      {{ semCotacao() }} posição(ões) sem cotação: para elas, "Valor hoje" mostra o custo de
+      aquisição, não o valor de mercado. A linha continua aqui porque a posição existe — o que falta
+      é o preço.
+    </p>
+  }
 }

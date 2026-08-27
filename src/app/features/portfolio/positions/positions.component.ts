@@ -14,6 +14,7 @@ import { AssetsService } from '../../../core/services/assets.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { PositionsService } from '../../../core/services/positions.service';
 import { TermComponent } from '../../../shared/components/term.component';
+import { quoteAgeLabel } from '../../../shared/format/quote-age';
 
 /**
  * Tela principal da carteira: posições consolidadas por ativo + custodiante.
@@ -50,6 +51,22 @@ export class PositionsComponent {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly includeZero = signal(false);
+
+  /**
+   * Quantas linhas caíram no custo por falta de cotação.
+   *
+   * O aviso do rodapé sai daqui, e não de "alguma linha tem `marketValue`
+   * nulo": a contagem é o que permite dizer QUANTAS, e uma carteira com
+   * dez papéis e dois sem preço é diferente de uma com dez sem preço.
+   */
+  protected readonly semCotacao = computed(
+    () => this.positions().filter((p) => p.valuation === 'COST').length,
+  );
+
+  /** A idade da cotação, sempre com a data do pregão junto. */
+  protected quoteAge(position: Position): string {
+    return position.priceAsOf ? quoteAgeLabel(position.priceAsOf) : '';
+  }
 
   /** O que ainda falta cadastrar para conseguir registrar uma operação. */
   protected readonly missingSetup = computed(() => {

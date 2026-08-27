@@ -8,9 +8,14 @@ import { AssetClass } from './portfolio.models';
 /**
  * A BASE do número, e ela viaja com o dado de propósito.
  *
- * `COST` é o que existe hoje: patrimônio a custo de aquisição. `MARKET`
- * dependeria de cotação, que o sistema não tem — e é por isso que o campo
- * existe desde a primeira linha, em vez de a base ficar implícita.
+ * `COST` é patrimônio a custo de aquisição, reconstruível do ledger inteiro.
+ * `MARKET` passou a existir com a cotação de ação, e é CAPTURÁVEL apenas: só
+ * o mês recém-fechado, imutável depois de gravado, e sem backfill.
+ *
+ * **As duas convivem como SÉRIES SEPARADAS, nunca como uma linha que muda de
+ * base no meio.** É exatamente para isso que este campo existe: sem ele, o
+ * gráfico emendaria "quanto eu aportei" com "quanto vale" e o degrau entre os
+ * dois pareceria rendimento.
  */
 export type PatrimonyBasis = 'COST' | 'MARKET';
 

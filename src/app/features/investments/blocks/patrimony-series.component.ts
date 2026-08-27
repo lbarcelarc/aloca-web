@@ -1,6 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { forkJoin } from 'rxjs';
 import { AssetClass } from '../../../core/models/portfolio.models';
-import { PatrimonySnapshot } from '../../../core/models/patrimony.models';
+import { PatrimonyBasis, PatrimonySnapshot } from '../../../core/models/patrimony.models';
+import { CaptureFailure, backfillFailure, captureFailure } from './patrimony-capture-failure';
 import { PatrimonyService } from '../../../core/services/patrimony.service';
 import {
   ChartPoint,
@@ -55,11 +58,37 @@ export class PatrimonySeriesComponent {
   private readonly service = inject(PatrimonyService);
 
   protected readonly snapshots = signal<PatrimonySnapshot[]>([]);
+
+  /**
+   * A base que o gráfico está desenhando. **Uma por vez, sempre.**
+   *
+   * NUNCA uma linha que muda de base no meio: o degrau entre "quanto eu
+   * aportei" e "quanto vale" pareceria rendimento, e é exatamente para
+   * impedir isso que o campo `basis` existe desde o primeiro ponto gravado.
+   * Trocar aqui troca a SÉRIE inteira, não emenda.
+   */
+  protected readonly basis = signal<PatrimonyBasis>('COST');
+
+  /**
+   * Quantos meses cada base tem. As duas são carregadas a cada `load()`,
+   * mesmo que só uma seja desenhada — é a comparação que explica por que a
+   * MARKET é curta, e sem ela a série curta parece erro de carregamento.
+   */
+  protected readonly monthsByBasis = signal<Record<PatrimonyBasis, number>>({
+    COST: 0,
+    MARKET: 0,
+  });
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly busy = signal(false);
   protected readonly stale = signal('');
   protected readonly lastBackfill = signal('');
+
+  /**
+   * A recusa da captura, com a frase da API e a saída certa para o caso.
+   * `null` quando não houve recusa.
+   */
+  protected readonly captureError = signal<CaptureFailure | null>(null);
 
   protected readonly chartSeries = SERIES;
 
@@ -83,7 +112,19 @@ export class PatrimonySeriesComponent {
   /** O rótulo viaja com o dado: sai do primeiro ponto, não de constante daqui. */
   protected readonly answers = computed(() => this.snapshots()[0]?.answers ?? '');
   protected readonly doesNotAnswer = computed(() => this.snapshots()[0]?.doesNotAnswer ?? '');
-  protected readonly basis = computed(() => this.snapshots()[0]?.basis ?? 'COST');
+
+  /**
+   * A série a mercado é MAIS CURTA que a de custo, e isso é o estado
+   * CORRETO — não erro de carregamento.
+   *
+   * A de custo é reconstruível do ledger inteiro; a de mercado só é
+   * capturável, um fechamento por vez, e não aceita backfill porque o
+   * sistema só conhece o preço de hoje. Sem esta frase, um gráfico com um
+   * ponto ao lado de outro com sete parece falha.
+   */
+  protected readonly marketIsShort = computed(
+    () => this.monthsByBasis().MARKET < this.monthsByBasis().COST,
+  );
 
   protected readonly points = computed<ChartPoint[]>(() =>
     this.snapshots().map((snapshot, index) => ({
@@ -105,12 +146,32 @@ export class PatrimonySeriesComponent {
     this.load();
   }
 
+  /** Troca a SÉRIE inteira. Não emenda base nenhuma. */
+  protected setBasis(basis: PatrimonyBasis): void {
+    this.basis.set(basis);
+    this.stale.set('');
+    this.load();
+  }
+
   protected load(): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.service.series({ from: this.from() || undefined, to: this.to() || undefined }).subscribe({
-      next: (snapshots) => {
-        this.snapshots.set(snapshots);
+    const range = { from: this.from() || undefined, to: this.to() || undefined };
+
+    // As DUAS bases são pedidas, mesmo com uma desenhada: a contagem da
+    // outra é o que explica a série curta. Consultas separadas de
+    // propósito — pedir as duas juntas devolveria dois pontos por mês sem
+    // dizer qual é qual.
+    forkJoin({
+      COST: this.service.series({ ...range, basis: 'COST' }),
+      MARKET: this.service.series({ ...range, basis: 'MARKET' }),
+    }).subscribe({
+      next: (result) => {
+        this.monthsByBasis.set({
+          COST: result.COST.length,
+          MARKET: result.MARKET.length,
+        });
+        this.snapshots.set(result[this.basis()]);
         this.loading.set(false);
       },
       error: () => {
@@ -129,6 +190,7 @@ export class PatrimonySeriesComponent {
     if (this.busy()) return;
     this.busy.set(true);
     this.loadError.set('');
+    this.captureError.set(null);
     this.service.backfill().subscribe({
       next: (result) => {
         this.busy.set(false);
@@ -142,27 +204,38 @@ export class PatrimonySeriesComponent {
               : '.'),
         );
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.busy.set(false);
-        this.loadError.set('Não foi possível reconstruir a série.');
+        // O backfill de MARKET é RECUSADO pela API, e não é limitação
+        // temporária: o sistema só conhece o preço de hoje, e usá-lo para
+        // meses passados inventaria histórico. A frase vem de lá.
+        this.captureError.set(backfillFailure(error));
       },
     });
   }
 
-  /** Fecha o mês corrente e mostra o aviso de obsolescência, quando houver. */
+  /**
+   * Fecha um mês na base selecionada.
+   *
+   * As TRÊS recusas do MARKET têm frase própria — e a frase é a DA API, que
+   * já nomeia o mês possível e explica por quê. Um "não foi possível gravar
+   * o mês" genérico esconderia três situações diferentes com saídas
+   * diferentes: esperar o mês virar, apagar a linha, ou usar COST.
+   */
   protected capture(): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.loadError.set('');
-    this.service.capture(this.captureMonth() || undefined).subscribe({
+    this.captureError.set(null);
+    this.service.capture(this.captureMonth() || undefined, this.basis()).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.stale.set(result.staleMonthsWarning ?? '');
         this.load();
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.busy.set(false);
-        this.loadError.set('Não foi possível gravar o mês.');
+        this.captureError.set(captureFailure(error, this.basis()));
       },
     });
   }

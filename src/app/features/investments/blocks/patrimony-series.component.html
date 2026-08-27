@@ -2,6 +2,20 @@
   <header>
     <h2>Evolução do patrimônio</h2>
     <div class="controls">
+      <!-- DUAS SÉRIES, uma por vez. Trocar aqui troca a série inteira; o que
+           não existe é uma linha que muda de base no meio, porque o degrau
+           entre "quanto aportei" e "quanto vale" pareceria rendimento. -->
+      <label>
+        <span class="ui-stamp">Base</span>
+        <select
+          [value]="basis()"
+          (change)="setBasis($any($event.target).value)"
+          aria-label="Base do patrimônio"
+        >
+          <option value="COST">A custo — quanto aportei</option>
+          <option value="MARKET">A mercado — quanto vale</option>
+        </select>
+      </label>
       <label>
         <span class="ui-stamp">De</span>
         <input
@@ -66,16 +80,47 @@
     <p class="ui-alert" role="status">{{ done }}</p>
   }
 
+  <!-- AS TRÊS RECUSAS DO MARKET, cada uma com a saída dela. A frase é a da
+       API — ela já nomeia o mês possível e a razão; o que a tela acrescenta
+       é o botão certo, que a API não tem como saber. -->
+  @if (captureError(); as failure) {
+    <p class="ui-alert warning" role="alert">
+      {{ failure.message }}
+      @if (failure.action === 'use-cost') {
+        <button type="button" appButton="ghost" size="sm" (click)="setBasis('COST')">
+          Ver a série a custo
+        </button>
+      }
+      @if (failure.action === 'change-month') {
+        <span class="muted">Escolha outro mês acima e grave de novo.</span>
+      }
+    </p>
+  }
+
   @if (loading()) {
     <p class="muted">Carregando a série…</p>
   } @else if (snapshots().length === 0) {
-    <p class="muted">
-      Nenhum mês gravado ainda. A série é reconstruível a partir do seu histórico — não há disparo
-      automático configurado, então ela começa quando você mandar.
-      <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
-        Reconstruir série
-      </button>
-    </p>
+    @if (basis() === 'MARKET') {
+      <!-- Vazia NÃO é o mesmo caso da série a custo: aqui não há o que
+           reconstruir, porque o preço de um mês passado não existe no
+           sistema. A série nasce no primeiro fechamento gravado. -->
+      <p class="muted">
+        A série a mercado ainda não tem nenhum ponto. Ela não é reconstruível: o sistema conhece o
+        preço de hoje, não o de meses passados, então ela começa no primeiro fechamento que você
+        gravar e cresce um ponto por mês.
+        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
+          Gravar o mês fechado
+        </button>
+      </p>
+    } @else {
+      <p class="muted">
+        Nenhum mês gravado ainda. A série é reconstruível a partir do seu histórico — não há disparo
+        automático configurado, então ela começa quando você mandar.
+        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+          Reconstruir série
+        </button>
+      </p>
+    }
   } @else {
     <!-- A PERGUNTA QUE O NÚMERO RESPONDE vem da API, ponto a ponto, e é
          exibida junto do gráfico: um gráfico ascendente a custo é lido como
@@ -86,10 +131,29 @@
       <span class="muted">Não responde: {{ doesNotAnswer() }}</span>
     </p>
 
+    <!-- A SÉRIE A MERCADO É MAIS CURTA, E ISSO É O ESTADO CORRETO. A de
+         custo é reconstruível do ledger inteiro; a de mercado só é
+         capturável, um fechamento por vez, porque o sistema só conhece o
+         preço de hoje. Sem esta frase, um ponto ao lado de sete parece
+         falha de carregamento. -->
+    @if (basis() === 'MARKET' && marketIsShort()) {
+      <p class="ui-alert" role="status">
+        A série a mercado tem {{ monthsByBasis().MARKET }} mês(es), contra
+        {{ monthsByBasis().COST }} da série a custo — e isso é esperado, não erro. A de custo é
+        reconstruída do seu histórico inteiro; a de mercado só pode ser capturada um fechamento por
+        vez, porque o sistema conhece o preço de hoje e não o de meses passados. Ela cresce um ponto
+        por mês, daqui para a frente.
+      </p>
+    }
+
     <app-series-chart
       [points]="points()"
       [series]="chartSeries"
-      ariaLabel="Patrimônio por classe, mês a mês, a custo de aquisição"
+      [ariaLabel]="
+        basis() === 'MARKET'
+          ? 'Patrimônio por classe, mês a mês, a preço de mercado'
+          : 'Patrimônio por classe, mês a mês, a custo de aquisição'
+      "
       xLabel="mês"
     />
 

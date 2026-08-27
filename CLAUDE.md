@@ -587,6 +587,86 @@ Instalável, com service worker só em produção.
 - Mexeu em dependência: `npm run lock:regen` e `npm run lock:verify` antes do
   push.
 
+## Cotação de mercado: cinco jeitos de o número mentir
+
+A API passou a cotar ação brasileira. **Tudo aditivo** — nenhum campo removido,
+renomeado ou com tipo alterado. O que a tela precisa saber fazer são cinco
+coisas, e cada uma é um jeito de o número mentir se for feita errado.
+
+**1. `marketValue: null` NÃO É ZERO, e a linha não some.** A posição é fato do
+ledger: existe porque houve compra, e continua existindo com o provedor fora do
+ar. Zerá-la faria o patrimônio encolher sem nada ter sido vendido; sumir com ela
+esconderia patrimônio. A linha mostra o `totalCost` com a marca "sem cotação", e
+a explicação é `valuationReason` — **texto DA API**. Inventar a frase aqui a
+faria divergir no dia em que a API distinguir "provedor fora do ar" de "papel
+desconhecido".
+
+**2. `priceAsOf` é do PREGÃO, não da consulta.** Numa segunda de manhã é sexta.
+`shared/format/quote-age.ts` formata isso, e **a data entra em TODOS os ramos,
+inclusive no de hoje**: "hoje às 17:05" numa aba deixada aberta vira mentira na
+virada do dia. A contagem é de dias de CALENDÁRIO, não de períodos de 24h —
+sexta 18h para segunda 9h são 63 horas ("2,6 dias", que arredondaria para 3) e
+três datas atrás no calendário.
+
+**3. O número herói diz de que é feito.** `patrimonyComposition` traz
+`pricedPositions`, `positionsAtCost`, `oldestPriceAsOf` e as frases de
+`answers`/`doesNotAnswer`, renderizadas como vieram. Antes disso o bloco tinha um
+parágrafo FIXO dizendo "posições entram pelo custo" — **ele passou a mentir no
+dia em que a cotação existiu**, e é por isso que a frase agora vem da API, que a
+monta conforme a carteira tenha ou não linha a custo. O carimbo sai de
+`patrimonyBasis`, pela mesma razão.
+
+**A idade do total é `oldestPriceAsOf`, a cotação MAIS VELHA** — a mais nova
+diria que o número é fresco quando metade dele não é. A tela não procura o máximo
+entre as linhas: usa o que a API escolheu.
+
+**4. `valuation` por classe tem QUATRO valores**, e um mapa, não um ternário:
+`MARKET`, `COST`, `MODEL` (renda fixa, que não tem preço de mercado por natureza,
+não por falta) e **`MISTA`** — a classe com papel cotado E papel sem cotação, que
+é exatamente o que um rótulo binário não consegue dizer.
+
+**5. Duas séries de patrimônio, NUNCA uma linha que muda de base no meio.** O
+degrau entre "quanto eu aportei" e "quanto vale" pareceria rendimento, e é para
+impedir isso que o campo `basis` existe desde o primeiro ponto. O seletor troca a
+SÉRIE INTEIRA; as duas bases são pedidas em consultas separadas a cada carga,
+porque a contagem da outra é o que permite explicar a curta.
+
+**A série a mercado nasce com um ponto ao lado de uma de custo com o histórico
+inteiro, e isso é o estado CORRETO.** A de custo é reconstruível do ledger; a de
+mercado só é capturável, um fechamento por vez. A tela diz isso com os dois
+números à vista — sem a frase, um ponto ao lado de sete parece falha de
+carregamento. E a série a mercado VAZIA não oferece "reconstruir": não há o que
+reconstruir, e o botão levaria a uma recusa da API.
+
+### As três recusas do snapshot MARKET, cada uma com a saída dela
+
+Em `patrimony-capture-failure.ts`, porque as três têm saídas DIFERENTES e um "não
+foi possível gravar o mês" esconderia qual:
+
+| Recusa | Saída oferecida |
+| --- | --- |
+| **409**, já capturado (é imutável) | nenhuma — regravar é o que a API recusa, e tentar de novo não muda |
+| **400**, mês antigo | trocar o mês |
+| **backfill recusado** | ver a série a custo, que é reconstruível |
+
+**A frase é a DA API; a AÇÃO é da tela.** A API já nomeia o mês possível e explica
+a razão — reescrever aqui duplicaria a regra em dois lugares, e as duas cópias
+divergiriam na primeira mudança. O que a tela acrescenta é o botão certo, que a
+API não tem como saber.
+
+### Dois testes que passavam pelo motivo errado
+
+Achados por mutação nesta rodada, e vale a lição porque a forma se repete:
+
+- `expect(text).toContain('sem cotação')` passava **com a marca removida da
+  linha**, porque a frase também aparece no aviso do rodapé.
+- `expect(text).toContain('a mercado')` passava **com o carimbo fixo em "a
+  custo"**, porque "a mercado" também aparece na legenda das classes.
+
+Os dois foram reescritos para bater no ELEMENTO (`td.market`, `.ui-stamp.label`).
+**Asserção sobre o texto da página inteira casa com qualquer lugar** — e quando o
+mesmo termo aparece em dois lugares, o teste deixa de provar o que diz provar.
+
 ## Ids são INTEIROS, e onde isso quebra em silêncio
 
 A API trocou uuid por inteiro sequencial em todas as tabelas. Nada mudou de

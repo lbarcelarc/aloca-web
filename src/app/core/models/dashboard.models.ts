@@ -1,4 +1,5 @@
 import { AssetClass } from './portfolio.models';
+import { PatrimonyBasis } from './patrimony.models';
 
 /**
  * Resposta do `GET /dashboard/summary` — a fonte única dos números da tela
@@ -17,11 +18,55 @@ import { AssetClass } from './portfolio.models';
  * `attention-block.component.ts`.
  */
 
+/**
+ * QUATRO valores, não dois — e tratar como booleano ("tem cotação ou não")
+ * perde justamente o caso que a classe existe para expressar.
+ *
+ * - `MARKET`: todos os papéis da classe têm cotação.
+ * - `COST`: nenhum tem; vale o custo de aquisição.
+ * - `MODEL`: renda fixa, sempre — juros compostos até hoje, não cotação.
+ * - `MISTA`: a classe tem papel cotado E papel sem cotação. É o valor que
+ *   um rótulo binário não consegue dizer.
+ */
+export type ClassValuation = 'MARKET' | 'COST' | 'MODEL' | 'MISTA';
+
 export interface CompositionEntry {
   assetClass: AssetClass;
   value: string;
   /** Percentual do patrimônio, já calculado pela API. */
   percentage: string;
+  valuation: ClassValuation;
+}
+
+/**
+ * DE QUE o `totalPatrimony` é feito.
+ *
+ * O total é SEMPRE uma mistura — ações a preço, ações sem cotação a custo,
+ * renda fixa a modelo — e continuará sendo: renda fixa não tem preço de
+ * mercado. O que não pode é a mistura ser silenciosa, e é isso que este
+ * bloco resolve.
+ *
+ * `answers` e `doesNotAnswer` vêm prontos da API e são RENDERIZADOS como
+ * vieram, mesma regra do rótulo da série de patrimônio: a frase muda
+ * conforme haja ou não linha a custo, e reescrevê-la aqui a congelaria num
+ * dos dois casos.
+ */
+export interface PatrimonyComposition {
+  /** Quantas posições entraram com preço do provedor. */
+  pricedPositions: number;
+  /** Quantas entraram a custo por falta de cotação. */
+  positionsAtCost: number;
+  /** Renda fixa é sempre a modelo; o campo existe para não parecer omissão. */
+  fixedIncome: 'MODEL';
+  /**
+   * A cotação **mais VELHA** usada, que é a que define a idade do total.
+   *
+   * A mais nova diria que o número é fresco quando metade dele não é — por
+   * isso a API manda esta, e a tela exibe esta.
+   */
+  oldestPriceAsOf: string | null;
+  answers: string;
+  doesNotAnswer: string;
 }
 
 /**
@@ -36,8 +81,14 @@ export interface SummaryTax {
 }
 
 export interface DashboardSummary {
-  /** Base mista: posições a custo, renda fixa a valor de hoje. */
+  /**
+   * Mistura declarada: ver `patrimonyComposition`, que diz quantas posições
+   * entraram a preço e quantas a custo.
+   */
   totalPatrimony: string;
+  /** `MARKET` desde que existe cotação. O carimbo da tela sai DAQUI. */
+  patrimonyBasis: PatrimonyBasis;
+  patrimonyComposition: PatrimonyComposition;
   compositionByClass: CompositionEntry[];
   /**
    * `null` quando a apuração fiscal do mês anterior falha na API. A tela
