@@ -438,6 +438,38 @@ medido na produção: um CDB de R$ 10.000,00 a 115% do CDI desde 05/01/2026 vali
 R$ 11.046,22 (161 dias úteis), e pedir resgate em 31/08 devolveu cobertura
 incompleta com a nota nomeando 2026-08-25.
 
+## Registro de operação — a ponte com o caixa e o `syncFields`
+
+`syncFields()` monta o formulário por tipo: adiciona os campos de
+`OPERATION_FIELDS[tipo]` e **REMOVE** todo controle que não seja base nem
+campo do tipo. A lista de base era uma constante literal ao lado do laço, e
+`cashAccountId` não estava nela.
+
+O efeito, medido na produção em 27/08/2026: o campo "Conta do dinheiro"
+renderizava, aceitava a escolha, e o controle era removido no CONSTRUTOR —
+antes de qualquer interação. O `<select>` ficava sem as classes `ng-*` (sinal
+de que `formControlName` não achou controle nenhum), `getRawValue()` não
+trazia a chave, e **toda operação registrada pela tela nascia sem ponte com o
+caixa**. Sem erro, sem 400, sem nada na tela: a compra simplesmente não
+debitava a conta. Está assim desde que a ponte foi lançada.
+
+**O conserto é de FORMA, não de campo.** `controlesBase` é derivado de
+`Object.keys(this.form.controls)` no inicializador de campo — que roda ANTES
+do `syncFields()` do construtor, com o grupo ainda intacto. Existiam duas
+fontes de verdade para "quais controles a operação tem"; agora existe uma, e
+controle novo no grupo entra na lista sozinho.
+
+⚠️ **Mutante equivalente conhecido:** trocar a derivação por uma lista literal
+que INCLUA `cashAccountId` não derruba teste nenhum — o comportamento de hoje
+é idêntico. O valor da derivação é não poder divergir amanhã, e isso é
+propriedade estrutural, não comportamental. Tirar o campo da lista, esse sim,
+derruba cinco testes.
+
+**Em tipo que não move caixa o campo sai da TELA, e o controle fica.**
+Dividendo e JCP não aceitam conta (a API recusa com 400), então o `@if` do
+template esconde o campo — e `syncFields` limpa o valor. O controle continuar
+existindo é o que permite voltar para compra sem recriar nada.
+
 ## Correção de operação (`PATCH /operations/:id`)
 
 Escopo estreito, o mesmo da API: quantidade, preço, taxas, data, observação e
@@ -691,6 +723,14 @@ meta de alocação duplicada (o módulo inteiro foi removido, e o `UniqueViolati
 que nasceu dali continua traduzindo unique em 409 para o resto) e a ausência de
 agregado mensal do fluxo de caixa — `GET /transactions/summary?month=` existe e o
 dashboard consome.
+
+- **`?operationId=` é gerado e não é lido por ninguém.** A lista de
+  lançamentos linka a linha vinculada para
+  `/investimentos/operacoes?operationId=<id>`, e a tela de operações nunca leu
+  esse parâmetro — conferido em 27/08/2026 e também no commit anterior à troca
+  de ids, então não é regressão dela. O link leva à tela certa; só não destaca
+  a linha, e quem clicou procura a operação na lista. O conserto é ler o
+  parâmetro e destacar, como `?application=` já faz na renda fixa.
 
 - **Não há recorte por DATA DA COMPRA — "quanto gastei em agosto" não é
   respondível.** Conferido na produção em 25/08/2026: `GET /transactions`

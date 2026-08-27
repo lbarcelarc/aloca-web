@@ -67,6 +67,28 @@ export class OperationFormComponent {
     notes: [''],
   });
 
+  /**
+   * OS CONTROLES QUE EXISTEM EM TODO TIPO — derivados do próprio grupo, nunca
+   * escritos à mão.
+   *
+   * `syncFields` REMOVE todo controle que não seja base nem campo do tipo
+   * escolhido, e a lista de base era uma constante literal ao lado do laço.
+   * `cashAccountId` não estava nela: o campo renderizava, aceitava a escolha
+   * e o controle era removido no construtor, antes de qualquer interação.
+   * `formControlName` passava a não achar controle nenhum (o `<select>` fica
+   * sem as classes `ng-*`, foi assim que apareceu), `getRawValue()` não
+   * trazia a chave, e TODA operação registrada pela tela nascia sem ponte com
+   * o caixa — sem erro, sem 400, sem nada na tela.
+   *
+   * Derivar do grupo é o conserto de FORMA: o defeito não era o campo que
+   * faltava na lista, era existirem duas fontes de verdade para "quais
+   * controles a operação tem". Controle novo no grupo entra aqui sozinho.
+   *
+   * A leitura acontece no inicializador de campo, que roda ANTES do
+   * `syncFields()` do construtor — ou seja, com o grupo ainda intacto.
+   */
+  private readonly controlesBase = new Set(Object.keys(this.form.controls));
+
   protected readonly custodianForm = this.builder.nonNullable.group({
     name: ['', [Validators.required]],
   });
@@ -147,8 +169,7 @@ export class OperationFormComponent {
 
     const permitidos = new Set(OPERATION_FIELDS[type].map((field) => field.name));
     for (const name of Object.keys(this.form.controls)) {
-      const fixo = ['type', 'assetId', 'custodianId', 'operationDate', 'notes'];
-      if (!fixo.includes(name) && !permitidos.has(name as OperationFieldSpec['name'])) {
+      if (!this.controlesBase.has(name) && !permitidos.has(name as OperationFieldSpec['name'])) {
         this.form.removeControl(name as never);
       }
     }
