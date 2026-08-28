@@ -510,6 +510,14 @@ derruba nada: o estilo é encapsulado do componente e o jsdom não resolve
 por MEDIÇÃO no navegador (`getComputedStyle` na nota renderizada). Quem mexer
 na cor precisa refazer essa medição — o teste não avisa.
 
+**O filete é fraco de propósito, e o número está aqui para não ser
+"consertado":** medido na produção, 1,73:1 sobre o cartão no escuro e 1,52:1
+no claro. Quem agrupa a nota à posição é a POSIÇÃO (linha logo abaixo) e o
+RECUO de 12px; o filete só reforça. Subi-lo para 3:1 exigiria sair dos
+neutros e o traço passaria a competir com os marcadores semânticos da tela —
+que é exatamente o que esta nota não é. O texto, esse sim, é legível: 6,67:1
+no escuro e 5,83:1 no claro.
+
 ⚠️ **`GET /positions/:assetId/:custodianId` também traz o campo, e nenhuma tela
 o consome.** O front só usa a lista; não existe tela de posição individual.
 Anterior a esta rodada.
