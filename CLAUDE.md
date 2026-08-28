@@ -879,6 +879,36 @@ primeira passada: a cascata do resgate saiu com intermediários em Archivo e o
 fechamento em Plex, duas faces na mesma coluna. Quem escrever `<dd>` com valor
 monetário marca `.tabular`, senão a coluna volta a ter duas vozes.
 
+**HAVIA UM TERCEIRO JEITO DE DIZER "ISTO É FIGURA", E ELE NÃO TINHA CLASSE.**
+Além de `.tabular` e do `td.numeric` das tabelas, doze slots declaravam
+`font-variant-numeric: tabular-nums` à mão no `.scss` do componente — invisível
+para qualquer busca por classe. A face entrou nos dois primeiros e não no
+terceiro: medido na produção em 28/08/2026, minutos depois do deploy, a Início
+mostrava R$ 5.146,24 em Plex no herói e o MESMO R$ 5.146,24 em Archivo na
+legenda logo abaixo. A lista dos doze é o mapa do dinheiro do app — saldo de
+conta, apuração do IR, série de lançamentos, cascata do resgate, ano do seletor
+de mês, `signed-value` (que é quase toda linha), fatura, dívida, orçamento,
+projeção.
+
+Hoje existe **um jeito só**: `@include fig.figura` (`shared/styles/_figure.scss`),
+e `figure-face.spec.ts` recusa `tabular-nums` declarado fora dele, nomeando o
+arquivo. Duas propriedades desse arranjo:
+
+- **O mixin não fixa PESO.** Peso é posto, e posto tem classe própria; o slot
+  que já decidiu o peso dele — um `<strong>`, um total — continua decidindo.
+  Por isso a correção não mudou o peso de nada na tela.
+- **A guarda lê CÓDIGO-FONTE, e é a única do projeto que faz isso.** O defeito
+  não aparece em DOM de teste: jsdom não aplica estilo de componente e o runner
+  renderiza um componente por vez, quando a falha é justamente dois componentes
+  na MESMA tela. `import.meta.glob` com `?raw` foi tentado antes e devolveu o
+  `.scss` já COMPILADO — parcial só com mixin vira string vazia, e o teste
+  passava sem ler nada.
+- ⚠️ **A varredura começa em `src/`, não em `src/app/`.** A décima segunda
+  ocorrência morava no `styles.scss` da raiz, e a primeira versão da guarda
+  dizia que não existia nenhuma. Quem achou foi o CSS PUBLICADO, lido por
+  `curl` — de novo as duas medições, e de novo foi a de fora do navegador que
+  desempatou.
+
 **A moeda rebaixada é só do posto APURADO**, via `<app-money>`. Na coluna não
 adianta, e isso foi MEDIDO no espécime: a célula é bloco alinhado à direita, e
 todo o conteúdo dela desloca junto com o comprimento do número — encolher o
