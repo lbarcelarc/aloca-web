@@ -1,0 +1,22 @@
+/**
+ * A FACE DO NÚMERO, em um lugar só.
+ *
+ * Existe porque o app tinha TRÊS jeitos de dizer "isto é figura": a classe
+ * `.tabular`, o `td.numeric` das tabelas e — o terceiro, invisível para
+ * qualquer busca por classe — uma declaração `font-variant-numeric:
+ * tabular-nums` escrita à mão no `.scss` do componente. Quando a face entrou,
+ * os dois primeiros a receberam e o terceiro não: na Início, o mesmo
+ * R$ 5.146,24 saía em Plex no herói e em Archivo na legenda logo abaixo,
+ * duas faces no mesmo número da mesma tela.
+ *
+ * Por isso o mixin não é conveniência — é o ponto único, e há teste que
+ * recusa `tabular-nums` declarado sem ele (`figure-face.spec.ts`).
+ *
+ * O PESO NÃO ENTRA AQUI. Peso é POSTO (apurado, fechamento, corrente) e cada
+ * posto tem a sua classe; o slot que já decidiu o peso dele — um `<strong>`,
+ * um total — continua decidindo.
+ */
+@mixin figura {
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+}

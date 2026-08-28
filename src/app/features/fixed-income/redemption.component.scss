@@ -1,3 +1,5 @@
+@use '../../shared/styles/figure' as fig;
+
 .subject {
   margin: 0 0 1rem;
   color: var(--text);
@@ -34,7 +36,7 @@ dl.cascade dt {
 }
 dl.cascade dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  @include fig.figura;
   white-space: nowrap;
 }
 .rate,

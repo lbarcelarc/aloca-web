@@ -1,4 +1,5 @@
 @use '../../../shared/styles/breakpoints' as bp;
+@use '../../../shared/styles/figure' as fig;
 
 .card-picker,
 .pay label {
@@ -110,7 +111,7 @@
 
 .figures dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  @include fig.figura;
 }
 
 .dates {

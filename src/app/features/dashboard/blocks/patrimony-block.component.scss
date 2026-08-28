@@ -1,3 +1,5 @@
+@use '../../../shared/styles/figure' as fig;
+
 .block.hero {
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--border);
@@ -56,7 +58,7 @@ ul.legend li {
  * o mesmo motivo da regra nas tabelas.
  */
 .legend strong {
-  font-variant-numeric: tabular-nums;
+  @include fig.figura;
 }
 
 /**

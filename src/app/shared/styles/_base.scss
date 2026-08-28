@@ -1,4 +1,5 @@
 @use 'breakpoints' as bp;
+@use 'figure' as fig;
 
 /**
  * Base e utilitários. Nenhuma cor literal daqui para baixo — só `var(--token)`.
@@ -91,7 +92,7 @@ a {
 td.numeric,
 th.numeric {
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  @include fig.figura;
 }
 
 /**
@@ -101,9 +102,8 @@ th.numeric {
  */
 td.numeric,
 .tabular {
-  font-family: var(--font-figure);
+  @include fig.figura;
   font-weight: var(--figure-corrente-peso);
-  font-variant-numeric: tabular-nums;
 }
 
 /**
@@ -119,13 +119,12 @@ td.numeric,
   /* Dentro de um contêiner flex em coluna, um item se estica: sem isto o fio
      duplo teria a largura do cartão em vez da largura do número. */
   align-self: flex-start;
-  font-family: var(--font-figure);
+  @include fig.figura;
   /* Sem `font-stretch`: a largura expandida era o jeito de a Archivo dar voz
      própria ao número, girando um slider da mesma face. Com a Plex a voz vem
      da FACE, e esticá-la seria desenhar por cima do desenho dela. */
   font-size: var(--figure-fechamento);
   font-weight: var(--figure-fechamento-peso);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   color: var(--text-strong);
 }

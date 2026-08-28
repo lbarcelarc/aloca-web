@@ -1,3 +1,5 @@
+@use '../../../shared/styles/figure' as fig;
+
 .assessment {
   flex: 1 1 16rem;
   padding: 0.85rem 1rem;
@@ -34,7 +36,7 @@ dt {
 }
 dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
+  @include fig.figura;
 }
 .tax {
   margin-top: var(--space-2);

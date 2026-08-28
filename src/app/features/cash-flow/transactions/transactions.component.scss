@@ -1,4 +1,5 @@
 @use '../../../shared/styles/breakpoints' as bp;
+@use '../../../shared/styles/figure' as fig;
 
 .month-nav {
   display: flex;
@@ -99,7 +100,7 @@ ul.series li.current {
 }
 ul.series .numeric {
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  @include fig.figura;
 }
 
 /* Aviso de recorte por categoria — mesma forma do ledger de operações. */
