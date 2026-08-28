@@ -1,5 +1,6 @@
 import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
+import { UnsavedWorkService } from './unsaved-work.service';
 
 /** Intervalo mínimo entre duas checagens disparadas por foco. */
 const CHECK_THROTTLE_MS = 15 * 60 * 1000;
@@ -14,11 +15,23 @@ const CHECK_THROTTLE_MS = 15 * 60 * 1000;
  * no build anterior sem nada dizer que havia outro. Publicar deixava de ser o
  * mesmo que entregar.
  *
- * A recarga é DECISÃO DE QUEM USA, nunca automática: este app tem formulário
- * de lançamento e de importação, e recarregar sozinho no meio de um deles
- * jogaria fora o que a pessoa digitou. O aviso fica na tela até ser atendido
- * ou dispensado — não é toast, que some no tempo e levaria a única ação
- * embora junto.
+ * A RECARGA ACONTECE SOZINHA QUANDO NÃO HÁ O QUE PERDER, e só então.
+ *
+ * A versão anterior deixava sempre para o usuário, e o preço apareceu em três
+ * conferências seguidas nesta sessão: o worker serve a casca cacheada, a aba
+ * aberta segue no build antigo, e quem confere um deploy mede a versão velha
+ * achando que mediu a nova. Publicar continuava não sendo o mesmo que
+ * entregar — só que agora o enganado era quem publicou.
+ *
+ * Quem decide se há o que perder é o `UnsavedWorkService`, e o critério NÃO é
+ * uma lista de telas: são provas de DOM e de interação, que valem para tela
+ * que ainda não existe. Ver o docblock dele.
+ *
+ * Havendo o que perder, o comportamento é o de antes: a faixa fica na tela
+ * até ser atendida ou dispensada — não é toast, que some no tempo e levaria a
+ * única ação embora junto. A decisão é tomada UMA VEZ, quando a versão fica
+ * pronta: recarregar mais tarde, no meio de outra coisa, seria a surpresa que
+ * este serviço existe para evitar.
  *
  * `SwUpdate` é opcional na injeção porque em desenvolvimento o service worker
  * não é registrado (`enabled: !isDevMode()`), e em teste ele não é provido.
@@ -28,9 +41,19 @@ export class AppUpdateService {
   private readonly updates = inject(SwUpdate, { optional: true });
   private readonly document = inject(DOCUMENT);
 
+  private readonly unsaved = inject(UnsavedWorkService);
+
   private readonly pending = signal(false);
   /** Há uma versão baixada e pronta, esperando recarga. */
   readonly available = this.pending.asReadonly();
+
+  private readonly blockedBy = signal<string | null>(null);
+  /**
+   * O que impediu a recarga automática — `dialogo`, `formulario`, `interacao`
+   * ou `escrita`. Não vai para a tela: existe para quem for investigar por
+   * que a faixa apareceu em vez de a recarga acontecer sozinha.
+   */
+  readonly blockedReason = this.blockedBy.asReadonly();
 
   private lastCheck = 0;
 
@@ -41,7 +64,16 @@ export class AppUpdateService {
       // `VERSION_READY` é o único que interessa: a versão já BAIXOU e está
       // pronta para ativar. Anunciar em `VERSION_DETECTED` ofereceria recarga
       // antes de os arquivos existirem, e a recarga voltaria na versão velha.
-      if (event.type === 'VERSION_READY') this.pending.set(true);
+      if (event.type !== 'VERSION_READY') return;
+
+      const motivo = this.unsaved.reason();
+      if (motivo === null) {
+        void this.reload();
+        return;
+      }
+      // Há trabalho na tela: a faixa entra e a recarga espera o clique.
+      this.blockedBy.set(motivo);
+      this.pending.set(true);
     });
 
     /**
@@ -79,7 +111,7 @@ export class AppUpdateService {
     this.pending.set(false);
   }
 
-  /** Ativa a versão baixada e recarrega — sempre a pedido, nunca sozinho. */
+  /** Ativa a versão baixada e recarrega. */
   async reload(): Promise<void> {
     try {
       await this.updates?.activateUpdate();

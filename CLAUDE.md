@@ -574,14 +574,62 @@ Instalável, com service worker só em produção.
 - **Nenhum `dataGroup` no `ngsw-config.json`.** A casca é cacheada; resposta de
   API, nunca. Saldo e apuração vindos de cache sem data visível seriam pior do
   que a tela vazia.
-- **Versão nova é ANUNCIADA, e a recarga é a pedido.** O worker serve a casca
-  cacheada e só troca de versão num carregamento posterior ao download — sem
-  ninguém escutando o `SwUpdate`, publicar deixava de ser o mesmo que
-  entregar, e quem já tinha o app aberto seguia no build anterior sem nada
-  dizer. A faixa aparece em `VERSION_READY` (nunca em `VERSION_DETECTED`, que
-  é antes de os arquivos existirem) e em estado irrecuperável. Recarregar é
-  escolha: há formulário de lançamento e de importação, e recarga automática
-  jogaria fora o que a pessoa digitou.
+- **Versão nova RECARREGA SOZINHA quando não há o que perder.** O worker serve
+  a casca cacheada e só troca de versão num carregamento posterior ao
+  download; sem ninguém escutando o `SwUpdate`, publicar deixava de ser o
+  mesmo que entregar. Deixar a recarga sempre a cargo de quem usa tinha um
+  preço que apareceu em três conferências seguidas: a aba aberta segue no
+  build antigo, e quem confere o deploy mede a versão velha achando que mediu
+  a nova.
+
+  Quem decide é o `UnsavedWorkService`, e **o critério não é uma lista de
+  telas** — lista funciona no dia em que é escrita e apodrece na primeira tela
+  nova, com esquecimento silencioso. São quatro provas, todas centrais:
+
+  1. **Diálogo aberto** (`app-modal` no DOM) — é o único componente de diálogo
+     do app.
+  2. **Formulário sujo** (`form.ng-dirty`) — o Angular marca o próprio `<form>`
+     em todo formulário reativo. Não há registro a fazer.
+  3. **Interação desde a última navegação** (`input`/`change` escutados no
+     documento, em captura; zerados no `NavigationEnd`) — é o que cobre o que
+     NÃO mora em formulário. O caso concreto é a importação da B3: preview e
+     mapeamento de corretoras vivem em signals, e nenhuma prova de DOM os vê —
+     mas para chegar até ali foi preciso escolher um arquivo, e isso é
+     `change`.
+  4. **Escrita em voo** — prova de rede, não de tela. Um clique em "Pagar" não
+     digita nada e não abre diálogo; recarregar no meio do `POST` deixaria a
+     pessoa sem saber se pagou.
+
+  O conservadorismo é assimétrico: qualquer prova positiva BLOQUEIA. Errar
+  bloqueando custa uma faixa a mais; errar liberando custa o que a pessoa
+  digitou. Havendo o que perder, vale o de antes — a faixa fica até ser
+  atendida ou dispensada, e o botão dela recarrega mesmo com trabalho na tela,
+  porque aí a escolha é de quem clica. A decisão é tomada UMA VEZ, no
+  `VERSION_READY`: recarregar depois, no meio de outra coisa, seria a surpresa
+  que isto existe para evitar. `blockedReason` guarda o motivo para quem for
+  investigar.
+
+  ⚠️ **`unrecoverable` continua só anunciando.** Ali o cache quebrou e a
+  recarga é a saída, mas não há garantia de que a tela esteja vazia — e
+  recarregar por cima de trabalho, no exato momento em que o app está
+  quebrado, é a pior hora para surpreender.
+
+- ⚠️ **CONFERIR DEPLOY: `curl` desempata, `fetch` de dentro da página NÃO.**
+  Achado em 27/08/2026. O service worker intercepta `fetch` ANTES de qualquer
+  política de cache: `cache: 'no-store'`, `?t=<timestamp>` e
+  `Cache-Control: no-cache` são todos resolvidos pelo worker a partir do cache
+  dele, e a resposta volta com cara de rede. Medir o deploy assim mede a
+  versão que a ABA tem, não a que o servidor publicou — e nesta sessão o
+  diagnóstico quase se enganou por isso.
+  - **Para saber o que o servidor publicou:** `curl` (ou qualquer coisa fora
+    do navegador) contra `ngsw.json` e os chunks. É o único caminho que não
+    passa pelo worker.
+  - **Para saber o que a aba está executando:** medir no DOM (uma marca do
+    build novo em elemento renderizado), nunca refazendo o download.
+  - As duas perguntas são diferentes e precisam das duas medições: chunk
+    publicado com a tela na versão anterior foi exatamente o caso das três
+    conferências desta sessão.
+
 - **`@angular/service-worker` tem versão fixa** (`22.1.2`, sem circunflexo): o
   peer exige `@angular/core` exato. Ao subir o Angular, subir este junto.
 - Mexeu em dependência: `npm run lock:regen` e `npm run lock:verify` antes do
@@ -643,11 +691,11 @@ reconstruir, e o botão levaria a uma recusa da API.
 Em `patrimony-capture-failure.ts`, porque as três têm saídas DIFERENTES e um "não
 foi possível gravar o mês" esconderia qual:
 
-| Recusa | Saída oferecida |
-| --- | --- |
+| Recusa                             | Saída oferecida                                                    |
+| ---------------------------------- | ------------------------------------------------------------------ |
 | **409**, já capturado (é imutável) | nenhuma — regravar é o que a API recusa, e tentar de novo não muda |
-| **400**, mês antigo | trocar o mês |
-| **backfill recusado** | ver a série a custo, que é reconstruível |
+| **400**, mês antigo                | trocar o mês                                                       |
+| **backfill recusado**              | ver a série a custo, que é reconstruível                           |
 
 **A frase é a DA API; a AÇÃO é da tela.** A API já nomeia o mês possível e explica
 a razão — reescrever aqui duplicaria a regra em dois lugares, e as duas cópias

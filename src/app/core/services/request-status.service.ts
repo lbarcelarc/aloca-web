@@ -19,14 +19,33 @@ export class RequestStatusService {
   /** Há requisição em voo há mais de 5 segundos. */
   readonly isSlow = signal(false);
 
-  start(): void {
+  private readonly writes = signal(0);
+
+  /**
+   * Há ESCRITA em voo.
+   *
+   * Separado do contador geral porque só a escrita impede a recarga
+   * automática da versão nova: abortar um `GET` custa uma releitura, abortar
+   * um `POST` deixa quem clicou sem saber se aconteceu.
+   */
+  readonly hasPendingWrite = signal(false);
+
+  start(write = false): void {
+    if (write) {
+      this.writes.update((n) => n + 1);
+      this.hasPendingWrite.set(true);
+    }
     this.pending += 1;
     if (this.pending === 1 && this.slowTimer === null) {
       this.slowTimer = setTimeout(() => this.isSlow.set(true), SLOW_REQUEST_MS);
     }
   }
 
-  finish(): void {
+  finish(write = false): void {
+    if (write) {
+      this.writes.update((n) => Math.max(0, n - 1));
+      this.hasPendingWrite.set(this.writes() > 0);
+    }
     this.pending = Math.max(0, this.pending - 1);
     if (this.pending > 0) return;
     if (this.slowTimer !== null) {
