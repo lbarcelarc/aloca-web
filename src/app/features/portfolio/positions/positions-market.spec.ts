@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { PositionsComponent } from './positions.component';
 import { Position } from '../../../core/models/portfolio.models';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 /**
  * `marketValue: null` NÃO É ZERO e a linha NÃO SOME.
@@ -61,6 +62,10 @@ describe('PositionsComponent — cotação de mercado', () => {
       request.flush(request.request.url.includes('/portfolio/positions') ? positions : []);
     }
     fixture.detectChanges();
+    // A GUARDA DO POSTO, em toda renderização deste arquivo: dinheiro fora
+    // de slot de figura, e corpo do posto decidido por regra de componente.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
   }
 

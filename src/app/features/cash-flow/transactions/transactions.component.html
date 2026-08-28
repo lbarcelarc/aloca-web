@@ -175,7 +175,8 @@
                 </button>
                 @if (item.installmentPlanAmount) {
                   <span class="hint-inline">
-                    plano de {{ item.installmentPlanAmount | money }}
+                    plano de
+                    <span class="ui-figure-inline">{{ item.installmentPlanAmount | money }}</span>
                   </span>
                 }
               }
@@ -392,7 +393,7 @@
               >{{ parcel.installmentNumber }}/{{ parcel.installmentTotal }}</span
             >
             <span>{{ due(parcel) }}</span>
-            <span class="numeric">
+            <span class="numeric ui-figure-inline">
               <app-signed-value
                 [value]="parcel.amount"
                 [sign]="parcel.type === 'INCOME' ? 'positive' : 'negative'"

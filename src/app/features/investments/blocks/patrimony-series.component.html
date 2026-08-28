@@ -183,10 +183,11 @@
     <!-- A DIVERGÊNCIA CONTRA A INÍCIO, dita em vez de escondida. -->
     @if (latest(); as last) {
       <p class="note muted">
-        O último ponto ({{ last.total | money }}) é <strong>patrimônio a custo</strong>: o que foi
-        pago, sem cotação. O total da tela de Início costuma diferir porque ele soma posições a
-        custo com renda fixa a valor de hoje — é uma base mista, e nenhum dos dois está errado.
-        Enquanto não houver preço de mercado no sistema, a série mede aporte, não rendimento.
+        O último ponto (<span class="ui-figure-inline">{{ last.total | money }}</span
+        >) é <strong>patrimônio a custo</strong>: o que foi pago, sem cotação. O total da tela de
+        Início costuma diferir porque ele soma posições a custo com renda fixa a valor de hoje — é
+        uma base mista, e nenhum dos dois está errado. Enquanto não houver preço de mercado no
+        sistema, a série mede aporte, não rendimento.
       </p>
     }
   }

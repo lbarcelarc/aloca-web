@@ -4,7 +4,8 @@
 >
   <p class="subject">
     <span appBadge="primary">{{ application().paperType }}</span>
-    {{ custodianName() }} · aplicado em {{ appliedOn() }} · {{ application().principal | money }} ·
+    {{ custodianName() }} · aplicado em {{ appliedOn() }} ·
+    <span class="ui-figure-inline">{{ application().principal | money }}</span> ·
     {{ contracted() }}
   </p>
 

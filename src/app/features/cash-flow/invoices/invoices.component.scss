@@ -1,5 +1,4 @@
 @use '../../../shared/styles/breakpoints' as bp;
-@use '../../../shared/styles/figure' as fig;
 
 .card-picker,
 .pay label {
@@ -111,7 +110,6 @@
 
 .figures dd {
   margin: 0;
-  @include fig.figura;
 }
 
 .dates {
@@ -142,6 +140,3 @@
 }
 
 /* O valor que vai ser lançado. Também não declarava nada. */
-.amount strong {
-  @include fig.figura;
-}

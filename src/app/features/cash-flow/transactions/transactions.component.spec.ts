@@ -7,6 +7,7 @@ import { Transaction } from '../../../core/models/cash-flow.models';
 import { environment } from '../../../../environments/environment';
 import { QuickAddState } from '../../../state/quick-add.state';
 import { TransactionsComponent, monthsOutsideCurrent } from './transactions.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 /** Molde de parcela, no formato exato que a API de produção devolve. */
 function parcel(overrides: Partial<Transaction> = {}): Transaction {
@@ -62,6 +63,9 @@ describe('TransactionsComponent', () => {
     const accounts = http.match((request) => request.url === `${environment.apiUrl}/accounts`);
     accounts.forEach((request) => request.flush([{ id: 3, name: 'Nubank', archivedAt: null }]));
     fixture.detectChanges();
+    // A GUARDA DO POSTO, em toda renderização deste arquivo.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return fixture.nativeElement as HTMLElement;
   }
 

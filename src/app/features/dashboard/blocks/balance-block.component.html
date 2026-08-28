@@ -46,7 +46,7 @@
                   · vence em {{ date(invoice.dueDate) }}
                 }
               </span>
-              <strong>{{ invoice.total | money }}</strong>
+              <strong class="ui-figure-inline">{{ invoice.total | money }}</strong>
               <span class="muted">
                 @if (balance.creditCardCount > 1) {
                   Vence em {{ date(invoice.dueDate) }}.
@@ -70,7 +70,7 @@
                cartão. -->
           <p class="debt muted">
             <span class="ui-stamp">Dívida total</span>
-            <strong>{{ balance.creditCardDebt | money }}</strong>
+            <strong class="ui-figure-inline">{{ balance.creditCardDebt | money }}</strong>
             em {{ balance.creditCardCount }}
             {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }}.
             <!-- A REGRA GERAL VIVE DENTRO DO CASO QUE ELA EXPLICA. Antes, a
@@ -90,7 +90,8 @@
                   Fora deste número: {{ fora.count }}
                   {{ fora.count === 1 ? 'compra' : 'compras' }} de antes de
                   {{ date(fora.initialDate) }}, quando o cartão entrou aqui —
-                  {{ abs(fora.net) | money }} no total. A fatura conta todas.
+                  <span class="ui-figure-inline">{{ abs(fora.net) | money }}</span> no total. A
+                  fatura conta todas.
                 } @else {
                   A dívida conta a partir da entrada do cartão aqui; a fatura conta todas as
                   compras.

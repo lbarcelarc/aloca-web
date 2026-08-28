@@ -35,6 +35,7 @@
  */
 const RAIZ = 'src';
 const MIXIN = 'app/shared/styles/_figure.scss';
+const BASE = 'app/shared/styles/_base.scss';
 
 async function nodeFs(): Promise<any> {
   const especificador = 'node:fs';
@@ -85,5 +86,41 @@ describe('face do número', () => {
 
   it('não fixa peso: peso é posto, e posto tem classe própria', () => {
     expect(fontes[MIXIN]).not.toContain('font-weight');
+  });
+
+  /**
+   * O NÚMERO DENTRO DA FRASE — E O PESO QUE ELE NÃO PODE TRAZER.
+   *
+   * `.tabular` é o posto CORRENTE e traz peso 500 junto. Em coluna isso é o
+   * certo; no meio de um parágrafo de 400 os dígitos ficariam mais claros que
+   * a frase, e o número passaria a saltar por PESO — que não é o que a face
+   * existe para dizer. Numa frase quem manda no peso e no corpo é a frase.
+   *
+   * Por isso `.ui-figure-inline` é o mixin puro, e este teste existe pelo
+   * negativo: qualquer `font-weight` ou `font-size` que entre nessa regra o
+   * derruba.
+   */
+  it('a figura em frase não carrega peso nem corpo', () => {
+    const bloco = /\.ui-figure-inline \{([^}]*)\}/.exec(fontes[BASE])?.[1] ?? '';
+    expect(bloco).toContain('@include fig.figura');
+    expect(bloco).not.toContain('font-weight');
+    expect(bloco).not.toContain('font-size');
+  });
+
+  /**
+   * O `!important` do posto é GARANTIA, não preguiça, e a razão está escrita
+   * no `_base.scss` com a medição que a sustenta. Sem esta asserção, removê-lo
+   * não derruba teste nenhum e o defeito do Fiscal volta em silêncio: regra de
+   * componente vence a global por construção, porque o Angular acrescenta
+   * `[_ngcontent]` a cada seletor composto e a global não tem atributo nenhum.
+   */
+  it('o corpo e o peso do posto são !important — é o que impede a sobrescrita', () => {
+    const posto = /\.ui-figure \{([\s\S]*?)\n\}/.exec(fontes[BASE])?.[1] ?? '';
+    expect(posto).toContain('font-size: var(--figure-fechamento) !important');
+    expect(posto).toContain('font-weight: var(--figure-fechamento-peso) !important');
+
+    const apurado = /\.ui-figure\.is-apurado \{([^}]*)\}/.exec(fontes[BASE])?.[1] ?? '';
+    expect(apurado).toContain('var(--figure-apurado) !important');
+    expect(apurado).toContain('var(--figure-apurado-peso) !important');
   });
 });

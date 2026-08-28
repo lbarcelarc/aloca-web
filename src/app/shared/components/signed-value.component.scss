@@ -1,13 +1,8 @@
-@use '../styles/figure' as fig;
-
 /*
  * Inline de propósito, e não `inline-flex`: numa linha de lançamento
  * cancelado o risco da linha atravessa texto inline, mas para por fora de uma
  * caixa flex. O alinhamento pela base já é o comportamento natural do inline.
  */
-.ui-signed {
-  @include fig.figura;
-}
 
 /*
  * A cor sai por `--signed-color`, e não direto no seletor, para que o contexto

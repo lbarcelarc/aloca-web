@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { MonthlyTaxReport, TaxAssessment } from '../../../core/models/tax.models';
 import { MonthlyReportComponent } from './monthly-report.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 function assessment(overrides: Partial<TaxAssessment> = {}): TaxAssessment {
   return {
@@ -56,6 +57,9 @@ describe('MonthlyReportComponent', () => {
     http.expectOne((r) => r.url === `${environment.apiUrl}/tax/report/monthly`).flush(data);
     http.match(`${environment.apiUrl}/custodians`).forEach((r) => r.flush([]));
     fixture.detectChanges();
+    // A GUARDA DO POSTO, em toda renderização deste arquivo.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return fixture.nativeElement as HTMLElement;
   }
 

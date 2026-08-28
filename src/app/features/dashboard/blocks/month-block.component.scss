@@ -31,13 +31,17 @@ header a {
   gap: var(--space-1);
 }
 
-dd {
+/* `:not(.ui-figure)` NÃO É DETALHE: sem ele esta regra alcança o `<dd>` que
+   carrega o posto e o corpo do número volta a sair do lugar, não do
+   significado. Hoje o `!important` do posto ganha de qualquer forma, mas
+   regra morta é armadilha — quem subir a especificidade amanhã reabre o
+   defeito sem perceber. A guarda recusa. */
+dd:not(.ui-figure) {
   margin: 0;
   font-size: 1.125rem;
 }
-/* O saldo é a resposta da tela; receitas e despesas são a memória do cálculo. */
-.balance dd {
-  font-size: var(--text-xl);
+dd.ui-figure {
+  margin: 0;
 }
 .note {
   margin: 0.85rem 0 0;

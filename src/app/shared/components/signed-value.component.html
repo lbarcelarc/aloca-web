@@ -1,4 +1,4 @@
-<span class="ui-signed" [class.is-negative]="negative()" [class.is-zero]="zero()">
+<span class="ui-signed ui-figure-inline" [class.is-negative]="negative()" [class.is-zero]="zero()">
   <span class="ui-signed-amount">
     @if (!zero()) {
       <span class="ui-signed-sign" aria-hidden="true">{{ negative() ? '−' : '+' }}</span>

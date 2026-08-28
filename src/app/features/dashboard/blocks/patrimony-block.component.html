@@ -31,7 +31,7 @@
           <li>
             <span class="dot" [style.background]="color(item.assetClass)"></span>
             {{ label(item.assetClass) }}
-            <strong>{{ item.value | money }}</strong>
+            <strong class="ui-figure-inline">{{ item.value | money }}</strong>
             <span class="muted">{{ item.percentage }}%</span>
             <!-- QUATRO valores possíveis, não dois: MISTA é a classe com
                  papel cotado e papel sem cotação, e é o que um rótulo

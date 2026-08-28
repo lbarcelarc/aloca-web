@@ -116,8 +116,9 @@
     <p class="note muted">
       O IR destes resgates já foi retido pela instituição — não entra no DARF.
       @if (iof()) {
-        O IOF retido ({{ data.totalIofWithheld | money }}) <strong>não é imposto de renda</strong>:
-        é cobrado no resgate antecipado e não entra em nenhum total de IR desta tela.
+        O IOF retido (<span class="ui-figure-inline">{{ data.totalIofWithheld | money }}</span
+        >) <strong>não é imposto de renda</strong>: é cobrado no resgate antecipado e não entra em
+        nenhum total de IR desta tela.
       }
     </p>
   }

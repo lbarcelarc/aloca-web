@@ -1,5 +1,3 @@
-@use '../../../shared/styles/figure' as fig;
-
 .block.hero {
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--border);
@@ -57,9 +55,6 @@ ul.legend li {
  * dígitos têm larguras diferentes e a coluna dança de linha em linha, que é
  * o mesmo motivo da regra nas tabelas.
  */
-.legend strong {
-  @include fig.figura;
-}
 
 /**
  * O aviso de cobertura fica entre o número e a nota de base: qualifica o

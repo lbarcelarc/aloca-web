@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { DashboardStore } from '../dashboard.store';
 import { MonthBlockComponent } from './month-block.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 /** Molde do agregado, no formato que a API devolve. */
 function summary(overrides: Record<string, unknown> = {}) {
@@ -56,6 +57,10 @@ describe('MonthBlockComponent', () => {
     // O bloco consulta a EXISTÊNCIA de cartão para não afirmar vazio à toa.
     http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush(cards));
     fixture.detectChanges();
+    // A GUARDA DO POSTO, em toda renderização deste arquivo: dinheiro fora
+    // de slot de figura, e corpo do posto decidido por regra de componente.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\u00a0/g, ' ');
   }
 

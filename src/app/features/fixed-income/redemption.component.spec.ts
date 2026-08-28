@@ -9,6 +9,7 @@ import {
   SeriesCoverage,
 } from '../../core/models/fixed-income.models';
 import { RedemptionComponent } from './redemption.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../shared/testing/figure-guard';
 
 function application(overrides: Partial<FixedIncomeApplication> = {}): FixedIncomeApplication {
   return {
@@ -116,6 +117,10 @@ describe('RedemptionComponent', () => {
 
   /** O `Intl` separa "R$" do número com espaço não-quebrável. */
   function text(): string {
+    // A GUARDA DO POSTO, em toda renderização deste arquivo: dinheiro fora
+    // de slot de figura, e corpo do posto decidido por regra de componente.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\u00a0/g, ' ');
   }
 

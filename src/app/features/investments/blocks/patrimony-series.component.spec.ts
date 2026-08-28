@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { PatrimonySnapshot } from '../../../core/models/patrimony.models';
 import { PatrimonySeriesComponent } from './patrimony-series.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 function snapshot(month: string, acao: string, total: string): PatrimonySnapshot {
   return {
@@ -52,6 +53,10 @@ describe('PatrimonySeriesComponent', () => {
       request.flush(request.request.params.get('basis') === 'MARKET' ? market : cost);
     }
     fixture.detectChanges();
+    // A GUARDA DO POSTO, em toda renderização deste arquivo: dinheiro fora
+    // de slot de figura, e corpo do posto decidido por regra de componente.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
   }
 

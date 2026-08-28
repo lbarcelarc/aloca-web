@@ -107,6 +107,21 @@ td.numeric,
 }
 
 /**
+ * O NÚMERO DENTRO DA FRASE. Face e alinhamento, mais nada.
+ *
+ * Existe porque `.tabular` traz o peso corrente (500) junto, e 500 no meio
+ * de um parágrafo de 400 clareia os dígitos — o número passaria a saltar da
+ * frase por peso, que não é o que se quer dizer. Aqui a frase manda no peso
+ * e no corpo; só a face é do número.
+ *
+ * É também o slot da DATA em coluna: data é valor lido em coluna e alinhado,
+ * mas não deve ficar mais pesada que a descrição ao lado.
+ */
+.ui-figure-inline {
+  @include fig.figura;
+}
+
+/**
  * ---- as três vozes ----
  *
  * `ui-figure` é a VOZ DO NÚMERO: largura expandida, para o valor apurado ter
@@ -123,8 +138,51 @@ td.numeric,
   /* Sem `font-stretch`: a largura expandida era o jeito de a Archivo dar voz
      própria ao número, girando um slider da mesma face. Com a Plex a voz vem
      da FACE, e esticá-la seria desenhar por cima do desenho dela. */
-  font-size: var(--figure-fechamento);
-  font-weight: var(--figure-fechamento-peso);
+  /**
+   * ---- POR QUE `!important`, E POR QUE ELE NÃO É PREGUIÇA ----
+   *
+   * O corpo do número é a ÚNICA coisa que esta classe promete, e ela não
+   * conseguia cumprir: no Fiscal, `.tile strong` (28px),
+   * `.tile.withheld strong` (22px) e `.tax dd` (16px) venciam por
+   * especificidade e punham três corpos fora da escala na mesma tela — o
+   * imposto a pagar não era o maior número por decisão, era por acidente
+   * de layout. Que é exatamente o defeito que os postos existem para tirar.
+   *
+   * A regra global é MAIS FRACA POR CONSTRUÇÃO, e é isso que fecha a
+   * discussão: o Angular acrescenta `[_ngcontent-x]` a cada seletor
+   * composto do componente, então `.tile[_ngcontent] strong[_ngcontent]`
+   * nasce com mais especificidade do que qualquer `.ui-figure` que se
+   * escreva aqui, que não tem atributo nenhum.
+   *
+   * As duas saídas óbvias foram MEDIDAS no navegador, na produção, contra
+   * essa forma real de seletor — e as duas falham:
+   *
+   *   - `@layer posto { … }` → 28px. PIORA: estilo sem camada vence estilo
+   *     em camada, e o CSS de componente do Angular sai sem camada.
+   *   - `.ui-figure.ui-figure.ui-figure` (0,3,0) → 28px. Corrida perdida:
+   *     `.tile[_ng] strong[_ng]` é (0,3,1) e `.tile.withheld[_ng]
+   *     strong[_ng]` é (0,4,1). Cada classe repetida aqui é respondida de
+   *     graça lá.
+   *   - `!important` → 22px, inclusive contra o seletor de componente MAIS
+   *     específico. Só cai para um `!important` de componente mais
+   *     específico, que é ato deliberado — e o defeito do Fiscal foi
+   *     acidente: aquelas regras existiam ANTES de o posto existir.
+   *
+   * O `is-apurado` continua funcionando por cima (medido: 36px), porque
+   * entre duas declarações `!important` quem decide é a especificidade.
+   *
+   * A garantia de verdade é outra, e está registrada como o caminho certo:
+   * o número morar DENTRO de um componente encapsulado (`<app-money>`), que
+   * declara o corpo no próprio `:host`. Seletor de fora não alcança o
+   * interior, e declaração direta vence herança sempre — medido. Isso vale
+   * a rodada em que `<app-money>` já for o caminho de todo dinheiro; até
+   * lá, estas duas linhas são o que impede o acidente.
+   *
+   * Quem for remover: reproduza `.tile[_ngcontent-p] strong[_ngcontent-p]`
+   * junto de uma `.ui-figure` sem atributo e meça antes.
+   */
+  font-size: var(--figure-fechamento) !important;
+  font-weight: var(--figure-fechamento-peso) !important;
   letter-spacing: -0.01em;
   color: var(--text-strong);
 }
@@ -134,8 +192,10 @@ td.numeric,
  * corpo, e sobe por significado — não porque há espaço no cartão.
  */
 .ui-figure.is-apurado {
-  font-size: var(--figure-apurado);
-  font-weight: var(--figure-apurado-peso);
+  /* `!important` pela mesma razão do bloco acima; entre duas declarações
+     importantes, a mais específica ganha, e esta é. */
+  font-size: var(--figure-apurado) !important;
+  font-weight: var(--figure-apurado-peso) !important;
 }
 
 /**

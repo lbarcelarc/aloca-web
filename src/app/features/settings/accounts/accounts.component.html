@@ -61,7 +61,7 @@
                 </span>
               </td>
               <td>{{ typeLabel(account.type) }}</td>
-              <td class="numeric balance">{{ account.currentBalance | money }}</td>
+              <td class="numeric balance ui-figure-inline">{{ account.currentBalance | money }}</td>
               <td class="numeric actions">
                 <!-- Do saldo para o que o formou: é a pergunta seguinte
                      óbvia, e era o que faltava para a conta deixar de ser um
@@ -163,7 +163,9 @@
                   </span>
                 </td>
                 <td>fecha dia {{ card.closingDay }} · vence dia {{ card.dueDay }}</td>
-                <td class="numeric balance">{{ abs(card.currentBalance) | money }}</td>
+                <td class="numeric balance ui-figure-inline">
+                  {{ abs(card.currentBalance) | money }}
+                </td>
                 <td class="numeric actions">
                   <a
                     appButton="ghost"
@@ -245,7 +247,9 @@
               <tr>
                 <td>{{ account.name }}</td>
                 <td>{{ typeLabel(account.type) }}</td>
-                <td class="numeric balance">{{ account.currentBalance | money }}</td>
+                <td class="numeric balance ui-figure-inline">
+                  {{ account.currentBalance | money }}
+                </td>
                 <td class="numeric actions">
                   <button
                     type="button"

@@ -1,5 +1,3 @@
-@use '../../../shared/styles/figure' as fig;
-
 /*
  * O formulário era uma linha flex com `align-items: flex-end`. O campo de
  * taxa carrega uma dica de duas linhas, ficava mais alto que os vizinhos, e
@@ -86,7 +84,6 @@ app-card.form-card {
 }
 .assumptions dd {
   margin: 0;
-  @include fig.figura;
 }
 .assumptions .note {
   margin: 0.75rem 0 0;
@@ -136,7 +133,6 @@ ul.legend li {
 }
 .totals strong {
   font-size: var(--text-xl);
-  @include fig.figura;
 }
 h3.section {
   margin: 1.75rem 0 0.75rem;

@@ -1,5 +1,3 @@
-@use '../../../shared/styles/figure' as fig;
-
 .month-nav {
   display: flex;
   align-items: center;
@@ -57,7 +55,6 @@ ul.budgets header {
 .amounts {
   margin: 0 0 0.5rem;
   font-size: 1.0625rem;
-  @include fig.figura;
 }
 .amounts strong {
   margin-right: 0.35rem;

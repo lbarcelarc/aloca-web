@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { CardInvoice } from '../../../core/models/account.models';
 import { InvoicesComponent } from './invoices.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 const CARTAO = {
   id: 1,
@@ -101,6 +102,10 @@ describe('InvoicesComponent', () => {
     // O `Intl` separa "R$" do número com espaço não-quebrável, e a variante
     // muda entre versões do Node — normalizar qualquer espaço evita um teste
     // que falha por causa do separador, não do conteúdo.
+    // A GUARDA DO POSTO, em toda renderização deste arquivo: dinheiro fora
+    // de slot de figura, e corpo do posto decidido por regra de componente.
+    expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 

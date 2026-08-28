@@ -248,7 +248,7 @@
             </label>
             <span class="amount">
               <span class="ui-stamp">Valor</span>
-              <strong>{{ data.remaining | money }}</strong>
+              <strong class="ui-figure-inline">{{ data.remaining | money }}</strong>
             </span>
             <button type="button" appButton [disabled]="!payFrom() || paying()" (click)="pay()">
               {{ paying() ? 'Lançando…' : 'Lançar pagamento' }}

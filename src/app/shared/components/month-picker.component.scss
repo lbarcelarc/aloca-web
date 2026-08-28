@@ -1,5 +1,4 @@
 @use '../styles/breakpoints' as bp;
-@use '../styles/figure' as fig;
 
 .ui-month {
   position: relative;
@@ -60,10 +59,6 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin-bottom: var(--space-2);
-}
-
-.years strong {
-  @include fig.figura;
 }
 
 .grid {

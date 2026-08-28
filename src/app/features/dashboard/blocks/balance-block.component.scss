@@ -1,5 +1,3 @@
-@use '../../../shared/styles/figure' as fig;
-
 .label {
   display: block;
   margin-bottom: var(--space-2);
@@ -29,7 +27,6 @@
 
 .debt strong {
   font-size: var(--text-lg);
-  @include fig.figura;
 }
 
 /* Fatura corrente por cartão, com a dívida total logo abaixo. */
@@ -46,7 +43,6 @@
   strong {
     margin-left: var(--space-2);
     font-size: var(--text-lg);
-    @include fig.figura;
   }
 
   .muted {
