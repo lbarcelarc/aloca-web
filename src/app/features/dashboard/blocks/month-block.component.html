@@ -69,7 +69,8 @@
       <p class="note muted">
         Fora do resultado: {{ moved.count.pending + moved.count.paid }}
         {{ moved.count.pending + moved.count.paid === 1 ? 'transferência' : 'transferências' }}
-        somando {{ moved.total | money }} — dinheiro que mudou de conta, não que entrou ou saiu.
+        somando <span class="ui-figure-inline">{{ moved.total | money }}</span> — dinheiro que mudou
+        de conta, não que entrou ou saiu.
       </p>
     }
 

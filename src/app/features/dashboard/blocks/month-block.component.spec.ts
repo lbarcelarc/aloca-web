@@ -183,5 +183,25 @@ describe('MonthBlockComponent', () => {
       expect(content).toContain('Conta o que está lançado no mês');
       expect(content).not.toContain('fatura');
     });
+
+    /**
+     * O RAMO DA TRANSFERÊNCIA, QUE NENHUM CASO RENDERIZAVA.
+     *
+     * A guarda do posto só vê o que o fixture desenha, e este arquivo nunca
+     * mandava `transfers` — então o `somando R$ …` daquela frase ficava fora
+     * do alcance dela e só apareceu na varredura da PRODUÇÃO. É o mesmo
+     * modo de falha de sempre: verde porque não olhou, não porque está limpo.
+     */
+    it('a linha de transferência também passa pela guarda do posto', () => {
+      const content = render(
+        summary({
+          transfers: { total: '2450.80', count: { pending: 0, paid: 2, canceled: 0 } },
+        }),
+        [CARTAO],
+      );
+
+      expect(content).toContain('Fora do resultado');
+      expect(content).toContain('R$ 2.450,80');
+    });
   });
 });
