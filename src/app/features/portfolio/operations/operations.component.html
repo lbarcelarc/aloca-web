@@ -157,7 +157,7 @@
       <tbody>
         @for (operation of operations(); track operation.id) {
           <tr>
-            <td>{{ formatDate(operation.operationDate) }}</td>
+            <td class="ui-figure-inline">{{ formatDate(operation.operationDate) }}</td>
             <td>
               <span [appBadge]="tone(operation.type)">{{ label(operation.type) }}</span>
             </td>

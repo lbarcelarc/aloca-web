@@ -154,7 +154,7 @@
       <tbody>
         @for (item of items(); track item.id) {
           <tr [class.canceled]="item.status === 'CANCELED'">
-            <td>{{ due(item) }}</td>
+            <td class="ui-figure-inline">{{ due(item) }}</td>
             <td>
               <span class="description">{{ item.description }}</span>
               @if (item.installmentTotal > 1) {

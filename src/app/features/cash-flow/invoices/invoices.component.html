@@ -202,7 +202,9 @@
                   }
                 </td>
                 <td>{{ item.categoryName ?? '—' }}</td>
-                <td>{{ item.purchaseDate ? date(item.purchaseDate) : '—' }}</td>
+                <td class="ui-figure-inline">
+                  {{ item.purchaseDate ? date(item.purchaseDate) : '—' }}
+                </td>
                 <td class="numeric">
                   @if (item.installmentTotal > 1) {
                     {{ item.installmentNumber }}/{{ item.installmentTotal }}
