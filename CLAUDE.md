@@ -697,6 +697,25 @@ foi possível gravar o mês" esconderia qual:
 | **400**, mês antigo                | trocar o mês                                                       |
 | **backfill recusado**              | ver a série a custo, que é reconstruível                           |
 
+⚠️ **ACOPLAMENTO COM A API, e ele é de mão dupla.**
+
+`backfillFailure` classifica a recusa do backfill casando **`/backfill de MARKET/i` na
+mensagem** — ou seja, a tela depende do TEXTO que a API devolve. Se aquela frase mudar
+lá, esta classificação para de casar em silêncio: o `kind` vira `unknown`, a ação vira
+`none`, e o botão "Ver a série a custo" some sem nada quebrar. Teste nenhum aqui pega
+isso, porque as fixtures deste repositório têm a cópia própria da frase.
+
+**As duas pontas precisam mudar no MESMO movimento**, e o lado da API sabe disso: a
+varredura `user-facing-text.spec.ts` de lá deixa `backfill` de fora da lista de palavras
+proibidas exatamente por causa desta linha — lá está escrito que "backfill sozinho é nome
+de AÇÃO, e o aloca-web casa essa frase". Quem for reescrever a mensagem na API tem que
+vir aqui junto.
+
+**Por que não foi resolvido de vez:** o certo seria a API mandar um CÓDIGO de recusa
+(`kind`) em vez de a tela adivinhar por texto. Isso é campo novo no contrato, decisão da
+API, e não cabia na rodada em que a classificação nasceu. Enquanto não existir, o
+acoplamento é este e está declarado.
+
 **A frase é a DA API; a AÇÃO é da tela.** A API já nomeia o mês possível e explica
 a razão — reescrever aqui duplicaria a regra em dois lugares, e as duas cópias
 divergiriam na primeira mudança. O que a tela acrescenta é o botão certo, que a
