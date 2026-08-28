@@ -88,6 +88,27 @@ describe('MonthlyReportComponent', () => {
     expect(content).not.toContain('R$ 1.376,52');
   });
 
+  /**
+   * O REALCE É DO CARTÃO, NÃO DO LADRILHO.
+   *
+   * Antes desta rodada o "você precisa pagar" desenhava borda e fundo
+   * próprios, que é o que fazia existir um segundo cartão no app. Agora ele
+   * pede `tone="primary"` à superfície compartilhada — e este é o único
+   * caminho da rodada que a passada de tela NÃO exercitou, porque exigiria uma
+   * venda acima da isenção mensal de R$ 20 mil na conta real.
+   */
+  it('com DARF a pagar, o cartão pede o realce à superfície compartilhada', () => {
+    const element = render(report({ totalTaxDueViaDarf: '1050.00' }));
+
+    expect(element.querySelector('.ui-card.is-primary')).not.toBeNull();
+  });
+
+  it('TESTE PELO NEGATIVO: sem DARF, nenhum cartão pede realce', () => {
+    const element = render(report({ totalTaxDueViaDarf: '0.00' }));
+
+    expect(element.querySelector('.ui-card.is-primary')).toBeNull();
+  });
+
   it('avisa que o sistema não registra o pagamento do DARF', () => {
     const element = render(report({ totalTaxDueViaDarf: '1050.00' }));
 
