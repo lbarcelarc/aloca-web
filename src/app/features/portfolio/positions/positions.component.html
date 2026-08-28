@@ -118,6 +118,38 @@
               </a>
             </td>
           </tr>
+
+          <!--
+            A SUSPEITA É UMA PERGUNTA, e o peso visual diz isso.
+
+            Sem badge e sem vermelho: um sinal de erro ao lado contradiria um
+            texto que existe justamente para NÃO afirmar — a mesma razão sai
+            de um desdobramento não lançado e de uma queda de verdade, e o
+            número não distingue os dois.
+
+            Sem âmbar também, e essa é a escolha menos óbvia. Nesta base o
+            âmbar marca divergência MEDIDA — cobertura parcial da série, base
+            mista do patrimônio: casos em que o sistema sabe que algo não
+            fecha. Aqui ele não sabe de nada; tem duas leituras igualmente
+            possíveis do mesmo número. Pintar de âmbar promoveria uma suspeita
+            ao posto de fato conhecido, e gastaria numa dúvida a cor que a
+            tela usa para dizer "isto está incompleto de verdade".
+
+            O que sobrou: ESTRUTURA, não cor. Linha própria logo abaixo da
+            posição — porque a pergunta é sobre a razão entre duas colunas, e
+            não cabe em nenhuma delas —, texto em peso de nota e um filete
+            neutro à esquerda para dizer a que linha pertence.
+
+            `null` não gasta nada: sem hint, não há `<tr>` nenhum. A tela não
+            reserva espaço nem diz "sem suspeitas".
+          -->
+          @if (position.corporateEventHint; as hint) {
+            <tr class="hint-row">
+              <td [attr.colspan]="7">
+                <p class="hint" role="note">{{ hint.question }}</p>
+              </td>
+            </tr>
+          }
         }
       </tbody>
     </table>

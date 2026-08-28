@@ -222,6 +222,37 @@ export interface Position {
    * ar" de "papel desconhecido".
    */
   valuationReason: string | null;
+
+  /**
+   * Suspeita de evento corporativo não importado — ou `null`, que é o caso
+   * NORMAL e o único quando não há cotação.
+   *
+   * `null` não é um estado a explicar: a esmagadora maioria das linhas não
+   * tem hint, e uma tela que dissesse "sem suspeitas" transformaria silêncio
+   * em ruído.
+   */
+  corporateEventHint: CorporateEventHint | null;
+}
+
+/**
+ * A suspeita, e ela é uma PERGUNTA — nunca um diagnóstico.
+ *
+ * A mesma razão sai de um desdobramento não lançado e de uma queda de
+ * verdade, e o número NÃO distingue os dois: só o histórico do papel, que o
+ * sistema não tem. Por isso `question` já vem interrogativa da API, com a
+ * explicação alternativa dentro, e é renderizada como veio — mesma regra do
+ * `answers` da série e do `valuationReason`.
+ *
+ * `ratio` e `compatibleSplit` existem para quem quiser conferir a conta;
+ * quem escreve a frase é a API.
+ */
+export interface CorporateEventHint {
+  /** `avgPrice / marketPrice`, arredondada: `"2.00"`. */
+  ratio: string;
+  /** O desdobramento compatível, na notação da B3: `"1:2"`. */
+  compatibleSplit: string;
+  /** O texto, sempre interrogativo. Renderizado como veio. */
+  question: string;
 }
 
 export interface OperationFilters {

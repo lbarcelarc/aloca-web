@@ -470,6 +470,50 @@ Dividendo e JCP não aceitam conta (a API recusa com 400), então o `@if` do
 template esconde o campo — e `syncFields` limpa o valor. O controle continuar
 existindo é o que permite voltar para compra sem recriar nada.
 
+## Suspeita de evento corporativo — uma pergunta, e o peso visual diz isso
+
+`corporateEventHint` vem em cada posição de `GET /portfolio/positions`
+(`ratio`, `compatibleSplit`, `question`) ou `null`. A API compara preço médio
+com cotação: razão perto de um inteiro (1:2 a 1:10, banda de ±2%) é compatível
+com um desdobramento que a importação da B3 não trouxe — ela não traz evento
+corporativo nenhum.
+
+**É PERGUNTA, não diagnóstico, e o motivo é aritmético:** um desdobramento
+1:2 não lançado e uma queda real de 50% produzem exatamente o mesmo número. Só
+o histórico do papel distingue, e o sistema não o tem. Por isso `question` já
+vem interrogativa, com a explicação alternativa dentro, e é RENDERIZADA COMO
+VEIO — mesma regra do `answers` da série e do `valuationReason`.
+
+**O peso visual é ESTRUTURA, não cor**, e a escolha tem duas recusas:
+
+- **Nada de vermelho ou badge de erro.** Um sinal de erro ao lado
+  contradiria um texto que existe justamente para não afirmar.
+- **Nada de âmbar**, e esta é a menos óbvia. Nesta base o âmbar marca
+  divergência MEDIDA — cobertura parcial da série do CDI, base mista do
+  patrimônio: casos em que o sistema SABE que algo não fecha. Aqui ele não
+  sabe de nada; tem duas leituras igualmente possíveis do mesmo número. Pintar
+  de âmbar promoveria suspeita a fato conhecido e gastaria numa dúvida a cor
+  reservada para "isto está incompleto de verdade".
+
+O que ficou: linha própria logo abaixo da posição (a pergunta é sobre a razão
+entre DUAS colunas e não cabe em nenhuma), texto em peso de nota, `role="note"`
+e um filete à esquerda em `--border-strong` — cor de borda, que agrupa sem
+classificar.
+
+**`null` não gasta nada.** Sem hint não existe `<tr>`: a tela não reserva
+espaço nem diz "sem suspeitas". Silêncio anunciado é ruído, e `null` é o caso
+da esmagadora maioria das linhas.
+
+⚠️ **A cor do filete não tem teste.** Trocá-la para `--negative` no SCSS não
+derruba nada: o estilo é encapsulado do componente e o jsdom não resolve
+`var(--negative)`, então nenhuma asserção de unidade distingue. Foi conferida
+por MEDIÇÃO no navegador (`getComputedStyle` na nota renderizada). Quem mexer
+na cor precisa refazer essa medição — o teste não avisa.
+
+⚠️ **`GET /positions/:assetId/:custodianId` também traz o campo, e nenhuma tela
+o consome.** O front só usa a lista; não existe tela de posição individual.
+Anterior a esta rodada.
+
 ## Correção de operação (`PATCH /operations/:id`)
 
 Escopo estreito, o mesmo da API: quantidade, preço, taxas, data, observação e

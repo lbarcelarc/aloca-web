@@ -68,3 +68,37 @@
 .ticker:hover {
   text-decoration-color: var(--primary);
 }
+
+/**
+ * A LINHA DA SUSPEITA — peso de nota, não de alerta.
+ *
+ * Nenhuma cor semântica entra aqui: nem `--negative` (seria erro, e não há
+ * erro), nem `--warning` (nesta base o âmbar é divergência medida, e isto é
+ * uma dúvida). O que distingue a linha é o filete à esquerda em cor de BORDA,
+ * que agrupa sem classificar.
+ */
+.hint-row td {
+  padding-top: 0;
+}
+
+.hint {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  /* A pergunta é texto corrido; a tabela alinha números à direita. */
+  text-align: left;
+  white-space: normal;
+}
+
+/**
+ * No modo cartão a tabela vira lista e o `colspan` deixa de significar
+ * alguma coisa — a nota só precisa continuar colada na posição de cima.
+ */
+@container (max-width: 40rem) {
+  .hint-row td::before {
+    content: none;
+  }
+}
