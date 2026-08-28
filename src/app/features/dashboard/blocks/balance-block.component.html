@@ -18,7 +18,9 @@
       </p>
     } @else {
       <span class="ui-stamp label">Em conta · saldo disponível</span>
-      <strong class="ui-figure is-closing total">{{ balance.totalBalance | money }}</strong>
+      <strong class="ui-figure is-closing is-apurado total"
+        ><app-money [value]="balance.totalBalance"
+      /></strong>
       <!-- ENCOSTADA NO NÚMERO QUE EXPLICA. Ela ficava depois do bloco do cartão,
            a ~290px do saldo, e ligar as duas exigia rolar de volta. Diz de que
            o número é feito, como o carimbo do patrimônio: sem isso

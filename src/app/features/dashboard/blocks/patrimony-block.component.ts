@@ -6,6 +6,7 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { quoteAgeLabel } from '../../../shared/format/quote-age';
+import { MoneyComponent } from '../../../shared/components/money.component';
 
 const CLASS_LABELS: Record<AssetClass, string> = {
   ACAO: 'Ações',
@@ -39,7 +40,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
 @Component({
   selector: 'app-patrimony-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, ButtonDirective, RouterLink],
+  imports: [MoneyComponent, MoneyPipe, ButtonDirective, RouterLink],
   templateUrl: './patrimony-block.component.html',
   styleUrl: './patrimony-block.component.scss',
 })

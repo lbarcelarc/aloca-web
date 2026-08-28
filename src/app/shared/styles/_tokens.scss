@@ -155,6 +155,30 @@
    * fonte não carregar, o app fica exatamente como era antes.
    */
   --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /**
+   * A pilha do NÚMERO. A Plex vem primeiro e só responde por dígito e
+   * pontuação decimal — o arquivo não tem letra —, então tudo o que não é
+   * figura cai na Archivo logo atrás. Ver o `@font-face` em `_base.scss`.
+   */
+  --font-figure: 'Plex Figures', 'Archivo', system-ui, sans-serif;
+
+  /**
+   * ---- os três postos da figura ----
+   *
+   * Tamanho e peso por SIGNIFICADO, não por posição na tela. Antes, o corpo
+   * do número decorria de onde ele calhava de estar, e o herói da Início
+   * competia com o total de uma tabela por acidente de layout.
+   *
+   *   apurado     o número que a tela existe para dar
+   *   fechamento  o que fecha uma lista ou uma cascata
+   *   corrente    célula de tabela, onde o número é um entre trinta
+   */
+  --figure-apurado: 2.25rem;
+  --figure-apurado-peso: 600;
+  --figure-fechamento: 1.375rem;
+  --figure-fechamento-peso: 600;
+  --figure-corrente-peso: 500;
   --width-stamp: 80%;
   --width-ui: 100%;
   --width-figure: 112%;

@@ -35,7 +35,9 @@
              rótulo "Dívida" — dívida negativa lê como crédito, e o mesmo
              número aparece positivo na Início, que usa `creditCardDebt`.
              Dois lugares, um conceito, sinais opostos. -->
-        <strong class="ui-figure">{{ debt(current.currentBalance) | money }}</strong>
+        <strong class="ui-figure is-apurado"
+          ><app-money [value]="debt(current.currentBalance)"
+        /></strong>
         <p class="muted">
           O que você comprou e ainda não pagou, incluindo as parcelas dos próximos meses: no cartão,
           a compra parcelada compromete o limite inteiro no dia da compra.
@@ -58,7 +60,7 @@
       @if (invoice(); as data) {
         <div>
           <span class="ui-stamp">Fatura de {{ label(data.referenceMonth) }}</span>
-          <strong class="ui-figure">{{ data.total | money }}</strong>
+          <strong class="ui-figure is-apurado"><app-money [value]="data.total" /></strong>
           <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA — ver `invoiceVsDebt`. -->
           <p class="muted">
             Só o que cai <strong>nesta</strong> fatura — de uma compra em 12x, apenas a parcela do
@@ -141,25 +143,25 @@
           @if (showPurchases()) {
             <div>
               <dt class="ui-stamp">Compras</dt>
-              <dd>{{ data.purchases | money }}</dd>
+              <dd class="tabular">{{ data.purchases | money }}</dd>
             </div>
           }
           @if (showRefunds()) {
             <div>
               <dt class="ui-stamp">Estornos</dt>
-              <dd>{{ data.refunds | money }}</dd>
+              <dd class="tabular">{{ data.refunds | money }}</dd>
             </div>
           }
           @if (showTotal()) {
             <div>
               <dt class="ui-stamp">Total</dt>
-              <dd>{{ data.total | money }}</dd>
+              <dd class="tabular">{{ data.total | money }}</dd>
             </div>
           }
           @if (showPaid()) {
             <div>
               <dt class="ui-stamp">Pago</dt>
-              <dd>{{ data.paid | money }}</dd>
+              <dd class="tabular">{{ data.paid | money }}</dd>
             </div>
           }
           <div>

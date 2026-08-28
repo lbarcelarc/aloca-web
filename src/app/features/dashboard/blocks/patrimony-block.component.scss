@@ -8,10 +8,11 @@
   display: block;
 }
 /* Sem `display: block`: o fio duplo tem a largura do número, e um bloco o
-   esticaria até a borda do cartão. */
+   esticaria até a borda do cartão.
+   O CORPO saiu daqui: quem o define é o posto `is-apurado`, para o herói
+   parar de depender de uma regra local por tela. */
 .total {
   margin: 0.15rem 0 0.9rem;
-  font-size: var(--text-3xl);
 }
 .bar {
   display: flex;

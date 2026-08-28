@@ -10,7 +10,7 @@
   <dl>
     <div>
       <dt>Vendido no mês</dt>
-      <dd>{{ assessment().totalSold | money }}</dd>
+      <dd class="tabular">{{ assessment().totalSold | money }}</dd>
     </div>
     <div>
       <dt>{{ loss() ? 'Prejuízo' : 'Lucro' }}</dt>
@@ -22,12 +22,12 @@
     @if (carried()) {
       <div>
         <dt>Prejuízo compensado</dt>
-        <dd>{{ assessment().lossCarriedForward | money }}</dd>
+        <dd class="tabular">{{ assessment().lossCarriedForward | money }}</dd>
       </div>
     }
     <div>
       <dt>Base tributável</dt>
-      <dd>{{ assessment().taxableGain | money }}</dd>
+      <dd class="tabular">{{ assessment().taxableGain | money }}</dd>
     </div>
     <div class="tax">
       <dt>Imposto devido</dt>

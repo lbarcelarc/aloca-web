@@ -12,7 +12,9 @@
     <!-- O carimbo sai do `patrimonyBasis` da API. Fixo em "a custo", ele
          passou a mentir no dia em que a cotação existiu. -->
     <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
-    <strong class="ui-figure is-closing total">{{ summary.totalPatrimony | money }}</strong>
+    <strong class="ui-figure is-closing is-apurado total"
+      ><app-money [value]="summary.totalPatrimony"
+    /></strong>
 
     @if (composition().length > 0) {
       <!-- A largura vem do percentage que a API já calculou. -->

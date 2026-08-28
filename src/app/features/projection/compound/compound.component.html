@@ -64,7 +64,7 @@
       <dl>
         <div>
           <dt>Patrimônio de hoje</dt>
-          <dd>
+          <dd class="tabular">
             {{ data.initialPatrimony | money }}
             <!-- O PONTO DE PARTIDA TAMBÉM É PREMISSA. Projetar juros
                  compostos sobre um número cuja natureza a tela não declara
@@ -84,7 +84,7 @@
         </div>
         <div>
           <dt>Aporte mensal</dt>
-          <dd>{{ data.monthlyContribution | money }}</dd>
+          <dd class="tabular">{{ data.monthlyContribution | money }}</dd>
         </div>
         <div>
           <dt>Retorno anual</dt>

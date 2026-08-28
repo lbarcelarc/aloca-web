@@ -21,6 +21,7 @@ import { fullDate, monthLabel } from '../../../shared/format/month';
 import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { requireId, toId } from '../../../shared/format/id';
+import { MoneyComponent } from '../../../shared/components/money.component';
 
 /**
  * Faturas do cartão.
@@ -48,6 +49,7 @@ import { requireId, toId } from '../../../shared/format/id';
   selector: 'app-invoices',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    MoneyComponent,
     CardComponent,
     EmptyStateComponent,
     ButtonDirective,

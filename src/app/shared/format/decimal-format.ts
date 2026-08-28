@@ -34,6 +34,77 @@ export function formatMoney(
   }).format(asNumeric(value));
 }
 
+/** As três partes de um valor, na ordem em que a locale as escreve. */
+export interface MoneyParts {
+  /** `-` ou `−`, ou vazio. Fica FORA da moeda: o sinal é do valor. */
+  sign: string;
+  /** `R$` com o espaço que a locale põe depois. Vazio quando não há valor. */
+  currency: string;
+  /** Só os dígitos e a pontuação: `1.234,56`. É `—` quando não há valor. */
+  number: string;
+}
+
+/**
+ * O mesmo dinheiro de `formatMoney`, partido em sinal, moeda e número.
+ *
+ * Existe para o herói poder rebaixar a moeda sem que ela dispute a linha com
+ * o valor. Fora do herói o pipe `money` continua sendo o caminho — na coluna
+ * a moeda não muda nada, e isso foi MEDIDO no espécime: a célula é bloco
+ * alinhado à direita, então encolher o `R$` não move a borda um pixel.
+ *
+ * ---
+ * NÃO PASSA POR `number`, E ESSA É A REGRA MAIS FIRME DO PROJETO
+ *
+ * A partição sai de `formatToParts`, que recebe a mesma string decimal que
+ * `format` e devolve os pedaços já formatados. Em nenhum momento existe um
+ * `parseFloat`, um `Number()` ou uma aritmética: o que entra é texto da API e
+ * o que sai é texto. Um valor acima de 2^53 atravessa íntegro, e há teste
+ * pelo negativo exatamente sobre isso.
+ *
+ * A ORDEM É A DA LOCALE, não a nossa. Em pt-BR um valor negativo se escreve
+ * `-R$ 5,00`: o sinal vem ANTES da moeda. Por isso as partes saem separadas
+ * em vez de dois pedaços — com dois, ou o sinal entrava no bloco da moeda e
+ * era rebaixado junto (o sinal é do valor, não da moeda), ou a ordem virava
+ * `R$ -5,00`, que não é como se escreve.
+ */
+export function formatMoneyParts(
+  value: string | null | undefined,
+  maxFractionDigits = 2,
+  currency = 'BRL',
+): MoneyParts {
+  if (value === null || value === undefined || value === '') {
+    return { sign: '', currency: '', number: '—' };
+  }
+
+  const parts = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: Math.max(2, maxFractionDigits),
+  }).formatToParts(asNumeric(value));
+
+  const resultado: MoneyParts = { sign: '', currency: '', number: '' };
+  let comecouONumero = false;
+
+  for (const part of parts) {
+    if (part.type === 'minusSign' && !comecouONumero) {
+      resultado.sign += part.value;
+      continue;
+    }
+    // O literal entre a moeda e o número pertence à moeda: é o espaço que a
+    // locale escreve, e ele precisa ser rebaixado junto para não abrir um vão
+    // grande demais entre um `R$` pequeno e o valor.
+    if (!comecouONumero && (part.type === 'currency' || part.type === 'literal')) {
+      resultado.currency += part.value;
+      continue;
+    }
+    comecouONumero = true;
+    resultado.number += part.value;
+  }
+
+  return resultado;
+}
+
 /**
  * Quantidade de ativo, que sempre chega com 8 casas. Os zeros à direita são
  * aparados: `"100.00000000"` vira `100` e `"0.00350000"` vira `0,0035`.

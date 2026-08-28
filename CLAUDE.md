@@ -840,6 +840,69 @@ de valor: `toBe(42)` já reprova `'42'`, mas o `typeof` diz por quê.
 com o código antigo — e teste que passa com o código antigo não testa a
 conversão.
 
+## Duas vozes: a interface e o número
+
+A Archivo é a voz da INTERFACE. A **IBM Plex Sans** é a voz do NÚMERO, e só
+dele — não entra em título nem em corpo. Rodada de direção visual, escolhida
+contra um espécime com quatro faces em três contextos, não por descrição.
+
+**A face não tem como vazar para texto, e a garantia é do ARQUIVO, não do
+seletor.** `public/fonts/plex-figures-var.woff2` é um subconjunto de 6,7 kB
+(contra 59,7 kB da Archivo) cujo `cmap` foi inspecionado antes de instalar:
+espaço, `%`, vírgula, hífen, ponto, `0-9`, nbsp e o sinal de menos.
+**Nenhuma letra existe dentro do arquivo.** Aplicada a um parágrafo por engano,
+a pilha rende os dígitos em Plex e todo o resto cai na Archivo pelo
+`unicode-range`. Medido no app: dígitos 600,0 px com a pilha contra 575,8 px
+só na Archivo; letras 266,2 px nas duas.
+
+O preço declarado: em `R$ 1.234,56` o `R$` sai em Archivo e os dígitos em
+Plex. É o desejado — a moeda é marca, não figura.
+
+**O `font-stretch: 112%` saiu da `.ui-figure`.** A largura expandida era o
+jeito de a Archivo dar voz própria ao número girando um slider da mesma face;
+com a Plex a voz vem da FACE, e esticá-la seria desenhar por cima do desenho
+dela.
+
+**Os três postos, por SIGNIFICADO e não por posição na tela** — antes o corpo
+do número decorria de onde ele calhava de estar, e o herói da Início competia
+com o total de uma tabela por acidente de layout:
+
+| posto                               | o que é                             | corpo    | peso |
+| ----------------------------------- | ----------------------------------- | -------- | ---- |
+| `is-apurado`                        | o número que a tela existe para dar | 2.25rem  | 600  |
+| `.ui-figure` (fechamento)           | o que fecha uma lista ou cascata    | 1.375rem | 600  |
+| `td.numeric`, `.tabular` (corrente) | um número entre trinta              | herdado  | 500  |
+
+⚠️ **Dinheiro numa cascata precisa da classe `.tabular`.** O posto corrente é
+por CLASSE, e `<dd>` sem classe fica em Archivo — foi o que aconteceu na
+primeira passada: a cascata do resgate saiu com intermediários em Archivo e o
+fechamento em Plex, duas faces na mesma coluna. Quem escrever `<dd>` com valor
+monetário marca `.tabular`, senão a coluna volta a ter duas vozes.
+
+**A moeda rebaixada é só do posto APURADO**, via `<app-money>`. Na coluna não
+adianta, e isso foi MEDIDO no espécime: a célula é bloco alinhado à direita, e
+todo o conteúdo dela desloca junto com o comprimento do número — encolher o
+`R$` não move a borda esquerda um pixel. O argumento que sobrou vale só onde o
+valor domina a linha. Contraste da moeda rebaixada: 5,83 no claro e 6,67 no
+escuro, exigindo 4,5.
+
+**`<app-money>` tem TRÊS `span`, não dois.** Em pt-BR o negativo se escreve
+`-R$ 5,00`, com o sinal antes da moeda. Com dois, ou o sinal entrava no bloco
+rebaixado — e encolheria a única marca que separa dever de ter — ou a ordem
+virava `R$ -5,00`. A partição sai de `formatToParts` sobre a MESMA string da
+API: nenhum `Number()` em ponto nenhum, e há teste pelo negativo com
+`9007199254740993.99` (acima de 2^53) porque uma conversão futura mudaria os
+dígitos sem quebrar mais nada.
+
+**O fio de fechamento perdeu a animação e o gradiente.** Duas bordas (2px, vão,
+1px) desenham as mesmas cinco alturas; o traçado animado era decoração, e numa
+tela aberta dezenas de vezes por dia o gesto vira tique.
+
+**Fora desta rodada, de propósito:** centavo rebaixado (atrapalha a conferência
+contra extrato, que é a tarefa), moeda no cabeçalho da coluna (decisão
+separada) e o fio de contenção do par dívida/fatura — o espécime mostrou que
+aos 3% o problema é o RÓTULO, não o traço, e isso pede solução própria.
+
 ## Formatação de valores — importante
 
 A API já devolve todo valor monetário como **string com escala fixa**, resolvida

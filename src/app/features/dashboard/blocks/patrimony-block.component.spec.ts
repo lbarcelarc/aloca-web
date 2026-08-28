@@ -76,6 +76,22 @@ describe('PatrimonyBlockComponent', () => {
     expect(element.querySelector('.coverage')).not.toBeNull();
   });
 
+  /**
+   * O posto da escala vive no DOM porque o CSS não é observável aqui: o
+   * `_base.scss` é folha global e o TestBed não a carrega. O que dá para
+   * garantir por teste é que o herói se DECLARA apurado; o corpo que esse
+   * posto produz foi conferido no navegador, nos dois temas.
+   */
+  it('o herói se declara no posto apurado, e o valor vem em partes', () => {
+    const element = load(null);
+    const figura = element.querySelector('.ui-figure')!;
+
+    expect(figura.classList.contains('is-apurado')).toBe(true);
+    // A moeda tem elemento próprio para poder ser rebaixada; o valor não.
+    expect(figura.querySelector('.ui-money-cur')?.textContent?.trim()).toBe('R$');
+    expect(figura.querySelector('.ui-money-val')?.textContent).toBe('19.163,46');
+  });
+
   it('não inventa aviso quando não há nada a avisar', () => {
     const element = load(null);
 

@@ -20,6 +20,35 @@
   font-display: swap;
 }
 
+/**
+ * ---- a face do NÚMERO ----
+ *
+ * IBM Plex Sans, e SÓ para figura. A interface continua na Archivo: duas
+ * vozes, cada uma no seu posto.
+ *
+ * O arquivo é um subconjunto de 6,7 kB (contra 59,7 kB da Archivo) e o
+ * `cmap` dele contém apenas dígitos, vírgula, ponto, hífen, %, espaços e o
+ * sinal de menos — VERIFICADO, não presumido. Nenhuma letra existe dentro do
+ * arquivo, então a face não tem como vazar para texto nem por engano de
+ * seletor: aplicada a um parágrafo, os dígitos saem em Plex e todo o resto
+ * cai na Archivo pelo `unicode-range`.
+ *
+ * O preço dessa garantia: numa string como "R$ 1.234,56" o `R$` sai em
+ * Archivo e os dígitos em Plex. É o comportamento desejado — a moeda é uma
+ * marca, não uma figura —, mas é bom saber que é assim de propósito.
+ *
+ * Variável no eixo de peso (100–700), então os três postos da escala saem do
+ * mesmo arquivo.
+ */
+@font-face {
+  font-family: 'Plex Figures';
+  src: url('/fonts/plex-figures-var.woff2') format('woff2-variations');
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+25, U+2c-2e, U+30-39, U+a0, U+2212;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -65,7 +94,15 @@ th.numeric {
   font-variant-numeric: tabular-nums;
 }
 
+/**
+ * POSTO CORRENTE: o número numa célula, um entre trinta. A face da figura
+ * entra aqui; o cabeçalho da coluna também tem `.numeric`, e ele continua em
+ * Archivo sozinho — o arquivo da Plex não tem letra.
+ */
+td.numeric,
 .tabular {
+  font-family: var(--font-figure);
+  font-weight: var(--figure-corrente-peso);
   font-variant-numeric: tabular-nums;
 }
 
@@ -82,11 +119,24 @@ th.numeric {
   /* Dentro de um contêiner flex em coluna, um item se estica: sem isto o fio
      duplo teria a largura do cartão em vez da largura do número. */
   align-self: flex-start;
-  font-stretch: var(--width-figure);
-  font-weight: 600;
+  font-family: var(--font-figure);
+  /* Sem `font-stretch`: a largura expandida era o jeito de a Archivo dar voz
+     própria ao número, girando um slider da mesma face. Com a Plex a voz vem
+     da FACE, e esticá-la seria desenhar por cima do desenho dela. */
+  font-size: var(--figure-fechamento);
+  font-weight: var(--figure-fechamento-peso);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   color: var(--text-strong);
+}
+
+/**
+ * POSTO APURADO: o número que a tela existe para dar. É o único que sobe de
+ * corpo, e sobe por significado — não porque há espaço no cartão.
+ */
+.ui-figure.is-apurado {
+  font-size: var(--figure-apurado);
+  font-weight: var(--figure-apurado-peso);
 }
 
 /**
@@ -98,30 +148,24 @@ th.numeric {
   padding-bottom: calc(var(--space-2) + 5px);
 }
 
+/**
+ * O fio duplo, agora com DUAS BORDAS em vez de gradiente — 2px, vão de 2px,
+ * 1px, os mesmos 5px de antes. Gradiente para desenhar duas linhas retas era
+ * técnica onde bastava geometria.
+ *
+ * A animação de traçado saiu: ela era decoração. O fio informa que o valor
+ * fecha; desenhá-lo entrando não acrescenta informação nenhuma, e numa tela
+ * que a pessoa abre dezenas de vezes por dia o gesto vira tique.
+ */
 .ui-figure.is-closing::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: var(--space-1);
-  height: 5px;
-  background-image: linear-gradient(
-    to bottom,
-    var(--rule-figure) 0 2px,
-    transparent 2px 4px,
-    var(--rule-figure) 4px 5px
-  );
-  transform-origin: left center;
-  animation: rule-draw var(--transition) ease-out;
-}
-
-@keyframes rule-draw {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  height: 2px;
+  border-top: 2px solid var(--rule-figure);
+  border-bottom: 1px solid var(--rule-figure);
 }
 
 /**
