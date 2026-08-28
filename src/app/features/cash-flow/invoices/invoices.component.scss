@@ -89,6 +89,9 @@
 .convention {
   display: flex;
   flex-direction: column;
+  /* FORA DA GRADE DE PROPÓSITO: 2px aqui é a espessura de um fio, não um
+     passo de espaçamento — o menor token (4px) separaria o que deve ler
+     como uma coisa só. */
   gap: 2px;
   margin: 0;
   max-width: 70ch;

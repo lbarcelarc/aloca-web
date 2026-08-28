@@ -7,6 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { PositionsComponent } from './positions.component';
 import { Position } from '../../../core/models/portfolio.models';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 /**
  * `marketValue: null` NÃO É ZERO e a linha NÃO SOME.
@@ -66,6 +67,7 @@ describe('PositionsComponent — cotação de mercado', () => {
     // de slot de figura, e corpo do posto decidido por regra de componente.
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
   }
 

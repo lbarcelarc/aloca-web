@@ -1,9 +1,7 @@
 <header class="ui-page-header"><h1>Perfil</h1></header>
 
 <div class="stack">
-  <section class="block">
-    <h2>Dados da conta</h2>
-
+  <app-card title="Dados da conta">
     @if (profileError()) {
       <p class="muted">
         Não foi possível carregar o perfil.
@@ -48,10 +46,9 @@
     } @else {
       <p class="muted">Carregando…</p>
     }
-  </section>
+  </app-card>
 
-  <section class="block">
-    <h2>Sessão</h2>
+  <app-card title="Sessão">
     <!-- O que o botão faz de fato: revoga o refresh token DESTA sessão.
          O access token de outros dispositivos segue válido até expirar,
          e não há endpoint para encerrar todas as sessões. -->
@@ -61,10 +58,9 @@
       todas as sessões de uma vez.
     </p>
     <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
-  </section>
+  </app-card>
 
-  <section class="block">
-    <h2>Sobre</h2>
+  <app-card title="Sobre">
     <dl>
       <div>
         <dt>Servidor</dt>
@@ -100,5 +96,5 @@
       resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir uma
       coisa da outra.
     </p>
-  </section>
+  </app-card>
 </div>

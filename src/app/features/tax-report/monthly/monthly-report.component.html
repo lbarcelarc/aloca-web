@@ -6,30 +6,36 @@
   <!-- As duas naturezas nunca somam: uma é dívida do usuário, a outra já
        foi descontada na fonte. Só a primeira tem peso visual. -->
   <div class="tiles">
-    <div class="tile due" [class.zero]="!due()">
-      <span class="ui-stamp tile-label">Você precisa pagar</span>
-      <strong class="ui-figure is-closing is-apurado">{{ data.totalTaxDueViaDarf | money }}</strong>
-      @if (due()) {
-        <span class="tile-note">
-          <app-termo key="darf" /> de ações e cripto, até {{ date(data.darfDueDate) }}.
+    <app-card class="tile" [tone]="due() ? 'primary' : 'default'">
+      <div class="tile-corpo" [class.is-due]="due()">
+        <span class="ui-stamp tile-label">Você precisa pagar</span>
+        <strong class="ui-figure is-closing is-apurado">{{
+          data.totalTaxDueViaDarf | money
+        }}</strong>
+        @if (due()) {
+          <span class="tile-note">
+            <app-termo key="darf" /> de ações e cripto, até {{ date(data.darfDueDate) }}.
+          </span>
+        } @else {
+          <span class="tile-note">Nada a pagar neste mês.</span>
+        }
+        <!-- Sem isto o usuário espera que a tile suma depois de pagar. -->
+        <span class="tile-note faint">
+          O sistema não registra pagamentos: este valor continua aparecendo mesmo depois de você
+          pagar o DARF.
         </span>
-      } @else {
-        <span class="tile-note">Nada a pagar neste mês.</span>
-      }
-      <!-- Sem isto o usuário espera que a tile suma depois de pagar. -->
-      <span class="tile-note faint">
-        O sistema não registra pagamentos: este valor continua aparecendo mesmo depois de você pagar
-        o DARF.
-      </span>
-    </div>
+      </div>
+    </app-card>
 
-    <div class="tile withheld">
-      <span class="ui-stamp tile-label">Já retido na fonte</span>
-      <strong class="ui-figure is-closing">{{ data.totalIrWithheldAtSource | money }}</strong>
-      <span class="tile-note">
-        Descontado automaticamente nos resgates de renda fixa — nada a pagar.
-      </span>
-    </div>
+    <app-card class="tile">
+      <div class="tile-corpo withheld">
+        <span class="ui-stamp tile-label">Já retido na fonte</span>
+        <strong class="ui-figure is-closing">{{ data.totalIrWithheldAtSource | money }}</strong>
+        <span class="tile-note">
+          Descontado automaticamente nos resgates de renda fixa — nada a pagar.
+        </span>
+      </div>
+    </app-card>
   </div>
 
   @if (empty(data)) {

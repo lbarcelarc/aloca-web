@@ -204,6 +204,9 @@ td.numeric,
  */
 .ui-figure.is-closing {
   position: relative;
+  /* FORA DA GRADE DE PROPÓSITO: os 5px são a ALTURA do fio duplo (2px +
+     vão de 2px + 1px), não um respiro. Arredondá-los para a grade
+     desalinharia o traço do número que ele fecha. */
   padding-bottom: calc(var(--space-2) + 5px);
 }
 
@@ -251,6 +254,9 @@ td.numeric,
   position: absolute;
   width: 1px;
   height: 1px;
+  /* FORA DA GRADE DE PROPÓSITO: `-1px` é o recorte que tira o elemento da
+     vista sem tirá-lo do leitor de tela. É técnica de acessibilidade, não
+     espaçamento. */
   margin: -1px;
   padding: 0;
   overflow: hidden;

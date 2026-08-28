@@ -60,6 +60,8 @@
   position: absolute;
   width: 1px;
   height: 1px;
+  /* FORA DA GRADE DE PROPÓSITO: recorte de acessibilidade, igual ao
+     `.visually-hidden` — o balão fechado some da vista e continua legível. */
   margin: -1px;
   padding: 0;
   overflow: hidden;

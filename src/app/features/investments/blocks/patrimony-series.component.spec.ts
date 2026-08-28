@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { PatrimonySnapshot } from '../../../core/models/patrimony.models';
 import { PatrimonySeriesComponent } from './patrimony-series.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 function snapshot(month: string, acao: string, total: string): PatrimonySnapshot {
   return {
@@ -57,6 +58,7 @@ describe('PatrimonySeriesComponent', () => {
     // de slot de figura, e corpo do posto decidido por regra de componente.
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/ /g, ' ');
   }
 

@@ -7,6 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { DashboardStore } from '../dashboard.store';
 import { MonthBlockComponent } from './month-block.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 /** Molde do agregado, no formato que a API devolve. */
 function summary(overrides: Record<string, unknown> = {}) {
@@ -61,6 +62,7 @@ describe('MonthBlockComponent', () => {
     // de slot de figura, e corpo do posto decidido por regra de componente.
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\u00a0/g, ' ');
   }
 

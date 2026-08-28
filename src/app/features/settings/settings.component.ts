@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { HealthService } from '../../core/services/health.service';
 import { AuthState } from '../../state/auth.state';
 import { ButtonDirective } from '../../shared/directives/button.directive';
+import { CardComponent } from '../../shared/components/card.component';
 
 /**
  * Perfil, dentro de Ajustes.
@@ -26,7 +27,7 @@ import { ButtonDirective } from '../../shared/directives/button.directive';
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonDirective],
+  imports: [ButtonDirective, CardComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

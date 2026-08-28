@@ -23,7 +23,7 @@
 input[type='color'] {
   width: 4rem;
   height: 2.25rem;
-  padding: 0.15rem;
+  padding: var(--space-1);
 }
 
 /* Três ações não cabem separadas por ponto: quebram como grupo. */

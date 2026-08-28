@@ -1,6 +1,6 @@
 .assessment {
   flex: 1 1 16rem;
-  padding: 0.85rem 1rem;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-card);
@@ -41,7 +41,7 @@ dd {
 }
 
 .note {
-  margin: 0.6rem 0 0;
+  margin: var(--space-2) 0 0;
   font-size: 0.8125rem;
   line-height: 1.45;
 }

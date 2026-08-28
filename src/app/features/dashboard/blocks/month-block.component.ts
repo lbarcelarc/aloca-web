@@ -6,6 +6,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { AccountsService } from '../../../core/services/accounts.service';
+import { CardComponent } from '../../../shared/components/card.component';
 
 /**
  * Receitas, despesas e saldo do mês.
@@ -21,7 +22,7 @@ import { AccountsService } from '../../../core/services/accounts.service';
 @Component({
   selector: 'app-month-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective, SignedValueComponent, MoneyPipe],
+  imports: [RouterLink, ButtonDirective, SignedValueComponent, MoneyPipe, CardComponent],
   templateUrl: './month-block.component.html',
   styleUrl: './month-block.component.scss',
 })

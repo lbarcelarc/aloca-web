@@ -33,36 +33,16 @@
  * O import é dinâmico e por variável de propósito: assim o TypeScript não
  * exige `@types/node` no tsconfig dos testes só por causa deste arquivo.
  */
-const RAIZ = 'src';
+import { lerScss, RAIZ_SCSS } from '../testing/scss-sources';
+
 const MIXIN = 'app/shared/styles/_figure.scss';
 const BASE = 'app/shared/styles/_base.scss';
-
-async function nodeFs(): Promise<any> {
-  const especificador = 'node:fs';
-  return await import(/* @vite-ignore */ especificador);
-}
-
-async function arquivosScss(): Promise<Record<string, string>> {
-  const fs = await nodeFs();
-  const cwd = (globalThis as any).process.cwd() as string;
-  const encontrados: Record<string, string> = {};
-  const ande = (rel: string) => {
-    for (const nome of fs.readdirSync(`${cwd}/${rel}`)) {
-      const filho = `${rel}/${nome}`;
-      if (fs.statSync(`${cwd}/${filho}`).isDirectory()) ande(filho);
-      else if (nome.endsWith('.scss'))
-        encontrados[filho.slice(RAIZ.length + 1)] = fs.readFileSync(`${cwd}/${filho}`, 'utf8');
-    }
-  };
-  ande(RAIZ);
-  return encontrados;
-}
 
 describe('face do número', () => {
   let fontes: Record<string, string>;
 
   beforeAll(async () => {
-    fontes = await arquivosScss();
+    fontes = await lerScss();
   });
 
   it('leu as fontes do disco — teste vazio passaria calado', () => {

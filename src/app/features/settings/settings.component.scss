@@ -4,16 +4,6 @@
   gap: 1rem;
   max-width: 42rem;
 }
-.block {
-  padding: 1.1rem 1.4rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
-}
-h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
-}
 dl {
   margin: 0;
 }
@@ -21,7 +11,7 @@ dl > div {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.35rem 0;
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border-subtle);
   font-size: 0.9375rem;
 }
@@ -39,12 +29,12 @@ code {
   font-size: 0.875rem;
 }
 .note {
-  margin: 0.85rem 0 0;
+  margin: var(--space-3) 0 0;
   font-size: 0.8125rem;
   line-height: 1.5;
 }
-.block .ui-button.is-danger {
-  margin-top: 0.85rem;
+.ui-button.is-danger {
+  margin-top: var(--space-3);
 }
 /* O compilador come o espaço entre os dois <span>: o separador precisa do
    respiro de volta, senão sai "no ar· de pé há 16 min". */

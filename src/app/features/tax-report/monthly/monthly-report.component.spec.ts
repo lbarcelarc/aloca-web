@@ -7,6 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { MonthlyTaxReport, TaxAssessment } from '../../../core/models/tax.models';
 import { MonthlyReportComponent } from './monthly-report.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 function assessment(overrides: Partial<TaxAssessment> = {}): TaxAssessment {
   return {
@@ -60,6 +61,7 @@ describe('MonthlyReportComponent', () => {
     // A GUARDA DO POSTO, em toda renderização deste arquivo.
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
     return fixture.nativeElement as HTMLElement;
   }
 

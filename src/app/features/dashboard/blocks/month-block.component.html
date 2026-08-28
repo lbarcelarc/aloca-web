@@ -1,8 +1,7 @@
-<section class="block">
-  <header>
-    <h2>Este mês</h2>
-    <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Ver lançamentos</a>
-  </header>
+<app-card title="Este mês">
+  <a card-actions routerLink="/lancamentos" [queryParams]="{ month: store.month }"
+    >Ver lançamentos</a
+  >
 
   @if (state().loading) {
     <p class="muted">Somando o mês…</p>
@@ -91,4 +90,4 @@
       }
     </p>
   }
-</section>
+</app-card>

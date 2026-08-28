@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { CardComponent } from '../../../shared/components/card.component';
 
 /**
  * Primeiros passos, para quem chega numa conta sem nada.
@@ -24,7 +25,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 @Component({
   selector: 'app-start-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective],
+  imports: [RouterLink, ButtonDirective, CardComponent],
   templateUrl: './start-block.component.html',
   styleUrl: './start-block.component.scss',
 })

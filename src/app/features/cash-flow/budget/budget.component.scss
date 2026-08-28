@@ -57,7 +57,7 @@ ul.budgets header {
   font-size: 1.0625rem;
 }
 .amounts strong {
-  margin-right: 0.35rem;
+  margin-right: var(--space-1);
 }
 .amounts .muted {
   font-size: 0.875rem;
@@ -79,7 +79,7 @@ ul.budgets header {
   background: var(--negative);
 }
 .percent {
-  margin: 0.35rem 0 0;
+  margin: var(--space-1) 0 0;
   font-size: 0.75rem;
 }
 .remaining {

@@ -13,6 +13,11 @@
   box-shadow: var(--shadow-sm);
 }
 
+.ui-card.is-primary {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
 .ui-card.is-flush {
   padding: 0;
   /* Rede de segurança: entre um corte e outro, conteúdo largo rola em vez

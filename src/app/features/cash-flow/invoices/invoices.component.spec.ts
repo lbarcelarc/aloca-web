@@ -7,6 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { CardInvoice } from '../../../core/models/account.models';
 import { InvoicesComponent } from './invoices.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 const CARTAO = {
   id: 1,
@@ -106,6 +107,7 @@ describe('InvoicesComponent', () => {
     // de slot de figura, e corpo do posto decidido por regra de componente.
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 

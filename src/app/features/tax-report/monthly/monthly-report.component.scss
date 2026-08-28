@@ -13,28 +13,22 @@
   flex-wrap: wrap;
   margin-bottom: 0.5rem;
 }
+/* O LADRILHO NÃO DESENHA MAIS CAIXA. A superfície é o `<app-card>`, e o
+   realce do "você precisa pagar" é o `tone` dele — antes eram borda e fundo
+   próprios, que é o que fazia existir um segundo cartão no app. Aqui fica só
+   o que é LAYOUT: quanto o ladrilho ocupa na fileira. */
 .tile {
   flex: 1 1 18rem;
+}
+.tile-corpo {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 1rem 1.25rem;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-card);
-}
-.tile.due {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-.tile.due.zero {
-  border-color: var(--border);
-  background: var(--surface-card);
+  gap: var(--space-1);
 }
 .tile-label {
   align-self: flex-start;
 }
-.tile.due .tile-label {
+.tile-corpo.is-due .tile-label {
   color: var(--primary);
   font-weight: 700;
 }

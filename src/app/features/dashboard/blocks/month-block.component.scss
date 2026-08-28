@@ -1,23 +1,7 @@
-.block {
-  padding: 1.1rem 1.4rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
-}
-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: 0.6rem;
-}
-h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-header a {
+/* O link vive no slot de ações do cartão, e não num header local. */
+a[card-actions] {
   color: var(--primary);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .figures {
   display: flex;
@@ -44,7 +28,7 @@ dd.ui-figure {
   margin: 0;
 }
 .note {
-  margin: 0.85rem 0 0;
+  margin: var(--space-3) 0 0;
   font-size: 0.75rem;
   line-height: 1.5;
 }

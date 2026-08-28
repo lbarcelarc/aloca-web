@@ -8,6 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { QuickAddState } from '../../../state/quick-add.state';
 import { TransactionsComponent, monthsOutsideCurrent } from './transactions.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 /** Molde de parcela, no formato exato que a API de produção devolve. */
 function parcel(overrides: Partial<Transaction> = {}): Transaction {
@@ -66,6 +67,7 @@ describe('TransactionsComponent', () => {
     // A GUARDA DO POSTO, em toda renderização deste arquivo.
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
+    expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
     return fixture.nativeElement as HTMLElement;
   }
 

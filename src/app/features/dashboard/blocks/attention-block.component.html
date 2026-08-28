@@ -1,6 +1,4 @@
-<section class="block">
-  <h2>Precisa da sua atenção</h2>
-
+<app-card title="Precisa da sua atenção">
   @if (loading()) {
     <p class="muted">Conferindo…</p>
   } @else if (items().length === 0) {
@@ -28,4 +26,4 @@
       <button type="button" appButton="ghost" size="sm" (click)="retry()">Tentar de novo</button>
     </p>
   }
-</section>
+</app-card>

@@ -16,6 +16,7 @@ import { currentInvoiceMonth } from '../../../shared/format/invoice-month';
 import { fullDate } from '../../../shared/format/month';
 import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 import { MoneyComponent } from '../../../shared/components/money.component';
+import { CardComponent } from '../../../shared/components/card.component';
 
 /**
  * Saldo em conta — quanto existe de dinheiro disponível agora.
@@ -35,7 +36,7 @@ import { MoneyComponent } from '../../../shared/components/money.component';
 @Component({
   selector: 'app-balance-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyComponent, MoneyPipe, ButtonDirective, RouterLink],
+  imports: [MoneyComponent, MoneyPipe, ButtonDirective, RouterLink, CardComponent],
   templateUrl: './balance-block.component.html',
   styleUrl: './balance-block.component.scss',
 })

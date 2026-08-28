@@ -4,6 +4,7 @@ import { formatMoney } from '../../../shared/format/decimal-format';
 import { fullDate, monthLabel } from '../../../shared/format/month';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { CardComponent } from '../../../shared/components/card.component';
 
 /** Um item acionável, com o link da tela que resolve. */
 interface AttentionItem {
@@ -35,7 +36,7 @@ function hasValue(value: string | null | undefined): boolean {
 @Component({
   selector: 'app-attention-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective],
+  imports: [RouterLink, ButtonDirective, CardComponent],
   templateUrl: './attention-block.component.html',
   styleUrl: './attention-block.component.scss',
 })

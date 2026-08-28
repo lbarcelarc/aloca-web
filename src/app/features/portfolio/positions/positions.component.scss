@@ -28,6 +28,9 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
+  /* FORA DA GRADE DE PROPÓSITO: 2px aqui é a espessura de um fio, não um
+     passo de espaçamento — o menor token (4px) separaria o que deve ler
+     como uma coisa só. */
   gap: 2px;
 }
 

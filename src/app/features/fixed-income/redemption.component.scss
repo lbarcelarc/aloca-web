@@ -101,7 +101,7 @@ dl.cascade .coverage {
   }
 
   dd {
-    margin-top: 0.15rem;
+    margin-top: var(--space-1);
     color: var(--text-muted);
     font-size: var(--text-sm);
     text-align: left;
