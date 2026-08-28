@@ -955,38 +955,84 @@ troca de face dentro de uma frase?), não conserto.
 e o ANO do seletor de mês está em Plex. Data não é quantidade medida, mas as
 duas hoje divergem.
 
-⚠️ **O CORPO DO NÚMERO VOLTA A SAIR DE ONDE ELE ESTÁ SE UMA REGRA DE
-COMPONENTE VENCER A GLOBAL.** No Fiscal, `.tile strong` (28px),
-`.tile.withheld strong` (22px) e `.tax dd` (16px) venciam a `.ui-figure` por
-especificidade: três corpos na mesma tela, nenhum da escala, e o imposto a
-pagar — o número que a tela existe para dar — não era o maior por decisão. As
-três saíram. **`.ui-figure` não se defende sozinha**: qualquer
-`font-size` num seletor de componente que alcance o elemento a derrota, e
-nenhum teste vê isso.
+### O POSTO É GARANTIA, NÃO DISCIPLINA — e o que sustenta isso
 
-**A moeda rebaixada é só do posto APURADO**, via `<app-money>`. Na coluna não
-adianta, e isso foi MEDIDO no espécime: a célula é bloco alinhado à direita, e
-todo o conteúdo dela desloca junto com o comprimento do número — encolher o
-`R$` não move a borda esquerda um pixel. O argumento que sobrou vale só onde o
-valor domina a linha. Contraste da moeda rebaixada: 5,83 no claro e 6,67 no
-escuro, exigindo 4,5.
+**A regra global é mais fraca POR CONSTRUÇÃO**, e é esse fato que decide tudo
+aqui: o Angular acrescenta `[_ngcontent-x]` a cada seletor composto do
+componente, então `.tile[_ngcontent] strong[_ngcontent]` nasce com mais
+especificidade do que qualquer `.ui-figure` escrito no global, que não tem
+atributo nenhum. Não é descuido de quem escreveu o Fiscal; é o padrão.
 
-**`<app-money>` tem TRÊS `span`, não dois.** Em pt-BR o negativo se escreve
-`-R$ 5,00`, com o sinal antes da moeda. Com dois, ou o sinal entrava no bloco
-rebaixado — e encolheria a única marca que separa dever de ter — ou a ordem
-virava `R$ -5,00`. A partição sai de `formatToParts` sobre a MESMA string da
-API: nenhum `Number()` em ponto nenhum, e há teste pelo negativo com
-`9007199254740993.99` (acima de 2^53) porque uma conversão futura mudaria os
-dígitos sem quebrar mais nada.
+As saídas foram MEDIDAS no navegador contra essa forma real de seletor:
 
-**O fio de fechamento perdeu a animação e o gradiente.** Duas bordas (2px, vão,
-1px) desenham as mesmas cinco alturas; o traçado animado era decoração, e numa
-tela aberta dezenas de vezes por dia o gesto vira tique.
+| caminho | medido |
+| --- | --- |
+| `@layer posto { … }` | **PIORA** — estilo sem camada vence camada, e o CSS de componente sai sem camada |
+| `.ui-figure.ui-figure.ui-figure` | perde — (0,3,0) contra (0,3,1), e `.tile.withheld` responde com (0,4,1) |
+| **`!important`** | **ganha**, inclusive contra o seletor de componente mais específico |
 
-**Fora desta rodada, de propósito:** centavo rebaixado (atrapalha a conferência
-contra extrato, que é a tarefa), moeda no cabeçalho da coluna (decisão
-separada) e o fio de contenção do par dívida/fatura — o espécime mostrou que
-aos 3% o problema é o RÓTULO, não o traço, e isso pede solução própria.
+Por isso o corpo e o peso do posto são `!important`, com a medição escrita no
+`_base.scss` — e há teste que derruba se alguém tirar. `is-apurado` continua
+por cima (36px medidos), porque entre importantes decide a especificidade.
+
+⚠️ **A garantia de VERDADE é outra, e fica registrada como o caminho certo:**
+o número morar DENTRO de um componente encapsulado (`<app-money>`), que declara
+o corpo no próprio `:host`. Seletor de fora não alcança o interior, e
+**declaração direta vence herança sempre** — medido. Vale a rodada em que
+`<app-money>` já for o caminho de todo dinheiro; até lá, o `!important` é o que
+impede o acidente.
+
+### A guarda do posto, e por que ela cobra AUSÊNCIA
+
+`shared/testing/figure-guard.ts`, chamada DENTRO do helper de render de nove
+specs — cobre toda renderização deles, não um caso escolhido a dedo:
+
+- **`figurasSemIdioma`**: dinheiro renderizado fora de qualquer slot de figura.
+- **`figurasSobrescritas`**: elemento com o posto cujo corpo foi decidido por
+  regra de componente.
+
+Ela funciona no jsdom por duas medições, e as duas contrariam o que estava
+escrito aqui antes: **estilo de componente É aplicado** (`.fig{font-size:22px}`
+computa `22px`) e **herança de `font-size` NÃO propaga** (filho sem regra
+própria computa `''` mesmo com o pai declarando 28px). A segunda é o que torna
+a asserção exata — zero falso positivo por ancestral. O que o jsdom não faz é
+resolver `var()`, e por isso a guarda pergunta "há declaração?", não "qual
+valor?".
+
+**O idioma precisou virar CLASSE NO TEMPLATE para isso funcionar.** Os quinze
+slots que viviam como `@include fig.figura` no `.scss` do componente viraram
+`ui-figure-inline` na marcação: dinheiro cuja face vem de regra de componente
+não deixa rastro que se possa varrer, e foi exatamente por isso que os três
+casos da Início e de Faturas passaram.
+
+⚠️ **A GUARDA SÓ VÊ O QUE O FIXTURE DESENHA, e isso mordeu DUAS VEZES na
+rodada em que ela nasceu.** A frase de transferência do bloco do mês e a
+decomposição do saldo em Ajustes › Contas ficaram sem face, e quem as achou foi
+a varredura da PRODUÇÃO — o spec do mês nunca mandava `transfers`, e o de
+contas devolvia lista vazia, então nenhuma das duas era renderizada. Cada uma
+ganhou o caso que faltava. **Guarda ligada não substitui a passada de tela com
+dado real; ela transforma o que a tela achou em regressão que não volta.**
+
+### A face é do SLOT QUE CARREGA UM VALOR
+
+Regra única, que fechou as duas decisões que estavam em aberto:
+
+- **Dinheiro dentro de frase recebe a face** ("plano de R$ 1.200,00"). Se o
+  número trocasse de face conforme estivesse numa célula ou numa frase, a face
+  voltaria a ser propriedade do LUGAR — o defeito que os postos tiraram. É
+  seguro por construção: o arquivo não tem letra, então só os dígitos mudam.
+- **Data em coluna recebe a face.** É lida em coluna, comparada linha a linha e
+  alinhada por `tabular-nums` — as três razões que puseram a face na coluna de
+  dinheiro ao lado. Medido depois: data em Plex com peso 400 (o da linha),
+  valor em Plex 500, descrição em Archivo.
+- **Numeral dentro de PALAVRA não recebe** (`PETR4`, `13º e férias`): ali a
+  face partiria a palavra em duas.
+
+**As duas entram por `.ui-figure-inline`, que é o mixin puro — face e
+alinhamento, sem peso e sem corpo.** `.tabular` traria o peso corrente (500), e
+500 no meio de um parágrafo de 400 faria o número saltar por PESO, que não é o
+que a face diz. Há teste pelo negativo: `font-weight` ou `font-size` nessa
+regra derruba.
 
 ## Formatação de valores — importante
 
