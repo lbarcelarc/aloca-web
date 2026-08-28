@@ -20,6 +20,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /**
+ * A varredura começa em `src/`, e NÃO em `src/app/`: a décima segunda
+ * ocorrência da declaração à mão estava no `styles.scss` da raiz, fora do
+ * alcance de uma varredura por feature. Foi o CSS PUBLICADO que a mostrou —
+ * o teste, com a raiz curta demais, dizia que não havia nenhuma.
+ *
  * As fontes são lidas do DISCO. O `import.meta.glob` com `?raw` foi tentado
  * primeiro e devolveu o `.scss` já COMPILADO — um parcial só com mixin vira
  * string vazia, e o teste passava sem ler nada. Ler o arquivo é o que faz a
@@ -28,8 +33,8 @@
  * O import é dinâmico e por variável de propósito: assim o TypeScript não
  * exige `@types/node` no tsconfig dos testes só por causa deste arquivo.
  */
-const RAIZ = 'src/app';
-const MIXIN = 'shared/styles/_figure.scss';
+const RAIZ = 'src';
+const MIXIN = 'app/shared/styles/_figure.scss';
 
 async function nodeFs(): Promise<any> {
   const especificador = 'node:fs';

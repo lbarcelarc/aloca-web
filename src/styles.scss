@@ -1,6 +1,7 @@
 @use 'app/shared/styles/tokens';
 @use 'app/shared/styles/base';
 @use 'app/shared/styles/breakpoints' as bp;
+@use 'app/shared/styles/figure' as fig;
 
 /**
  * Folha global.
@@ -190,7 +191,7 @@
   td.numeric,
   th.numeric {
     text-align: right;
-    font-variant-numeric: tabular-nums;
+    @include fig.figura;
   }
 }
 
