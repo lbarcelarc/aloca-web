@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { AccountsComponent } from './accounts.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 
 /**
  * O CICLO DO CARTÃO, lido na tela.
@@ -387,5 +388,44 @@ describe('AccountsComponent', () => {
       expect(botao(root, 'Excluir')).toBeUndefined();
       expect(botao(root, 'Arquivar')).toBeDefined();
     });
+  });
+
+  /**
+   * A LINHA DA CONTA, COM A GUARDA DO POSTO.
+   *
+   * O `beforeEach` deste arquivo devolve `[]` — lista vazia —, então nenhuma
+   * linha de conta era renderizada e a decomposição do saldo ("R$ 8.000,00 de
+   * saldo inicial em … · entradas …") nunca passava por asserção nenhuma. Foi
+   * a varredura da PRODUÇÃO que a achou fora da face, não este arquivo.
+   */
+  it('a decomposição do saldo é dinheiro, e passa pela guarda do posto', () => {
+    const outro = TestBed.createComponent(AccountsComponent);
+    outro.detectChanges();
+    http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) =>
+        r.flush([
+          {
+            id: 1,
+            name: 'Conta Corrente',
+            type: 'CHECKING',
+            initialBalance: '8000.00',
+            initialDate: '2026-06-01',
+            paidIncome: '8650.00',
+            paidExpense: '3460.27',
+            transfersIn: '0.00',
+            transfersOut: '2450.80',
+            currentBalance: '10739.93',
+            disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+            archivedAt: null,
+          },
+        ]),
+      );
+    outro.detectChanges();
+
+    const raiz = outro.nativeElement as HTMLElement;
+    expect(raiz.textContent).toContain('de saldo inicial em');
+    expect(figurasSemIdioma(raiz)).toEqual([]);
+    expect(figurasSobrescritas(raiz)).toEqual([]);
   });
 });

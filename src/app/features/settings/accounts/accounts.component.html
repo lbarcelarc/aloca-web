@@ -46,7 +46,7 @@
                 <span class="account-name">{{ account.name }}</span>
                 <!-- O saldo vem quebrado nas parcelas que o formam: quando o
                      número parecer errado, a própria linha diz de onde veio. -->
-                <span class="breakdown muted">
+                <span class="breakdown muted ui-figure-inline">
                   {{ account.initialBalance | money }} de saldo inicial em
                   {{ date(account.initialDate) }} · entradas {{ account.paidIncome | money }} ·
                   saídas
@@ -158,7 +158,7 @@
               <tr>
                 <td>
                   <span class="account-name">{{ card.name }}</span>
-                  <span class="breakdown muted">
+                  <span class="breakdown muted ui-figure-inline">
                     Compras lançadas comprometem o limite na hora, inclusive as parcelas futuras.
                   </span>
                 </td>
