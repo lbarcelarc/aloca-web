@@ -909,6 +909,61 @@ arquivo. Duas propriedades desse arranjo:
   `curl` — de novo as duas medições, e de novo foi a de fora do navegador que
   desempatou.
 
+### VARREDURA QUE NÃO FOI TESTADA CONTRA UM CASO QUE ELA DEVERIA PEGAR NÃO PROVA NADA
+
+Terceira vez nesta sequência, e as três têm a mesma forma: a varredura roda,
+volta VERDE, e o verde é lido como "não há ocorrência" quando significa "não
+procurei ali".
+
+1. **`copy.spec` só lia `.html`** — texto escrito no `.ts` do componente
+   passava inteiro.
+2. **`user-facing-text` (na API) só pegaria services** — mensagem montada em
+   outra camada não era vista.
+3. **`figure-face` começava em `src/app/`** — a regra do `styles.scss` da raiz
+   ficava fora, e o teste afirmava que não havia nenhuma.
+
+E uma quarta, na varredura de TELA desta rodada, que é a mais instrutiva
+porque errou duas vezes seguidas: o predicado casava o texto de ELEMENTOS
+FOLHA. Valor com sinal vive dentro de `app-signed-value`, cuja célula carrega
+um rótulo oculto (`+ R$ 7.200,00 receita`), então nenhuma célula de dinheiro
+da tabela casava — a varredura dizia "1 figura" numa tela com 24. Corrigido o
+sinal, ainda dizia 2: o certo era andar por NÓ DE TEXTO
+(`createTreeWalker(SHOW_TEXT)`) e subir ao pai, e aí apareceram 15 — com dois
+casos novos junto.
+
+**A regra que sai disso: antes de confiar numa varredura, dê a ela um caso
+que ela DEVE pegar e confirme que ela reprova.** Vale para teste de fonte,
+para varredura de texto e para qualquer asserção sobre "não existe nenhum".
+Uma varredura sem esse controle mede o próprio alcance, não o código.
+
+⚠️ **E o corolário desagradável: a guarda `figure-face` não alcança o defeito
+mais provável.** Ela recusa o idioma escrito ERRADO; o que a produção mostrou
+foram três slots que não escreviam idioma NENHUM — a fatura da Início, o valor
+de pagamento em Faturas e o rótulo do topo do eixo do gráfico. Dinheiro sem
+classe e sem regra não deixa rastro em fonte nenhuma. **Quem pega essa classe
+é a varredura de tela por nó de texto, contra a produção com dado**, e ela não
+roda em CI.
+
+**DECISÃO EM ABERTO — dinheiro dentro de FRASE.** Medido: `1/12 · plano de
+R$ 1.200,00` sai em Archivo ao lado da célula de valor em Plex. Como a fonte
+não tem letra, aplicar a face ali renderiza só os dígitos em Plex e o resto em
+Archivo — que é o comportamento desejado da pilha, mas muda uma dúzia de
+frases pelo app. Fica declarado, não corrigido: é decisão de escala (o número
+troca de face dentro de uma frase?), não conserto.
+
+**DECISÃO EM ABERTO — data.** A coluna `Venc.` de Lançamentos está em Archivo
+e o ANO do seletor de mês está em Plex. Data não é quantidade medida, mas as
+duas hoje divergem.
+
+⚠️ **O CORPO DO NÚMERO VOLTA A SAIR DE ONDE ELE ESTÁ SE UMA REGRA DE
+COMPONENTE VENCER A GLOBAL.** No Fiscal, `.tile strong` (28px),
+`.tile.withheld strong` (22px) e `.tax dd` (16px) venciam a `.ui-figure` por
+especificidade: três corpos na mesma tela, nenhum da escala, e o imposto a
+pagar — o número que a tela existe para dar — não era o maior por decisão. As
+três saíram. **`.ui-figure` não se defende sozinha**: qualquer
+`font-size` num seletor de componente que alcance o elemento a derrota, e
+nenhum teste vê isso.
+
 **A moeda rebaixada é só do posto APURADO**, via `<app-money>`. Na coluna não
 adianta, e isso foi MEDIDO no espécime: a célula é bloco alinhado à direita, e
 todo o conteúdo dela desloca junto com o comprimento do número — encolher o
