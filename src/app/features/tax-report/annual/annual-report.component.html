@@ -6,7 +6,7 @@
   <div class="tiles">
     <div class="tile due" [class.zero]="!due()">
       <span class="ui-stamp tile-label">A pagar no ano, via DARF</span>
-      <strong class="ui-figure is-closing">{{ data.totalTaxDueViaDarf | money }}</strong>
+      <strong class="ui-figure is-closing is-apurado">{{ data.totalTaxDueViaDarf | money }}</strong>
       <span class="tile-note">Soma do imposto apurado em ações e cripto nos 12 meses.</span>
       <span class="tile-note faint">
         O sistema não registra pagamentos: este total não diminui conforme você paga os DARFs de

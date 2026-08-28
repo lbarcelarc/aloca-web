@@ -110,11 +110,11 @@
     </div>
     <div>
       <span class="ui-stamp label">Do seu bolso</span>
-      <strong class="muted">{{ data.finalContributedAccumulated | money }}</strong>
+      <strong class="muted tabular">{{ data.finalContributedAccumulated | money }}</strong>
     </div>
     <div>
       <span class="ui-stamp label">Rendimento acumulado</span>
-      <strong class="muted">{{ data.finalYieldAccumulated | money }}</strong>
+      <strong class="muted tabular">{{ data.finalYieldAccumulated | money }}</strong>
     </div>
   </div>
 
@@ -123,7 +123,7 @@
     <table appDataTable>
       <thead>
         <tr>
-          <th>Mês</th>
+          <th class="numeric">Mês</th>
           <th class="numeric">Patrimônio</th>
           <th class="numeric">Aportado</th>
           <th class="numeric">Rendimento</th>
@@ -133,7 +133,7 @@
         <!-- Marcos vêm de pontos REAIS da série, nunca interpolados. -->
         @for (point of milestones(); track point.month) {
           <tr>
-            <td>{{ point.month }}</td>
+            <td class="numeric">{{ point.month }}</td>
             <td class="numeric">{{ point.totalPatrimony | money }}</td>
             <td class="numeric">{{ point.contributedAccumulated | money }}</td>
             <td class="numeric">{{ point.yieldAccumulated | money }}</td>

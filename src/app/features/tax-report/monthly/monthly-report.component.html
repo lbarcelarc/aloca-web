@@ -8,7 +8,7 @@
   <div class="tiles">
     <div class="tile due" [class.zero]="!due()">
       <span class="ui-stamp tile-label">Você precisa pagar</span>
-      <strong class="ui-figure is-closing">{{ data.totalTaxDueViaDarf | money }}</strong>
+      <strong class="ui-figure is-closing is-apurado">{{ data.totalTaxDueViaDarf | money }}</strong>
       @if (due()) {
         <span class="tile-note">
           <app-termo key="darf" /> de ações e cripto, até {{ date(data.darfDueDate) }}.

@@ -40,9 +40,13 @@
 .invoice {
   margin: 0 0 var(--space-2);
 
+  /* A METADE DE CIMA DO PAR. A dívida logo abaixo já é figura; sem esta
+     regra a fatura saía em Archivo ao lado dela — os DOIS números que a
+     tela existe para comparar, em duas faces. Medido na produção. */
   strong {
     margin-left: var(--space-2);
     font-size: var(--text-lg);
+    @include fig.figura;
   }
 
   .muted {

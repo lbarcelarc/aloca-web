@@ -140,3 +140,8 @@
   display: inline-flex;
   flex-direction: column;
 }
+
+/* O valor que vai ser lançado. Também não declarava nada. */
+.amount strong {
+  @include fig.figura;
+}

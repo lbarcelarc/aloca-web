@@ -38,12 +38,12 @@
   color: var(--primary);
   font-weight: 700;
 }
-.tile strong {
-  font-size: var(--text-2xl);
-}
-.tile.withheld strong {
-  font-size: var(--text-xl);
-}
+/* O CORPO SAI DO POSTO, NÃO DO LADRILHO. Estas duas regras venciam a
+   `.ui-figure` global por especificidade, e o imposto a pagar — o número
+   que esta tela existe para dar — saía a 28px ao lado de um de 22px e de
+   outro de 16px: três corpos numa tela, nenhum deles da escala. Medido na
+   produção em 28/08/2026. Quem é apurado agora diz isso na classe. */
+
 .tile-note {
   color: var(--text);
   font-size: 0.8125rem;

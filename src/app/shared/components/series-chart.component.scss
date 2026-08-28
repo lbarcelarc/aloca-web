@@ -1,3 +1,5 @@
+@use '../styles/figure' as fig;
+
 figure {
   margin: 0;
 }
@@ -21,6 +23,7 @@ svg {
 
 /* O valor do topo do eixo, acima do desenho — no rodapé ele lia como zero. */
 .axis-top {
+  @include fig.figura;
   margin: 0 0 0.25rem;
   color: var(--text-muted);
   font-size: 0.75rem;
