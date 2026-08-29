@@ -430,10 +430,13 @@ excluir e recadastrar. A tela diz isso nos dois lugares onde alguém procura
 editar — acima da lista de ativas, onde o botão estaria, e no formulário, antes
 de salvar (conferir agora é mais barato que descobrir depois).
 
-**DÍVIDA DECLARADA — o aviso da Início não foi exercitado contra a produção.**
-Em 26/08/2026 a série do CDI estava completa até a véspera, então
-`fixedIncomeCoverageWarning` voltou `null` e o caminho não-nulo só foi verificado
-por teste de DOM. O caminho PARCIAL da simulação e do resgate, esse sim, foi
+**O AVISO DA INÍCIO FOI EXERCITADO — dívida fechada em 29/08/2026.** O
+`fixedIncomeCoverageWarning` voltou NÃO-NULO na produção, com a série do CDI
+publicada até 27/08 e a consulta em 29/08: *"1 aplicação(ões) indexada(s) ao CDI
+não pôde(ram) ser apurada(s) até 2026-08-29: a série está publicada até
+2026-08-27. O valor mostrado é o apurado até onde a série alcança — nada foi
+estimado, e ele tende a subir quando as taxas restantes saírem."* O total da
+Início (R$ 5.146,24) é real e parcial, como o contrato prevê. O caminho PARCIAL da simulação e do resgate, esse sim, foi
 medido na produção: um CDB de R$ 10.000,00 a 115% do CDI desde 05/01/2026 valia
 R$ 11.046,22 (161 dias úteis), e pedir resgate em 31/08 devolveu cobertura
 incompleta com a nota nomeando 2026-08-25.
@@ -1012,6 +1015,37 @@ a varredura da PRODUÇÃO — o spec do mês nunca mandava `transfers`, e o de
 contas devolvia lista vazia, então nenhuma das duas era renderizada. Cada uma
 ganhou o caso que faltava. **Guarda ligada não substitui a passada de tela com
 dado real; ela transforma o que a tela achou em regressão que não volta.**
+
+### A TESE DA INÍCIO É O SALDO, e o patrimônio NÃO é candidato
+
+A Início é a única tela sem título visível, de propósito: as outras quatro
+nomeiam um assunto, e aqui o assunto é um NÚMERO. O carimbo dele — "Em conta ·
+saldo disponível" — é o rótulo, colado no valor. A saudação que ocupava a linha
+saiu: custava 71px medidos até o primeiro dado (10,7% da primeira tela num
+telefone) e era o único `<h1>` das cinco que não dizia do que a tela trata.
+
+O `<h1>` sobrevive escondido, na CASCA e não no carimbo do bloco: o bloco tem
+quatro estados e dois deles (carregando, erro) não têm carimbo — a página
+ficaria sem título justamente enquanto carrega.
+
+⚠️ **O PATRIMÔNIO NÃO INCLUI O CAIXA, e isso decidiu a tese.** Medido: criei
+uma conta com R$ 8.000,00 e o `totalPatrimony` não se moveu — 5.146,24 antes e
+depois. Ele responde "quanto vale o que eu investi", que é o que a própria API
+escreve no `answers` dela, e NÃO "quanto eu tenho". No topo, ele omitiria o
+dinheiro em conta. Some-se o tempo: `/accounts/summary` fecha em 787ms e
+`/dashboard/summary` em 993ms — a tese não pode ser o bloco mais lento.
+
+**O contra-argumento medido, e por que não venceu:** na conta sem conta de
+caixa cadastrada, o bloco do saldo não tem número nenhum e o do patrimônio tem
+R$ 5.146,24. Mas isso é PRIMEIRO USO, e o que a tese carrega ali é o chamado
+para cadastrar a conta. Promover outro número para fugir do vazio seria
+otimizar a tela para a fase de configuração e piorá-la para o resto do tempo.
+
+**Ganho medido, e ele é menor do que o custo da saudação:** o primeiro número
+subiu 26px (de y=151 para y=125 no desktop; 45px do topo do cartão no
+telefone, contra 71px antes, 6,7% da tela contra 10,7%). Os outros 45px não
+voltaram porque o saldo GANHOU cartão na rodada anterior — antes ele
+renderizava sem acolchoamento nenhum, o que era o defeito, não a economia.
 
 ### A SUPERFÍCIE É UMA SÓ, e o acolchoamento é inalcançável de fora
 
