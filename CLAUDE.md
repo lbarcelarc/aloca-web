@@ -54,9 +54,9 @@ app diz que faz.
 
 | Destino       | Rota             | Conteúdo                                                                                   |
 | ------------- | ---------------- | ------------------------------------------------------------------------------------------ |
-| Início        | `/inicio`        | Patrimônio, mês corrente, o que pede ação                                                  |
+| Início        | `/inicio`        | Saldo em conta (tese), mês corrente, o que pede ação — **caixa, não patrimônio**           |
 | Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta               |
-| Investimentos | `/investimentos` | Abas: Variável e Renda fixa; blocos de evolução do patrimônio e projeção; importação da B3 |
+| Investimentos | `/investimentos` | **Patrimônio total (tese, acima das abas)**; abas Variável e Renda fixa; blocos de evolução e projeção; importação da B3 |
 | Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                                          |
 | Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                                         |
 
@@ -1015,6 +1015,59 @@ a varredura da PRODUÇÃO — o spec do mês nunca mandava `transfers`, e o de
 contas devolvia lista vazia, então nenhuma das duas era renderizada. Cada uma
 ganhou o caso que faltava. **Guarda ligada não substitui a passada de tela com
 dado real; ela transforma o que a tela achou em regressão que não volta.**
+
+### O PATRIMÔNIO MORA EM INVESTIMENTOS, e o card saiu da Início
+
+A tela do patrimônio não tinha o patrimônio. Medido com uma posição real: o
+primeiro número aparecia a **313px** do cabeçalho e era a QUANTIDADE de cotas;
+o primeiro valor em reais, a 344px, era o preço médio. O total não existia em
+lugar nenhum da página — quem o mostrava era a Início.
+
+O bloco inteiro mudou de casa, e **três medições sustentam que o card não se
+justificava mais na Início**:
+
+1. **O aviso de cobertura viaja com o número.** Subir a tese sem ele faria o
+   total de Investimentos mentir por omissão; subir com ele poria o mesmo aviso
+   em duas telas. A regra da casa é que o qualificador fica colado no valor —
+   então os dois foram juntos, uma vez só.
+2. **Tamanho medido: 627px num telefone de 667** — mais que os outros três
+   cards da Início somados (609px), 44% da página. Ele empurrava mês e atenção
+   para fora da primeira tela.
+3. **O assunto da Início é CAIXA.** O patrimônio não inclui o caixa, e ali
+   respondia uma pergunta que o resto da tela não faz.
+
+Resultado medido depois: a Início caiu de **1435px para 792px** e os três cards
+passam a caber na primeira tela do telefone; em Investimentos o primeiro número
+passou de 313px (uma quantidade) para **217px** (o total, no posto apurado).
+
+**A tese fica ACIMA das abas**: o total é de tudo, e dentro de uma aba diria
+respeito a metade do dinheiro — mesma razão pela qual a série e a projeção são
+blocos, e não abas.
+
+⚠️ **O bloco tem ESTADO PRÓPRIO, e não o `DashboardStore`.** O store é provido
+pela Início e morre com ela; uma tela não pode depender do estado de outra para
+mostrar o próprio assunto. O `DashboardService` já é `providedIn: 'root'`, então
+é a mesma rota, não uma rota nova — mas as duas telas a chamam
+independentemente.
+
+⚠️ **A partir daqui, a Início não avisa mais que o patrimônio está parcial.**
+Quem descobre é quem abre Investimentos. Se isso precisar voltar à Início, o
+lugar é o bloco "precisa da sua atenção" — como ITEM, não como card de 627px.
+Não foi feito: exigiria o aviso virar uma das fontes daquele bloco.
+
+**Os quatro estados do bloco do saldo, medidos** (os dois últimos forçados por
+patch de XHR na produção, em 29/08/2026):
+
+| estado | altura | tem carimbo? |
+| --- | --- | --- |
+| com saldo | 184px | sim |
+| sem conta cadastrada | 116px | sim ("Em conta") |
+| **carregando** | **95px** | **não** |
+| **erro** | **116px** | **não** |
+
+É a medição que sustenta o `<h1>` da Início viver na CASCA e não no carimbo do
+bloco: em dois dos quatro estados não existe carimbo nenhum, e a página ficaria
+sem título justamente enquanto carrega.
 
 ### A TESE DA INÍCIO É O SALDO, e o patrimônio NÃO é candidato
 
