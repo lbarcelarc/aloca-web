@@ -61,6 +61,9 @@
         <div>
           <span class="ui-stamp">Fatura de {{ label(data.referenceMonth) }}</span>
           <strong class="ui-figure is-apurado"><app-money [value]="data.total" /></strong>
+          <!-- A CONTENÇÃO, colada no número que ela mede. Ela some sozinha
+               quando a fatura é maior que a dívida: ver o componente. -->
+          <app-containment-rule [part]="data.total" [whole]="debt(current.currentBalance)" />
           <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA — ver `invoiceVsDebt`. -->
           <p class="muted">
             Só o que cai <strong>nesta</strong> fatura — de uma compra em 12x, apenas a parcela do

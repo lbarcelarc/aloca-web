@@ -292,6 +292,11 @@ describe('InvoicesComponent', () => {
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
+  /** O elemento renderizado, para consultar o fio de contenção. */
+  function raiz(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
   /**
    * A COMPARAÇÃO DÍVIDA × FATURA, LIDA NA TELA.
    *
@@ -524,5 +529,52 @@ describe('InvoicesComponent', () => {
       expect(chips).toHaveLength(6);
       expect(new Set(chips).size).toBe(6);
     });
+  });
+
+  /**
+   * O FIO DE CONTENÇÃO — E O CASO EM QUE ELE NÃO PODE EXISTIR.
+   *
+   * O desenho nasceu de uma medição: aos 4,2% o traço tem 16px num telefone e
+   * o rótulo "nesta fatura" tem 73px, 4,4× mais largo que a marca que ele
+   * nomeia. "4%" tem 15px — então a proporção virou a própria legenda.
+   *
+   * O terceiro teste é o que justifica o componente ter lógica: quando a
+   * fatura é MAIOR que a dívida, a contenção é falsa. Isso acontece de
+   * verdade — a dívida deixa de fora as compras anteriores à entrada do cartão
+   * — e a tela já explica em texto. Um traço ali seria número mentindo com
+   * aparência de rigor.
+   */
+  it('fatura pequena dentro da dívida: o fio existe e a porcentagem é a legenda', () => {
+    renderComCartao({ ...CARTAO, currentBalance: '-12000.00' }, invoice({ total: '500.00' }));
+
+    const fio = raiz().querySelector('app-containment-rule .contencao');
+    expect(fio).not.toBeNull();
+    expect(fio?.getAttribute('aria-label')).toContain('4% da dívida');
+    expect(raiz().querySelector('.contencao .pct')?.textContent?.trim()).toBe('4%');
+    // TESTE PELO NEGATIVO: o rótulo de texto que a medição matou não voltou.
+    expect(fio?.textContent).not.toContain('nesta fatura');
+  });
+
+  it('fatura grande dentro da dívida: mesma marca, outra largura', () => {
+    renderComCartao({ ...CARTAO, currentBalance: '-1250.00' }, invoice({ total: '1000.00' }));
+
+    expect(raiz().querySelector('.contencao .pct')?.textContent?.trim()).toBe('80%');
+  });
+
+  it('fatura MAIOR que a dívida: nenhum fio é desenhado', () => {
+    const text = renderComCartao(
+      { ...CARTAO, currentBalance: '-100.00', paidExpense: '100.00' },
+      invoice({ total: '455.00' }),
+    );
+
+    expect(raiz().querySelector('app-containment-rule .contencao')).toBeNull();
+    // A explicação em TEXTO continua: quem some é só o traço.
+    expect(text).toContain('Está maior que a dívida');
+  });
+
+  it('dívida zero: nenhum fio, porque não há do que ser parte', () => {
+    renderComCartao({ ...CARTAO, currentBalance: '0.00' }, invoice({ total: '455.00' }));
+
+    expect(raiz().querySelector('app-containment-rule .contencao')).toBeNull();
   });
 });

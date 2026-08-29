@@ -22,6 +22,7 @@ import { absDecimalText, compareDecimalText } from '../../../shared/format/decim
 import { describeTransactionError } from '../utils/transaction-errors';
 import { requireId, toId } from '../../../shared/format/id';
 import { MoneyComponent } from '../../../shared/components/money.component';
+import { ContainmentRuleComponent } from './containment-rule.component';
 
 /**
  * Faturas do cartão.
@@ -57,6 +58,7 @@ import { MoneyComponent } from '../../../shared/components/money.component';
     DataTableDirective,
     MoneyPipe,
     RouterLink,
+    ContainmentRuleComponent,
   ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',

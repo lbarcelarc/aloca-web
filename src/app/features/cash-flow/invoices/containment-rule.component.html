@@ -1,0 +1,15 @@
+@if (medida(); as m) {
+  <!--
+    `role="img"` com rótulo próprio: para quem lê por leitor de tela, a
+    geometria não diz nada e a frase diz tudo. Sem isto, o traço seria
+    anunciado como dois elementos vazios seguidos de um número solto.
+  -->
+  <div
+    class="contencao"
+    role="img"
+    [attr.aria-label]="'Esta fatura é ' + m.label + ' da dívida no cartão.'"
+  >
+    <span class="trilho"><span class="parte" [style.width.%]="m.percent"></span></span>
+    <span class="ui-figure-inline pct" aria-hidden="true">{{ m.label }}</span>
+  </div>
+}
