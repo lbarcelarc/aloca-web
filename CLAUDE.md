@@ -1016,6 +1016,48 @@ contas devolvia lista vazia, então nenhuma das duas era renderizada. Cada uma
 ganhou o caso que faltava. **Guarda ligada não substitui a passada de tela com
 dado real; ela transforma o que a tela achou em regressão que não volta.**
 
+### O BLOCO DE ATENÇÃO SÓ EXISTE QUANDO TEM O QUE DIZER
+
+O estado vazio gastava **88px** medidos para dizer que não havia nada — 20px de
+título, 21px de frase e 47px de moldura, 13% de um telefone de 667 — e era o
+estado em que o bloco passava a maior parte do tempo. Hoje ele não renderiza.
+
+⚠️ **A CONDIÇÃO NÃO É `items().length > 0`.** É
+`items().length > 0 || partial()`, e a diferença é o caso perigoso: quando
+TODAS as fontes falham não há item — porque não houve verificação —, e com a
+condição óbvia a tela ficaria IDÊNTICA à de quem não tem pendência. Silêncio
+com cara de boa notícia, num bloco que existe para avisar. Nesse caso a frase
+muda para *"Não foi possível conferir se há algo pendente agora"*: dizer "parte
+das verificações" quando nenhuma foi feita é falso.
+
+⚠️ **`partial()` NÃO fala de apuração** — ele diz que uma das fontes DO PRÓPRIO
+BLOCO falhou. A proposta original mandava-o para o rodapé do bloco do mês com
+esse argumento, que era leitura errada da palavra; ele fica dentro do card, com
+o que qualifica.
+
+Os cinco desfechos, medidos na produção em 29/08/2026 (os dois de falha
+forçados por patch de `fetch` — **o app usa o backend de `fetch`, não XHR**,
+e patch só de `XMLHttpRequest` não intercepta nada):
+
+| desfecho | card | altura |
+| --- | --- | --- |
+| nada pendente | **não existe** | 0 |
+| um item | existe | 141px |
+| dois itens | existe | 211px |
+| uma fonte falhou, com item | existe | 197px |
+| **todas as fontes falharam** | **existe, sem item** | 143px |
+
+**O aviso de cobertura do patrimônio NÃO virou item, e o critério é ação.** Os
+três itens do bloco levam a um lugar onde se FAZ alguma coisa: pagar o DARF,
+rever o orçamento, quitar o pendente. "Seu patrimônio está apurado só até 27/08"
+não tem ação: quem publica a série é o Banco Central, e o texto da própria API
+diz que o número sobe sozinho quando as taxas saírem. É contexto. Item sem ação
+ensina a ignorar o bloco, e o valor dele é justamente todo item ser acionável.
+
+**Nada de marcador de contagem na navegação, por ora.** Ele exigiria a casca
+buscar pendências em TODA tela para desenhar um distintivo, e o app já paga
+cold start de até 50s. O ganho é pequeno: a Início é onde se cai ao entrar.
+
 ### O PATRIMÔNIO MORA EM INVESTIMENTOS, e o card saiu da Início
 
 A tela do patrimônio não tinha o patrimônio. Medido com uma posição real: o
@@ -1178,6 +1220,14 @@ alinhamento, sem peso e sem corpo.** `.tabular` traria o peso corrente (500), e
 500 no meio de um parágrafo de 400 faria o número saltar por PESO, que não é o
 que a face diz. Há teste pelo negativo: `font-weight` ou `font-size` nessa
 regra derruba.
+
+⚠️ **`POST /transactions` RESPONDE ARRAY**, mesmo para lançamento simples de
+uma parcela — é a mesma forma do `card-purchase`. O serviço já normaliza
+(`post<Transaction | Transaction[]>` seguido de `Array.isArray`), então o app
+está certo; quem escrever script contra a API direto e ler `resposta.id` recebe
+`undefined` e leva um 400 `"Validation failed (numeric string is expected)"` do
+`ParseIntPipe` na chamada seguinte. Aconteceu aqui, várias vezes, antes de eu
+medir a forma.
 
 ## Formatação de valores — importante
 
