@@ -1,7 +1,22 @@
 <section class="dashboard">
-  <header class="ui-page-header">
-    <h1>Olá, {{ state.displayName() || 'bem-vindo' }}</h1>
-  </header>
+  <!--
+    A TESE DESTA TELA É UM NÚMERO, e por isso ela é a única sem título
+    visível. As outras quatro nomeiam um assunto ("Lançamentos",
+    "Investimentos"); aqui o assunto É o saldo, e o carimbo dele — "Em conta ·
+    saldo disponível" — já faz o papel de rótulo, no lugar onde o rótulo tem
+    que estar: colado no valor que ele nomeia.
+
+    A saudação que ocupava esta linha custava 71px medidos antes do primeiro
+    dado — 10,7% da primeira tela num telefone — e não carregava informação
+    nenhuma: era a única das cinco telas cujo `<h1>` não dizia do que a tela
+    trata.
+
+    O `<h1>` continua existindo para quem navega por cabeçalho, e ele fica
+    AQUI, e não no carimbo do bloco, porque o bloco tem quatro estados
+    (carregando, erro, sem conta, com saldo) e dois deles não têm carimbo — a
+    página ficaria sem título justamente enquanto carrega.
+  -->
+  <h1 class="visually-hidden">Início</h1>
 
   <app-cold-start-notice />
 

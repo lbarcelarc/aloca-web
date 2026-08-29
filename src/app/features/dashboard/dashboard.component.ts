@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AuthState } from '../../state/auth.state';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { AttentionBlockComponent } from './blocks/attention-block.component';
 import { BalanceBlockComponent } from './blocks/balance-block.component';
@@ -45,7 +44,6 @@ import { DashboardStore } from './dashboard.store';
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent {
-  protected readonly state = inject(AuthState);
   protected readonly store = inject(DashboardStore);
 
   constructor() {
