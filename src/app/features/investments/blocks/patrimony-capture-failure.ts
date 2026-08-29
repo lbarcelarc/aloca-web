@@ -12,7 +12,10 @@ import { PatrimonyBasis } from '../../../core/models/patrimony.models';
  *
  * - **409, já capturado**: o mês está gravado e é imutável — o preço
  *   daquele fechamento não é reproduzível, e regravar poria a foto de hoje
- *   no lugar do histórico. A saída é apagar a linha, não tentar de novo.
+ *   no lugar do histórico. A saída é REMOVER o ponto e capturar de novo, e
+ *   desde 29/08/2026 ela tem tela: a API ganhou a remoção do ponto, que era
+ *   a ação que a mensagem de erro mandava fazer e não existia em lugar
+ *   nenhum. Enquanto não existia, esta recusa não tinha o que oferecer.
  * - **400, mês antigo**: só o mês recém-fechado aceita MARKET, porque o
  *   preço disponível é o de hoje. A saída é trocar o mês.
  * - **backfill recusado**: não é limitação temporária. A saída é usar
@@ -29,8 +32,8 @@ import { PatrimonyBasis } from '../../../core/models/patrimony.models';
 export interface CaptureFailure {
   /** Texto vindo da API. Vazio só se a API não mandar mensagem. */
   message: string;
-  /** O que oferecer: trocar o mês, usar a base de custo, ou nada. */
-  action: 'change-month' | 'use-cost' | 'none';
+  /** O que oferecer: trocar o mês, usar a base de custo, remover o ponto, ou nada. */
+  action: 'change-month' | 'use-cost' | 'remove-point' | 'none';
   kind: 'already-captured' | 'old-month' | 'backfill-refused' | 'unknown';
 }
 
@@ -48,9 +51,11 @@ export function captureFailure(error: HttpErrorResponse, basis: PatrimonyBasis):
   if (error.status === 409) {
     return {
       message: message || 'Este mês já foi capturado a mercado e não pode ser regravado.',
-      // Nada a oferecer: regravar é justamente o que a API recusa, e o
-      // conserto (apagar a linha) não tem tela.
-      action: 'none',
+      // Regravar segue sendo o que a API recusa — e está certo, porque
+      // regravar poria a foto de hoje no lugar do histórico. O que a tela
+      // oferece é a OUTRA operação: descartar o ponto e capturar de novo,
+      // que é ato deliberado e não uma regravação disfarçada.
+      action: 'remove-point',
       kind: 'already-captured',
     };
   }

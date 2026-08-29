@@ -107,11 +107,75 @@ export class PatrimonySeriesComponent {
    * inteiro.
    */
   protected readonly captureMonth = signal(currentMonth());
+
+  /**
+   * Confirmação antes de remover, e ela não é cerimônia: em MARKET, fora do
+   * mês recém-fechado, remover é PERDA DEFINITIVA — não há backfill e o preço
+   * daquele fechamento não volta. O texto da consequência vem da API, que é
+   * quem sabe se o ponto é recapturável.
+   */
+  protected readonly removing = signal(false);
+  protected readonly removed = signal('');
   protected readonly label = monthLabel;
 
-  /** O rótulo viaja com o dado: sai do primeiro ponto, não de constante daqui. */
+  /**
+   * `answers` é da SÉRIE: é o rótulo da base, igual em todos os pontos. Sai
+   * do primeiro porque qualquer um serviria — e se um dia não servirem, o
+   * `answersDisagree` abaixo denuncia em vez de o primeiro vencer calado.
+   */
   protected readonly answers = computed(() => this.snapshots()[0]?.answers ?? '');
-  protected readonly doesNotAnswer = computed(() => this.snapshots()[0]?.doesNotAnswer ?? '');
+
+  /**
+   * Salvaguarda: se os pontos discordarem do rótulo da base, isso é defeito
+   * e precisa aparecer. Tomar o primeiro sem conferir é exatamente o hábito
+   * que fez o `doesNotAnswer` mentir por sete meses.
+   */
+  protected readonly answersDisagree = computed(
+    () => new Set(this.snapshots().map((s) => s.answers)).size > 1,
+  );
+
+  /**
+   * O QUALIFICADOR FICA COLADO NO VALOR QUE ELE QUALIFICA.
+   *
+   * `doesNotAnswer` é DO PONTO desde que a API passou a derivá-lo do conteúdo
+   * de cada mês. A legenda do gráfico mostrava o do PRIMEIRO ponto e o
+   * declarava sobre a série inteira — uma frase que valia para um mês
+   * afirmada sobre todos, e ela erra nos dois sentidos: esconde as posições a
+   * custo dos meses que as têm, e inventa posições a custo nos meses limpos.
+   *
+   * O desenho que substituiu isso tem três lugares, nenhum atrás de hover:
+   *
+   * - a frase de cada mês vai na LINHA daquele mês, na tabela;
+   * - o topo passa a dizer algo verdadeiro da SÉRIE (quantos meses não são
+   *   inteiramente a preço), que é afirmação derivada de todos os pontos e
+   *   não a frase de um deles promovida;
+   * - o último ponto, que é o que se lê como "agora", mostra a frase dele
+   *   por extenso, rotulada como sendo daquele mês.
+   *
+   * Tooltip foi descartado: a restrição é que a curva não ESCONDA que parte
+   * do patrimônio é a custo, e o que só aparece no hover está escondido.
+   * "A frase do pior ponto no topo" também: continua sendo a frase de um
+   * ponto valendo por todos, e sobre um mês limpo ela é tão falsa quanto a
+   * do primeiro.
+   */
+  protected readonly monthsNotFullyPriced = computed(() =>
+    // SÓ em MARKET. Numa série a custo, "posição a custo" é o estado normal
+    // e não uma ressalva: `answers` já diz que a base inteira é o que foi
+    // pago. Alertar ali seria ruído em cima do rótulo que já está certo — e
+    // aviso que aparece sempre é aviso que se aprende a ignorar.
+    this.basis() === 'MARKET'
+      ? this.snapshots().filter((s) => s.composition?.positionsAtCost > 0)
+          .length
+      : 0,
+  );
+
+  /** A cotação mais VELHA da série inteira, que é a que define a idade dela. */
+  protected readonly oldestPriceAsOf = computed(() => {
+    const dates = this.snapshots()
+      .map((s) => s.composition?.priceAsOf)
+      .filter((date): date is string => Boolean(date));
+    return dates.length === 0 ? null : dates.sort()[0];
+  });
 
   /**
    * A série a mercado é MAIS CURTA que a de custo, e isso é o estado
@@ -137,6 +201,20 @@ export class PatrimonySeriesComponent {
 
   protected readonly latest = computed(() => this.snapshots().at(-1) ?? null);
 
+  /** Rótulo curto da valorização, para a coluna da tabela. */
+  protected valuationLabel(valuation: string | undefined): string {
+    switch (valuation) {
+      case 'MARKET':
+        return 'a preço';
+      case 'MODEL':
+        return 'a modelo';
+      case 'MISTA':
+        return 'mista';
+      default:
+        return 'a custo';
+    }
+  }
+
   constructor() {
     this.load();
   }
@@ -151,6 +229,34 @@ export class PatrimonySeriesComponent {
     this.basis.set(basis);
     this.stale.set('');
     this.load();
+  }
+
+  /**
+   * Descarta o ponto do mês escolhido para poder capturá-lo de novo.
+   *
+   * NÃO é regravar: regravar poria a foto de hoje no lugar do histórico em
+   * silêncio, e é o que a API recusa com razão. Descartar é ato deliberado, e
+   * a resposta traz o valor removido — o único registro que resta dele.
+   */
+  protected removePoint(): void {
+    if (this.removing()) return;
+    this.removing.set(true);
+    this.captureError.set(null);
+
+    this.service.remove(this.captureMonth(), this.basis()).subscribe({
+      next: (result) => {
+        this.removing.set(false);
+        this.removed.set(
+          `Ponto de ${this.label(this.captureMonth())} removido (valia ` +
+            `${result.removed.total}). ${result.consequence}`,
+        );
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.removing.set(false);
+        this.captureError.set(captureFailure(error, this.basis()));
+      },
+    });
   }
 
   protected load(): void {

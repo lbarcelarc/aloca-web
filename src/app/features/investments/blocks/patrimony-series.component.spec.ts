@@ -3,10 +3,27 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
-import { PatrimonySnapshot } from '../../../core/models/patrimony.models';
+import { PatrimonySnapshot, SnapshotClassValue } from '../../../core/models/patrimony.models';
 import { PatrimonySeriesComponent } from './patrimony-series.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
+
+/**
+ * As frases são as que a API manda HOJE, copiadas de `BASIS_LABELS` e de
+ * `doesNotAnswerFor` no `aloca-api`. Estavam congeladas numa versão que a API
+ * deixou de mandar quando `doesNotAnswer` passou a ser derivado do conteúdo de
+ * cada ponto — a fixture seguia verde descrevendo um texto que não existe
+ * mais, que é teste passando sobre contrato que mudou.
+ *
+ * `composition` não é enfeite: é o que faz o componente saber quais meses têm
+ * posição sem cotação, e a legenda da série é derivada dela.
+ */
+function classe(
+  assetClass: SnapshotClassValue['assetClass'],
+  value: string,
+): SnapshotClassValue {
+  return { assetClass, value, valuation: 'COST', pricedPositions: 0, positionsAtCost: 0 };
+}
 
 function snapshot(month: string, acao: string, total: string): PatrimonySnapshot {
   return {
@@ -14,15 +31,21 @@ function snapshot(month: string, acao: string, total: string): PatrimonySnapshot
     basis: 'COST',
     answers: 'Quanto eu aportei ao longo do tempo',
     doesNotAnswer:
-      'Quanto meu patrimônio rendeu — isso exige preço de mercado (basis MARKET), que o sistema ainda não tem',
+      'Quanto meu patrimônio rendeu — isso exige preço de mercado (basis MARKET), que só existe a partir do primeiro fechamento capturado',
     cutoffDate: `${month}-31`,
     total,
     byClass: [
-      { assetClass: 'ACAO', value: acao },
-      { assetClass: 'BDR', value: '0.00' },
-      { assetClass: 'CRIPTO', value: '0.00' },
-      { assetClass: 'RENDA_FIXA', value: '0.00' },
+      classe('ACAO', acao),
+      classe('BDR', '0.00'),
+      classe('CRIPTO', '0.00'),
+      classe('RENDA_FIXA', '0.00'),
     ],
+    composition: {
+      valuation: 'COST',
+      pricedPositions: 0,
+      positionsAtCost: 1,
+      priceAsOf: null,
+    },
     capturedAt: '2026-08-01T03:00:00.000Z',
   };
 }
@@ -75,8 +98,20 @@ describe('PatrimonySeriesComponent', () => {
   it('explica por que o total difere do da Início, em vez de esconder', () => {
     const text = render([snapshot('2026-01', '10000.00', '10000.00')]);
 
-    expect(text).toContain('base mista');
-    expect(text).toContain('patrimônio a custo');
+    // A divergência continua dita; o que mudou é a RAZÃO. Era "a Início soma
+    // base mista", e desde a cotação de ação ela declara a composição dela —
+    // a diferença que sobra é de DATA (estado de hoje contra fechamento do
+    // mês), não de base não declarada.
+    expect(text).toContain('O total da tela de Início pode diferir');
+    expect(text).toContain('o ponto é o fechamento do mês');
+  });
+
+  it('série a CUSTO não ganha alerta de posição a custo', () => {
+    const text = render([snapshot('2026-01', '10000.00', '10000.00')]);
+
+    // Numa série a custo isso é o estado NORMAL, e `answers` já o declara.
+    // Aviso que aparece sempre é aviso que se aprende a ignorar.
+    expect(text).not.toContain('mês(es) desta série têm posição SEM cotação');
   });
 
   it('sem série, oferece a reconstrução e diz que não há disparo automático', () => {
@@ -159,11 +194,33 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
   let fixture: ComponentFixture<PatrimonySeriesComponent>;
   let http: HttpTestingController;
 
+  /** Ponto a mercado INTEIRAMENTE cotado: a frase derivada não fala em custo. */
   const mercado = (month: string, total: string): PatrimonySnapshot => ({
     ...snapshot(month, total, total),
     basis: 'MARKET',
-    answers: 'Quanto meu patrimônio valia no fechamento do mês',
-    doesNotAnswer: 'Quanto eu aportei, e nada antes do primeiro fechamento capturado',
+    answers:
+      'Quanto meu patrimônio valia no fechamento do mês — ações a preço de mercado, renda fixa a modelo',
+    doesNotAnswer:
+      'Quanto eu aportei (para isso, a série a custo, basis COST) e nada antes do primeiro fechamento capturado: não há backfill de MARKET; o preço mais antigo usado é de 2026-09-14, que pode não ser o do fechamento do mês.',
+    composition: {
+      valuation: 'MARKET',
+      pricedPositions: 2,
+      positionsAtCost: 0,
+      priceAsOf: '2026-09-14',
+    },
+  });
+
+  /** Ponto a mercado com parte a CUSTO — o caso que a legenda única escondia. */
+  const mercadoMisto = (month: string, total: string): PatrimonySnapshot => ({
+    ...mercado(month, total),
+    doesNotAnswer:
+      'Quanto eu aportei (para isso, a série a custo, basis COST) e nada antes do primeiro fechamento capturado: não há backfill de MARKET; 2 posição(ões) sem cotação entrou(aram) pelo CUSTO, então esta parte do total não é preço de mercado; o preço mais antigo usado é de 2026-09-14, que pode não ser o do fechamento do mês.',
+    composition: {
+      valuation: 'MISTA',
+      pricedPositions: 1,
+      positionsAtCost: 2,
+      priceAsOf: '2026-09-14',
+    },
   });
 
   beforeEach(() => {
@@ -252,5 +309,53 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
 
     expect(text).toContain('não é reconstruível');
     expect(text).toContain('Gravar o mês fechado');
+  });
+
+  /**
+   * O DEFEITO QUE ESTE BLOCO EXISTE PARA IMPEDIR: a legenda do gráfico saía de
+   * `snapshots()[0]` e valia por todos os meses. Com `doesNotAnswer` derivado
+   * por ponto na API, ela mentia nos DOIS sentidos — escondia as posições a
+   * custo dos meses que as tinham, e as inventava nos meses limpos.
+   */
+  describe('o qualificador fica colado no valor que ele qualifica', () => {
+    const MISTO = [mercado('2026-01', '1000.00'), mercadoMisto('2026-02', '2000.00')];
+
+    it('a frase do PRIMEIRO ponto não vira legenda da série', () => {
+      fixture.detectChanges();
+      flush(COST, MISTO);
+      setBasis('MARKET');
+      const text = flush(COST, MISTO);
+
+      // O ponto 1 é limpo; a série tem um mês com 2 posições sem cotação. A
+      // frase dele não pode ser o que se lê sobre o gráfico inteiro.
+      const legenda = text.slice(0, text.indexOf('Janeiro'));
+      expect(legenda).not.toContain('não há backfill de MARKET');
+    });
+
+    it('a série declara QUANTOS meses têm posição a custo', () => {
+      fixture.detectChanges();
+      flush(COST, MISTO);
+      setBasis('MARKET');
+      const text = flush(COST, MISTO);
+
+      // Afirmação derivada de TODOS os pontos, não a frase de um promovida.
+      expect(text).toContain('1 de 2 mês(es)');
+      expect(text).toContain('preço mais antigo usado na série é de 2026-09-14');
+    });
+
+    it('cada mês carrega a valorização DELE, na linha dele', () => {
+      fixture.detectChanges();
+      flush(COST, MISTO);
+      setBasis('MARKET');
+      const text = flush(COST, MISTO);
+
+      const janeiro = text.slice(text.indexOf('Janeiro'), text.indexOf('Fevereiro'));
+      const fevereiro = text.slice(text.indexOf('Fevereiro'));
+
+      expect(janeiro).toContain('a preço');
+      expect(janeiro).not.toContain('sem cotação');
+      expect(fevereiro).toContain('mista');
+      expect(fevereiro).toContain('2 sem cotação');
+    });
   });
 });

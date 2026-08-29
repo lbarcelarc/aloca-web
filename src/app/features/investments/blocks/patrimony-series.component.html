@@ -94,7 +94,24 @@
       @if (failure.action === 'change-month') {
         <span class="muted">Escolha outro mês acima e grave de novo.</span>
       }
+      <!-- A saída que a própria mensagem da API manda seguir. Antes de a
+           remoção existir, esta recusa não tinha o que oferecer. -->
+      @if (failure.action === 'remove-point') {
+        <button
+          type="button"
+          appButton="ghost"
+          size="sm"
+          [disabled]="removing()"
+          (click)="removePoint()"
+        >
+          {{ removing() ? 'Removendo…' : 'Descartar o ponto e capturar de novo' }}
+        </button>
+      }
     </p>
+  }
+
+  @if (removed(); as done) {
+    <p class="ui-alert" role="status">{{ done }}</p>
   }
 
   @if (loading()) {
@@ -128,8 +145,41 @@
     <p class="basis">
       <span class="ui-stamp">O que este gráfico responde</span>
       <strong>{{ answers() }}</strong>
-      <span class="muted">Não responde: {{ doesNotAnswer() }}</span>
+      <!-- O `doesNotAnswer` NÃO vem mais para cá. Ele é do PONTO desde que a
+           API passou a derivá-lo do conteúdo de cada mês, e mostrar o do
+           primeiro aqui declarava sobre a série inteira uma frase que valia
+           para um mês só. O qualificador de cada mês está na linha dele, na
+           tabela; o desta linha é o que vale para a SÉRIE. -->
+      <span class="muted">
+        Não responde: quanto rendeu — para isso é preciso separar o que foi
+        aportado do que valorizou.
+      </span>
     </p>
+
+    <!-- Defeito, não estado: pontos da mesma série discordando do rótulo da
+         base significa que duas bases entraram na mesma consulta. -->
+    @if (answersDisagree()) {
+      <p class="ui-alert" role="alert">
+        Os meses desta série discordam sobre a base do número. Isso não deveria
+        acontecer e o gráfico pode estar emendando bases diferentes — recarregue
+        antes de tirar conclusão da curva.
+      </p>
+    }
+
+    <!-- A COMPOSIÇÃO DA SÉRIE, derivada de TODOS os pontos — não a frase de um
+         deles promovida a legenda. A restrição é que a curva não esconda que
+         parte do patrimônio é a custo, e o que só aparece no hover está
+         escondido. -->
+    @if (monthsNotFullyPriced() > 0) {
+      <p class="ui-alert" role="status">
+        {{ monthsNotFullyPriced() }} de {{ snapshots().length }} mês(es) desta
+        série têm posição SEM cotação, que entrou pelo custo — essa parte da
+        curva não é preço de mercado. A coluna “Valorização” diz quais.
+        @if (oldestPriceAsOf(); as oldest) {
+          O preço mais antigo usado na série é de {{ oldest }}.
+        }
+      </p>
+    }
 
     <!-- A SÉRIE A MERCADO É MAIS CURTA, E ISSO É O ESTADO CORRETO. A de
          custo é reconstruível do ledger inteiro; a de mercado só é
@@ -165,6 +215,9 @@
             <th class="numeric">{{ item.label }}</th>
           }
           <th class="numeric">Total</th>
+          <!-- COLADO NO VALOR QUE QUALIFICA: a valorização de cada mês na
+               linha daquele mês, não uma legenda única no topo. -->
+          <th>Valorização</th>
         </tr>
       </thead>
       <tbody>
@@ -175,6 +228,17 @@
               <td class="numeric">{{ entry.value | money }}</td>
             }
             <td class="numeric total">{{ snapshot.total | money }}</td>
+            <td>
+              {{ valuationLabel(snapshot.composition?.valuation) }}
+              @if (snapshot.composition?.positionsAtCost) {
+                <span class="muted">
+                  · {{ snapshot.composition.positionsAtCost }} sem cotação
+                </span>
+              }
+              @if (snapshot.composition?.priceAsOf; as asOf) {
+                <span class="muted">· preço de {{ asOf }}</span>
+              }
+            </td>
           </tr>
         }
       </tbody>
@@ -182,12 +246,18 @@
 
     <!-- A DIVERGÊNCIA CONTRA A INÍCIO, dita em vez de escondida. -->
     @if (latest(); as last) {
+      <!-- A frase DO ÚLTIMO PONTO, rotulada como sendo dele — é o mês que se
+           lê como "agora". Vem da API por extenso; a tela não a reescreve. -->
       <p class="note muted">
-        O último ponto (<span class="ui-figure-inline">{{ last.total | money }}</span
-        >) é <strong>patrimônio a custo</strong>: o que foi pago, sem cotação. O total da tela de
-        Início costuma diferir porque ele soma posições a custo com renda fixa a valor de hoje — é
-        uma base mista, e nenhum dos dois está errado. Enquanto não houver preço de mercado no
-        sistema, a série mede aporte, não rendimento.
+        <span class="ui-stamp">O que o mês de {{ label(last.referenceMonth.slice(0, 7)) }} não responde</span>
+        {{ last.doesNotAnswer }}
+      </p>
+
+      <p class="note muted">
+        O total da tela de Início pode diferir do último ponto
+        (<span class="ui-figure-inline">{{ last.total | money }}</span>): a Início mostra o estado de
+        hoje, e o ponto é o fechamento do mês. As duas bases estão declaradas em cada lugar, e
+        nenhuma das duas está errada.
       </p>
     }
   }

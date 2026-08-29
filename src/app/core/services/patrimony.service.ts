@@ -7,6 +7,7 @@ import {
   CaptureSnapshotResult,
   PatrimonyBasis,
   PatrimonySnapshot,
+  RemoveSnapshotResult,
 } from '../models/patrimony.models';
 
 /**
@@ -66,5 +67,22 @@ export class PatrimonyService {
    */
   backfill(): Observable<BackfillResult> {
     return this.http.post<BackfillResult>(`${this.url}/backfill`, {});
+  }
+
+  /**
+   * Remove o ponto de um mês.
+   *
+   * É a saída do 409 de MARKET, que manda descartar a linha antes de
+   * capturar de novo — instrução que até 29/08/2026 não tinha como ser
+   * seguida por tela nenhuma.
+   *
+   * A resposta traz o ponto REMOVIDO, e não é redundância: em MARKET ela é o
+   * único registro que resta de um número que não se reproduz.
+   */
+  remove(month: string, basis: PatrimonyBasis): Observable<RemoveSnapshotResult> {
+    return this.http.delete<RemoveSnapshotResult>(
+      `${this.url}/${month}`,
+      { params: { basis } },
+    );
   }
 }

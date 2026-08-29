@@ -25,13 +25,19 @@ const SEM_BACKFILL =
  * - backfill recusado: usar a base de custo.
  */
 describe('captureFailure / backfillFailure', () => {
-  it('409 é "já capturado", e não oferece regravar', () => {
-    const failure = captureFailure(erro(409, JA_CAPTURADO), 'MARKET');
+  it('409 é "já capturado", e oferece DESCARTAR — não regravar', () => {
+    const failure = captureFailure(
+      new HttpErrorResponse({ status: 409, error: { message: 'já capturado' } }),
+      'MARKET',
+    );
 
     expect(failure.kind).toBe('already-captured');
-    // Oferecer "tentar de novo" seria oferecer justamente o que a API
-    // recusa, e por uma razão que não vai mudar tentando.
-    expect(failure.action).toBe('none');
+    // Regravar segue sendo o que a API recusa, e por uma razão que não muda
+    // tentando: poria a foto de hoje no lugar do histórico. O que a tela
+    // oferece é a OUTRA operação — descartar o ponto, que é ato deliberado.
+    // Antes de a remoção existir na API, esta recusa não tinha o que
+    // oferecer, e o `none` daqui era a ausência de tela, não uma decisão.
+    expect(failure.action).toBe('remove-point');
   });
 
   it('400 de mês antigo manda TROCAR O MÊS', () => {
