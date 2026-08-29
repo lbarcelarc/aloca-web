@@ -1013,6 +1013,64 @@ contas devolvia lista vazia, então nenhuma das duas era renderizada. Cada uma
 ganhou o caso que faltava. **Guarda ligada não substitui a passada de tela com
 dado real; ela transforma o que a tela achou em regressão que não volta.**
 
+### A SUPERFÍCIE É UMA SÓ, e o acolchoamento é inalcançável de fora
+
+O app tinha **dois cartões**: o `<app-card>` (60 usos) e um `section.block`
+repetido em seis componentes. O resultado, medido na produção, eram **três
+acolchoamentos na mesma coluna da Início** — 20/24 no patrimônio, 17,6/22,4 no
+mês e na atenção, e **ZERO no saldo**, que tinha `class="block"` sem regra
+nenhuma em lugar nenhum: o primeiro número do app renderizava sem borda, sem
+fundo e sem raio.
+
+Hoje o cartão é `<app-card>`, e **isso é garantia estrutural, medida**: um pai
+que escreve `.ui-card { padding: 99px }` ou `app-card .ui-card { … }` não
+alcança nada (computa `''`), porque o atributo de encapsulamento não casa com
+seletor de fora. Só `app-card { padding }` pega — e isso é acolchoamento EM
+VOLTA do cartão, propriedade de outro elemento. É a mesma garantia registrada
+como o caminho certo para o posto do número, disponível aqui de graça porque o
+componente já existia.
+
+**Realce é do cartão, não da tela.** O ladrilho "você precisa pagar" do Fiscal
+desenhava borda e fundo próprios; virou `tone="primary"` na superfície
+compartilhada. Quem precisar de um cartão diferente pede um tom, não refaz a
+caixa — refazer a caixa é literalmente o que criou o segundo cartão.
+
+⚠️ **`card-guard.ts` cobra a AUSÊNCIA**, que é o que seletor nenhum pega:
+alguém construir a própria caixa. Roda sobre DOM renderizado, em oito specs,
+com três isenções **estruturais**, sem lista a manter:
+
+1. **Elemento dentro de OUTRO componente** — cada spec responde pelo próprio
+   DOM. Sem isto, o spec de uma tela acusaria o cartão do `<app-modal>` e o
+   botão do `<app-month-picker>` que ela apenas usa.
+2. **Controle de formulário** — `input`/`select`/`textarea`/`button` têm
+   fundo, borda e raio por natureza.
+3. **`role` de `alert`, `status` ou `note`** — caixa de recado não é
+   superfície; o aviso vermelho do resgate irreversível é o caso concreto.
+
+### A GRADE DE 4 SOBREVIVEU À OUTRA ESCALA, e o motivo não é limpeza
+
+Medido numa tela da Início antes da migração: **9 valores distintos na grade
+(41 ocorrências) e 9 valores distintos FORA dela (27 ocorrências)**. Os de fora
+— `0,15 · 0,35 · 0,6 · 0,85 · 1,1 · 1,4 rem` — formavam uma segunda escala
+coerente, com passos de ~0,25rem.
+
+A pergunta certa não era qual é mais limpa, e sim **se a escala à mão resolvia
+algo que a grade não resolve**. Resposta medida: não. Ela tem o MESMO passo, só
+deslocado 0,1rem — não é mais fina e não distingue mais casos. O que ela fazia
+era impedir que dois arquivos concordassem sem se copiarem. Custo de eliminá-la,
+medido nos cartões: **3 a 8px por cartão**.
+
+`spacing-grid.spec` recusa o resto, com **três isenções que não são
+espaçamento** e estão comentadas no código: `-1px` (recorte do
+`visually-hidden`), `≤2px` (espessura de fio) e o que está dentro de `calc()`
+(o `+5px` é a ALTURA do fio duplo).
+
+⚠️ **A varredura enxerga `px` e `rem`, e mais nada.** Medido depois da
+migração, a tela ainda mostra dois valores fora da grade, e nenhum é nosso:
+13px é o `calc()` do fio (isenção declarada) e **15px é a margem padrão do
+NAVEGADOR no `<ul>`** — `1em` sobre um corpo de 15px. Zerar espaçamento de
+agente de usuário é decisão de sistema, não conserto, e não foi feita.
+
 ### A face é do SLOT QUE CARREGA UM VALOR
 
 Regra única, que fechou as duas decisões que estavam em aberto:
