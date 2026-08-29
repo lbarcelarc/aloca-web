@@ -1,29 +1,53 @@
-<app-card title="Precisa da sua atenção">
-  @if (loading()) {
-    <p class="muted">Conferindo…</p>
-  } @else if (items().length === 0) {
-    <p class="muted nothing">
-      Nada pendente agora — sem DARF a pagar, orçamento dentro do limite e nenhum lançamento
-      esperando.
-    </p>
-  } @else {
-    <ul>
-      @for (item of items(); track item.key) {
-        <li [class]="item.kind">
-          <span class="text">
-            <strong>{{ item.text }}</strong>
-            <span class="detail">{{ item.detail }}</span>
-          </span>
-          <a [routerLink]="item.link" [queryParams]="item.queryParams ?? {}">Ver</a>
-        </li>
-      }
-    </ul>
-  }
+<!--
+  O CARD SÓ EXISTE QUANDO TEM O QUE DIZER.
 
-  @if (partial()) {
-    <p class="muted partial">
-      Parte das verificações não pôde ser feita agora.
-      <button type="button" appButton="ghost" size="sm" (click)="retry()">Tentar de novo</button>
-    </p>
-  }
-</app-card>
+  Medido na produção: o estado vazio gastava 88px para dizer que não havia
+  nada — 20px de título, 21px de frase e 47px de moldura. Num telefone de
+  667px isso é 13% da tela ocupados por uma ausência, e o bloco passava a
+  maior parte do tempo nesse estado.
+
+  ⚠️ `partial()` ENTRA NA CONDIÇÃO, e essa é a parte que não pode ser
+  esquecida: ele não fala de pendência, fala de VERIFICAÇÃO — uma das fontes
+  do próprio bloco falhou. Se a condição fosse só `items().length > 0`, o caso
+  em que TODAS as fontes falham (nenhum item, e nada verificado) não
+  renderizaria nada, e a tela ficaria idêntica a "nada pendente". Silêncio que
+  parece boa notícia é o pior desfecho possível para este bloco.
+
+  Enquanto carrega também não aparece: um card que surge e some faz a página
+  saltar, e "Conferindo…" não é informação — é a ausência dela, com moldura.
+-->
+@if (items().length > 0 || partial()) {
+  <app-card title="Precisa da sua atenção">
+    @if (items().length > 0) {
+      <ul>
+        @for (item of items(); track item.key) {
+          <li [class]="item.kind">
+            <span class="text">
+              <strong>{{ item.text }}</strong>
+              <span class="detail">{{ item.detail }}</span>
+            </span>
+            <a [routerLink]="item.link" [queryParams]="item.queryParams ?? {}">Ver</a>
+          </li>
+        }
+      </ul>
+    }
+
+    <!--
+      FICA DENTRO DO CARD, colado no que ele qualifica. A proposta anterior
+      era mandá-lo para o rodapé do bloco do mês, com o argumento de que ele
+      "fala sobre a apuração" — leitura errada do código: ele fala sobre as
+      verificações DESTE bloco. Separá-lo daqui repetiria o defeito que o
+      patrimônio acabou de resolver, de qualificador longe do valor.
+    -->
+    @if (partial()) {
+      <p class="muted partial" [class.is-only]="items().length === 0">
+        @if (items().length === 0) {
+          Não foi possível conferir se há algo pendente agora.
+        } @else {
+          Parte das verificações não pôde ser feita agora.
+        }
+        <button type="button" appButton="ghost" size="sm" (click)="retry()">Tentar de novo</button>
+      </p>
+    }
+  </app-card>
+}

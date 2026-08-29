@@ -52,18 +52,24 @@ describe('AttentionBlockComponent', () => {
     budgets?: Record<string, unknown>[];
     pending?: Record<string, unknown>[];
     failSummary?: boolean;
+    falharTudo?: boolean;
   }): HTMLElement {
     store.loadAll();
     const summary = http.expectOne(`${environment.apiUrl}/dashboard/summary`);
-    if (options.failSummary) {
+    if (options.failSummary || options.falharTudo) {
       summary.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
     } else {
       summary.flush(options.summary ?? SUMMARY);
     }
-    http.expectOne((r) => r.url === `${environment.apiUrl}/budgets`).flush(options.budgets ?? []);
-    http
-      .expectOne((r) => r.url === `${environment.apiUrl}/transactions`)
-      .flush(options.pending ?? []);
+    const budgets = http.expectOne((r) => r.url === `${environment.apiUrl}/budgets`);
+    const pending = http.expectOne((r) => r.url === `${environment.apiUrl}/transactions`);
+    if (options.falharTudo) {
+      budgets.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
+      pending.error(new ProgressEvent('error'), { status: 500, statusText: 'erro' });
+    } else {
+      budgets.flush(options.budgets ?? []);
+      pending.flush(options.pending ?? []);
+    }
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -136,24 +142,55 @@ describe('AttentionBlockComponent', () => {
     expect(content).not.toContain('R$ 1.500,00');
   });
 
-  it('diz que não há nada pendente quando não há', () => {
-    const content = text(
-      load({
-        summary: {
-          ...SUMMARY,
-          taxLastMonth: { ...SUMMARY.taxLastMonth, totalTaxDueViaDarf: '0.00' },
-        },
-      }),
-    );
+  /**
+   * O CARD SÓ EXISTE QUANDO TEM O QUE DIZER.
+   *
+   * Antes, o estado vazio gastava 88px medidos para dizer que não havia nada —
+   * 20px de título, 21px de frase e 47px de moldura, num telefone de 667. E
+   * era o estado em que o bloco passava a maior parte do tempo.
+   */
+  it('sem nada pendente: o card NÃO existe', () => {
+    const raiz = load({
+      summary: {
+        ...SUMMARY,
+        taxLastMonth: { ...SUMMARY.taxLastMonth, totalTaxDueViaDarf: '0.00' },
+      },
+    });
 
-    expect(content).toContain('Nada pendente agora');
+    expect(raiz.querySelector('.ui-card')).toBeNull();
+    expect(text(raiz).trim()).toBe('');
   });
 
   it('mostra o que conseguiu e avisa quando uma fonte falhou', () => {
-    const content = text(load({ failSummary: true, budgets: [BUDGET_ESTOURADO] }));
+    const raiz = load({ failSummary: true, budgets: [BUDGET_ESTOURADO] });
 
     // O orçamento carregou; o resumo não. O bloco não fica em branco.
-    expect(content).toContain('Orçamento de Mercado estourado');
-    expect(content).toContain('Parte das verificações não pôde ser feita agora');
+    expect(text(raiz)).toContain('Orçamento de Mercado estourado');
+    expect(text(raiz)).toContain('Parte das verificações não pôde ser feita agora');
+    expect(raiz.querySelector('.ui-card')).not.toBeNull();
+  });
+
+  /**
+   * O CASO QUE A CONDIÇÃO ÓBVIA APAGARIA, e a razão de `partial()` entrar nela.
+   *
+   * Nenhuma fonte respondeu: não há item porque não houve verificação. Se a
+   * condição fosse só `items().length > 0`, esta tela ficaria IDÊNTICA à de
+   * quem não tem nada pendente — silêncio com cara de boa notícia, que é o
+   * pior desfecho possível para um bloco que existe para avisar.
+   */
+  it('todas as fontes falharam: o card existe e NÃO deixa parecer que está tudo certo', () => {
+    const raiz = load({ falharTudo: true });
+
+    expect(raiz.querySelector('.ui-card')).not.toBeNull();
+    expect(text(raiz)).toContain('Não foi possível conferir');
+    expect(text(raiz)).not.toContain('Nada pendente');
+    expect(raiz.querySelector('button')?.textContent).toContain('Tentar de novo');
+  });
+
+  it('enquanto carrega, o card não aparece — nada de card que surge e some', () => {
+    store.loadAll();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.ui-card')).toBeNull();
   });
 });
