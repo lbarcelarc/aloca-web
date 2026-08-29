@@ -1016,6 +1016,49 @@ contas devolvia lista vazia, então nenhuma das duas era renderizada. Cada uma
 ganhou o caso que faltava. **Guarda ligada não substitui a passada de tela com
 dado real; ela transforma o que a tela achou em regressão que não volta.**
 
+### O FIO DE CONTENÇÃO, e a proporção como única legenda
+
+Quanto da dívida é esta fatura, desenhado sob o número da fatura: a largura
+total do trilho vale a DÍVIDA, o traço interno vale a fatura, e a porcentagem
+na ponta é a legenda.
+
+**O rótulo de texto morreu de medição.** Com dívida de R$ 12.000,00 e fatura de
+R$ 500,00 (4,2%), o traço tem 15px no telefone e 25px no desktop, e "nesta
+fatura" tem **73px** — 4,4× e 2,8× mais largo que a marca que nomeia. "4%" tem
+18px. Medido depois da troca: a razão rótulo/traço caiu de 4,4 para **1,20** no
+telefone e para **0,72** no desktop.
+
+**Um dispositivo, não dois.** O diagnóstico previa fio ligando os dois números
+no desktop e barra sob a fatura no telefone. Virou um só, sob a fatura nas duas
+larguras: fio atravessando a calha do grid quebra quando as colunas empilham
+(abaixo de 40rem), e seriam duas geometrias para manter dizendo a mesma coisa.
+
+⚠️ **QUANDO A FATURA É MAIOR QUE A DÍVIDA, NADA É DESENHADO.** A contenção
+seria falsa, e o caso é real: a dívida deixa de fora as compras anteriores à
+entrada do cartão. Medido na produção com dívida de R$ 0,00 e fatura de
+R$ 455,00 — o fio some e a explicação em texto permanece. Também não se desenha
+com dívida zero nem com negativo. Há teste para os três.
+
+**A razão é `BigInt` sobre os centavos.** Dinheiro não vira `number` em ponto
+nenhum: as strings viram dígitos, a divisão é inteira e exata, e só o RESULTADO
+— porcentagem, que é geometria e rótulo — é número. Teste com valor acima de
+2^53 prova isso.
+
+**As pontas do traço são cota de desenho técnico, não barra de progresso:**
+progresso vai de vazio a cheio no tempo; isto é uma razão entre dois números do
+mesmo instante. E sem cor semântica — nem positivo, nem negativo, nem aviso: os
+neutros de borda, mesma escolha da nota de evento corporativo, que agrupa sem
+classificar.
+
+⚠️ **O CARD DE INVESTIMENTOS É MAIS EXPLICAÇÃO DO QUE NÚMERO.** Medido em
+29/08/2026 com uma classe de ativo: 403px, dos quais o número ocupa 67px e a
+prosa em volta ocupa **142px** — `answers` (18), `doesNotAnswer` (36), a
+legenda de valuation (23) e o aviso de cobertura (65). Com duas classes o card
+foi a 585px. Nenhuma dessas frases é decoração: todas vêm da API e cada uma tem
+razão registrada. Mas a proporção entre o valor e o que se diz sobre ele é a
+maior do app, e isso é decisão de produto, não conserto — fica anotado, não
+mexido.
+
 ### O BLOCO DE ATENÇÃO SÓ EXISTE QUANDO TEM O QUE DIZER
 
 O estado vazio gastava **88px** medidos para dizer que não havia nada — 20px de
