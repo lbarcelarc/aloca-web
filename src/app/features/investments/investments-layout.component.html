@@ -7,6 +7,19 @@
     </div>
   </header>
 
+  <!--
+    A TESE DA TELA, ACIMA DAS ABAS.
+    Esta é a tela do patrimônio e ela não tinha número de topo: medido na
+    produção, o primeiro número aparecia a 313px do cabeçalho e era a
+    QUANTIDADE de cotas de uma posição; o total não existia em lugar nenhum
+    da página. Quem o mostrava era a Início, que não é a tela do patrimônio.
+
+    Fica ACIMA das abas porque o total é de tudo — dentro de uma aba ele
+    diria respeito a metade do dinheiro, que é a mesma razão pela qual a
+    projeção e a série são blocos e não abas.
+  -->
+  <app-patrimony-total />
+
   <nav class="subnav" aria-label="Tipos de investimento">
     <a routerLink="/investimentos" [class.active]="onVariable()">Variável</a>
     <a routerLink="/investimentos/renda-fixa" [class.active]="onFixedIncome()">Renda fixa</a>

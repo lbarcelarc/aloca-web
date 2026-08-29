@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DashboardService } from '../../dashboard/services/dashboard.service';
+import { DashboardSummary } from '../../../core/models/dashboard.models';
 import { AssetClass } from '../../../core/models/portfolio.models';
 import { ClassValuation } from '../../../core/models/dashboard.models';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { quoteAgeLabel } from '../../../shared/format/quote-age';
 import { MoneyComponent } from '../../../shared/components/money.component';
@@ -39,15 +40,44 @@ const CLASS_COLORS: Record<AssetClass, string> = {
 };
 
 @Component({
-  selector: 'app-patrimony-block',
+  selector: 'app-patrimony-total',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MoneyComponent, MoneyPipe, ButtonDirective, RouterLink, CardComponent],
-  templateUrl: './patrimony-block.component.html',
-  styleUrl: './patrimony-block.component.scss',
+  templateUrl: './patrimony-total.component.html',
+  styleUrl: './patrimony-total.component.scss',
 })
-export class PatrimonyBlockComponent {
-  protected readonly store = inject(DashboardStore);
-  protected readonly state = this.store.summary;
+export class PatrimonyTotalComponent {
+  private readonly dashboard = inject(DashboardService);
+
+  /**
+   * ESTADO PRÓPRIO, e não o `DashboardStore`.
+   *
+   * O store é provido pela tela Início e morre com ela. Este número agora é a
+   * tese de Investimentos, e uma tela não pode depender do estado de outra
+   * para mostrar o próprio assunto. O `DashboardService` é `providedIn:
+   * 'root'`, então isto é uma chamada à mesma rota, não uma rota nova.
+   */
+  protected readonly state = signal<{
+    loading: boolean;
+    error: boolean;
+    data: DashboardSummary | null;
+  }>({
+    loading: true,
+    error: false,
+    data: null,
+  });
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.state.set({ loading: true, error: false, data: null });
+    this.dashboard.summary().subscribe({
+      next: (data) => this.state.set({ loading: false, error: false, data }),
+      error: () => this.state.set({ loading: false, error: true, data: null }),
+    });
+  }
 
   protected readonly composition = computed(() => this.state().data?.compositionByClass ?? []);
 

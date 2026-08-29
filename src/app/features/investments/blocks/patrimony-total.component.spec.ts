@@ -4,8 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
-import { PatrimonyBlockComponent } from './patrimony-block.component';
-import { DashboardStore } from '../dashboard.store';
+import { PatrimonyTotalComponent } from './patrimony-total.component';
 
 const WARNING =
   'Uma aplicação indexada ao CDI não pôde ser apurada até hoje: a série está publicada até ' +
@@ -16,27 +15,20 @@ const WARNING =
  * a única coisa que impede o total de ser lido como definitivo. Teste que lê o
  * DOM: signal existir não prova que a tela mostra.
  */
-describe('PatrimonyBlockComponent', () => {
-  let fixture: ComponentFixture<PatrimonyBlockComponent>;
+describe('PatrimonyTotalComponent', () => {
+  let fixture: ComponentFixture<PatrimonyTotalComponent>;
   let http: HttpTestingController;
-  let store: DashboardStore;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        DashboardStore,
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    store = TestBed.inject(DashboardStore);
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(PatrimonyBlockComponent);
+    fixture = TestBed.createComponent(PatrimonyTotalComponent);
   });
 
   function load(fixedIncomeCoverageWarning: string | null): HTMLElement {
-    store.loadSummary();
+    fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({
       totalPatrimony: '19163.46',
       patrimonyBasis: 'MARKET',
@@ -109,26 +101,19 @@ describe('PatrimonyBlockComponent', () => {
  * carteira tenha ou não linha a custo.
  */
 describe('PatrimonyBlockComponent — composição do total', () => {
-  let fixture: ComponentFixture<PatrimonyBlockComponent>;
+  let fixture: ComponentFixture<PatrimonyTotalComponent>;
   let http: HttpTestingController;
-  let store: DashboardStore;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        DashboardStore,
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    store = TestBed.inject(DashboardStore);
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(PatrimonyBlockComponent);
+    fixture = TestBed.createComponent(PatrimonyTotalComponent);
   });
 
   function render(over: Record<string, unknown> = {}): string {
-    store.loadSummary();
+    fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({
       totalPatrimony: '10000.00',
       patrimonyBasis: 'MARKET',

@@ -6,6 +6,7 @@ import { ColdStartNoticeComponent } from '../../shared/components/cold-start-not
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { CompoundComponent } from '../projection/compound/compound.component';
 import { PatrimonySeriesComponent } from './blocks/patrimony-series.component';
+import { PatrimonyTotalComponent } from './blocks/patrimony-total.component';
 
 /**
  * Casca de Investimentos: "onde meu dinheiro está", num lugar só.
@@ -35,6 +36,7 @@ import { PatrimonySeriesComponent } from './blocks/patrimony-series.component';
     ButtonDirective,
     CompoundComponent,
     PatrimonySeriesComponent,
+    PatrimonyTotalComponent,
   ],
   templateUrl: './investments-layout.component.html',
   styleUrl: './investments-layout.component.scss',

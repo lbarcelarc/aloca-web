@@ -4,7 +4,6 @@ import { AttentionBlockComponent } from './blocks/attention-block.component';
 import { BalanceBlockComponent } from './blocks/balance-block.component';
 import { MonthBlockComponent } from './blocks/month-block.component';
 import { StartBlockComponent } from './blocks/start-block.component';
-import { PatrimonyBlockComponent } from './blocks/patrimony-block.component';
 import { DashboardStore } from './dashboard.store';
 
 /**
@@ -35,7 +34,6 @@ import { DashboardStore } from './dashboard.store';
   imports: [
     ColdStartNoticeComponent,
     BalanceBlockComponent,
-    PatrimonyBlockComponent,
     MonthBlockComponent,
     StartBlockComponent,
     AttentionBlockComponent,

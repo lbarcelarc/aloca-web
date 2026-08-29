@@ -52,8 +52,26 @@ describe('DashboardComponent', () => {
   });
 
   it('o primeiro bloco da tela é o saldo — é ele que responde a pergunta diária', () => {
-    const blocos = [...raiz.querySelectorAll('app-balance-block, app-patrimony-block')];
+    const blocos = [...raiz.querySelectorAll('app-balance-block, app-month-block')];
 
     expect(blocos[0]?.tagName.toLowerCase()).toBe('app-balance-block');
+  });
+
+  /**
+   * O PATRIMÔNIO SAIU DAQUI, e não é economia de espaço: é endereço.
+   *
+   * Ele estava na Início porque não estava em lugar nenhum — Investimentos, a
+   * tela cujo assunto ele é, não tinha número de topo. Agora tem, e o card
+   * inteiro foi junto: legenda por classe e aviso de cobertura incluídos,
+   * porque o aviso qualifica o número e a regra da casa é que o qualificador
+   * viaja com o valor.
+   *
+   * Medido antes de mover: o card tinha 627px num telefone de 667 — mais que
+   * os outros três somados (609px) — e empurrava mês e atenção para fora da
+   * primeira tela.
+   */
+  it('o patrimônio não mora mais na Início — o assunto dela é o caixa', () => {
+    expect(raiz.querySelector('app-patrimony-total')).toBeNull();
+    expect(raiz.textContent).not.toContain('Patrimônio');
   });
 });
