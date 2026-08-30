@@ -55,6 +55,19 @@
     <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
       Gravar este mês
     </button>
+    <!-- DESCARTAR deixou de ser a saída de uma recusa: capturar de novo é
+         permitido e regrava avisando. O botão fica porque a regravação não
+         cobre o caso de querer o ponto FORA da série — ponto errado é pior
+         que ponto nenhum, porque o gráfico desenha normalmente. -->
+    <button
+      type="button"
+      appButton="ghost"
+      size="sm"
+      [disabled]="removing() || busy()"
+      (click)="removePoint()"
+    >
+      {{ removing() ? 'Descartando…' : 'Descartar este ponto' }}
+    </button>
   </p>
 
   @if (loadError()) {
@@ -80,34 +93,43 @@
     <p class="ui-alert" role="status">{{ done }}</p>
   }
 
-  <!-- AS TRÊS RECUSAS DO MARKET, cada uma com a saída dela. A frase é a da
-       API — ela já nomeia o mês possível e a razão; o que a tela acrescenta
-       é o botão certo, que a API não tem como saber. -->
+  <!-- A RECUSA QUE EXISTE HOJE é o evento corporativo faltando, e ela
+       derruba a série INTEIRA: cada ponto é a soma de todos os papéis, então
+       um papel defasado erraria todos. A frase da API nomeia ticker, data e
+       razão de cada evento — é o que torna a recusa acionável, e é por isso
+       que a tela a mostra inteira em vez de resumir. -->
   @if (captureError(); as failure) {
     <p class="ui-alert warning" role="alert">
       {{ failure.message }}
-      @if (failure.action === 'use-cost') {
-        <button type="button" appButton="ghost" size="sm" (click)="setBasis('COST')">
-          Ver a série a custo
-        </button>
+      @if (failure.action === 'register-events') {
+        <span class="muted">
+          Lance cada um deles em Operações (desdobramento ou grupamento, na data e
+          na razão que a mensagem diz) e reconstrua a série.
+        </span>
       }
       @if (failure.action === 'change-month') {
         <span class="muted">Escolha outro mês acima e grave de novo.</span>
       }
-      <!-- A saída que a própria mensagem da API manda seguir. Antes de a
-           remoção existir, esta recusa não tinha o que oferecer. -->
-      @if (failure.action === 'remove-point') {
-        <button
-          type="button"
-          appButton="ghost"
-          size="sm"
-          [disabled]="removing()"
-          (click)="removePoint()"
-        >
-          {{ removing() ? 'Removendo…' : 'Descartar o ponto e capturar de novo' }}
-        </button>
-      }
     </p>
+  }
+
+  <!-- OS PAPÉIS SEM PREÇO, com a razão de cada um. A posição está DENTRO do
+       total, pelo custo — é isso que não pode ficar implícito num número
+       apresentado como "a mercado". A nota vem pronta da API; a tela
+       renderiza, não reescreve. -->
+  @if (historyGaps().length > 0) {
+    <div class="ui-alert" role="status">
+      <span class="ui-stamp">Papéis que entraram pelo custo</span>
+      <ul class="gaps">
+        @for (gap of historyGaps(); track gap.ticker + gap.reason) {
+          <li><strong>{{ gap.ticker }}</strong> — {{ gap.note }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (rewritten(); as change) {
+    <p class="ui-alert" role="status">{{ change }}</p>
   }
 
   @if (removed(); as done) {
@@ -118,15 +140,16 @@
     <p class="muted">Carregando a série…</p>
   } @else if (snapshots().length === 0) {
     @if (basis() === 'MARKET') {
-      <!-- Vazia NÃO é o mesmo caso da série a custo: aqui não há o que
-           reconstruir, porque o preço de um mês passado não existe no
-           sistema. A série nasce no primeiro fechamento gravado. -->
+      <!-- Vazia deixou de ser um caso à parte: a série a mercado é
+           reconstruída do FECHAMENTO de cada mês, então ela também sai do
+           histórico inteiro de uma vez. O que ela tem e a de custo não é a
+           dependência do provedor de preço. -->
       <p class="muted">
-        A série a mercado ainda não tem nenhum ponto. Ela não é reconstruível: o sistema conhece o
-        preço de hoje, não o de meses passados, então ela começa no primeiro fechamento que você
-        gravar e cresce um ponto por mês.
-        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
-          Gravar o mês fechado
+        A série a mercado ainda não tem nenhum ponto. Ela é reconstruída do fechamento de cada mês,
+        buscado num provedor de preço — papel que ele não tiver mais entra pelo custo, e a tela diz
+        quais.
+        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+          Reconstruir série a mercado
         </button>
       </p>
     } @else {
@@ -181,18 +204,31 @@
       </p>
     }
 
-    <!-- A SÉRIE A MERCADO É MAIS CURTA, E ISSO É O ESTADO CORRETO. A de
-         custo é reconstruível do ledger inteiro; a de mercado só é
-         capturável, um fechamento por vez, porque o sistema só conhece o
-         preço de hoje. Sem esta frase, um ponto ao lado de sete parece
-         falha de carregamento. -->
+    <!-- A SÉRIE MAIS CURTA DEIXOU DE SER ESTADO CORRETO. Enquanto a de
+         mercado só era capturável, um ponto ao lado de sete era esperado e a
+         tela explicava. Agora ela se reconstrói igual, e a diferença virou
+         trabalho pendente — dizer "é esperado" explicaria como natural um
+         estado que tem conserto de um clique. -->
     @if (basis() === 'MARKET' && marketIsShort()) {
       <p class="ui-alert" role="status">
         A série a mercado tem {{ monthsByBasis().MARKET }} mês(es), contra
-        {{ monthsByBasis().COST }} da série a custo — e isso é esperado, não erro. A de custo é
-        reconstruída do seu histórico inteiro; a de mercado só pode ser capturada um fechamento por
-        vez, porque o sistema conhece o preço de hoje e não o de meses passados. Ela cresce um ponto
-        por mês, daqui para a frente.
+        {{ monthsByBasis().COST }} da série a custo. As duas se reconstroem do seu histórico — a
+        diferença é só de meses que ainda não foram gravados.
+        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+          Reconstruir a série a mercado
+        </button>
+      </p>
+    }
+
+    <!-- A PROCEDÊNCIA DO PREÇO, quando a série mistura as duas. Um ponto
+         capturado com o preço de outro dia desenha igual a um reconstruído
+         do fechamento do mês, e a curva não tem como mostrar a diferença. -->
+    @if (basis() === 'MARKET' && capturedPoints().length > 0) {
+      <p class="ui-alert" role="status">
+        {{ capturedPoints().length }} de {{ snapshots().length }} mês(es) desta série foram
+        CAPTURADOS com o preço do dia em que foram gravados, e não com o fechamento do próprio mês
+        {{ mixedPriceSources() ? '— os demais vêm do fechamento' : '' }}. Eles não são comparáveis
+        com o resto da curva no mesmo rigor. Gravar aquele mês de novo o reconstrói.
       </p>
     }
 
@@ -218,6 +254,9 @@
           <!-- COLADO NO VALOR QUE QUALIFICA: a valorização de cada mês na
                linha daquele mês, não uma legenda única no topo. -->
           <th>Valorização</th>
+          <!-- Só marca a EXCEÇÃO: rotular todo ponto reconstruído repetiria
+               o normal em cinquenta linhas. -->
+          <th>Preço</th>
         </tr>
       </thead>
       <tbody>
@@ -237,6 +276,11 @@
               }
               @if (snapshot.composition?.priceAsOf; as asOf) {
                 <span class="muted">· preço de {{ asOf }}</span>
+              }
+            </td>
+            <td>
+              @if (priceSourceLabel(snapshot.priceSource); as origem) {
+                <span class="ui-stamp">{{ origem }}</span>
               }
             </td>
           </tr>

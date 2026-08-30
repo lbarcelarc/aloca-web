@@ -338,14 +338,18 @@ onde o patrimônio veio antes de para onde vai.
 
 - **O rótulo é dado, não decoração.** A API manda `answers` e `doesNotAnswer`
   em cada ponto, e a tela exibe os dois: a custo, o número responde "quanto
-  aportei" e NÃO responde "quanto rendeu". Toda série carrega `basis` (hoje
-  sempre `COST`).
+  aportei" e NÃO responde "quanto rendeu". Toda série carrega `basis`, e as
+  DUAS existem de verdade desde que a série a mercado passou a ser
+  reconstruível (30/08/2026).
 - **`staleMonthsWarning` precisa aparecer.** Quando um mês é recalculado, os
   seguintes ficam obsoletos — operação retroativa entra na base de custo de
   todos eles. Sem o aviso, o gráfico desenha um ponto que mente; a tela mostra
   e oferece o backfill.
 - **O botão de backfill existe porque não há cron**: sem disparo mensal,
-  alguém precisa mandar reconstruir. É idempotente e recalcula do ledger.
+  alguém precisa mandar reconstruir. É idempotente, e **manda a base que está
+  na tela** — até 30/08/2026 mandava sempre COST, porque MARKET era recusado,
+  e reconstruía a outra série sem dizer. COST recalcula do ledger; MARKET
+  reconstrói do fechamento de cada mês, buscado no provedor de preço.
 - **A divergência contra a Início é dita, não escondida**: a série é a custo, e
   o total da Início soma posições a custo com renda fixa a valor de hoje — base
   mista. Nenhum dos dois está errado.
@@ -566,12 +570,16 @@ e NOMEIA a venda futura que ficaria sem lastro, com data e id; truncar tiraria
 a única parte que diz o que fazer. Idem para o 409 de conta arquivada, que
 nomeia a conta.
 
-**DÍVIDA DECLARADA — os dois avisos citam rota de API ao usuário.** Medido em
-25/08/2026: o texto que a API manda diz "Rode POST
-/patrimony/snapshots/backfill" e "confira GET /tax/report/annual". A tela os
-renderiza como vieram (mesma regra do `answers`) e põe o botão e o link ao
-lado, mas a frase continua falando de endpoint com quem não tem terminal. O
-conserto é no texto da mensagem, no `aloca-api`.
+**DÍVIDA QUITADA — os avisos não citam mais rota de API.** Era medida em
+25/08/2026: o texto da API dizia "Rode POST /patrimony/snapshots/backfill" e
+"confira GET /tax/report/annual", e a tela os renderizava como vieram (mesma
+regra do `answers`), falando de endpoint com quem não tem terminal. O conserto
+saiu no `aloca-api` em 28/08/2026, na origem, com uma varredura que lê o código
+inteiro (`user-facing-text.spec.ts`) e falha se alguma mensagem de usuário
+voltar a citar caminho. **A palavra `backfill` sozinha continua permitida lá**,
+porque é nome de AÇÃO e esta tela casa `/backfill de MARKET/`... **e nem isso
+sobreviveu**: aquela recusa deixou de existir em 30/08/2026 e a classificação
+por texto foi substituída por status. Ver "O contrato mudou em 30/08/2026".
 
 ## Marca e cor
 
@@ -734,47 +742,77 @@ impedir isso que o campo `basis` existe desde o primeiro ponto. O seletor troca 
 SÉRIE INTEIRA; as duas bases são pedidas em consultas separadas a cada carga,
 porque a contagem da outra é o que permite explicar a curta.
 
-**A série a mercado nasce com um ponto ao lado de uma de custo com o histórico
-inteiro, e isso é o estado CORRETO.** A de custo é reconstruível do ledger; a de
-mercado só é capturável, um fechamento por vez. A tela diz isso com os dois
-números à vista — sem a frase, um ponto ao lado de sete parece falha de
-carregamento. E a série a mercado VAZIA não oferece "reconstruir": não há o que
-reconstruir, e o botão levaria a uma recusa da API.
+**A série a mercado NASCIA com um ponto ao lado de uma de custo com o histórico
+inteiro, e isso era o estado CORRETO — até 30/08/2026.** A de custo se reconstrói do
+ledger; a de mercado só era capturável, um fechamento por vez. **Isso mudou**: a API
+passou a reconstruir a série a mercado do FECHAMENTO de cada mês, e a diferença de
+tamanho deixou de ser estado correto para virar TRABALHO PENDENTE. A tela continua
+mostrando os dois números — o que mudou é a frase e o que ela oferece: em vez de
+"esperado, não erro", um botão que reconstrói a série a mercado. A série a mercado
+VAZIA passou a oferecer reconstruir pelo mesmo motivo.
 
-### As três recusas do snapshot MARKET, cada uma com a saída dela
+### O contrato mudou em 30/08/2026, e o que ele derrubou aqui
 
-Em `patrimony-capture-failure.ts`, porque as três têm saídas DIFERENTES e um "não
-foi possível gravar o mês" esconderia qual:
+A API deixou de emitir TRÊS recusas que esta tela classificava. As três existiam
+pela mesma premissa — a série a mercado só era capturável —, e caíram juntas quando
+o preço de uma data passada passou a ser obtível:
 
-| Recusa                             | Saída oferecida                                                    |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| **409**, já capturado (é imutável) | nenhuma — regravar é o que a API recusa, e tentar de novo não muda |
-| **400**, mês antigo                | trocar o mês                                                       |
-| **backfill recusado**              | ver a série a custo, que é reconstruível                           |
+| Recusa que sumiu                    | Por que sumiu                                        |
+| ----------------------------------- | ---------------------------------------------------- |
+| **409**, já capturado (é imutável)  | regravar virou reconstruir; responde 200 com `previousTotal` |
+| **400**, mês antigo                 | mês antigo é reconstruído do fechamento dele         |
+| **400**, "não existe backfill de MARKET" | o backfill a mercado existe                     |
 
-⚠️ **ACOPLAMENTO COM A API, e ele é de mão dupla.**
+**O perigo NÃO era o `kind` virar `unknown`.** Era o 409 continuar casando com "já
+capturado" e a tela oferecer **descartar o ponto** para uma recusa que passou a
+significar OUTRA coisa — evento corporativo faltando. Botão errado para o problema
+errado é pior que botão nenhum, porque parece resolver.
 
-`backfillFailure` classifica a recusa do backfill casando **`/backfill de MARKET/i` na
-mensagem** — ou seja, a tela depende do TEXTO que a API devolve. Se aquela frase mudar
-lá, esta classificação para de casar em silêncio: o `kind` vira `unknown`, a ação vira
-`none`, e o botão "Ver a série a custo" some sem nada quebrar. Teste nenhum aqui pega
-isso, porque as fixtures deste repositório têm a cópia própria da frase.
+**A recusa que existe hoje é uma só:**
 
-**As duas pontas precisam mudar no MESMO movimento**, e o lado da API sabe disso: a
-varredura `user-facing-text.spec.ts` de lá deixa `backfill` de fora da lista de palavras
-proibidas exatamente por causa desta linha — lá está escrito que "backfill sozinho é nome
-de AÇÃO, e o aloca-web casa essa frase". Quem for reescrever a mensagem na API tem que
-vir aqui junto.
+| Recusa                                    | Saída oferecida                                  |
+| ----------------------------------------- | ------------------------------------------------ |
+| **409**, evento corporativo não lançado   | lançar os eventos que a mensagem nomeia          |
+| **400**, mês ainda em ABERTO (só na captura) | trocar o mês                                  |
 
-**Por que não foi resolvido de vez:** o certo seria a API mandar um CÓDIGO de recusa
-(`kind`) em vez de a tela adivinhar por texto. Isso é campo novo no contrato, decisão da
-API, e não cabia na rodada em que a classificação nasceu. Enquanto não existir, o
-acoplamento é este e está declarado.
+A recusa do evento derruba a série INTEIRA, não o papel: cada ponto é a soma de todos
+os papéis, então um papel defasado erraria todos os pontos. A mensagem da API nomeia
+ticker, data e razão de cada evento — é o que torna a recusa acionável, e por isso a
+tela mostra a frase inteira em vez de resumir.
 
-**A frase é a DA API; a AÇÃO é da tela.** A API já nomeia o mês possível e explica
-a razão — reescrever aqui duplicaria a regra em dois lugares, e as duas cópias
-divergiriam na primeira mudança. O que a tela acrescenta é o botão certo, que a
-API não tem como saber.
+**O ACOPLAMENTO POR TEXTO FOI DESFEITO, e é a lição desta rodada.** A classificação
+casava `/backfill de MARKET/i` na mensagem, e este arquivo já registrava o risco nas
+duas pontas. O risco se realizou: a frase sumiu da API. **A classificação agora é por
+STATUS** (409 / 400), que é contrato, e não por redação. O 400 só vira "mês em aberto"
+no caminho da CAPTURA — o backfill não manda mês nenhum, e chamar o 400 dele de "mês em
+aberto" ofereceria trocar um mês que ninguém escolheu.
+
+### Procedência do preço, e os papéis sem preço
+
+**`priceSource` por ponto** (`HISTORICAL_SERIES` | `CAPTURE` | `null` em COST). A série
+pode MISTURAR os dois: um ponto capturado em 14/09 com a quantidade de 31/07 desenha
+igual a um reconstruído do fechamento de julho, e a curva não tem como mostrar a
+diferença. A tela declara quantos pontos são CAPTURE e marca a linha deles — só a
+exceção, porque rotular todo ponto reconstruído repetiria o normal em cinquenta linhas.
+
+**`historyGaps` tem tela**, e é o caso de "uma posição a custo dentro de um total a
+mercado" que não pode ficar implícito: a posição está DENTRO da soma, entrando pelo
+custo. A `note` vem pronta da API e é renderizada como veio, uma por papel — as razões
+não são intercambiáveis (`NOT_LISTED_YET` não pede providência nenhuma;
+`UNKNOWN_TICKER` pede conferir o ticker; `PROVIDER_UNAVAILABLE` pede tentar de novo), e
+resumi-las numa frase só apagaria justamente a diferença que decide o que fazer.
+
+**Regravar não é silencioso**: quando a API responde `recalculated` com `previousTotal`,
+a tela diz que o ponto já existia, quanto valia e quanto vale. Em MARKET a causa costuma
+ser boa (o ponto era captura e virou fechamento) — o defeito seria o número mudar sem
+ninguém dizer.
+
+**O `consequence` do DELETE mudou de "perda definitiva" para dependência do provedor**,
+e a tela continua mostrando a frase da API sem reescrever. O que mudou é o docblock
+daqui, que afirmava a perda. **E o botão de descartar saiu do alerta de recusa**: ele era
+a saída do 409 antigo, e com aquele 409 extinto ficaria inalcançável — virou controle
+fixo ao lado de "Gravar este mês", porque descartar continua servindo para tirar da série
+um ponto sabidamente errado.
 
 ### Dois testes que passavam pelo motivo errado
 

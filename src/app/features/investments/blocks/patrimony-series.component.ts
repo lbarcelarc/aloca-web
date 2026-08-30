@@ -2,7 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { AssetClass } from '../../../core/models/portfolio.models';
-import { PatrimonyBasis, PatrimonySnapshot } from '../../../core/models/patrimony.models';
+import {
+  PatrimonyBasis,
+  PatrimonySnapshot,
+  SnapshotHistoryGap,
+  SnapshotPriceSource,
+} from '../../../core/models/patrimony.models';
 import { CaptureFailure, backfillFailure, captureFailure } from './patrimony-capture-failure';
 import { PatrimonyService } from '../../../core/services/patrimony.service';
 import {
@@ -90,6 +95,18 @@ export class PatrimonySeriesComponent {
    */
   protected readonly captureError = signal<CaptureFailure | null>(null);
 
+  /**
+   * Os papéis que entraram pelo CUSTO na última gravação, com a razão.
+   *
+   * A nota vem pronta da API e é renderizada como veio. Uma posição a custo
+   * dentro de um total "a mercado" é exatamente o que não pode ficar
+   * implícito: ela está na soma, e a curva não denuncia.
+   */
+  protected readonly historyGaps = signal<SnapshotHistoryGap[]>([]);
+
+  /** O que a última gravação mudou, quando mudou. Ver `recalculated`. */
+  protected readonly rewritten = signal('');
+
   protected readonly chartSeries = SERIES;
 
   /**
@@ -109,10 +126,11 @@ export class PatrimonySeriesComponent {
   protected readonly captureMonth = signal(currentMonth());
 
   /**
-   * Confirmação antes de remover, e ela não é cerimônia: em MARKET, fora do
-   * mês recém-fechado, remover é PERDA DEFINITIVA — não há backfill e o preço
-   * daquele fechamento não volta. O texto da consequência vem da API, que é
-   * quem sabe se o ponto é recapturável.
+   * Remover deixou de ser perda definitiva em 30/08/2026: as duas séries se
+   * reconstroem. O que mudou não é "dá ou não dá", é DE QUEM cada uma
+   * depende — COST volta do ledger, MARKET volta de um provedor externo que
+   * pode não ter mais o papel. O texto da consequência vem da API, que é
+   * quem sabe dizer isso; a tela não reescreve.
    */
   protected readonly removing = signal(false);
   protected readonly removed = signal('');
@@ -164,8 +182,7 @@ export class PatrimonySeriesComponent {
     // pago. Alertar ali seria ruído em cima do rótulo que já está certo — e
     // aviso que aparece sempre é aviso que se aprende a ignorar.
     this.basis() === 'MARKET'
-      ? this.snapshots().filter((s) => s.composition?.positionsAtCost > 0)
-          .length
+      ? this.snapshots().filter((s) => s.composition?.positionsAtCost > 0).length
       : 0,
   );
 
@@ -178,17 +195,40 @@ export class PatrimonySeriesComponent {
   });
 
   /**
-   * A série a mercado é MAIS CURTA que a de custo, e isso é o estado
-   * CORRETO — não erro de carregamento.
+   * A série a mercado mais curta que a de custo deixou de ser o estado
+   * CORRETO — e essa é a inversão que 30/08/2026 trouxe.
    *
-   * A de custo é reconstruível do ledger inteiro; a de mercado só é
-   * capturável, um fechamento por vez, e não aceita backfill porque o
-   * sistema só conhece o preço de hoje. Sem esta frase, um gráfico com um
-   * ponto ao lado de outro com sete parece falha.
+   * Enquanto ela só era capturável, um ponto ao lado de sete era esperado, e
+   * a tela dizia isso para que a diferença não parecesse falha. Hoje as duas
+   * se reconstroem: a diferença virou trabalho pendente, e a saída é
+   * reconstruir a série a mercado. Continuar chamando isso de "esperado"
+   * seria explicar como natural um estado que tem conserto de um clique.
    */
   protected readonly marketIsShort = computed(
     () => this.monthsByBasis().MARKET < this.monthsByBasis().COST,
   );
+
+  /**
+   * Quantos pontos da série vieram de CAPTURA a preço de outro dia.
+   *
+   * A série pode misturar os dois, e a curva não tem como mostrar isso: um
+   * ponto capturado em 14/09 com a quantidade de 31/07 desenha igual a um
+   * reconstruído do fechamento de julho. O número aqui é o que permite dizer
+   * que parte da série não é comparável com o resto no mesmo rigor — e a
+   * saída é gravar aquele mês de novo, que agora reconstrói.
+   */
+  protected readonly capturedPoints = computed(() =>
+    this.snapshots().filter((s) => s.priceSource === 'CAPTURE'),
+  );
+
+  protected readonly mixedPriceSources = computed(() => {
+    const sources = new Set(
+      this.snapshots()
+        .map((s) => s.priceSource)
+        .filter((source): source is SnapshotPriceSource => Boolean(source)),
+    );
+    return sources.size > 1;
+  });
 
   protected readonly points = computed<ChartPoint[]>(() =>
     this.snapshots().map((snapshot, index) => ({
@@ -200,6 +240,17 @@ export class PatrimonySeriesComponent {
   );
 
   protected readonly latest = computed(() => this.snapshots().at(-1) ?? null);
+
+  /**
+   * Rótulo curto da procedência, para a coluna da tabela.
+   *
+   * Só aparece quando é CAPTURE: rotular todo ponto reconstruído seria
+   * repetir o normal em cinquenta linhas, e o que precisa saltar é a
+   * exceção. Ausência de rótulo é o caso bom, e a legenda da série explica.
+   */
+  protected priceSourceLabel(source: string | null | undefined): string {
+    return source === 'CAPTURE' ? 'preço de outro dia' : '';
+  }
 
   /** Rótulo curto da valorização, para a coluna da tabela. */
   protected valuationLabel(valuation: string | undefined): string {
@@ -228,15 +279,22 @@ export class PatrimonySeriesComponent {
   protected setBasis(basis: PatrimonyBasis): void {
     this.basis.set(basis);
     this.stale.set('');
+    // As lacunas e o aviso de regravação são da última GRAVAÇÃO, não da
+    // série carregada. Mantê-los ao trocar de base os faria falar sobre
+    // números que não estão mais na tela.
+    this.historyGaps.set([]);
+    this.rewritten.set('');
     this.load();
   }
 
   /**
-   * Descarta o ponto do mês escolhido para poder capturá-lo de novo.
+   * Descarta o ponto do mês escolhido.
    *
-   * NÃO é regravar: regravar poria a foto de hoje no lugar do histórico em
-   * silêncio, e é o que a API recusa com razão. Descartar é ato deliberado, e
-   * a resposta traz o valor removido — o único registro que resta dele.
+   * Não é mais a saída de uma recusa — capturar de novo passou a ser
+   * permitido e regrava avisando. Continua existindo para o caso que a
+   * regravação não resolve: um ponto sabidamente errado que se quer FORA da
+   * série, porque ponto errado é pior que ponto nenhum. A resposta traz o
+   * valor removido e de quem depende recuperá-lo.
    */
   protected removePoint(): void {
     if (this.removing()) return;
@@ -297,10 +355,15 @@ export class PatrimonySeriesComponent {
     this.busy.set(true);
     this.loadError.set('');
     this.captureError.set(null);
-    this.service.backfill().subscribe({
+    // A BASE VAI JUNTO. Até 30/08/2026 esta chamada era sempre COST, porque
+    // a série a mercado não era reconstruível — o botão reconstruía a outra
+    // série sem dizer. Hoje ela é, e reconstruir olhando o gráfico a mercado
+    // precisa reconstruir o que está na tela.
+    this.service.backfill(this.basis()).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.stale.set('');
+        this.historyGaps.set(result.historyGaps ?? []);
         this.snapshots.set(result.snapshots);
         this.lastBackfill.set(
           `${result.monthsCaptured} mês(es) gravados` +
@@ -312,9 +375,9 @@ export class PatrimonySeriesComponent {
       },
       error: (error: HttpErrorResponse) => {
         this.busy.set(false);
-        // O backfill de MARKET é RECUSADO pela API, e não é limitação
-        // temporária: o sistema só conhece o preço de hoje, e usá-lo para
-        // meses passados inventaria histórico. A frase vem de lá.
+        // A recusa que existe hoje é o evento corporativo faltando, e ela
+        // derruba a série inteira. A frase vem da API porque é ela que
+        // nomeia ticker, data e razão — sem isso a recusa não teria saída.
         this.captureError.set(backfillFailure(error));
       },
     });
@@ -333,10 +396,24 @@ export class PatrimonySeriesComponent {
     this.busy.set(true);
     this.loadError.set('');
     this.captureError.set(null);
+    this.rewritten.set('');
     this.service.capture(this.captureMonth() || undefined, this.basis()).subscribe({
       next: (result) => {
         this.busy.set(false);
         this.stale.set(result.staleMonthsWarning ?? '');
+        this.historyGaps.set(result.historyGaps ?? []);
+        // REGRAVAR NÃO PODE SER SILENCIOSO. Um ponto que existia mudou de
+        // valor, e em MARKET a causa costuma ser boa (o ponto era uma
+        // captura a preço de outro dia e virou o fechamento do próprio
+        // mês) — mas "o número mudou e ninguém disse" é o defeito, não a
+        // causa.
+        this.rewritten.set(
+          result.recalculated && result.previousTotal
+            ? `O ponto de ${this.label(this.captureMonth())} já existia e foi ` +
+                `regravado: valia ${result.previousTotal}, agora vale ` +
+                `${result.snapshot.total}.`
+            : '',
+        );
         this.load();
       },
       error: (error: HttpErrorResponse) => {

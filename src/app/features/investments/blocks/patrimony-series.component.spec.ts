@@ -31,7 +31,7 @@ function snapshot(month: string, acao: string, total: string): PatrimonySnapshot
     basis: 'COST',
     answers: 'Quanto eu aportei ao longo do tempo',
     doesNotAnswer:
-      'Quanto meu patrimônio rendeu — isso exige preço de mercado (basis MARKET), que só existe a partir do primeiro fechamento capturado',
+      'Quanto meu patrimônio rendeu — isso exige preço de mercado (basis MARKET)',
     cutoffDate: `${month}-31`,
     total,
     byClass: [
@@ -46,6 +46,7 @@ function snapshot(month: string, acao: string, total: string): PatrimonySnapshot
       positionsAtCost: 1,
       priceAsOf: null,
     },
+    priceSource: null,
     capturedAt: '2026-08-01T03:00:00.000Z',
   };
 }
@@ -66,9 +67,10 @@ describe('PatrimonySeriesComponent', () => {
    * DUAS consultas por carregamento, uma por base — e é assim de propósito.
    *
    * A série desenhada é a da base selecionada; a contagem da OUTRA é o que
-   * permite dizer que a série a mercado é curta porque só é capturável, e
-   * não porque falhou. Pedir as duas numa consulta só devolveria dois
-   * pontos por mês sem dizer qual é qual.
+   * permite comparar os tamanhos — e desde 30/08/2026 essa comparação mudou
+   * de significado: era "a de mercado é curta porque só é capturável", e
+   * virou "faltam meses e dá para reconstruir". Pedir as duas numa consulta
+   * só devolveria dois pontos por mês sem dizer qual é qual.
    */
   function render(cost: PatrimonySnapshot[], market: PatrimonySnapshot[] = []): string {
     fixture.detectChanges();
@@ -185,10 +187,12 @@ describe('PatrimonySeriesComponent', () => {
  * e é exatamente para impedir isso que o campo `basis` existe desde o
  * primeiro ponto gravado.
  *
- * E a série a mercado NASCE CURTA: a de custo é reconstruível do ledger
- * inteiro, a de mercado só é capturável um fechamento por vez. Um ponto ao
- * lado de sete é o estado correto, não erro de carregamento — e a tela
- * precisa dizer por quê.
+ * A série a mercado NASCIA CURTA por construção: a de custo se reconstrói do
+ * ledger inteiro, e a de mercado só era capturável um fechamento por vez.
+ * Desde 30/08/2026 as duas se reconstroem — a de mercado do FECHAMENTO de
+ * cada mês —, e a diferença de tamanho deixou de ser estado correto para
+ * virar trabalho pendente, com botão. A tela continua tendo que dizer o que
+ * a diferença significa; o que mudou é o que ela significa.
  */
 describe('PatrimonySeriesComponent — as duas bases', () => {
   let fixture: ComponentFixture<PatrimonySeriesComponent>;
@@ -201,20 +205,33 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
     answers:
       'Quanto meu patrimônio valia no fechamento do mês — ações a preço de mercado, renda fixa a modelo',
     doesNotAnswer:
-      'Quanto eu aportei (para isso, a série a custo, basis COST) e nada antes do primeiro fechamento capturado: não há backfill de MARKET; o preço mais antigo usado é de 2026-09-14, que pode não ser o do fechamento do mês.',
+      'Quanto eu aportei (para isso, a série a custo, basis COST). A série a mercado é reconstruída do fechamento de cada mês, então ela depende do provedor de preço ter o histórico daquele papel; o preço é o do último pregão até o fechamento, em 2026-09-14.',
     composition: {
       valuation: 'MARKET',
       pricedPositions: 2,
       positionsAtCost: 0,
       priceAsOf: '2026-09-14',
     },
+    priceSource: 'HISTORICAL_SERIES',
+  });
+
+  /**
+   * O ponto CAPTURADO: preço do dia em que a linha foi escrita, não o
+   * fechamento do mês. Só existe em pontos gravados antes de a reconstrução
+   * existir, e é o que a série pode misturar sem que a curva mostre.
+   */
+  const mercadoCapturado = (month: string, total: string): PatrimonySnapshot => ({
+    ...mercado(month, total),
+    doesNotAnswer:
+      'Quanto eu aportei (para isso, a série a custo, basis COST). A série a mercado é reconstruída do fechamento de cada mês, então ela depende do provedor de preço ter o histórico daquele papel; o preço usado é de 2026-09-14, que pode não ser o do fechamento do mês.',
+    priceSource: 'CAPTURE',
   });
 
   /** Ponto a mercado com parte a CUSTO — o caso que a legenda única escondia. */
   const mercadoMisto = (month: string, total: string): PatrimonySnapshot => ({
     ...mercado(month, total),
     doesNotAnswer:
-      'Quanto eu aportei (para isso, a série a custo, basis COST) e nada antes do primeiro fechamento capturado: não há backfill de MARKET; 2 posição(ões) sem cotação entrou(aram) pelo CUSTO, então esta parte do total não é preço de mercado; o preço mais antigo usado é de 2026-09-14, que pode não ser o do fechamento do mês.',
+      'Quanto eu aportei (para isso, a série a custo, basis COST). A série a mercado é reconstruída do fechamento de cada mês, então ela depende do provedor de preço ter o histórico daquele papel; 2 posição(ões) sem cotação entrou(aram) pelo CUSTO, então esta parte do total não é preço de mercado; o preço é o do último pregão até o fechamento, em 2026-09-14.',
     composition: {
       valuation: 'MISTA',
       pricedPositions: 1,
@@ -278,7 +295,11 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
     expect(text).not.toContain('Quanto eu aportei ao longo do tempo');
   });
 
-  it('explica por que a série a mercado é mais curta, com os dois números', () => {
+  it('série mais curta virou TRABALHO PENDENTE, não estado esperado', () => {
+    // Enquanto a série a mercado só era capturável, um ponto ao lado de dois
+    // era o estado correto e a tela explicava. Agora as duas se reconstroem:
+    // chamar isso de esperado explicaria como natural um estado que tem
+    // conserto de um clique.
     fixture.detectChanges();
     flush(COST, MARKET);
     setBasis('MARKET');
@@ -286,7 +307,9 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
 
     expect(text).toContain('A série a mercado tem 1 mês(es)');
     expect(text).toContain('2 da série a custo');
-    expect(text).toContain('esperado, não erro');
+    expect(text).toContain('As duas se reconstroem');
+    expect(text).not.toContain('esperado, não erro');
+    expect(text).toContain('Reconstruir a série a mercado');
   });
 
   it('TESTE PELO NEGATIVO: com as duas do mesmo tamanho, a explicação some', () => {
@@ -295,20 +318,106 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
     setBasis('MARKET');
     const text = flush(COST, [mercado('2026-01', '1000.00'), mercado('2026-02', '2000.00')]);
 
-    expect(text).not.toContain('esperado, não erro');
+    expect(text).not.toContain('As duas se reconstroem');
   });
 
-  it('série a mercado VAZIA não oferece reconstruir — não há o que reconstruir', () => {
-    // A de custo é reconstruível do ledger; a de mercado não é, porque o
-    // preço de um mês passado não existe no sistema. Oferecer o backfill
-    // aqui levaria a uma recusa da API.
+  it('série a mercado VAZIA agora OFERECE reconstruir — ela passou a ser reconstruível', () => {
+    // O texto antigo dizia que não era reconstruível e mandava gravar um mês
+    // por vez. Era verdade enquanto o preço de um mês passado não existia no
+    // sistema; hoje é a instrução errada.
     fixture.detectChanges();
     flush(COST, []);
     setBasis('MARKET');
     const text = flush(COST, []);
 
-    expect(text).toContain('não é reconstruível');
-    expect(text).toContain('Gravar o mês fechado');
+    expect(text).not.toContain('não é reconstruível');
+    expect(text).toContain('Reconstruir série a mercado');
+    expect(text).toContain('provedor de preço');
+  });
+
+  it('a RECONSTRUÇÃO pede a base que está na tela, não sempre a de custo', () => {
+    // Até 30/08/2026 o botão mandava sempre COST, porque MARKET era
+    // recusado. Reconstruir olhando o gráfico a mercado tem que reconstruir
+    // o que está na tela.
+    fixture.detectChanges();
+    flush(COST, MARKET);
+    setBasis('MARKET');
+    flush(COST, MARKET);
+
+    (fixture.componentInstance as unknown as { backfill(): void }).backfill();
+    const request = http.expectOne(`${environment.apiUrl}/patrimony/snapshots/backfill`);
+
+    expect((request.request.body as { basis?: string }).basis).toBe('MARKET');
+    request.flush({
+      monthsCaptured: 1,
+      monthsRecalculated: 0,
+      from: '2026-07-01',
+      to: '2026-07-01',
+      snapshots: MARKET,
+    });
+  });
+
+  it('os papéis SEM PREÇO aparecem com a razão de cada um', () => {
+    // A posição está DENTRO do total, pelo custo. Num número apresentado
+    // como "a mercado", isso é exatamente o que não pode ficar implícito — e
+    // a nota vem pronta da API, que é quem sabe distinguir "não era
+    // negociado" de "sumiu do provedor".
+    fixture.detectChanges();
+    flush(COST, MARKET);
+    setBasis('MARKET');
+    flush(COST, MARKET);
+
+    (fixture.componentInstance as unknown as { backfill(): void }).backfill();
+    http.expectOne(`${environment.apiUrl}/patrimony/snapshots/backfill`).flush({
+      monthsCaptured: 1,
+      monthsRecalculated: 0,
+      from: '2026-07-01',
+      to: '2026-07-01',
+      snapshots: MARKET,
+      historyGaps: [
+        {
+          ticker: 'ASAI3',
+          reason: 'NOT_LISTED_YET',
+          note: 'ASAI3 ainda não era negociado em 2020-11-30 — a primeira negociação conhecida é 2021-03-01.',
+        },
+        {
+          ticker: 'ZZZZ99',
+          reason: 'UNKNOWN_TICKER',
+          note: 'O provedor não conhece ZZZZ99. As posições deste papel entram pelo custo.',
+        },
+      ],
+    });
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain('Papéis que entraram pelo custo');
+    // As duas razões, com as notas da API — não um resumo que as igualaria:
+    // uma não pede providência nenhuma, a outra pede conferir o ticker.
+    expect(text).toContain('ainda não era negociado');
+    expect(text).toContain('O provedor não conhece ZZZZ99');
+  });
+
+  it('o ponto CAPTURADO é declarado — ele não é comparável com os reconstruídos', () => {
+    const MISTURA = [mercadoCapturado('2026-01', '1000.00'), mercado('2026-02', '2000.00')];
+    fixture.detectChanges();
+    flush(COST, MISTURA);
+    setBasis('MARKET');
+    const text = flush(COST, MISTURA);
+
+    // A curva não mostra a diferença: um ponto capturado em setembro com a
+    // quantidade de julho desenha igual a um reconstruído do fechamento.
+    expect(text).toContain('1 de 2 mês(es) desta série foram CAPTURADOS');
+    expect(text).toContain('preço de outro dia');
+  });
+
+  it('TESTE PELO NEGATIVO: série inteiramente reconstruída não fala em captura', () => {
+    fixture.detectChanges();
+    flush(COST, MARKET);
+    setBasis('MARKET');
+    const text = flush(COST, MARKET);
+
+    expect(text).not.toContain('CAPTURADOS');
+    expect(text).not.toContain('preço de outro dia');
   });
 
   /**
@@ -329,7 +438,7 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
       // O ponto 1 é limpo; a série tem um mês com 2 posições sem cotação. A
       // frase dele não pode ser o que se lê sobre o gráfico inteiro.
       const legenda = text.slice(0, text.indexOf('Janeiro'));
-      expect(legenda).not.toContain('não há backfill de MARKET');
+      expect(legenda).not.toContain('posição(ões) sem cotação entrou(aram)');
     });
 
     it('a série declara QUANTOS meses têm posição a custo', () => {

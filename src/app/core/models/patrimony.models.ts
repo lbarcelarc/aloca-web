@@ -72,6 +72,42 @@ export interface SnapshotComposition {
  * `doesNotAnswer` do PRIMEIRO ponto como legenda do gráfico inteiro declarava
  * sobre sete meses uma frase que só valia para um.
  */
+/**
+ * DE ONDE veio o preço do ponto.
+ *
+ * `HISTORICAL_SERIES` é o fechamento do próprio mês — reprodutível.
+ * `CAPTURE` é o preço corrente do dia em que a linha foi escrita, e só
+ * existe em pontos gravados antes de a reconstrução existir: capturar
+ * julho no dia 14 de setembro aplicou o preço de 14/09 à quantidade de
+ * 31/07.
+ *
+ * A série pode MISTURAR os dois, e é por isso que o campo tem que aparecer
+ * na tela: um ponto capturado ao lado de reconstruídos não é comparável
+ * com o mesmo rigor, e a curva não denuncia isso sozinha.
+ *
+ * `null` em COST, que não usa preço nenhum.
+ */
+export type SnapshotPriceSource = 'CAPTURE' | 'HISTORICAL_SERIES';
+
+/**
+ * Um papel que não pôde ser precificado, com a razão pronta para a tela.
+ *
+ * A posição continua DENTRO do total, entrando pelo custo — nunca em zero,
+ * nunca sumindo da soma. Sem mostrar isto, o ponto pareceria inteiramente a
+ * mercado, que é exatamente o que não pode ficar implícito.
+ *
+ * As razões NÃO são intercambiáveis, e por isso a tela não as resume numa
+ * frase única: `NOT_LISTED_YET` (o papel não era negociado naquele mês) não
+ * pede providência nenhuma; `NO_HISTORY` e `UNKNOWN_TICKER` pedem conferir o
+ * ticker cadastrado; `PROVIDER_UNAVAILABLE` só pede tentar de novo.
+ */
+export interface SnapshotHistoryGap {
+  ticker: string;
+  reason: 'NOT_LISTED_YET' | 'NO_HISTORY' | 'UNKNOWN_TICKER' | 'PROVIDER_UNAVAILABLE';
+  /** Frase pronta, escrita pela API. A tela RENDERIZA — não reescreve. */
+  note: string;
+}
+
 export interface PatrimonySnapshot {
   referenceMonth: string;
   basis: PatrimonyBasis;
@@ -83,19 +119,23 @@ export interface PatrimonySnapshot {
   byClass: SnapshotClassValue[];
   /** De que o total DESTE mês é feito. Ver `SnapshotComposition`. */
   composition: SnapshotComposition;
+  /** Ver `SnapshotPriceSource`. Nulo em COST e em pontos antigos. */
+  priceSource: SnapshotPriceSource | null;
   capturedAt: string;
 }
 
 /**
  * Resultado de remover o ponto de um mês.
  *
- * A rota existe porque um ponto MARKET gravado errado era PERMANENTE: a série
- * a mercado é imutável para não trocar histórico pela foto de hoje, e sem
- * remoção o número errado ficava para sempre. Ponto errado é pior que ponto
- * nenhum — série mais curta é honesta.
+ * A rota nasceu porque um ponto MARKET gravado errado era PERMANENTE. Isso
+ * mudou em 30/08/2026: as duas séries se reconstroem, e `recapturable` vem
+ * `true` nas duas. O que a resposta separa agora é DE QUEM cada uma depende
+ * — COST volta do ledger, que é banco próprio; MARKET volta de um provedor
+ * externo, que pode não ter mais o papel (deslistagem, troca de ticker).
  *
- * `removed` vem no corpo, e não é redundância: para MARKET esta resposta é o
- * ÚNICO registro que resta do número apagado.
+ * `consequence` é a frase da API e é ela que a tela mostra. `removed` vem no
+ * corpo porque, quando o provedor não tiver mais o papel, esta resposta é o
+ * único registro do número apagado.
  */
 export interface RemoveSnapshotResult {
   removed: PatrimonySnapshot;
@@ -114,7 +154,19 @@ export interface RemoveSnapshotResult {
  */
 export interface CaptureSnapshotResult {
   snapshot: PatrimonySnapshot;
-  changed?: boolean;
+  /** `false` quando o mês já tinha ponto gravado. */
+  created: boolean;
+  /**
+   * `true` quando o valor mudou em relação ao que estava gravado.
+   *
+   * Em MARKET isso deixou de ser sinal de ledger alterado: reconstruir um
+   * mês que tinha sido CAPTURADO troca o preço de um dia qualquer pelo
+   * fechamento do próprio mês, e o valor muda por isso. Daí `previousTotal`
+   * ser obrigatório na tela — sem ele, o número simplesmente muda.
+   */
+  recalculated: boolean;
+  previousTotal?: string;
+  historyGaps?: SnapshotHistoryGap[];
   staleMonthsWarning?: string;
 }
 
@@ -124,4 +176,6 @@ export interface BackfillResult {
   from: string | null;
   to: string | null;
   snapshots: PatrimonySnapshot[];
+  /** Deduplicado por papel e razão — ver `SnapshotHistoryGap`. */
+  historyGaps?: SnapshotHistoryGap[];
 }

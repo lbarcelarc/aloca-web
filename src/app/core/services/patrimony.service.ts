@@ -45,11 +45,14 @@ export class PatrimonyService {
   /**
    * Grava um mês fechado.
    *
-   * Em `COST` é idempotente e o valor é RECALCULADO — o passado muda
-   * (import retroativo), e um ponto congelado passaria a discordar do
-   * sistema. Em `MARKET` é o oposto: capturar de novo responde **409**,
-   * porque o preço daquele fechamento não é reproduzível e regravar poria a
-   * foto de hoje no lugar do histórico.
+   * IDEMPOTENTE NAS DUAS BASES desde 30/08/2026, e a assimetria antiga
+   * caiu junto: `MARKET` respondia **409** ao capturar de novo, porque o
+   * preço daquele fechamento não era reproduzível. Com a série reconstruída
+   * do FECHAMENTO de cada mês ele é, e gravar de novo devolve 200 com
+   * `recalculated` e `previousTotal`.
+   *
+   * O 409 que restou significa outra coisa: evento corporativo que a bolsa
+   * registrou e o ledger não tem. Ver `patrimony-capture-failure.ts`.
    */
   capture(month?: string, basis?: PatrimonyBasis): Observable<CaptureSnapshotResult> {
     const body: Record<string, string> = {};
@@ -64,25 +67,32 @@ export class PatrimonyService {
    * Existe como BOTÃO porque não há cron configurado: sem disparo mensal,
    * alguém precisa mandar. E é o caminho certo depois de importar histórico
    * ou de lançar operação retroativa.
+   *
+   * **`basis` passou a existir em 30/08/2026**, e a omissão continua caindo
+   * em COST — que é o comportamento que esta rota sempre teve. Antes disso,
+   * `MARKET` era recusado com 400 e a frase dizia que não era limitação
+   * temporária; hoje a série a mercado é reconstruída do fechamento de cada
+   * mês, e é aqui que ela é pedida.
    */
-  backfill(): Observable<BackfillResult> {
-    return this.http.post<BackfillResult>(`${this.url}/backfill`, {});
+  backfill(basis?: PatrimonyBasis): Observable<BackfillResult> {
+    const body: Record<string, string> = {};
+    if (basis) body['basis'] = basis;
+    return this.http.post<BackfillResult>(`${this.url}/backfill`, body);
   }
 
   /**
    * Remove o ponto de um mês.
    *
-   * É a saída do 409 de MARKET, que manda descartar a linha antes de
-   * capturar de novo — instrução que até 29/08/2026 não tinha como ser
-   * seguida por tela nenhuma.
+   * Deixou de ser a saída de um 409 — capturar de novo já não é recusado —
+   * e virou o que sempre foi por baixo: descartar um ponto sabidamente
+   * errado. Ponto errado é pior que ponto nenhum, porque o gráfico desenha
+   * normalmente.
    *
-   * A resposta traz o ponto REMOVIDO, e não é redundância: em MARKET ela é o
-   * único registro que resta de um número que não se reproduz.
+   * A resposta traz o ponto REMOVIDO e a `consequence`, que diz de quem
+   * depende recuperá-lo: COST volta do ledger; MARKET volta do provedor
+   * externo, que pode não ter mais o papel.
    */
   remove(month: string, basis: PatrimonyBasis): Observable<RemoveSnapshotResult> {
-    return this.http.delete<RemoveSnapshotResult>(
-      `${this.url}/${month}`,
-      { params: { basis } },
-    );
+    return this.http.delete<RemoveSnapshotResult>(`${this.url}/${month}`, { params: { basis } });
   }
 }
