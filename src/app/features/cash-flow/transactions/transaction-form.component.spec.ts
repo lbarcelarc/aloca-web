@@ -315,18 +315,19 @@ describe('TransactionFormComponent · já paguei / já recebi', () => {
   const caixa = () =>
     (fixture.nativeElement as HTMLElement).querySelector('#tx-settle') as HTMLInputElement | null;
 
-  it('nasce PAGO quando a caixa está marcada — uma operação, não duas', () => {
+  it('nasce PAGO quando a caixa está marcada — uma chamada, não duas', () => {
     preencher('1');
     expect(caixa()?.checked).toBe(true);
 
     comp().submit();
-    http.expectOne(`${environment.apiUrl}/transactions`).flush([{ id: 90, status: 'PENDING' }]);
+    const req = http.expectOne(`${environment.apiUrl}/transactions`);
+    // Sem `paidAt` o lançamento fica fora do saldo e a pessoa precisa achar a
+    // linha na lista para marcar — as duas operações que isto elimina.
+    expect(typeof (req.request.body as Record<string, unknown>)['paidAt']).toBe('string');
+    req.flush([{ id: 90, status: 'PAID' }]);
 
-    // A METADE QUE FALTAVA: sem ela o lançamento fica fora do saldo e a pessoa
-    // precisa achar a linha na lista para marcar.
-    const pay = http.expectOne(`${environment.apiUrl}/transactions/90/pay`);
-    expect(pay.request.method).toBe('PATCH');
-    pay.flush({ id: 90, status: 'PAID' });
+    // E não há segunda chamada que possa falhar sozinha.
+    http.expectNone(`${environment.apiUrl}/transactions/90/pay`);
   });
 
   it('TESTE PELO NEGATIVO: desmarcada, NÃO marca como paga', () => {
@@ -366,11 +367,10 @@ describe('TransactionFormComponent · já paguei / já recebi', () => {
     expect(comp().form.controls['settleNow'].disabled).toBe(true);
 
     comp().submit();
-    http
-      .expectOne(`${environment.apiUrl}/transactions/card-purchase`)
-      .flush([{ id: 91, status: 'PAID' }]);
-
-    http.expectNone(`${environment.apiUrl}/transactions/91/pay`);
+    const req = http.expectOne(`${environment.apiUrl}/transactions/card-purchase`);
+    // A rota do cartão nem aceita o campo: a compra já nasce paga.
+    expect((req.request.body as Record<string, unknown>)['paidAt']).toBeUndefined();
+    req.flush([{ id: 91, status: 'PAID' }]);
   });
 
   it('TESTE PELO NEGATIVO: com parcelamento a caixa sai, e nenhuma parcela é quitada', () => {
@@ -385,34 +385,40 @@ describe('TransactionFormComponent · já paguei / já recebi', () => {
     expect(comp().form.controls['settleNow'].disabled).toBe(true);
 
     comp().submit();
-    http.expectOne(`${environment.apiUrl}/transactions`).flush([
+    const req = http.expectOne(`${environment.apiUrl}/transactions`);
+    const body = req.request.body as Record<string, unknown>;
+    // A API RECUSA `paidAt` com `installmentTotal > 1` (400). A guarda da tela
+    // e a da API descrevem a mesma regra, e é por isso que esse 400 não chega
+    // ao usuário.
+    expect(body['paidAt']).toBeUndefined();
+    expect(body['installmentTotal']).toBe(2);
+    req.flush([
       { id: 92, status: 'PENDING' },
       { id: 93, status: 'PENDING' },
     ]);
-
-    http.expectNone(`${environment.apiUrl}/transactions/92/pay`);
-    http.expectNone(`${environment.apiUrl}/transactions/93/pay`);
   });
 
   /**
-   * A criação e a marcação são duas requisições, e a segunda pode falhar
-   * sozinha. Salvar de novo precisa retomar do meio — senão o conserto de um
-   * defeito de duplicação teria criado outro.
+   * A JANELA DEIXOU DE EXISTIR, e é isto que este teste prova. Antes a
+   * criação e a marcação eram duas requisições, a segunda podia falhar
+   * sozinha, e salvar de novo tinha de retomar do meio para não gravar um
+   * segundo lançamento — um mecanismo inteiro para uma janela que a API
+   * fechou. Com `paidAt` no corpo, ou nasce como foi pedido ou não nasce.
    */
-  it('TESTE PELO NEGATIVO: retentativa depois de falha na marcação NÃO cria segundo lançamento', () => {
+  it('TESTE PELO NEGATIVO: falha na criação não deixa nada gravado pela metade', () => {
     preencher('1');
     comp().submit();
-    http.expectOne(`${environment.apiUrl}/transactions`).flush([{ id: 90, status: 'PENDING' }]);
     http
-      .expectOne(`${environment.apiUrl}/transactions/90/pay`)
-      .flush({ message: 'falhou' }, { status: 500, statusText: 'Server Error' });
+      .expectOne(`${environment.apiUrl}/transactions`)
+      .flush({ message: 'caiu' }, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
-    comp().submit();
+    // Nenhuma marcação em separado foi tentada: não há linha órfã possível.
+    http.expectNone((r) => r.url.includes('/pay'));
 
-    // Nenhuma segunda criação...
-    http.expectNone(`${environment.apiUrl}/transactions`);
-    // ...só a marcação que ficou faltando.
-    expect(http.expectOne(`${environment.apiUrl}/transactions/90/pay`)).toBeTruthy();
+    // E a nova tentativa é uma criação inteira, não a metade que faltava.
+    comp().submit();
+    const retry = http.expectOne(`${environment.apiUrl}/transactions`);
+    expect(typeof (retry.request.body as Record<string, unknown>)['paidAt']).toBe('string');
   });
 });

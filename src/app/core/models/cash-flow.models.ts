@@ -135,6 +135,16 @@ export interface CreateTransactionPayload {
   competenceDate: string;
   dueDate: string;
   installmentTotal?: number;
+  /**
+   * Informado, o lançamento NASCE PAGO e já entra no saldo.
+   *
+   * Era um `PATCH /:id/pay` depois da criação, e entre as duas chamadas
+   * havia uma janela real: falhando a segunda, sobrava um lançamento
+   * pendente que ninguém pediu. A API passou a aceitar a data na criação
+   * em 30/08/2026, e com isso a janela deixou de existir em vez de ser
+   * declarada.
+   */
+  paidAt?: string;
   notes?: string;
 }
 
@@ -144,8 +154,8 @@ export interface CreateTransactionPayload {
  * de um lançamento: aqui não há categoria e não há parcelamento; lá o
  * `categoryId` é obrigatório.
  *
- * Nasce PENDING: o dinheiro só troca de conta no saldo quando é marcada como
- * paga.
+ * Nasce PENDING, a menos que `paidAt` seja informado: o dinheiro só troca de
+ * conta no saldo quando a transferência está paga.
  */
 export interface CreateTransferPayload {
   description: string;
@@ -155,6 +165,16 @@ export interface CreateTransferPayload {
   amount: string;
   competenceDate: string;
   dueDate: string;
+  /**
+   * Informado, o lançamento NASCE PAGO e já entra no saldo.
+   *
+   * Era um `PATCH /:id/pay` depois da criação, e entre as duas chamadas
+   * havia uma janela real: falhando a segunda, sobrava um lançamento
+   * pendente que ninguém pediu. A API passou a aceitar a data na criação
+   * em 30/08/2026, e com isso a janela deixou de existir em vez de ser
+   * declarada.
+   */
+  paidAt?: string;
   notes?: string;
 }
 

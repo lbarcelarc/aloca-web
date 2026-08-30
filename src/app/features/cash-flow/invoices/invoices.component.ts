@@ -8,8 +8,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
 import { Account, CardInvoice } from '../../../core/models/account.models';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
@@ -392,14 +390,14 @@ export class InvoicesComponent {
    * pagamento e a fatura, e é convenção de service — o banco não garante nada.
    * Um mês errado quitaria outra fatura sem erro nenhum aparecer.
    *
-   * O PAGAMENTO NASCE PAGO, e são duas chamadas porque a API exige duas.
+   * O PAGAMENTO NASCE PAGO, EM UMA CHAMADA SÓ.
    *
-   * `POST /transactions/transfer` recusa `paidAt` e `status` com 400
-   * `"property ... should not exist"` — medido em 30/08/2026 —, então a
-   * transferência nasce PENDING e é marcada em seguida por
-   * `PATCH /transactions/:id/pay`. A alternativa de uma chamada só depende de
-   * a API aceitar a data de pagamento na criação; enquanto não aceitar, o
-   * encadeamento é o que faz o botão cumprir o que promete.
+   * Eram duas — criar e `PATCH /:id/pay` — porque a criação recusava
+   * `paidAt`. Entre elas havia uma janela real: a transferência existia e
+   * não estava paga, a fatura seguia "aberta", e a tela precisava dizer
+   * isso sem convidar a clicar de novo. A API passou a aceitar `paidAt` na
+   * criação em 30/08/2026, e a janela deixou de existir em vez de ser
+   * declarada.
    *
    * Por que PAGO e não uma confirmação em dois passos: a fatura só conta
    * transferência PAGA. Com o pagamento pendente, `paid` fica em 0,00,
@@ -429,30 +427,15 @@ export class InvoicesComponent {
         description: `Pagamento da fatura de ${this.label(invoice.referenceMonth)}`,
         competenceDate: invoice.referenceMonth,
         dueDate: invoice.dueDate,
+        // O pagamento é AGORA: é este clique que diz que o dinheiro saiu.
+        paidAt: new Date().toISOString(),
       })
-      .pipe(
-        switchMap((created) =>
-          this.transactions.markPaid(created.id).pipe(
-            map(() => true),
-            // A transferência EXISTE. Falhar aqui não pode virar "não foi
-            // possível pagar", que convidaria a clicar de novo e criar a
-            // segunda linha — o defeito que esta função existe para fechar.
-            catchError(() => of(false)),
-          ),
-        ),
-      )
       .subscribe({
-        next: (confirmed) => {
+        next: () => {
           this.paying.set(false);
-          if (confirmed) {
-            this.paid.set(
-              `Fatura de ${this.label(invoice.referenceMonth)} paga: ${formatMoney(invoice.remaining)} saíram de ${this.accountName(from)}.`,
-            );
-          } else {
-            this.payError.set(
-              `O pagamento de ${formatMoney(invoice.remaining)} foi lançado, mas não foi possível confirmá-lo como pago. Ele está PENDENTE em Lançamentos, na competência de ${this.label(invoice.referenceMonth)} — marque como paga por lá. Não lance de novo aqui: a transferência já existe.`,
-            );
-          }
+          this.paid.set(
+            `Fatura de ${this.label(invoice.referenceMonth)} paga: ${formatMoney(invoice.remaining)} saíram de ${this.accountName(from)}.`,
+          );
           // A dívida do cartão vem da lista de contas, e ela é recarregada
           // pelo `refreshOnWriteInterceptor` — não é papel desta tela lembrar.
           this.loadInvoice(this.month(), true);

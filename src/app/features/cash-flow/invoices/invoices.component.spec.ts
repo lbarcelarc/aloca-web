@@ -656,19 +656,21 @@ describe('InvoicesComponent · pagamento da fatura', () => {
     fixture.detectChanges();
   }
 
-  it('marca o pagamento como PAGO — a transferência não fica pendente', () => {
+  it('o pagamento NASCE pago, numa chamada só', () => {
     abrir();
     componente().payFrom.set('7');
     componente().pay();
 
     const transfer = http.expectOne(`${environment.apiUrl}/transactions/transfer`);
-    transfer.flush({ id: 55, status: 'PENDING' });
+    const body = transfer.request.body as Record<string, unknown>;
+    // Sem `paidAt` a fatura nunca fecha: ela só conta transferência PAGA, e
+    // nada mais na tela muda de valor.
+    expect(typeof body['paidAt']).toBe('string');
+    transfer.flush({ id: 55, status: 'PAID' });
 
-    // A METADE QUE FALTAVA. Sem este PATCH a fatura nunca fecha: ela só conta
-    // transferência PAGA, e nada mais na tela muda de valor.
-    const pay = http.expectOne(`${environment.apiUrl}/transactions/55/pay`);
-    expect(pay.request.method).toBe('PATCH');
-    pay.flush({ id: 55, status: 'PAID' });
+    // E é UMA chamada: a marcação em separado deixou de existir, e com ela a
+    // janela em que a transferência existia sem estar paga.
+    http.expectNone(`${environment.apiUrl}/transactions/55/pay`);
 
     recarrega({ paid: '100.00', remaining: '0.00' });
     expect(texto()).toContain('paga');
@@ -682,7 +684,6 @@ describe('InvoicesComponent · pagamento da fatura', () => {
     componente().payFrom.set('7');
     componente().pay();
     http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
-    http.expectOne(`${environment.apiUrl}/transactions/55/pay`).flush({ id: 55, status: 'PAID' });
     recarrega({ paid: '100.00', remaining: '0.00' });
 
     const aviso = (fixture.nativeElement as HTMLElement).querySelector('[role="status"]');
@@ -712,7 +713,6 @@ describe('InvoicesComponent · pagamento da fatura', () => {
 
     componente().pay();
     http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
-    http.expectOne(`${environment.apiUrl}/transactions/55/pay`).flush({ id: 55, status: 'PAID' });
     // A fatura volta como se nada tivesse mudado — o estado que enganava.
     recarrega({ paid: '0.00', remaining: '100.00' });
 
@@ -731,33 +731,27 @@ describe('InvoicesComponent · pagamento da fatura', () => {
     componente().payFrom.set('7');
     componente().pay();
     http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
-    http.expectOne(`${environment.apiUrl}/transactions/55/pay`).flush({ id: 55, status: 'PAID' });
     recarrega({ paid: '0.00', remaining: '100.00' });
 
     expect(texto()).not.toContain('Pagar esta fatura');
   });
 
   /**
-   * A transferência EXISTE e só a confirmação falhou. Dizer "não foi possível
-   * pagar" convidaria ao segundo clique — e aí sim haveria duas linhas.
+   * O CENÁRIO DE "CRIOU MAS NÃO PAGOU" DEIXOU DE EXISTIR, e este teste é o
+   * que prova isso: com `paidAt` no corpo da criação não há segunda chamada
+   * que possa falhar sozinha. Antes havia, e a tela precisava dizer que a
+   * transferência existia PENDENTE sem convidar a lançar de novo.
    */
-  it('TESTE PELO NEGATIVO: se a marcação falhar, não anuncia sucesso nem oferece pagar de novo', () => {
+  it('TESTE PELO NEGATIVO: não existe segunda chamada que possa falhar sozinha', () => {
     abrir();
     componente().payFrom.set('7');
     componente().pay();
-    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
-    http
-      .expectOne(`${environment.apiUrl}/transactions/55/pay`)
-      .flush({ message: 'falhou' }, { status: 500, statusText: 'Server Error' });
-    recarrega({ paid: '0.00', remaining: '100.00' });
 
-    const alerta = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
-    expect(alerta?.textContent).toContain('PENDENTE');
-    // Não existe confirmação de sucesso...
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')).toBeNull();
-    // ...e o caminho para duplicar continua fechado.
-    expect(texto()).not.toContain('Pagar esta fatura');
-    http.expectNone(`${environment.apiUrl}/transactions/transfer`);
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
+    recarrega({ paid: '100.00', remaining: '0.00' });
+
+    http.expectNone((r) => r.url.includes('/pay'));
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
   });
 
   /**

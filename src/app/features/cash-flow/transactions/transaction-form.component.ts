@@ -12,8 +12,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Observable, forkJoin, of } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
 import { parseApiError } from '../../../core/http/api-errors';
 import {
   CashFlowType,
@@ -152,9 +151,6 @@ export class TransactionFormComponent implements OnInit {
   /** Marcada pelo usuário: a partir daí o padrão por data não sobrescreve mais. */
   protected readonly settleTouched = signal(false);
 
-  /** Linhas já criadas nesta tentativa — ver "RETENTATIVA NÃO RECRIA". */
-  private readonly createdRows = signal<Transaction[]>([]);
-
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly settleLabel = computed(() =>
@@ -169,35 +165,6 @@ export class TransactionFormComponent implements OnInit {
   protected markSettleTouched(checked: boolean): void {
     this.settleTouched.set(true);
     this.form.controls.settleNow.setValue(checked);
-  }
-
-  /**
-   * Marca como pagas as linhas recém-criadas, quando a caixa pede.
-   *
-   * `POST /transactions` e `POST /transactions/transfer` RECUSAM `paidAt` e
-   * `status` com 400 `"property ... should not exist"` — medido em 30/08/2026
-   * —, então não há como nascer pago em uma chamada só. A marcação é
-   * `PATCH /transactions/:id/pay`, uma por linha.
-   *
-   * Falhar aqui NÃO desfaz o lançamento: ele existe e está pendente. Devolver
-   * `settled: false` é o que faz a tela dizer isso em vez de fingir sucesso.
-   */
-  private settle(rows: Transaction[]): Observable<{ rows: Transaction[]; settled: boolean }> {
-    const control = this.form.controls.settleNow;
-    // Controle desabilitado (cartão, parcelamento, edição) sai do `value`.
-    if (control.disabled || !control.value || rows.length === 0) {
-      return of({ rows, settled: true });
-    }
-    const pending = rows.filter((row) => row.status !== 'PAID');
-    if (pending.length === 0) return of({ rows, settled: true });
-
-    return forkJoin(pending.map((row) => this.transactions.markPaid(row.id))).pipe(
-      map((updated) => {
-        const byId = new Map(updated.map((row) => [row.id, row]));
-        return { rows: rows.map((row) => byId.get(row.id) ?? row), settled: true };
-      }),
-      catchError(() => of({ rows, settled: false })),
-    );
   }
 
   protected readonly title = computed(() => TITLES[this.mode()]);
@@ -422,40 +389,23 @@ export class TransactionFormComponent implements OnInit {
     this.saving.set(true);
 
     /**
-     * RETENTATIVA NÃO RECRIA.
+     * UMA CHAMADA, porque `paidAt` vai no corpo da criação.
      *
-     * O lançamento e a marcação de pagamento são duas requisições, e a segunda
-     * pode falhar sozinha. Se ela falhar, o diálogo fica aberto com o erro — e
-     * clicar em "Salvar" de novo precisa retomar do meio, não gravar um
-     * segundo lançamento. `createdRows` é o que guarda esse meio.
+     * Eram duas — criar e `PATCH /:id/pay` —, com uma janela entre elas:
+     * falhando a segunda, sobrava um lançamento pendente, e a tela tinha de
+     * explicar isso sem convidar a salvar de novo (o que criaria o segundo).
+     * Havia até um caminho de retentativa guardando as linhas já criadas.
+     * Com a API aceitando a data na criação, nada disso existe: ou o
+     * lançamento nasce como foi pedido, ou não nasce.
      */
-    const created = this.createdRows();
-    const create$: Observable<Transaction[]> =
-      created.length > 0
-        ? of(created)
-        : this.request().pipe(
-            // `card-purchase` devolve ARRAY (uma linha por parcela); as demais
-            // rotas devolvem a linha só. Normaliza para quem recebe não
-            // precisar saber por qual rota foi.
-            map((result) =>
-              (Array.isArray(result) ? (result as Transaction[]) : [result as Transaction]).filter(
-                Boolean,
-              ),
-            ),
-            tap((rows) => this.createdRows.set(rows)),
-          );
-
-    create$.pipe(switchMap((rows) => this.settle(rows))).subscribe({
-      next: ({ rows, settled }) => {
+    this.request().subscribe({
+      next: (result) => {
         this.saving.set(false);
-        if (!settled) {
-          this.submitError.set(
-            'O lançamento foi salvo, mas não foi possível marcá-lo como pago — ele está PENDENTE na lista. Salvar de novo só tenta a marcação; não cria outro lançamento.',
-          );
-          return;
-        }
-        this.createdRows.set([]);
-        this.saved.emit(rows);
+        // `card-purchase` devolve ARRAY (uma linha por parcela); as demais
+        // rotas devolvem a linha só. Normaliza para quem recebe não precisar
+        // saber por qual rota foi.
+        const rows = Array.isArray(result) ? (result as Transaction[]) : [result as Transaction];
+        this.saved.emit(rows.filter(Boolean));
       },
       error: (error: unknown) => {
         this.saving.set(false);
@@ -527,6 +477,12 @@ export class TransactionFormComponent implements OnInit {
       dueDate: value.dueDate,
     };
     if (this.installmentsOn()) payload.installmentTotal = Number(value.installmentTotal);
+    // A caixa é DESABILITADA no cartão e no parcelamento, então some do
+    // `value` justamente nos casos que a API recusa com 400 — a guarda da
+    // tela e a da API descrevem a mesma regra.
+    if (this.form.controls.settleNow.enabled && value.settleNow) {
+      payload.paidAt = new Date().toISOString();
+    }
     if (notes) payload.notes = notes;
     return this.transactions.create(payload);
   }
