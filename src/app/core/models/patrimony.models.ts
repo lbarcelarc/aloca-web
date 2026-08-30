@@ -108,6 +108,38 @@ export interface SnapshotHistoryGap {
   note: string;
 }
 
+/**
+ * A DECOMPOSIÇÃO DO MÊS: `G = V_fim − V_início − F`.
+ *
+ * A curva a mercado sobe por dois motivos que não se parecem em nada — o dono
+ * aportou, ou o patrimônio rendeu —, e ela mostra os dois somados. `netFlow`
+ * é o dinheiro que atravessou a fronteira da carteira no mês; o que sobra da
+ * variação é ganho.
+ *
+ * **`value` é `null` em dois casos que a tela NÃO pode tratar igual:**
+ *
+ * - **ausência**: o primeiro ponto da série não tem mês anterior, e ganho
+ *   precisa de dois. Não é recusa, não é problema, não tem conserto —
+ *   `previousMonth` vem `null` e é isso que separa os dois casos;
+ * - **recusa**: houve troca de base entre os dois meses (uma posição a custo
+ *   passou a ter cotação, ou um mês é captura e o outro reconstrução), ou o
+ *   mês anterior falta. Aí `previousMonth` existe e `refusedBecause` explica.
+ *
+ * `doesNotAnswer` vem SEMPRE, inclusive nos meses calculados: o vazamento do
+ * provento vale para todos.
+ */
+export interface SnapshotMonthlyGain {
+  previousMonth: string | null;
+  startValue: string | null;
+  endValue: string;
+  netFlow: string;
+  value: string | null;
+  /** Frase pronta da API. Nula quando `value` existe. */
+  refusedBecause: string | null;
+  /** Os vazamentos conhecidos. Presente em todo ponto, com ou sem ganho. */
+  doesNotAnswer: string;
+}
+
 export interface PatrimonySnapshot {
   referenceMonth: string;
   basis: PatrimonyBasis;
@@ -121,6 +153,13 @@ export interface PatrimonySnapshot {
   composition: SnapshotComposition;
   /** Ver `SnapshotPriceSource`. Nulo em COST e em pontos antigos. */
   priceSource: SnapshotPriceSource | null;
+  /**
+   * SÓ em `basis: MARKET`. Numa série a custo a variação É o aporte, e
+   * chamar isso de ganho seria a confusão que a separação das bases existe
+   * para impedir — por isso a API não manda o campo lá, e a tela não desenha
+   * a coluna.
+   */
+  monthlyGain?: SnapshotMonthlyGain;
   capturedAt: string;
 }
 

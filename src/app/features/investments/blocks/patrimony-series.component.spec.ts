@@ -3,7 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
-import { PatrimonySnapshot, SnapshotClassValue } from '../../../core/models/patrimony.models';
+import {
+  PatrimonySnapshot,
+  SnapshotClassValue,
+  SnapshotMonthlyGain,
+} from '../../../core/models/patrimony.models';
 import { PatrimonySeriesComponent } from './patrimony-series.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
@@ -18,10 +22,7 @@ import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
  * `composition` não é enfeite: é o que faz o componente saber quais meses têm
  * posição sem cotação, e a legenda da série é derivada dela.
  */
-function classe(
-  assetClass: SnapshotClassValue['assetClass'],
-  value: string,
-): SnapshotClassValue {
+function classe(assetClass: SnapshotClassValue['assetClass'], value: string): SnapshotClassValue {
   return { assetClass, value, valuation: 'COST', pricedPositions: 0, positionsAtCost: 0 };
 }
 
@@ -30,8 +31,7 @@ function snapshot(month: string, acao: string, total: string): PatrimonySnapshot
     referenceMonth: `${month}-01`,
     basis: 'COST',
     answers: 'Quanto eu aportei ao longo do tempo',
-    doesNotAnswer:
-      'Quanto meu patrimônio rendeu — isso exige preço de mercado (basis MARKET)',
+    doesNotAnswer: 'Quanto meu patrimônio rendeu — isso exige preço de mercado (basis MARKET)',
     cutoffDate: `${month}-31`,
     total,
     byClass: [
@@ -466,5 +466,207 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
       expect(fevereiro).toContain('mista');
       expect(fevereiro).toContain('2 sem cotação');
     });
+  });
+});
+
+/**
+ * A DECOMPOSIÇÃO DO MÊS NA TELA.
+ *
+ * A curva a mercado sobe por dois motivos que não se parecem em nada — o dono
+ * aportou, ou o patrimônio rendeu. A coluna separa os dois, e o desenho pesa
+ * onde o número NÃO existe: a razão da recusa fica na célula, em texto, nunca
+ * um traço mudo.
+ */
+describe('PatrimonySeriesComponent — o ganho do mês', () => {
+  let fixture: ComponentFixture<PatrimonySeriesComponent>;
+  let http: HttpTestingController;
+
+  const ganho = (over: Partial<SnapshotMonthlyGain> = {}): SnapshotMonthlyGain => ({
+    previousMonth: '2026-06-01',
+    startValue: '10000.00',
+    endValue: '11500.00',
+    netFlow: '1000.00',
+    value: '500.00',
+    refusedBecause: null,
+    doesNotAnswer:
+      'O ganho NÃO inclui dividendos e JCP: eles não são registrados como saída da carteira, então na data-ex o preço cai, a posição não muda e o ganho sai menor exatamente pelo valor do provento.',
+    ...over,
+  });
+
+  const ponto = (
+    month: string,
+    total: string,
+    gain: SnapshotMonthlyGain | undefined,
+  ): PatrimonySnapshot => ({
+    ...snapshot(month, total, total),
+    basis: 'MARKET',
+    answers:
+      'Quanto meu patrimônio valia no fechamento do mês — ações a preço de mercado, renda fixa a modelo',
+    composition: {
+      valuation: 'MARKET',
+      pricedPositions: 2,
+      positionsAtCost: 0,
+      priceAsOf: `${month}-28`,
+    },
+    priceSource: 'HISTORICAL_SERIES',
+    monthlyGain: gain,
+  });
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(PatrimonySeriesComponent);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  function desenha(market: PatrimonySnapshot[], cost: PatrimonySnapshot[] = []): HTMLElement {
+    fixture.detectChanges();
+    for (const request of http.match(
+      (r) => r.url === `${environment.apiUrl}/patrimony/snapshots`,
+    )) {
+      request.flush(request.request.params.get('basis') === 'MARKET' ? market : cost);
+    }
+    fixture.detectChanges();
+    (fixture.componentInstance as unknown as { setBasis(b: string): void }).setBasis('MARKET');
+    for (const request of http.match(
+      (r) => r.url === `${environment.apiUrl}/patrimony/snapshots`,
+    )) {
+      request.flush(request.request.params.get('basis') === 'MARKET' ? market : cost);
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const CALCULADOS = [
+    ponto(
+      '2026-06',
+      '10000.00',
+      ganho({
+        previousMonth: null,
+        value: null,
+        refusedBecause:
+          'Este é o primeiro mês da série a mercado: não há ponto anterior para comparar, e ganho precisa de dois.',
+      }),
+    ),
+    ponto('2026-07', '11500.00', ganho()),
+  ];
+
+  it('a coluna existe a MERCADO, com o valor e o fluxo do mês', () => {
+    const el = desenha(CALCULADOS);
+    const cabecalhos = [...el.querySelectorAll('th')].map((th) => th.textContent?.trim());
+
+    expect(cabecalhos).toContain('Ganho do mês');
+    const celula = el.querySelectorAll('td.gain')[1];
+    expect(celula.textContent).toContain('500,00');
+    // O fluxo ao lado é o que impede ler "subiu 1.500" como rendimento.
+    expect(celula.textContent).toContain('1.000,00');
+  });
+
+  it('TESTE PELO NEGATIVO: na série a CUSTO a coluna SOME, não fica vazia', () => {
+    // Coluna vazia em toda linha parece defeito, e quem lê fica procurando
+    // um número que nunca vem: a custo, a variação É o aporte.
+    fixture.detectChanges();
+    for (const request of http.match(
+      (r) => r.url === `${environment.apiUrl}/patrimony/snapshots`,
+    )) {
+      request.flush(
+        request.request.params.get('basis') === 'MARKET'
+          ? []
+          : [snapshot('2026-06', '1000.00', '1000.00')],
+      );
+    }
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect([...el.querySelectorAll('th')].map((th) => th.textContent?.trim())).not.toContain(
+      'Ganho do mês',
+    );
+    expect(el.querySelectorAll('td.gain').length).toBe(0);
+  });
+
+  it('a RECUSA aparece por extenso na célula — nunca um traço mudo', () => {
+    const recusa =
+      'A composição mudou entre 2026-06 e 2026-07: o mês anterior foi apurado como MISTA e este como MARKET.';
+    const el = desenha([
+      CALCULADOS[0],
+      ponto('2026-07', '11500.00', ganho({ value: null, refusedBecause: recusa })),
+    ]);
+    const celula = el.querySelectorAll('td.gain')[1];
+
+    expect(celula.querySelector('.refused')?.textContent?.trim()).toBe(recusa);
+    // Nem traço, nem motivo escondido em `title`: o que só aparece no hover
+    // está escondido.
+    expect(celula.textContent).not.toContain('—');
+    expect(celula.querySelector('[title]')).toBeNull();
+  });
+
+  it('o PRIMEIRO ponto não é recusa: é ausência de mês anterior', () => {
+    // Tratá-lo como recusa poria uma marca de atenção sobre o estado normal
+    // de toda série que começa.
+    const el = desenha(CALCULADOS);
+    const primeira = el.querySelectorAll('td.gain')[0];
+
+    expect(primeira.textContent).toContain('primeiro mês da série');
+    expect(primeira.querySelector('.refused')).toBeNull();
+  });
+
+  it('ganho NEGATIVO é resultado, com cor semântica de negativo — não de alerta', () => {
+    const el = desenha([CALCULADOS[0], ponto('2026-07', '9500.00', ganho({ value: '-500.00' }))]);
+    const celula = el.querySelectorAll('td.gain')[1];
+
+    expect(celula.querySelector('.ui-signed.is-negative')).not.toBeNull();
+    // A palavra carrega o significado onde a cor não chega.
+    expect(celula.textContent).toContain('perda');
+    // E não é tratado como recusa nem como alerta.
+    expect(celula.querySelector('.refused')).toBeNull();
+    expect(celula.querySelector('.ui-alert')).toBeNull();
+  });
+
+  it('o VAZAMENTO DO PROVENTO aparece mesmo com TODOS os meses calculados', () => {
+    // Um aviso que só aparecesse na recusa faria o número parecer limpo
+    // justamente quando ele é usado.
+    const el = desenha([CALCULADOS[0], ponto('2026-07', '11500.00', ganho())]);
+    const bloco = el.querySelector('.gain-caveats');
+
+    expect(bloco?.textContent).toContain('dividendos e JCP');
+    expect(bloco?.textContent).toContain('data-ex');
+  });
+
+  it('a frase COMUM a todos os pontos aparece uma vez só, não repetida com a cláusula do mês', () => {
+    // Como a API monta de verdade: a mesma sentença mais as cláusulas
+    // daquele mês. Listar as duas repetia o parágrafo inteiro do provento na
+    // tela — visto na validação —, e a cláusula que sobra é do mês, já
+    // visível na coluna Valorização daquela linha.
+    const base = ganho().doesNotAnswer;
+    const comCusto = ganho({
+      doesNotAnswer: `${base.replace(/\.$/, '')}; 1 posição(ões) deste mês entrou (aram) pelo custo nos dois pontos.`,
+    });
+    const el = desenha([
+      CALCULADOS[0],
+      ponto('2026-07', '11500.00', ganho()),
+      ponto('2026-08', '12000.00', comCusto),
+    ]);
+    const itens = [...el.querySelectorAll('.gain-caveats li')];
+
+    expect(itens.length).toBe(1);
+    expect(itens[0].textContent).toContain('dividendos e JCP');
+  });
+
+  it('frases que NÃO se contêm aparecem todas — nenhuma vale por todos', () => {
+    const comCusto = ganho({
+      doesNotAnswer:
+        'O ganho NÃO inclui dividendos e JCP: (…); 1 posição(ões) deste mês entrou (aram) pelo custo nos dois pontos.',
+    });
+    const el = desenha([
+      CALCULADOS[0],
+      ponto('2026-07', '11500.00', ganho()),
+      ponto('2026-08', '12000.00', comCusto),
+    ]);
+    const itens = [...(el.querySelectorAll('.gain-caveats li') ?? [])];
+
+    // Três pontos, duas frases distintas: as duas aparecem, cada uma uma vez.
+    expect(itens.length).toBe(2);
+    expect(itens.some((li) => li.textContent?.includes('pelo custo'))).toBe(true);
   });
 });

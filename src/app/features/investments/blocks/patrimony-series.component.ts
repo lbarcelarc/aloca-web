@@ -6,6 +6,7 @@ import {
   PatrimonyBasis,
   PatrimonySnapshot,
   SnapshotHistoryGap,
+  SnapshotMonthlyGain,
   SnapshotPriceSource,
 } from '../../../core/models/patrimony.models';
 import { CaptureFailure, backfillFailure, captureFailure } from './patrimony-capture-failure';
@@ -17,6 +18,7 @@ import {
 } from '../../../shared/components/series-chart.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
+import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { currentMonth, monthLabel } from '../../../shared/format/month';
@@ -55,6 +57,7 @@ const SERIES: ChartSeries[] = [
     DataTableDirective,
     MoneyPipe,
     MonthPickerComponent,
+    SignedValueComponent,
   ],
   templateUrl: './patrimony-series.component.html',
   styleUrl: './patrimony-series.component.scss',
@@ -240,6 +243,81 @@ export class PatrimonySeriesComponent {
   );
 
   protected readonly latest = computed(() => this.snapshots().at(-1) ?? null);
+
+  /**
+   * A coluna de ganho SÓ existe a mercado.
+   *
+   * Numa série a custo a variação É o aporte — não há ganho para separar, e
+   * uma coluna vazia em todas as linhas seria pior que a ausência dela:
+   * campo vazio parece defeito, e quem lê ficaria procurando o número que
+   * nunca vai vir. A API nem manda o campo lá, e a tela segue isso.
+   */
+  protected readonly showsGain = computed(() => this.basis() === 'MARKET');
+
+  /**
+   * A coluna de procedência só existe quando há o que marcar.
+   *
+   * É a mesma regra da coluna de ganho, e ela vale aqui pelo mesmo motivo:
+   * numa série inteiramente reconstruída — o caso normal — a coluna ficava
+   * VAZIA em todas as linhas, o que parece defeito de carregamento. Visto na
+   * validação em tela.
+   */
+  protected readonly showsPriceSource = computed(() =>
+    this.snapshots().some((snapshot) => snapshot.priceSource === 'CAPTURE'),
+  );
+
+  /**
+   * O que o ganho NÃO vê, uma vez cada frase distinta.
+   *
+   * Sai em bloco no rodapé em vez de repetir a mesma sentença em cinquenta
+   * linhas — mas SEM promover a frase de um ponto a legenda de todos, que é
+   * o defeito que o `doesNotAnswer` do primeiro ponto já cometeu aqui uma
+   * vez. As frases distintas aparecem TODAS; quando há uma só, é uma linha.
+   *
+   * O vazamento do provento está em todas elas, inclusive nas dos meses
+   * calculados: dividendo não é registrado como saída da carteira, então na
+   * data-ex o preço cai, a posição não muda e o ganho sai menor exatamente
+   * pelo valor dele. No Brasil isso é quase toda carteira — a lista nunca
+   * pode aparecer só quando houve recusa.
+   */
+  protected readonly gainCaveats = computed(() => {
+    const frases = [
+      ...new Set(
+        this.snapshots()
+          .map((snapshot) => snapshot.monthlyGain?.doesNotAnswer)
+          .filter((note): note is string => Boolean(note)),
+      ),
+    ];
+    if (frases.length < 2) return frases;
+
+    // As frases da API são a MESMA sentença mais cláusulas do mês (ex.: "1
+    // posição entrou pelo custo"). Listar as duas repetia o parágrafo do
+    // provento inteiro duas vezes na tela — visto na validação —, e aviso
+    // repetido é aviso que se aprende a ignorar.
+    //
+    // Quando a mais curta é PREFIXO de todas as outras, ela é o que vale
+    // para a série inteira e é a única mostrada: as cláusulas que sobram
+    // são do mês e já estão na linha dele, na coluna Valorização. Se não
+    // for prefixo, elas dizem coisas diferentes e todas aparecem — o que
+    // não pode acontecer é uma frase de um ponto valer por todos.
+    const menor = frases.reduce((a, b) => (a.length <= b.length ? a : b));
+    const nucleo = menor.replace(/\.$/, '');
+    return frases.every((frase) => frase.startsWith(nucleo)) ? [menor] : frases;
+  });
+
+  /**
+   * O estado da célula de ganho, e os TRÊS são diferentes.
+   *
+   * `absent` é o primeiro ponto da série: não há mês anterior, ganho precisa
+   * de dois, e não existe conserto — tratá-lo como recusa poria um alerta
+   * sobre o estado normal de toda série que começa. `refused` é troca de
+   * base ou mês faltando, que tem causa e (quase sempre) saída.
+   */
+  protected gainState(gain: SnapshotMonthlyGain | undefined): 'value' | 'absent' | 'refused' {
+    if (!gain) return 'absent';
+    if (gain.value !== null) return 'value';
+    return gain.previousMonth === null ? 'absent' : 'refused';
+  }
 
   /**
    * Rótulo curto da procedência, para a coluna da tabela.

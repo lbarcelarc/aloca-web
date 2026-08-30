@@ -95,3 +95,37 @@
   flex-direction: column;
   gap: var(--space-1);
 }
+
+/*
+ * A CÉLULA DE GANHO.
+ *
+ * A razão da recusa fica na célula, em texto — não um traço mudo com o
+ * motivo escondido em `title`. O que só aparece no hover está escondido, e
+ * aqui o motivo é a informação: sem ele, a coluna teria buracos que parecem
+ * defeito de carregamento.
+ */
+td.gain {
+  max-width: 26rem;
+  text-align: left;
+
+  /* O primeiro mês da série e uma recusa NÃO se parecem: um é ausência por
+     definição (não tem conserto), o outro tem causa e saída. */
+  .refused {
+    display: inline-block;
+    border-left: 2px solid var(--warning, var(--negative));
+    padding-left: var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+    text-align: left;
+  }
+}
+
+.gain-caveats ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+}

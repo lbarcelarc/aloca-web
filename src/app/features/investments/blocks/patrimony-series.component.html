@@ -103,8 +103,8 @@
       {{ failure.message }}
       @if (failure.action === 'register-events') {
         <span class="muted">
-          Lance cada um deles em Operações (desdobramento ou grupamento, na data e
-          na razão que a mensagem diz) e reconstrua a série.
+          Lance cada um deles em Operações (desdobramento ou grupamento, na data e na razão que a
+          mensagem diz) e reconstrua a série.
         </span>
       }
       @if (failure.action === 'change-month') {
@@ -122,7 +122,9 @@
       <span class="ui-stamp">Papéis que entraram pelo custo</span>
       <ul class="gaps">
         @for (gap of historyGaps(); track gap.ticker + gap.reason) {
-          <li><strong>{{ gap.ticker }}</strong> — {{ gap.note }}</li>
+          <li>
+            <strong>{{ gap.ticker }}</strong> — {{ gap.note }}
+          </li>
         }
       </ul>
     </div>
@@ -174,8 +176,8 @@
            para um mês só. O qualificador de cada mês está na linha dele, na
            tabela; o desta linha é o que vale para a SÉRIE. -->
       <span class="muted">
-        Não responde: quanto rendeu — para isso é preciso separar o que foi
-        aportado do que valorizou.
+        Não responde: quanto rendeu — para isso é preciso separar o que foi aportado do que
+        valorizou.
       </span>
     </p>
 
@@ -183,9 +185,9 @@
          base significa que duas bases entraram na mesma consulta. -->
     @if (answersDisagree()) {
       <p class="ui-alert" role="alert">
-        Os meses desta série discordam sobre a base do número. Isso não deveria
-        acontecer e o gráfico pode estar emendando bases diferentes — recarregue
-        antes de tirar conclusão da curva.
+        Os meses desta série discordam sobre a base do número. Isso não deveria acontecer e o
+        gráfico pode estar emendando bases diferentes — recarregue antes de tirar conclusão da
+        curva.
       </p>
     }
 
@@ -195,9 +197,9 @@
          escondido. -->
     @if (monthsNotFullyPriced() > 0) {
       <p class="ui-alert" role="status">
-        {{ monthsNotFullyPriced() }} de {{ snapshots().length }} mês(es) desta
-        série têm posição SEM cotação, que entrou pelo custo — essa parte da
-        curva não é preço de mercado. A coluna “Valorização” diz quais.
+        {{ monthsNotFullyPriced() }} de {{ snapshots().length }} mês(es) desta série têm posição SEM
+        cotação, que entrou pelo custo — essa parte da curva não é preço de mercado. A coluna
+        “Valorização” diz quais.
         @if (oldestPriceAsOf(); as oldest) {
           O preço mais antigo usado na série é de {{ oldest }}.
         }
@@ -255,8 +257,19 @@
                linha daquele mês, não uma legenda única no topo. -->
           <th>Valorização</th>
           <!-- Só marca a EXCEÇÃO: rotular todo ponto reconstruído repetiria
-               o normal em cinquenta linhas. -->
-          <th>Preço</th>
+               o normal em cinquenta linhas. E se não há exceção nenhuma, a
+               coluna some — vazia em toda linha ela parece defeito. -->
+          @if (showsPriceSource()) {
+            <th>Preço</th>
+          }
+          <!-- SÓ A MERCADO. Numa série a custo a variação é o aporte, e uma
+               coluna vazia em toda linha pareceria defeito. -->
+          @if (showsGain()) {
+            <!-- Sem `numeric`: a célula carrega valor, palavra e — quando há
+                 recusa — uma frase inteira. Alinhar à direita partiria o
+                 texto contra a borda. -->
+            <th>Ganho do mês</th>
+          }
         </tr>
       </thead>
       <tbody>
@@ -278,30 +291,79 @@
                 <span class="muted">· preço de {{ asOf }}</span>
               }
             </td>
-            <td>
-              @if (priceSourceLabel(snapshot.priceSource); as origem) {
-                <span class="ui-stamp">{{ origem }}</span>
-              }
-            </td>
+            @if (showsPriceSource()) {
+              <td>
+                @if (priceSourceLabel(snapshot.priceSource); as origem) {
+                  <span class="ui-stamp">{{ origem }}</span>
+                }
+              </td>
+            }
+            @if (showsGain()) {
+              <td class="gain">
+                @switch (gainState(snapshot.monthlyGain)) {
+                  @case ('value') {
+                    <!-- Ganho negativo é RESULTADO, não erro: cor semântica de
+                         negativo, com o sinal e a palavra carregando o
+                         significado quando a cor não chega. -->
+                    <app-signed-value
+                      [value]="snapshot.monthlyGain!.value!"
+                      positiveLabel="ganho"
+                      negativeLabel="perda"
+                    />
+                    <span class="muted"> · fluxo {{ snapshot.monthlyGain!.netFlow | money }} </span>
+                  }
+                  @case ('absent') {
+                    <!-- Primeiro ponto: não há mês anterior, e ganho precisa
+                         de dois. Não é recusa — não leva marca de atenção. -->
+                    <span class="muted">primeiro mês da série</span>
+                  }
+                  @case ('refused') {
+                    <!-- CÉLULA VAZIA COM A RAZÃO À MÃO, nunca traço mudo: a
+                         frase vem pronta da API e é renderizada como veio. -->
+                    <span class="refused">{{ snapshot.monthlyGain!.refusedBecause }}</span>
+                  }
+                }
+              </td>
+            }
           </tr>
         }
       </tbody>
     </table>
+
+    <!-- O QUE O GANHO NÃO VÊ, sempre — inclusive quando todos os meses
+         foram calculados. O vazamento do provento vale para todos eles, e um
+         aviso que só aparece na recusa faria o número parecer limpo
+         justamente quando ele é usado. Uma linha por frase DISTINTA: promover
+         a frase de um ponto a legenda de todos é o defeito que esta tela já
+         cometeu uma vez. -->
+    @if (showsGain() && gainCaveats().length > 0) {
+      <div class="note muted gain-caveats">
+        <span class="ui-stamp">O que o ganho não vê</span>
+        <ul>
+          @for (caveat of gainCaveats(); track caveat) {
+            <li>{{ caveat }}</li>
+          }
+        </ul>
+      </div>
+    }
 
     <!-- A DIVERGÊNCIA CONTRA A INÍCIO, dita em vez de escondida. -->
     @if (latest(); as last) {
       <!-- A frase DO ÚLTIMO PONTO, rotulada como sendo dele — é o mês que se
            lê como "agora". Vem da API por extenso; a tela não a reescreve. -->
       <p class="note muted">
-        <span class="ui-stamp">O que o mês de {{ label(last.referenceMonth.slice(0, 7)) }} não responde</span>
+        <span class="ui-stamp"
+          >O que o mês de {{ label(last.referenceMonth.slice(0, 7)) }} não responde</span
+        >
         {{ last.doesNotAnswer }}
       </p>
 
       <p class="note muted">
-        O total da tela de Início pode diferir do último ponto
-        (<span class="ui-figure-inline">{{ last.total | money }}</span>): a Início mostra o estado de
-        hoje, e o ponto é o fechamento do mês. As duas bases estão declaradas em cada lugar, e
-        nenhuma das duas está errada.
+        O total da tela de Início pode diferir do último ponto (<span class="ui-figure-inline">{{
+          last.total | money
+        }}</span
+        >): a Início mostra o estado de hoje, e o ponto é o fechamento do mês. As duas bases estão
+        declaradas em cada lugar, e nenhuma das duas está errada.
       </p>
     }
   }

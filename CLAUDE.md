@@ -814,6 +814,46 @@ a saída do 409 antigo, e com aquele 409 extinto ficaria inalcançável — viro
 fixo ao lado de "Gravar este mês", porque descartar continua servindo para tirar da série
 um ponto sabidamente errado.
 
+### O ganho do mês na tela (30/08/2026)
+
+`monthlyGain` chega em cada ponto a mercado com `G = V_fim − V_início − F`, e o desenho
+pesa onde o número NÃO existe.
+
+- **A coluna só existe a MERCADO.** Numa série a custo a variação É o aporte, e uma coluna
+  vazia em toda linha seria pior que a ausência dela: campo vazio parece defeito, e quem lê
+  fica procurando o número que nunca vem. A API nem manda o campo lá.
+- **TRÊS estados na célula, e os três são distintos.** Valor (com o fluxo do mês ao lado —
+  é ele que impede ler "subiu 1.500" como rendimento); **ausência**, no primeiro ponto da
+  série, em texto apagado e sem marca nenhuma; e **recusa**, com a frase da API por extenso
+  na célula, marcada por uma barra à esquerda.
+- **Ausência e recusa NÃO se parecem, de propósito.** O primeiro ponto não tem mês anterior
+  por definição — não é problema e não tem conserto. Tratá-lo como recusa poria uma marca
+  de atenção sobre o estado normal de toda série que começa. O que separa os dois é
+  `previousMonth`: nulo é ausência, preenchido é recusa.
+- **CÉLULA VAZIA COM A RAZÃO À MÃO, nunca traço mudo.** Sem a frase, a coluna teria buracos
+  que parecem falha de carregamento; com o motivo em `title`, estaria escondido — o que só
+  aparece no hover está escondido, que é a mesma razão de o `doesNotAnswer` não virar
+  tooltip.
+- **Ganho negativo é RESULTADO, não erro**: `app-signed-value` com cor semântica de
+  negativo, sinal e a palavra ("perda") carregando o significado onde a cor não chega.
+  Nada de tratamento de alerta.
+- **O vazamento do provento aparece com TODOS os meses calculados**, não só quando houve
+  recusa — um aviso que só surge na falha faria o número parecer limpo justamente quando
+  ele é usado.
+
+**Duas coisas que só a validação em tela pegou**, e as duas são a mesma regra do item da
+coluna vazia:
+
+1. **O bloco "O que o ganho não vê" repetia o parágrafo do provento duas vezes.** As frases
+   da API são a mesma sentença mais as cláusulas daquele mês, e deduplicar por string exata
+   não deduplica SENTIDO. Agora, quando a mais curta é prefixo de todas, só ela aparece — a
+   cláusula que sobra é do mês e já está na linha dele, na coluna Valorização. Quando não
+   há prefixo comum, todas aparecem: o que não pode acontecer é a frase de um ponto valer
+   por todos.
+2. **A coluna "Preço" ficava vazia na série inteira**, porque ela só marca a exceção
+   (`CAPTURE`) e o caso normal é tudo reconstruído. Some quando não há o que marcar — o
+   mesmo argumento do item 1, que eu tinha aplicado à coluna de ganho e não a essa.
+
 ### Dois testes que passavam pelo motivo errado
 
 Achados por mutação nesta rodada, e vale a lição porque a forma se repete:
