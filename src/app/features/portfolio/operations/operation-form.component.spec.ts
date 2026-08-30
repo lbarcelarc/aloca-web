@@ -147,4 +147,35 @@ describe('OperationFormComponent — ponte com o caixa', () => {
     };
     expect(Object.keys(componente.form.controls)).toContain('cashAccountId');
   });
+  /**
+   * "APORTAR NÃO É GASTAR" É VERDADE NA COMPRA E FALSA NA VENDA.
+   *
+   * A frase existe para impedir um mal-entendido caro: sem ela o aporte
+   * pareceria despesa e o gasto do mês ficaria inutilizável. Mas ela era
+   * exibida também na VENDA, que credita a conta e não tem aporte nenhum —
+   * uma garantia certa, no lugar errado, contradizendo a primeira linha da
+   * própria dica ("a operação credita essa conta").
+   */
+  it('TESTE PELO NEGATIVO: na venda o campo não fala de aporte', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('SELL'));
+    fixture.detectChanges();
+
+    const texto = (element.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).toContain('credita essa conta');
+    expect(texto).not.toContain('Aportar não é gastar');
+    // A garantia que vale nos dois sentidos continua: desembolso com taxas
+    // difere da base de custo.
+    expect(texto).toContain('desembolso real');
+  });
+
+  it('na compra a frase do aporte continua inteira', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('BUY'));
+    fixture.detectChanges();
+
+    const texto = (element.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).toContain('debita essa conta');
+    expect(texto).toContain('Aportar não é gastar');
+  });
 });

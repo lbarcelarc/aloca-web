@@ -76,10 +76,12 @@
     <!-- Sem isto o número parece caixa realizado, e não é. -->
     <p class="note muted">
       @if (hasPending()) {
-        Conta o que está lançado no mês, pago ou não — há pendências aí dentro. Cancelados ficam de
-        fora.
+        Conta o que está lançado no mês, pago ou não — há pendências aí dentro.
       } @else {
-        Conta o que está lançado no mês. Cancelados ficam de fora.
+        Conta o que está lançado no mês.
+      }
+      @if (hasCanceled()) {
+        Cancelados ficam de fora.
       }
       <!-- Com números na tela o vazio não engana, mas o total continua
            INCOMPLETO para quem usa cartão: a compra deste mês está na fatura

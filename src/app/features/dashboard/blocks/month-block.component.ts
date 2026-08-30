@@ -79,4 +79,16 @@ export class MonthBlockComponent {
     const data = this.state().data;
     return !!data && (/[1-9]/.test(data.income.pending) || /[1-9]/.test(data.expense.pending));
   });
+
+  /**
+   * "Cancelados ficam de fora" é garantia REAL — sem ela, quem cancelou um
+   * lançamento procuraria o valor dele no total e não acharia. Mas ela era
+   * dita a todo mundo, e a esmagadora maioria nunca cancelou nada: para essas
+   * pessoas a frase não qualifica número nenhum, só ensina um estado do
+   * modelo. A contagem já vem no resumo, então a condição é dado, não palpite.
+   */
+  protected readonly hasCanceled = computed(() => {
+    const data = this.state().data;
+    return !!data && data.income.count.canceled + data.expense.count.canceled > 0;
+  });
 }

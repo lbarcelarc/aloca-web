@@ -310,9 +310,17 @@
           <input id="account-closing" type="number" min="1" max="31" formControlName="closingDay" />
           <label for="account-due">Vence no dia</label>
           <input id="account-due" type="number" min="1" max="31" formControlName="dueDay" />
+          <!-- A segunda frase é garantia de EDIÇÃO: ela protege quem muda o dia
+               de fechamento de achar que as compras já lançadas mudam de fatura
+               junto. Num cartão que está sendo CRIADO não existe compra lançada
+               para não ser reatribuída — ali ela descreve uma consequência que
+               não pode acontecer. -->
           <span class="hint">
-            Compra feita no próprio dia do fechamento entra nessa fatura. Mudar o fechamento vale só
-            para as compras seguintes — o que já foi lançado não muda de fatura.
+            Compra feita no próprio dia do fechamento entra nessa fatura.
+            @if (editing()) {
+              Mudar o fechamento vale só para as compras seguintes — o que já foi lançado não muda
+              de fatura.
+            }
           </span>
           <app-field-errors [messages]="formError().fields['closingDay'] ?? []" />
           <app-field-errors [messages]="formError().fields['dueDay'] ?? []" />
@@ -329,13 +337,9 @@
              que é o contrário do que a frase sugere. -->
         <span class="hint">
           @if (formIsCard()) {
-            Quanto você já devia neste cartão na data abaixo. Zero se não há fatura em aberto. É o
-            único valor que o sistema não calcula sozinho — daqui para frente, quem move a dívida
-            são as compras e os pagamentos de fatura.
+            Quanto você já devia neste cartão na data abaixo. Zero se não há fatura em aberto.
           } @else {
-            Quanto a conta tinha na data abaixo. Aceita negativo, para cheque especial. É o único
-            valor de caixa que o sistema não calcula sozinho — daqui para frente, quem move o saldo
-            são os lançamentos pagos.
+            Quanto a conta tinha na data abaixo. Aceita negativo, para cheque especial.
           }
           @if (form.controls.initialBalance.disabled) {
             <strong class="locked">

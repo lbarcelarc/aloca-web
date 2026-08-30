@@ -73,14 +73,19 @@
         }
       </select>
 
+      <!-- "Aportar não é gastar" é garantia REAL na compra — sem ela o aporte
+           pareceria despesa e o gasto do mês ficaria inutilizável. Numa VENDA
+           ela é falsa: a operação credita, e não há aporte nenhum. Era exibida
+           nos dois casos. O que saiu junto foi a explicação de por que o
+           movimento é transferência e não despesa: isso é modelo de dados; o
+           que a pessoa precisa saber é a consequência, que ficou. -->
       <span class="hint">
         Informada, a operação {{ cashVerb() }} essa conta e o movimento aparece nos seus
         lançamentos.
-        <!-- A frase que evita o mal-entendido caro: sem ela, o aporte
-             pareceria despesa e o gasto do mês ficaria inutilizável. -->
-        <strong>Aportar não é gastar:</strong>
-        o movimento entra como transferência entre o seu caixa e o seu investimento, não como
-        despesa — por isso ele não conta no gasto do mês nem no relatório por categoria.
+        @if (cashVerb() === 'debita') {
+          <strong>Aportar não é gastar:</strong> ele não conta no gasto do mês nem no relatório por
+          categoria.
+        }
       </span>
 
       <!-- A diferença entre o desembolso e a base de custo é real e some se

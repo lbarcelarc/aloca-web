@@ -173,11 +173,19 @@
           </div>
         </dl>
 
+        <!-- A QUALIFICAÇÃO SÓ APARECE QUANDO HÁ O QUE QUALIFICAR. A explicação
+             do total negativo é garantia de verdade — crédito lido como dívida
+             é um erro caro — mas ela era renderizada em TODA fatura sem nada a
+             pagar, inclusive na que acabou de ser quitada e não tem estorno
+             nenhum. Ali ela não protege número nenhum: descreve um estado que
+             a pessoa não tem. -->
         @if (nothingToPay()) {
           <p class="notice">
-            Nada a pagar nesta fatura. Quando o estorno passa das compras do mês, o total fica
-            <strong>negativo</strong>: é crédito a seu favor no cartão, não dívida — a operadora
-            abate na fatura seguinte.
+            Nada a pagar nesta fatura.
+            @if (isCredit()) {
+              O total ficou <strong>negativo</strong> porque o estorno passou das compras do mês: é
+              crédito a seu favor no cartão, não dívida — a operadora abate na fatura seguinte.
+            }
           </p>
         }
 

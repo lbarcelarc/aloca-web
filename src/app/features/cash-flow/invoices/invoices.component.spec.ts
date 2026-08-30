@@ -778,3 +778,56 @@ describe('InvoicesComponent · pagamento da fatura', () => {
     expect(http.expectOne(`${environment.apiUrl}/transactions/transfer`)).toBeTruthy();
   });
 });
+
+/**
+ * A explicação do total NEGATIVO é garantia real — crédito lido como dívida é
+ * um erro caro. Mas ela era renderizada em toda fatura sem nada a pagar,
+ * inclusive na que acabou de ser quitada e não tem estorno nenhum: ali não há
+ * número para proteger, só um estado do modelo sendo ensinado.
+ */
+describe('InvoicesComponent · a ressalva do crédito', () => {
+  let fixture: ComponentFixture<InvoicesComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(InvoicesComponent);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  function abrir(data: Partial<CardInvoice>): string {
+    fixture.detectChanges();
+    http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([CARTAO]));
+    fixture.detectChanges();
+    const today = new Date();
+    const mes = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+    http.expectOne(`${environment.apiUrl}/accounts/1/invoices`).flush([mes]);
+    fixture.detectChanges();
+    const call = http.expectOne((r) =>
+      r.url.startsWith(`${environment.apiUrl}/accounts/1/invoices/`),
+    );
+    const pedido = call.request.url.split('/').pop() ?? '';
+    call.flush({ ...invoice(), referenceMonth: `${pedido}-01`, ...data });
+    fixture.detectChanges();
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+  }
+
+  it('TESTE PELO NEGATIVO: fatura quitada não recebe o parágrafo do estorno', () => {
+    const text = abrir({ paid: '100.00', remaining: '0.00', refunds: '0.00' });
+
+    expect(text).toContain('Nada a pagar nesta fatura');
+    // O estado descrito não é o desta fatura: não há estorno nenhum aqui.
+    expect(text).not.toContain('crédito a seu favor');
+    expect(text).not.toContain('abate na fatura seguinte');
+  });
+
+  it('com o total negativo, a explicação do crédito volta inteira', () => {
+    const text = abrir({ refunds: '150.00', total: '-50.00', remaining: '-50.00' });
+
+    expect(text).toContain('Nada a pagar nesta fatura');
+    expect(text).toContain('crédito a seu favor');
+    expect(text).toContain('abate na fatura seguinte');
+  });
+});

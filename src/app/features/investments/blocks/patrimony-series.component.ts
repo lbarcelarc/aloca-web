@@ -280,6 +280,20 @@ export class PatrimonySeriesComponent {
    * pelo valor dele. No Brasil isso é quase toda carteira — a lista nunca
    * pode aparecer só quando houve recusa.
    */
+  /**
+   * HÁ ALGUM GANHO CALCULADO NA SÉRIE.
+   *
+   * A ressalva do provento qualifica um número; numa série de um ponto só
+   * esse número não existe — a coluna diz "primeiro mês da série", que é
+   * ausência por definição, e o bloco explicava o que o ganho não vê antes de
+   * haver ganho. A ressalva continua aparecendo com TODOS os meses
+   * calculados, que é o caso que ela existe para cobrir; o que ela deixa de
+   * fazer é abrir a série.
+   */
+  protected readonly hasGain = computed(() =>
+    this.snapshots().some((snapshot) => this.gainState(snapshot.monthlyGain) !== 'absent'),
+  );
+
   protected readonly gainCaveats = computed(() => {
     const frases = [
       ...new Set(

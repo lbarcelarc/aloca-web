@@ -65,7 +65,7 @@
         }
       </select>
       <span class="hint">
-        Só aparecem categorias de {{ typeNoun() }}. Categoria do outro tipo não vale aqui.
+        Só aparecem categorias de {{ typeNoun() }}.
         <button type="button" appButton="ghost" size="sm" (click)="quickCategory.set(true)">
           Cadastrar categoria
         </button>
@@ -107,12 +107,13 @@
       <!-- A DICA ACOMPANHA A ESCOLHA: "de onde o dinheiro sai" é falso para
            cartão de crédito, e era o texto exibido mesmo com um cartão
            escolhido. -->
+      <!-- Sem `@else`: "de onde o dinheiro sai, ou para onde entra" é o rótulo
+           "Conta" dito de novo. A do cartão fica, porque diz o que o rótulo NÃO
+           diz — que o dinheiro só sai quando a fatura for paga. -->
       <span class="hint">
         @if (onCard()) {
           A compra entra na fatura deste cartão — o dinheiro sai da conta quando você pagar a
           fatura.
-        } @else {
-          De onde o dinheiro sai, ou para onde entra.
         }
         <button type="button" appButton="ghost" size="sm" (click)="quickAccount.set(true)">
           Cadastrar conta
@@ -162,6 +163,13 @@
         <div class="ui-field">
           <label for="tx-purchase">{{ refund() ? 'Data do estorno' : 'Data da compra' }}</label>
           <input id="tx-purchase" type="date" [formControl]="purchaseDate" />
+          <!-- ESTA FRASE PARECIA A TERCEIRA E NÃO É. A faixa que declara o
+               regime fica acima da LISTA, atrás deste diálogo, e a dica do
+               seletor de conta fala do dinheiro sair, não de qual fatura. Com
+               o diálogo aberto, este é o único lugar que diz que a data da
+               compra não escolhe a fatura — e é exatamente o campo onde alguém
+               suporia que escolhe. Contar repetição pelo texto da página
+               inteira, e não pelo que se vê de uma vez, foi o erro. -->
           <span class="hint">
             Em qual fatura {{ refund() ? 'ele cai' : 'ela cai' }} é o cartão que decide, pelo dia de
             fechamento — não é escolha deste formulário.
@@ -178,14 +186,20 @@
 
       @if (!onCard()) {
         <div class="ui-field">
+          <!-- COMPETÊNCIA ERA EXPLICADA TRÊS VEZES NO MESMO CAMPO: o rótulo
+               ("Mês a que pertence") já é a definição em português, o verbete
+               tem a definição completa com exemplo, e a dica repetia os dois em
+               uma frase. Ficaram os dois que não se sobrepõem — o rótulo, que
+               se lê sem clicar, e o verbete, para quem quiser o porquê. -->
+          <!-- O verbete fica FORA do `<label for=…>`: dentro dele, clicar no
+               botão do glossário também ativaria o rótulo e focaria o campo. -->
           <label for="tx-competence">Mês a que pertence</label>
           <input id="tx-competence" type="month" formControlName="competenceMonth" />
           <span class="hint">
             @if (installmentsOn()) {
               Mês da primeira parcela; as demais seguem nos meses seguintes.
             } @else {
-              É a <app-termo key="competencia" /> do lançamento — nem sempre o mês em que o dinheiro
-              sai.
+              É a <app-termo key="competencia" />.
             }
           </span>
           <app-field-errors [messages]="apiError().fields['competenceDate'] ?? []" />
@@ -245,10 +259,10 @@
             max="360"
             formControlName="installmentTotal"
           />
-          <span class="hint">
-            Cada parcela vira uma linha própria; a lista de cada mês mostra só a parcela daquele
-            mês.
-          </span>
+          <!-- "cada mês mostra só a parcela dele" já é dito no estado vazio
+               da lista e na dica da data da compra. Aqui fica só o que é
+               próprio deste campo: uma parcela, uma linha. -->
+          <span class="hint">Cada parcela vira uma linha própria.</span>
           @if (form.controls.installmentTotal.touched && form.controls.installmentTotal.invalid) {
             <app-field-errors [messages]="['Informe um número entre 2 e 360.']" />
           }
@@ -303,8 +317,7 @@
         <!-- Pedido aqui, e não "depois": com o primeiro lançamento o ponto de
              partida trava, e a API passa a recusar reescrevê-lo. -->
         <span class="hint">
-          Quanto a conta tem hoje. É o único valor de caixa que o sistema não calcula sozinho, e
-          depois do primeiro lançamento ele não pode mais ser reescrito.
+          Quanto a conta tem hoje. Depois do primeiro lançamento ele não pode mais ser reescrito.
         </span>
         @if (
           accountForm.controls.initialBalance.touched && accountForm.controls.initialBalance.errors

@@ -20,9 +20,12 @@
     @if (!hasAccount()) {
       <li>
         <strong>Dizer onde seu dinheiro está</strong>
+        <!-- A frase sobre transformar "quanto entrou e saiu" em "quanto eu
+             tenho" está no bloco de saldo, no topo DESTA MESMA TELA. Dita duas
+             vezes ela não convence mais; só ocupa a segunda leitura. -->
         <p>
-          Conta corrente, poupança ou dinheiro em espécie, com o saldo de hoje. É o que transforma
-          "quanto entrou e saiu" em "quanto eu tenho" — e todo lançamento precisa de uma.
+          Conta corrente, poupança ou dinheiro em espécie, com o saldo de hoje. Todo lançamento
+          precisa de uma.
         </p>
         <a appButton="secondary" routerLink="/ajustes/contas">Cadastrar conta</a>
       </li>

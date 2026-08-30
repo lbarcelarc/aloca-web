@@ -207,3 +207,63 @@ describe('MonthBlockComponent', () => {
     });
   });
 });
+
+/**
+ * A QUALIFICAÇÃO SÓ APARECE QUANDO HÁ O QUE QUALIFICAR.
+ *
+ * "Cancelados ficam de fora" é garantia real — sem ela, quem cancelou um
+ * lançamento procuraria o valor dele no total e não acharia. Mas era dita a
+ * todo mundo, e a esmagadora maioria nunca cancelou nada: ali ela não protege
+ * número nenhum, só ensina um estado do modelo.
+ */
+describe('MonthBlockComponent · a ressalva de cancelados', () => {
+  let fixture: ComponentFixture<MonthBlockComponent>;
+  let http: HttpTestingController;
+  let store: DashboardStore;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardStore,
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    store = TestBed.inject(DashboardStore);
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(MonthBlockComponent);
+  });
+
+  function render(body: Record<string, unknown>): string {
+    store.loadMonthSummary();
+    http.expectOne((r) => r.url === `${environment.apiUrl}/transactions/summary`).flush(body);
+    fixture.detectChanges();
+    http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush([]));
+    fixture.detectChanges();
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+  }
+
+  const semCancelado = {
+    pending: '0.00',
+    paid: '6500.00',
+    canceled: '0.00',
+    total: '6500.00',
+    count: { pending: 0, paid: 1, canceled: 0 },
+  };
+
+  it('TESTE PELO NEGATIVO: sem nenhum cancelado, a ressalva não aparece', () => {
+    const content = render(summary({ income: semCancelado, expense: semCancelado }));
+
+    expect(content).not.toContain('Cancelados ficam de fora');
+    // O que a frase qualifica de verdade continua: o total conta pendente.
+    expect(content).toContain('Conta o que está lançado no mês');
+  });
+
+  it('com cancelado no mês, a ressalva volta inteira', () => {
+    // `summary()` já traz `canceled: 1` na despesa — aqui ela precisa aparecer.
+    const content = render(summary());
+
+    expect(content).toContain('Cancelados ficam de fora');
+  });
+});

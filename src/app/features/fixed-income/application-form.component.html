@@ -134,10 +134,10 @@
             >.</span
           >
         }
-        <span class="hint">
-          O número do contrato, não uma taxa ao ano: um CDB a 115% do CDI se cadastra como
-          <strong>115</strong>. Não converta nada — quem resolve o rendimento é a série do CDI.
-        </span>
+        <!-- A opção de rádio logo acima já traz "Ex.: 115% do CDI", e o eco
+             por extenso logo abaixo confirma o que foi digitado. Este
+             parágrafo era a terceira prova do mesmo fato — e a que menos
+             trabalha, porque não reage ao que a pessoa escreveu. -->
         @if (
           form.controls.indexPercentage.touched && form.controls.indexPercentage.errors;
           as errors

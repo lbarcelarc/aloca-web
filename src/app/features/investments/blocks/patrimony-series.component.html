@@ -336,7 +336,7 @@
          justamente quando ele é usado. Uma linha por frase DISTINTA: promover
          a frase de um ponto a legenda de todos é o defeito que esta tela já
          cometeu uma vez. -->
-    @if (showsGain() && gainCaveats().length > 0) {
+    @if (showsGain() && hasGain() && gainCaveats().length > 0) {
       <div class="note muted gain-caveats">
         <span class="ui-stamp">O que o ganho não vê</span>
         <ul>

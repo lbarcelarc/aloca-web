@@ -345,6 +345,18 @@ export class InvoicesComponent {
   });
 
   /**
+   * Fatura com CRÉDITO a favor — estorno maior que as compras do mês.
+   *
+   * Separado de `nothingToPay()` porque os dois estados eram tratados como um
+   * só, e a explicação do total negativo aparecia também na fatura que acabou
+   * de ser paga: uma garantia real, renderizada onde não há o que garantir.
+   * Quitada, `remaining` é zero; em crédito, é negativo.
+   */
+  protected readonly isCredit = computed(() =>
+    (this.invoice()?.remaining?.trim() ?? '').startsWith('-'),
+  );
+
+  /**
    * PAGAMENTOS JÁ LANÇADOS NESTA TELA, por chave de fatura+valor.
    *
    * `paying()` só cobre o clique CONCORRENTE — enquanto a requisição está no
