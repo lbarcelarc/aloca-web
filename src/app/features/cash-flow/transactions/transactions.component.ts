@@ -392,7 +392,11 @@ export class TransactionsComponent {
       error: (error: unknown) => {
         this.busy.set(false);
         this.actionError.set(
-          describeTransactionError(error, 'Não foi possível marcar o lançamento como pago.'),
+          describeTransactionError(
+            error,
+            'Não foi possível marcar o lançamento como pago.',
+            'estado',
+          ),
         );
       },
     });
@@ -459,6 +463,7 @@ export class TransactionsComponent {
               : target.action === 'delete'
                 ? 'Não foi possível excluir o lançamento.'
                 : 'Não foi possível cancelar o lançamento.',
+            'estado',
           ),
         );
       },
