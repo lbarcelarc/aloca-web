@@ -225,7 +225,24 @@
       <!-- PAGAMENTO: transferência de sempre, com a competência vinda DAQUI.
            Fatura zerada ou negativa não abre o bloco: mandar transferência de
            valor negativo para o cartão não é pagamento de nada. -->
-      @if (!nothingToPay()) {
+      <!-- O DESFECHO DO PAGAMENTO VIVE FORA DO BLOCO DE PAGAR, porque o
+           pagamento bem-sucedido FECHA aquele bloco: com `remaining` em zero,
+           `nothingToPay()` passa a ser verdadeiro e o formulário desaparece.
+           Dentro dele, a confirmação sumiria no instante em que passasse a ser
+           verdadeira — que é a versão em template do mesmo defeito que
+           `keepNotice` fecha no componente. -->
+      @if (paid(); as done) {
+        <app-card>
+          <p class="ui-alert" role="status">{{ done }}</p>
+        </app-card>
+      }
+      @if (payError(); as failure) {
+        <app-card>
+          <p class="ui-alert is-negative" role="alert">{{ failure }}</p>
+        </app-card>
+      }
+
+      @if (!nothingToPay() && !alreadySettled()) {
         <app-card>
           <h2>Pagar esta fatura</h2>
           <p class="muted">
@@ -233,13 +250,6 @@
             despesa nova, porque o gasto já foi lançado quando você comprou. O mês da fatura é o que
             liga o pagamento a ela, e sai desta tela: não é campo para digitar.
           </p>
-
-          @if (payError()) {
-            <p class="ui-alert is-negative" role="alert">{{ payError() }}</p>
-          }
-          @if (paid(); as done) {
-            <p class="ui-alert" role="status">{{ done }}</p>
-          }
 
           <div class="pay">
             <label>
@@ -255,8 +265,13 @@
               <span class="ui-stamp">Valor</span>
               <strong class="ui-figure-inline">{{ data.remaining | money }}</strong>
             </span>
-            <button type="button" appButton [disabled]="!payFrom() || paying()" (click)="pay()">
-              {{ paying() ? 'Lançando…' : 'Lançar pagamento' }}
+            <button
+              type="button"
+              appButton
+              [disabled]="!payFrom() || paying() || alreadySettled()"
+              (click)="pay()"
+            >
+              {{ paying() ? 'Pagando…' : 'Pagar fatura' }}
             </button>
           </div>
         </app-card>

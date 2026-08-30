@@ -246,3 +246,173 @@ describe('TransactionFormComponent', () => {
     expect(categorias).not.toContain('Casa');
   });
 });
+
+/**
+ * "JÁ PAGUEI / JÁ RECEBI" — registrar o que já aconteceu numa operação só.
+ *
+ * Tudo nascia PENDENTE, e o saldo só se move com o que está pago. Medido na
+ * produção em 30/08/2026: um salário com vencimento HOJE entrava e ficava
+ * fora do saldo, e a única saída era achar a linha na lista para clicar em
+ * "Pagar" — duas operações, em dois lugares, para o caso mais comum de todos.
+ *
+ * `POST /transactions` RECUSA `paidAt` e `status` com 400 "property ... should
+ * not exist" (medido), então nascer pago são duas requisições: a criação e
+ * `PATCH /transactions/:id/pay`.
+ */
+describe('TransactionFormComponent · já paguei / já recebi', () => {
+  let fixture: ComponentFixture<TransactionFormComponent>;
+  let http: HttpTestingController;
+
+  const HOJE = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+  const MES = HOJE.slice(0, 7);
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(TransactionFormComponent);
+    fixture.componentRef.setInput('mode', 'create');
+    fixture.componentRef.setInput('month', MES);
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http
+      .match((r) => r.url === `${environment.apiUrl}/categories`)
+      .forEach((r) => r.flush(CATEGORIAS));
+    http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) => r.flush([CONTA, CARTAO]));
+    fixture.detectChanges();
+  });
+
+  function comp() {
+    return fixture.componentInstance as unknown as {
+      form: {
+        patchValue(value: Record<string, unknown>): void;
+        controls: Record<string, { disabled: boolean; value: unknown; setValue(v: unknown): void }>;
+      };
+      purchaseDate: { setValue(value: string): void };
+      submit(): void;
+      toggleInstallments(): void;
+    };
+  }
+
+  function preencher(accountId: string, dueDate = HOJE): void {
+    comp().form.patchValue({
+      description: 'Salário',
+      categoryId: '2',
+      accountId,
+      amount: '7200,00',
+      dueDate,
+      competenceMonth: MES,
+    });
+    comp().purchaseDate.setValue(HOJE);
+    fixture.detectChanges();
+  }
+
+  const caixa = () =>
+    (fixture.nativeElement as HTMLElement).querySelector('#tx-settle') as HTMLInputElement | null;
+
+  it('nasce PAGO quando a caixa está marcada — uma operação, não duas', () => {
+    preencher('1');
+    expect(caixa()?.checked).toBe(true);
+
+    comp().submit();
+    http.expectOne(`${environment.apiUrl}/transactions`).flush([{ id: 90, status: 'PENDING' }]);
+
+    // A METADE QUE FALTAVA: sem ela o lançamento fica fora do saldo e a pessoa
+    // precisa achar a linha na lista para marcar.
+    const pay = http.expectOne(`${environment.apiUrl}/transactions/90/pay`);
+    expect(pay.request.method).toBe('PATCH');
+    pay.flush({ id: 90, status: 'PAID' });
+  });
+
+  it('TESTE PELO NEGATIVO: desmarcada, NÃO marca como paga', () => {
+    // O lançamento agendado precisa continuar podendo nascer pendente — senão
+    // a caixa deixa de ser escolha e vira comportamento fixo.
+    preencher('1');
+    const box = caixa()!;
+    box.checked = false;
+    box.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    comp().submit();
+    http.expectOne(`${environment.apiUrl}/transactions`).flush([{ id: 90, status: 'PENDING' }]);
+
+    http.expectNone(`${environment.apiUrl}/transactions/90/pay`);
+  });
+
+  it('TESTE PELO NEGATIVO: vencimento no futuro nasce DESMARCADA', () => {
+    // O padrão sai da data, não de uma preferência: o que ainda não venceu não
+    // pode nascer pago só porque o padrão era conveniente para o caso comum.
+    const futuro = `${MES}-28`;
+    preencher('1', futuro > HOJE ? futuro : '2027-12-01');
+
+    expect(caixa()?.checked).toBe(false);
+
+    comp().submit();
+    http.expectOne(`${environment.apiUrl}/transactions`).flush([{ id: 90, status: 'PENDING' }]);
+    http.expectNone(`${environment.apiUrl}/transactions/90/pay`);
+  });
+
+  it('TESTE PELO NEGATIVO: no cartão a caixa não existe e nada é marcado', () => {
+    // A compra no cartão JÁ NASCE PAGA, uma linha por parcela. Oferecer a caixa
+    // sugeriria que sem ela a compra ficaria pendente.
+    preencher('4');
+
+    expect(caixa()).toBeNull();
+    expect(comp().form.controls['settleNow'].disabled).toBe(true);
+
+    comp().submit();
+    http
+      .expectOne(`${environment.apiUrl}/transactions/card-purchase`)
+      .flush([{ id: 91, status: 'PAID' }]);
+
+    http.expectNone(`${environment.apiUrl}/transactions/91/pay`);
+  });
+
+  it('TESTE PELO NEGATIVO: com parcelamento a caixa sai, e nenhuma parcela é quitada', () => {
+    // "Já paguei" sobre doze parcelas quitaria um ano de dívida futura de uma
+    // vez. O controle desabilitado sai do `value`: não há como o envio levar
+    // uma escolha que a tela não ofereceu.
+    preencher('1');
+    comp().toggleInstallments();
+    fixture.detectChanges();
+
+    expect(caixa()).toBeNull();
+    expect(comp().form.controls['settleNow'].disabled).toBe(true);
+
+    comp().submit();
+    http.expectOne(`${environment.apiUrl}/transactions`).flush([
+      { id: 92, status: 'PENDING' },
+      { id: 93, status: 'PENDING' },
+    ]);
+
+    http.expectNone(`${environment.apiUrl}/transactions/92/pay`);
+    http.expectNone(`${environment.apiUrl}/transactions/93/pay`);
+  });
+
+  /**
+   * A criação e a marcação são duas requisições, e a segunda pode falhar
+   * sozinha. Salvar de novo precisa retomar do meio — senão o conserto de um
+   * defeito de duplicação teria criado outro.
+   */
+  it('TESTE PELO NEGATIVO: retentativa depois de falha na marcação NÃO cria segundo lançamento', () => {
+    preencher('1');
+    comp().submit();
+    http.expectOne(`${environment.apiUrl}/transactions`).flush([{ id: 90, status: 'PENDING' }]);
+    http
+      .expectOne(`${environment.apiUrl}/transactions/90/pay`)
+      .flush({ message: 'falhou' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    comp().submit();
+
+    // Nenhuma segunda criação...
+    http.expectNone(`${environment.apiUrl}/transactions`);
+    // ...só a marcação que ficou faltando.
+    expect(http.expectOne(`${environment.apiUrl}/transactions/90/pay`)).toBeTruthy();
+  });
+});

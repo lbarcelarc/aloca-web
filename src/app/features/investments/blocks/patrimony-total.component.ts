@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { CacheRegistry, ServerCache } from '../../../core/cache/server-cache';
 import { DashboardService } from '../../dashboard/services/dashboard.service';
 import { DashboardSummary } from '../../../core/models/dashboard.models';
 import { AssetClass } from '../../../core/models/portfolio.models';
@@ -46,7 +54,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
   templateUrl: './patrimony-total.component.html',
   styleUrl: './patrimony-total.component.scss',
 })
-export class PatrimonyTotalComponent {
+export class PatrimonyTotalComponent implements ServerCache {
   private readonly dashboard = inject(DashboardService);
 
   /**
@@ -67,15 +75,55 @@ export class PatrimonyTotalComponent {
     data: null,
   });
 
+  private readonly caches = inject(CacheRegistry);
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor() {
     this.load();
+    // O bloco é a TESE da tela: ele precisa saber de escrita feita na própria
+    // tela, e é o primeiro cache registrado por um componente — por isso sai
+    // do registro quando é destruído.
+    this.caches.register(this);
+    this.destroyRef.onDestroy(() => this.caches.unregister(this));
   }
 
   protected load(): void {
     this.state.set({ loading: true, error: false, data: null });
+    this.fetch();
+  }
+
+  /**
+   * DEPOIS DE ESCREVER, O NÚMERO SE ATUALIZA — sem F5.
+   *
+   * Este bloco carregava uma vez no construtor e nunca mais. Registrar uma
+   * compra navega de volta para `/investimentos`, o componente é reaproveitado
+   * e o herói continuava no valor anterior — medido na produção em 30/08/2026:
+   * "PATRIMÔNIO · A MERCADO — R$ 0,00 — Nada registrado ainda" logo acima de
+   * uma tabela listando R$ 4.355,00. O mesmo acontecia ao cadastrar um CDB.
+   *
+   * A causa é a que o `CacheRegistry` já resolveu para as listas de raiz: quem
+   * escreve não é quem exibe. A diferença é que este estado mora num
+   * componente e não num serviço `root`, e por isso ninguém o havia
+   * registrado.
+   *
+   * A RECARGA É SILENCIOSA, e essa parte é decisão, não detalhe: `load()`
+   * limpa `data` e volta ao esqueleto, o que trocaria um número velho por um
+   * vazio piscando a cada escrita. Aqui o valor anterior fica na tela até o
+   * novo chegar, e só então é substituído.
+   */
+  refreshAfterWrite(): void {
+    this.fetch();
+  }
+
+  private fetch(): void {
     this.dashboard.summary().subscribe({
       next: (data) => this.state.set({ loading: false, error: false, data }),
-      error: () => this.state.set({ loading: false, error: true, data: null }),
+      // Um erro na recarga não pode apagar o número que está na tela: ele foi
+      // lido de verdade, e some sozinho na próxima navegação.
+      error: () =>
+        this.state.update((current) =>
+          current.data ? current : { loading: false, error: true, data: null },
+        ),
     });
   }
 

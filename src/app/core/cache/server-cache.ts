@@ -51,6 +51,21 @@ export class CacheRegistry {
     this.caches.add(cache);
   }
 
+  /**
+   * QUEM NÃO VIVE PARA SEMPRE PRECISA SAIR DA LISTA.
+   *
+   * Os primeiros caches eram todos `providedIn: 'root'` — nascem com o app e
+   * morrem com ele, e sair daqui nunca fez sentido. O bloco de patrimônio de
+   * Investimentos é o primeiro registrado por um COMPONENTE, e componente é
+   * destruído: sem isto, cada visita a Investimentos deixaria mais um bloco
+   * morto no registro, e toda escrita feita em qualquer outra tela dispararia
+   * uma requisição por visita anterior — para atualizar uma tela que não
+   * existe mais.
+   */
+  unregister(cache: ServerCache): void {
+    this.caches.delete(cache);
+  }
+
   invalidateAll(): void {
     for (const cache of this.caches) cache.refreshAfterWrite();
   }

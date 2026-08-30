@@ -206,6 +206,24 @@
       </div>
     }
 
+    <!-- "JÁ PAGUEI / JÁ RECEBI": o saldo só se move com o que está pago, e
+         registrar o que já aconteceu custava salvar aqui e depois achar a
+         linha na lista para marcar. A caixa some no cartão (a compra já nasce
+         paga) e no parcelamento — ver o efeito no componente. -->
+    @if (mode() === 'create' && form.controls.settleNow.enabled) {
+      <div class="ui-field checkbox">
+        <label>
+          <input
+            id="tx-settle"
+            type="checkbox"
+            [checked]="form.controls.settleNow.value"
+            (change)="markSettleTouched($any($event.target).checked)"
+          />
+          {{ settleLabel() }}
+        </label>
+      </div>
+    }
+
     <!-- Parcelar não vale para estorno: a API aceita (medido), mas devolução
          partida em três faturas não é o que ninguém pede — e herdar o
          "Parcelar" marcado de uma compra faria isso em silêncio. -->

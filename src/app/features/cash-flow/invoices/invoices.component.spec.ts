@@ -578,3 +578,203 @@ describe('InvoicesComponent', () => {
     expect(raiz().querySelector('app-containment-rule .contencao')).toBeNull();
   });
 });
+
+/**
+ * O PAGAMENTO DA FATURA — a ação que não fazia o que o botão dizia.
+ *
+ * Medido na produção em 30/08/2026: "Lançar pagamento" criava uma
+ * transferência PENDENTE, e a fatura só conta transferência PAGA. Resultado:
+ * `paid` ficava em 0,00, `remaining` não se movia, o distintivo continuava
+ * "Aberta" e o saldo não caía — a tela ficava IDÊNTICA à de antes do clique.
+ * Cliquei três vezes e criei três pagamentos duplicados.
+ *
+ * Os testes abaixo cobrem as duas metades do conserto: a ação cumpre o que
+ * promete (POST + PATCH /pay), e a tela diz que cumpriu — mais a garantia de
+ * que um segundo clique não vira uma segunda linha.
+ */
+describe('InvoicesComponent · pagamento da fatura', () => {
+  let fixture: ComponentFixture<InvoicesComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(InvoicesComponent);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  const CONTA = {
+    ...CARTAO,
+    id: 7,
+    name: 'Nubank Conta',
+    type: 'CHECKING',
+    closingDay: null,
+    dueDay: null,
+    currentBalance: '9550.00',
+  };
+
+  function mesAtual(offset = 0): string {
+    const today = new Date();
+    const date = new Date(Date.UTC(today.getFullYear(), today.getMonth() + offset, 1));
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-01`;
+  }
+
+  let mesPedido = '';
+
+  function abrir(data = invoice()): void {
+    fixture.detectChanges();
+    http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) => r.flush([CARTAO, CONTA]));
+    fixture.detectChanges();
+    http.expectOne(`${environment.apiUrl}/accounts/1/invoices`).flush([mesAtual(1), mesAtual(0)]);
+    fixture.detectChanges();
+    const call = http.expectOne((r) =>
+      r.url.startsWith(`${environment.apiUrl}/accounts/1/invoices/`),
+    );
+    mesPedido = call.request.url.split('/').pop() ?? '';
+    call.flush({ ...data, referenceMonth: `${mesPedido}-01` });
+    fixture.detectChanges();
+  }
+
+  function componente() {
+    return fixture.componentInstance as unknown as {
+      payFrom: { set(value: string): void };
+      pay(): void;
+    };
+  }
+
+  const texto = () =>
+    ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+
+  /** Recarregamento que o próprio pagamento dispara. */
+  function recarrega(data: Partial<CardInvoice>): void {
+    http
+      .expectOne((r) => r.url.startsWith(`${environment.apiUrl}/accounts/1/invoices/`))
+      .flush({ ...invoice(), referenceMonth: `${mesPedido}-01`, ...data });
+    fixture.detectChanges();
+  }
+
+  it('marca o pagamento como PAGO — a transferência não fica pendente', () => {
+    abrir();
+    componente().payFrom.set('7');
+    componente().pay();
+
+    const transfer = http.expectOne(`${environment.apiUrl}/transactions/transfer`);
+    transfer.flush({ id: 55, status: 'PENDING' });
+
+    // A METADE QUE FALTAVA. Sem este PATCH a fatura nunca fecha: ela só conta
+    // transferência PAGA, e nada mais na tela muda de valor.
+    const pay = http.expectOne(`${environment.apiUrl}/transactions/55/pay`);
+    expect(pay.request.method).toBe('PATCH');
+    pay.flush({ id: 55, status: 'PAID' });
+
+    recarrega({ paid: '100.00', remaining: '0.00' });
+    expect(texto()).toContain('paga');
+  });
+
+  it('CONFIRMA na tela que pagou — o aviso sobrevive ao recarregamento', () => {
+    // O aviso EXISTIA e era apagado: `pay()` gravava a mensagem e chamava
+    // `loadInvoice`, que zerava `paid` no topo. Escrita e apagada no mesmo
+    // tick — a tela ficava idêntica, que é o que fez alguém clicar de novo.
+    abrir();
+    componente().payFrom.set('7');
+    componente().pay();
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
+    http.expectOne(`${environment.apiUrl}/transactions/55/pay`).flush({ id: 55, status: 'PAID' });
+    recarrega({ paid: '100.00', remaining: '0.00' });
+
+    const aviso = (fixture.nativeElement as HTMLElement).querySelector('[role="status"]');
+    expect(aviso).not.toBeNull();
+    // `Intl` separa "R$" do número com espaço NÃO-QUEBRÁVEL, e a variante muda
+    // entre versões do Node: normalizar evita um teste que falha pelo
+    // separador, não pelo conteúdo.
+    const escrito = (aviso?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(escrito).toContain('R$ 100,00');
+    expect(escrito).toContain('Nubank Conta');
+  });
+
+  /**
+   * TESTE PELO NEGATIVO — O CLIQUE DUPLO NÃO PODE CRIAR A SEGUNDA LINHA.
+   *
+   * Este é o caso real, e ele NÃO é concorrente: o primeiro pagamento
+   * completa, a fatura recarrega, e só então vem o segundo clique. A guarda de
+   * `paying()` — que já existia — não pega nada disso.
+   *
+   * O cenário abaixo é pior que o real de propósito: a fatura volta INALTERADA
+   * do servidor, como voltava quando o pagamento nascia pendente. Mesmo assim,
+   * só pode sair UMA transferência.
+   */
+  it('TESTE PELO NEGATIVO: dois cliques seguidos criam UMA transferência, não duas', () => {
+    abrir();
+    componente().payFrom.set('7');
+
+    componente().pay();
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
+    http.expectOne(`${environment.apiUrl}/transactions/55/pay`).flush({ id: 55, status: 'PAID' });
+    // A fatura volta como se nada tivesse mudado — o estado que enganava.
+    recarrega({ paid: '0.00', remaining: '100.00' });
+
+    componente().pay();
+    fixture.detectChanges();
+
+    // NENHUMA segunda transferência. `expectNone` é a asserção que importa:
+    // "funcionou" não basta, tem que não duplicar.
+    http.expectNone(`${environment.apiUrl}/transactions/transfer`);
+  });
+
+  it('TESTE PELO NEGATIVO: com o pagamento lançado, o botão de pagar sai da tela', () => {
+    // Botão que continua ali sobre uma tela inalterada é o convite ao segundo
+    // clique. A guarda de estado e a de desenho precisam concordar.
+    abrir();
+    componente().payFrom.set('7');
+    componente().pay();
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
+    http.expectOne(`${environment.apiUrl}/transactions/55/pay`).flush({ id: 55, status: 'PAID' });
+    recarrega({ paid: '0.00', remaining: '100.00' });
+
+    expect(texto()).not.toContain('Pagar esta fatura');
+  });
+
+  /**
+   * A transferência EXISTE e só a confirmação falhou. Dizer "não foi possível
+   * pagar" convidaria ao segundo clique — e aí sim haveria duas linhas.
+   */
+  it('TESTE PELO NEGATIVO: se a marcação falhar, não anuncia sucesso nem oferece pagar de novo', () => {
+    abrir();
+    componente().payFrom.set('7');
+    componente().pay();
+    http.expectOne(`${environment.apiUrl}/transactions/transfer`).flush({ id: 55 });
+    http
+      .expectOne(`${environment.apiUrl}/transactions/55/pay`)
+      .flush({ message: 'falhou' }, { status: 500, statusText: 'Server Error' });
+    recarrega({ paid: '0.00', remaining: '100.00' });
+
+    const alerta = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    expect(alerta?.textContent).toContain('PENDENTE');
+    // Não existe confirmação de sucesso...
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')).toBeNull();
+    // ...e o caminho para duplicar continua fechado.
+    expect(texto()).not.toContain('Pagar esta fatura');
+    http.expectNone(`${environment.apiUrl}/transactions/transfer`);
+  });
+
+  /**
+   * A trava é do PAGAMENTO, não da fatura: se a criação falhou, nada existe, e
+   * prender a tela obrigaria a recarregar a página para tentar de novo.
+   */
+  it('TESTE PELO NEGATIVO: falha na criação libera a tentativa seguinte', () => {
+    abrir();
+    componente().payFrom.set('7');
+    componente().pay();
+    http
+      .expectOne(`${environment.apiUrl}/transactions/transfer`)
+      .flush({ message: 'caiu' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    componente().pay();
+    // Uma nova tentativa SAI — o que não pode é a repetição do que já existe.
+    expect(http.expectOne(`${environment.apiUrl}/transactions/transfer`)).toBeTruthy();
+  });
+});

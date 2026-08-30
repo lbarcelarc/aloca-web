@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { PatrimonyTotalComponent } from './patrimony-total.component';
+import { CacheRegistry } from '../../../core/cache/server-cache';
 
 const WARNING =
   'Uma aplicação indexada ao CDI não pôde ser apurada até hoje: a série está publicada até ' +
@@ -218,5 +219,126 @@ describe('PatrimonyBlockComponent — composição do total', () => {
 
     expect(text).toContain('a mercado');
     expect(text).not.toContain('parte a mercado, parte a custo');
+  });
+});
+
+/**
+ * O HERÓI NÃO PODE FICAR NO NÚMERO ANTERIOR DEPOIS DE UMA ESCRITA.
+ *
+ * Medido na produção em 30/08/2026: registrar a primeira compra navega de
+ * volta para `/investimentos`, o componente é reaproveitado, e o bloco
+ * continuava dizendo "PATRIMÔNIO · A MERCADO — R$ 0,00 — Nada registrado
+ * ainda" logo acima de uma tabela listando R$ 4.355,00. Só um F5 corrigia. O
+ * mesmo acontecia ao cadastrar um CDB.
+ *
+ * A causa é a mesma que o `CacheRegistry` já resolveu para as listas de raiz:
+ * quem escreve não é quem exibe. A diferença é que este estado mora num
+ * componente, e por isso ninguém o havia registrado.
+ */
+describe('PatrimonyTotalComponent · recarga depois de escrever', () => {
+  let fixture: ComponentFixture<PatrimonyTotalComponent>;
+  let http: HttpTestingController;
+  let caches: CacheRegistry;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    caches = TestBed.inject(CacheRegistry);
+    fixture = TestBed.createComponent(PatrimonyTotalComponent);
+  });
+
+  function summary(total: string) {
+    return {
+      totalPatrimony: total,
+      patrimonyBasis: 'MARKET',
+      patrimonyComposition: {
+        pricedPositions: 1,
+        positionsAtCost: 0,
+        fixedIncome: 'MODEL',
+        oldestPriceAsOf: null,
+        answers: 'Quanto meu patrimônio vale hoje',
+        doesNotAnswer: 'Quanto eu aportei',
+      },
+      compositionByClass: [],
+      taxLastMonth: null,
+      fixedIncomeCoverageWarning: null,
+      generatedAt: '2026-08-30T12:00:00.000Z',
+    };
+  }
+
+  const texto = () =>
+    ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
+
+  function primeiraCarga(total = '0.00'): void {
+    fixture.detectChanges();
+    http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush(summary(total));
+    fixture.detectChanges();
+  }
+
+  it('busca de novo e mostra o total novo depois de uma escrita', () => {
+    primeiraCarga('0.00');
+    expect(texto()).toContain('R$ 0,00');
+
+    // É o que o `refreshOnWriteInterceptor` dispara em toda escrita
+    // bem-sucedida — aqui chamado direto, que é o contrato entre os dois.
+    caches.invalidateAll();
+    http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush(summary('4355.00'));
+    fixture.detectChanges();
+
+    expect(texto()).toContain('R$ 4.355,00');
+    expect(texto()).not.toContain('R$ 0,00');
+  });
+
+  /**
+   * O componente é o PRIMEIRO cache registrado por algo que morre. Sem sair do
+   * registro, cada visita a Investimentos deixaria mais um bloco morto, e toda
+   * escrita feita em qualquer outra tela dispararia uma requisição por visita
+   * anterior — para atualizar uma tela que não existe mais.
+   */
+  it('TESTE PELO NEGATIVO: destruído, não busca mais nada', () => {
+    primeiraCarga();
+    fixture.destroy();
+
+    caches.invalidateAll();
+
+    http.expectNone(`${environment.apiUrl}/dashboard/summary`);
+  });
+
+  /**
+   * A recarga é SILENCIOSA: `load()` limpa `data` e volta ao esqueleto, o que
+   * trocaria um número velho por um vazio piscando a cada escrita. O valor
+   * anterior fica até o novo chegar.
+   */
+  it('TESTE PELO NEGATIVO: a recarga não apaga o número enquanto busca', () => {
+    primeiraCarga('4355.00');
+
+    caches.invalidateAll();
+    fixture.detectChanges();
+
+    // Requisição no ar, número anterior ainda na tela — sem esqueleto.
+    expect(texto()).toContain('R$ 4.355,00');
+    expect(texto()).not.toContain('Carregando');
+
+    http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush(summary('14355.00'));
+    fixture.detectChanges();
+    expect(texto()).toContain('R$ 14.355,00');
+  });
+
+  /**
+   * Erro na recarga não pode apagar um número que foi lido de verdade: ele
+   * continua sendo o último estado conhecido, e some sozinho na navegação.
+   */
+  it('TESTE PELO NEGATIVO: falha na recarga não derruba o total que está na tela', () => {
+    primeiraCarga('4355.00');
+
+    caches.invalidateAll();
+    http
+      .expectOne(`${environment.apiUrl}/dashboard/summary`)
+      .flush({ message: 'caiu' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(texto()).toContain('R$ 4.355,00');
   });
 });

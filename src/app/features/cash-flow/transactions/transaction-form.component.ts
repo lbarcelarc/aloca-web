@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   effect,
@@ -10,8 +11,9 @@ import {
   signal,
 } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { parseApiError } from '../../../core/http/api-errors';
 import {
   CashFlowType,
@@ -99,6 +101,22 @@ export class TransactionFormComponent implements OnInit {
     amount: ['', [Validators.required, decimalValidator]],
     competenceMonth: [''],
     dueDate: ['', [Validators.required]],
+    /**
+     * "JÁ PAGUEI / JÁ RECEBI" — o lançamento nasce pago quando já aconteceu.
+     *
+     * Tudo nascia PENDENTE e o saldo só se move com o que está pago, então
+     * registrar o que já aconteceu — que é a maior parte do que se lança num
+     * app de finanças pessoais — custava duas operações em dois lugares: salvar
+     * aqui e depois achar a linha na lista para clicar em "Pagar". Medido em
+     * 30/08/2026: um salário com vencimento HOJE entrava e ficava fora do
+     * saldo, sem nada na tela dizendo por quê.
+     *
+     * O padrão sai da data, não de uma preferência: vencimento até hoje já
+     * aconteceu, vencimento à frente ainda não. Enquanto ninguém tocar na
+     * caixa, mudar o vencimento reavalia o padrão; depois de tocada, a escolha
+     * é de quem tocou e nada a sobrescreve.
+     */
+    settleNow: [false],
     installmentTotal: [2, [Validators.required, Validators.min(2), Validators.max(360)]],
     notes: [''],
   });
@@ -130,6 +148,57 @@ export class TransactionFormComponent implements OnInit {
   protected readonly quickAccount = signal(false);
   protected readonly accountError = signal('');
   protected readonly installmentsOn = signal(false);
+
+  /** Marcada pelo usuário: a partir daí o padrão por data não sobrescreve mais. */
+  protected readonly settleTouched = signal(false);
+
+  /** Linhas já criadas nesta tentativa — ver "RETENTATIVA NÃO RECRIA". */
+  private readonly createdRows = signal<Transaction[]>([]);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly settleLabel = computed(() =>
+    this.typeSignal() === 'INCOME' ? 'Já recebi' : 'Já paguei',
+  );
+
+  /** Vencimento até hoje já aconteceu; à frente, não. */
+  private happened(due: string | null | undefined): boolean {
+    return !!due && due <= todayIso();
+  }
+
+  protected markSettleTouched(checked: boolean): void {
+    this.settleTouched.set(true);
+    this.form.controls.settleNow.setValue(checked);
+  }
+
+  /**
+   * Marca como pagas as linhas recém-criadas, quando a caixa pede.
+   *
+   * `POST /transactions` e `POST /transactions/transfer` RECUSAM `paidAt` e
+   * `status` com 400 `"property ... should not exist"` — medido em 30/08/2026
+   * —, então não há como nascer pago em uma chamada só. A marcação é
+   * `PATCH /transactions/:id/pay`, uma por linha.
+   *
+   * Falhar aqui NÃO desfaz o lançamento: ele existe e está pendente. Devolver
+   * `settled: false` é o que faz a tela dizer isso em vez de fingir sucesso.
+   */
+  private settle(rows: Transaction[]): Observable<{ rows: Transaction[]; settled: boolean }> {
+    const control = this.form.controls.settleNow;
+    // Controle desabilitado (cartão, parcelamento, edição) sai do `value`.
+    if (control.disabled || !control.value || rows.length === 0) {
+      return of({ rows, settled: true });
+    }
+    const pending = rows.filter((row) => row.status !== 'PAID');
+    if (pending.length === 0) return of({ rows, settled: true });
+
+    return forkJoin(pending.map((row) => this.transactions.markPaid(row.id))).pipe(
+      map((updated) => {
+        const byId = new Map(updated.map((row) => [row.id, row]));
+        return { rows: rows.map((row) => byId.get(row.id) ?? row), settled: true };
+      }),
+      catchError(() => of({ rows, settled: false })),
+    );
+  }
 
   protected readonly title = computed(() => TITLES[this.mode()]);
 
@@ -224,6 +293,19 @@ export class TransactionFormComponent implements OnInit {
       const card = this.onCard();
       setEnabled(this.form.controls.competenceMonth, !card);
       setEnabled(this.form.controls.dueDate, !card);
+      /**
+       * A CAIXA NÃO EXISTE ONDE ELA NÃO TERIA O QUE FAZER — e `disable()`, não
+       * `[hidden]`: controle desabilitado sai do `value`, então não há como o
+       * envio carregar uma escolha que a tela não ofereceu.
+       *
+       * - **Cartão**: a compra já NASCE PAGA, uma linha por parcela. Marcar de
+       *   novo não teria efeito, e oferecer a caixa sugeriria que sem ela a
+       *   compra ficaria pendente.
+       * - **Parcelamento**: "já paguei" sobre doze parcelas é ambíguo — marcar
+       *   todas quitaria um ano de dívida futura de uma vez, e marcar só a
+       *   primeira é regra que ninguém pediu. Fica de fora.
+       */
+      setEnabled(this.form.controls.settleNow, !card && !this.installmentsOn());
     });
   }
 
@@ -235,15 +317,29 @@ export class TransactionFormComponent implements OnInit {
     const target = this.transaction();
 
     if (this.mode() === 'create') {
+      const due = this.defaultDueDate();
       this.form.patchValue({
         competenceMonth: this.month(),
-        dueDate: this.defaultDueDate(),
+        dueDate: due,
+        settleNow: this.happened(due),
       });
       this.form.controls.installmentTotal.disable();
+      // O padrão acompanha o vencimento ENQUANTO ninguém tocar na caixa. Sem
+      // isto, mudar a data para o mês que vem deixaria "já paguei" marcado de
+      // um estado anterior e quitaria uma conta que ainda não venceu.
+      this.form.controls.dueDate.valueChanges
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((value) => {
+          if (this.settleTouched()) return;
+          this.form.controls.settleNow.setValue(this.happened(value), { emitEvent: false });
+        });
       return;
     }
 
     if (!target) return;
+    // Edição não muda situação: quem paga e despaga é a lista, com rotas
+    // próprias (`/pay`, `/unpay`), e o `PATCH` de lançamento nem aceita o campo.
+    this.form.controls.settleNow.disable();
 
     /**
      * ESTE FORMULÁRIO NÃO EDITA TRANSFERÊNCIA, e o `narrow` abaixo é onde
@@ -324,14 +420,42 @@ export class TransactionFormComponent implements OnInit {
     if (this.onCard() && this.purchaseDate.invalid) return;
 
     this.saving.set(true);
-    this.request().subscribe({
-      next: (result) => {
+
+    /**
+     * RETENTATIVA NÃO RECRIA.
+     *
+     * O lançamento e a marcação de pagamento são duas requisições, e a segunda
+     * pode falhar sozinha. Se ela falhar, o diálogo fica aberto com o erro — e
+     * clicar em "Salvar" de novo precisa retomar do meio, não gravar um
+     * segundo lançamento. `createdRows` é o que guarda esse meio.
+     */
+    const created = this.createdRows();
+    const create$: Observable<Transaction[]> =
+      created.length > 0
+        ? of(created)
+        : this.request().pipe(
+            // `card-purchase` devolve ARRAY (uma linha por parcela); as demais
+            // rotas devolvem a linha só. Normaliza para quem recebe não
+            // precisar saber por qual rota foi.
+            map((result) =>
+              (Array.isArray(result) ? (result as Transaction[]) : [result as Transaction]).filter(
+                Boolean,
+              ),
+            ),
+            tap((rows) => this.createdRows.set(rows)),
+          );
+
+    create$.pipe(switchMap((rows) => this.settle(rows))).subscribe({
+      next: ({ rows, settled }) => {
         this.saving.set(false);
-        // `card-purchase` devolve ARRAY (uma linha por parcela); as demais
-        // rotas devolvem a linha só. Normaliza para quem recebe não precisar
-        // saber por qual rota foi.
-        const rows = Array.isArray(result) ? (result as Transaction[]) : [result as Transaction];
-        this.saved.emit(rows.filter(Boolean));
+        if (!settled) {
+          this.submitError.set(
+            'O lançamento foi salvo, mas não foi possível marcá-lo como pago — ele está PENDENTE na lista. Salvar de novo só tenta a marcação; não cria outro lançamento.',
+          );
+          return;
+        }
+        this.createdRows.set([]);
+        this.saved.emit(rows);
       },
       error: (error: unknown) => {
         this.saving.set(false);

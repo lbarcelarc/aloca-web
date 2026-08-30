@@ -8,6 +8,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { Account, CardInvoice } from '../../../core/models/account.models';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
@@ -18,7 +20,11 @@ import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { fullDate, monthLabel } from '../../../shared/format/month';
-import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
+import {
+  absDecimalText,
+  compareDecimalText,
+  formatMoney,
+} from '../../../shared/format/decimal-format';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { requireId, toId } from '../../../shared/format/id';
 import { MoneyComponent } from '../../../shared/components/money.component';
@@ -277,13 +283,26 @@ export class InvoicesComponent {
     return compareDecimalText(data.total, this.debt(current.currentBalance));
   });
 
-  protected loadInvoice(month: string): void {
+  /**
+   * `keepNotice` existe porque o aviso de pagamento MORRIA no recarregamento
+   * que ele mesmo dispara.
+   *
+   * `pay()` gravava a confirmação e, na linha seguinte, chamava `loadInvoice`,
+   * que zera `paid` no topo. A mensagem era escrita e apagada no mesmo tick —
+   * medido na produção em 30/08/2026: a tela ficava idêntica depois de pagar,
+   * e foi isso que me fez clicar de novo. Trocar de mês continua limpando o
+   * aviso (ele é de outra fatura); o recarregamento do próprio pagamento, não.
+   */
+  protected loadInvoice(month: string, keepNotice = false): void {
     const card = this.cardId();
     if (!card || !month) return;
     this.month.set(month);
     this.loading.set(true);
     this.loadError.set('');
-    this.paid.set('');
+    if (!keepNotice) {
+      this.paid.set('');
+      this.payError.set('');
+    }
     this.accounts.invoice(card, month).subscribe({
       next: (invoice) => {
         this.invoice.set(invoice);
@@ -326,19 +345,70 @@ export class InvoicesComponent {
   });
 
   /**
+   * PAGAMENTOS JÁ LANÇADOS NESTA TELA, por chave de fatura+valor.
+   *
+   * `paying()` só cobre o clique CONCORRENTE — enquanto a requisição está no
+   * ar. O que aconteceu na produção em 30/08/2026 foi outra coisa: o primeiro
+   * pagamento COMPLETOU, a fatura recarregou com os mesmos números (porque a
+   * transferência nascia pendente e a fatura só conta as pagas), e o botão
+   * voltou a ficar disponível sobre uma tela idêntica à de antes. Três cliques
+   * sequenciais, três transferências, nenhuma delas concorrente.
+   *
+   * A chave inclui o `remaining`: se uma compra nova entrar na fatura, o valor
+   * a pagar muda, a chave muda, e um segundo pagamento — legítimo — passa. O
+   * que não passa é o mesmo pagamento duas vezes.
+   *
+   * A reserva é feita ANTES da ida ao servidor e desfeita se a criação falhar:
+   * bloquear cedo custa um clique perdido num erro, e bloquear tarde custa uma
+   * linha duplicada no extrato de quem paga.
+   */
+  private readonly settled = signal<ReadonlySet<string>>(new Set());
+
+  private payKey(invoice: CardInvoice): string {
+    return `${invoice.accountId}:${invoice.referenceMonth}:${invoice.remaining}`;
+  }
+
+  protected readonly alreadySettled = computed(() => {
+    const invoice = this.invoice();
+    return !!invoice && this.settled().has(this.payKey(invoice));
+  });
+
+  /**
    * Paga a fatura aberta na tela.
    *
    * A COMPETÊNCIA VEM DA FATURA, nunca de um campo: ela é o vínculo entre o
    * pagamento e a fatura, e é convenção de service — o banco não garante nada.
    * Um mês errado quitaria outra fatura sem erro nenhum aparecer.
+   *
+   * O PAGAMENTO NASCE PAGO, e são duas chamadas porque a API exige duas.
+   *
+   * `POST /transactions/transfer` recusa `paidAt` e `status` com 400
+   * `"property ... should not exist"` — medido em 30/08/2026 —, então a
+   * transferência nasce PENDING e é marcada em seguida por
+   * `PATCH /transactions/:id/pay`. A alternativa de uma chamada só depende de
+   * a API aceitar a data de pagamento na criação; enquanto não aceitar, o
+   * encadeamento é o que faz o botão cumprir o que promete.
+   *
+   * Por que PAGO e não uma confirmação em dois passos: a fatura só conta
+   * transferência PAGA. Com o pagamento pendente, `paid` fica em 0,00,
+   * `remaining` não se move, o distintivo continua "Aberta" e o saldo não
+   * cai — a tela inteira contradiz a ação que acabou de ser executada, e não
+   * existe no payload nenhum estado de "pago, aguardando confirmação" para
+   * renderizar. Somado a isso, o app já trata como pago o que foi registrado
+   * como acontecido: a compra no cartão nasce PAID, uma parcela por linha.
    */
   protected pay(): void {
     const invoice = this.invoice();
     const from = this.payFrom();
-    if (!invoice || !from || this.paying() || this.nothingToPay()) return;
+    if (!invoice || !from) return;
+    if (this.paying() || this.nothingToPay() || this.alreadySettled()) return;
 
+    const key = this.payKey(invoice);
+    this.settled.update((keys) => new Set(keys).add(key));
     this.paying.set(true);
     this.payError.set('');
+    this.paid.set('');
+
     this.transactions
       .transfer({
         fromAccountId: requireId(from),
@@ -348,23 +418,52 @@ export class InvoicesComponent {
         competenceDate: invoice.referenceMonth,
         dueDate: invoice.dueDate,
       })
+      .pipe(
+        switchMap((created) =>
+          this.transactions.markPaid(created.id).pipe(
+            map(() => true),
+            // A transferência EXISTE. Falhar aqui não pode virar "não foi
+            // possível pagar", que convidaria a clicar de novo e criar a
+            // segunda linha — o defeito que esta função existe para fechar.
+            catchError(() => of(false)),
+          ),
+        ),
+      )
       .subscribe({
-        next: () => {
+        next: (confirmed) => {
           this.paying.set(false);
-          this.paid.set(
-            'Pagamento lançado como transferência PENDENTE. Marque como paga em Lançamentos quando o dinheiro sair da conta.',
-          );
+          if (confirmed) {
+            this.paid.set(
+              `Fatura de ${this.label(invoice.referenceMonth)} paga: ${formatMoney(invoice.remaining)} saíram de ${this.accountName(from)}.`,
+            );
+          } else {
+            this.payError.set(
+              `O pagamento de ${formatMoney(invoice.remaining)} foi lançado, mas não foi possível confirmá-lo como pago. Ele está PENDENTE em Lançamentos, na competência de ${this.label(invoice.referenceMonth)} — marque como paga por lá. Não lance de novo aqui: a transferência já existe.`,
+            );
+          }
           // A dívida do cartão vem da lista de contas, e ela é recarregada
           // pelo `refreshOnWriteInterceptor` — não é papel desta tela lembrar.
-          this.loadInvoice(this.month());
+          this.loadInvoice(this.month(), true);
         },
         error: (error: unknown) => {
           this.paying.set(false);
+          // Nada foi criado: a chave volta a ficar livre, senão um 500 de rede
+          // trancaria a fatura até recarregar a página.
+          this.settled.update((keys) => {
+            const next = new Set(keys);
+            next.delete(key);
+            return next;
+          });
           this.payError.set(
             describeTransactionError(error, 'Não foi possível lançar o pagamento.'),
           );
         },
       });
+  }
+
+  private accountName(id: string): string {
+    const account = this.accounts.cash().find((item) => item.id === toId(id));
+    return account?.name ?? 'sua conta';
   }
 }
 
