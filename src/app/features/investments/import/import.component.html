@@ -450,10 +450,15 @@
           {{ done.duplicatesIgnored }} duplicadas foram ignoradas.
         }
       </p>
+      <!-- "backfill" é o nome interno da ação. Na tela o botão se chama
+           "Reconstruir série", e mandar fazer "o backfill" manda fazer algo
+           que não existe em controle nenhum — a instrução não tinha como ser
+           seguida. Esta frase é do FRONT, não da API: eu a tinha atribuído à
+           API na rodada anterior, e estava errado. -->
       <p class="muted">
         Confira o preço médio em Investimentos. Se algo divergir do extrato, lance o evento
-        corporativo que falta — e lembre que a série de patrimônio só reflete o histórico depois do
-        backfill.
+        corporativo que falta — e lembre que a série de patrimônio só passa a refletir este
+        histórico depois de reconstruída.
       </p>
       <div class="ui-form-actions">
         <a appButton="secondary" routerLink="/investimentos">Ver posições</a>
