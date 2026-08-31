@@ -61,7 +61,22 @@ export function parseApiError(error: unknown, knownFields: readonly string[] = [
     };
   }
 
-  const body = error.error as { message?: unknown } | null;
+  const body = error.error as { message?: unknown; field?: unknown } | null;
+
+  /**
+   * O 409 DIZ QUAL CAMPO ERROU, e a tela deixa de adivinhar.
+   *
+   * Aqui havia, em `accounts.component.ts`, uma heurística de redação:
+   * `message.includes('saldo inicial') ? 'initialBalance' : 'name'`. Ela
+   * funcionava, e era a mesma dependência que já falhou duas vezes nesta
+   * base — com o agravante de que o modo de falha não é uma frase pela
+   * metade, é o erro pendurado no campo ERRADO.
+   *
+   * `field` vem no corpo desde 31/08/2026, e `null` é resposta legítima:
+   * num DELETE não há input para apontar. Nesse caso a mensagem vai para o
+   * balde geral, que é onde ela já aparecia.
+   */
+  const field = typeof body?.field === 'string' ? body.field : null;
   const raw = body?.message;
   const messages = Array.isArray(raw)
     ? raw.filter((m): m is string => typeof m === 'string')
@@ -75,11 +90,18 @@ export function parseApiError(error: unknown, knownFields: readonly string[] = [
 
   const result: ParsedApiError = { fields: {}, general: [] };
 
+  // Campo declarado pela API ganha da inferência por prefixo: um é
+  // contrato, o outro é convenção de escrita do class-validator.
+  if (field) {
+    result.fields[field] = messages.slice();
+    return result;
+  }
+
   for (const message of messages) {
-    const field = knownFields.find((f) => message.startsWith(`${f} `));
-    if (field) {
-      const rule = message.slice(field.length + 1);
-      (result.fields[field] ??= []).push(translate(rule, field));
+    const prefixado = knownFields.find((f) => message.startsWith(`${f} `));
+    if (prefixado) {
+      const rule = message.slice(prefixado.length + 1);
+      (result.fields[prefixado] ??= []).push(translate(rule, prefixado));
     } else {
       result.general.push(message);
     }

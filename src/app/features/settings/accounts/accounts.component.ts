@@ -343,17 +343,20 @@ export class AccountsComponent {
   }
 
   /**
-   * 409 na escrita tem dois casos, e os dois vêm com mensagem pronta da API:
-   * nome repetido (que pode apontar para uma conta arquivada, e aí o caminho
-   * é desarquivar) e reescrita de saldo inicial em conta com histórico.
-   * Inventar frase genérica aqui esconderia a saída que a API já indica.
+   * O 409 vem com `field` no corpo desde 31/08/2026, então `parseApiError`
+   * resolve os dois casos sozinho — nome repetido e reescrita de saldo
+   * inicial em conta com histórico.
+   *
+   * O que havia aqui era a heurística que motivou a mudança na API:
+   *
+   *     const field = message.includes('saldo inicial')
+   *       ? 'initialBalance' : 'name';
+   *
+   * Ela funcionava e dependia da redação. Reescrever a frase do outro lado
+   * — coisa que esta sessão fez várias vezes — mandaria o erro para o campo
+   * errado, apontando um input correto, sem nada acusando.
    */
   private describe(error: unknown) {
-    if (error instanceof HttpErrorResponse && error.status === 409) {
-      const message = messageOf(error);
-      const field = message.includes('saldo inicial') ? 'initialBalance' : 'name';
-      return { fields: { [field]: [message] }, general: [] };
-    }
     return parseApiError(error, ['name', 'type', 'initialBalance', 'initialDate']);
   }
 
