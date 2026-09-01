@@ -31,6 +31,31 @@
         pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
       </p>
 
+      <!--
+        DE QUE O TOTAL É FEITO — as contas que ele soma, com o saldo de cada
+        uma. A frase acima diz QUANTAS são; esta lista diz QUAIS, e é a
+        pergunta seguinte de quem não reconhece o total.
+
+        ⚠️ **SÓ CONTA DE CAIXA.** O cartão NÃO entra aqui, e a recusa é a mesma
+        de `GET /accounts/summary`, que mantém `totalBalance` e
+        `creditCardDebt` em campos separados: acima destas linhas há um TOTAL,
+        e uma linha de dívida sob um total de saldo seria lida como parcela
+        dele. O cartão tem a seção logo abaixo, com fatura e dívida — o que a
+        tela mostra é o mesmo conjunto do protótipo, sem a soma que ele fazia.
+
+        Some com uma conta só: a lista repetiria o número que está logo acima.
+      -->
+      @if (contasDeCaixa().length > 1) {
+        <ul class="accounts">
+          @for (conta of contasDeCaixa(); track conta.id) {
+            <li>
+              <span>{{ conta.name }}</span>
+              <strong class="ui-figure-inline">{{ conta.currentBalance | money }}</strong>
+            </li>
+          }
+        </ul>
+      }
+
       <!-- A FATURA CORRENTE VEM PRIMEIRO: é o número que se paga agora. A
            dívida total inclui as parcelas dos próximos meses e responde outra
            pergunta — fica logo abaixo, porque esconder uma da outra é o que

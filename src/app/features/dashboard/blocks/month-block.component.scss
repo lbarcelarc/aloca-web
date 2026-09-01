@@ -20,15 +20,35 @@ a[card-actions] {
    significado. Hoje o `!important` do posto ganha de qualquer forma, mas
    regra morta é armadilha — quem subir a especificidade amanhã reabre o
    defeito sem perceber. A guarda recusa. */
+/**
+ * ⚠️ ERA `1.125rem` (18px), E A TABELA DE MAPEAMENTO NÃO DIZ NADA SOBRE ELE.
+ *
+ * A tabela traduz os valores do PROTÓTIPO, e 18px não existe lá — então não
+ * há linha para consultar. Este é o outro jeito de a tabela não bastar: além
+ * do valor que cai entre dois postos (14px, ver Lançamentos), há o valor que
+ * ela simplesmente não menciona, porque o app o tem e o protótipo não.
+ *
+ * A escala tem 17px (`--text-lg`) e 22px (`--text-xl`) em volta. Estes são os
+ * dois valores que ladeiam o FECHAMENTO do mês — receitas e despesas ao lado
+ * do saldo — então eles são maiores que texto corrente e menores que o número
+ * que fecha. `--text-lg` é o vizinho, a −1px; `--text-xl` os igualaria ao
+ * posto de fechamento e apagaria a hierarquia que este bloco tem.
+ */
 dd:not(.ui-figure) {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
 }
 dd.ui-figure {
   margin: 0;
 }
 .note {
   margin: var(--space-3) 0 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
+}
+
+/* Mesmo teto de linha do bloco do saldo: sem ele, num monitor largo estas
+   frases correm a mais de 170 caracteres. Ver `balance-block.component.scss`. */
+.note {
+  max-width: 70ch;
 }

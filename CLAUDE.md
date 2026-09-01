@@ -1425,6 +1425,37 @@ patch de XHR na produção, em 29/08/2026):
 bloco: em dois dos quatro estados não existe carimbo nenhum, e a página ficaria
 sem título justamente enquanto carrega.
 
+### A INÍCIO DIZ DE QUE O TOTAL É FEITO, e a prosa tem teto de linha
+
+**A lista de contas entrou**, entre o total e a seção dos cartões: a frase acima
+dela diz QUANTAS contas somam, a lista diz QUAIS. Some com uma conta só, onde
+repetiria o número logo acima.
+
+⚠️ **O CARTÃO NÃO ENTRA NELA**, e a recusa é a mesma de `GET /accounts/summary`,
+que mantém `totalBalance` e `creditCardDebt` separados: acima da lista há um
+TOTAL, e uma linha de dívida sob um total de saldo é lida como parcela dele. O
+protótipo punha o cartão dentro de "Em conta" com saldo negativo; a tela mostra
+o mesmo conjunto, sem a soma. Há teste pelo negativo, e outro que soma os
+centavos das linhas em `BigInt` e exige que batam com `totalBalance` — lista que
+diverge do total é pior que lista nenhuma.
+
+**A PROSA DOS CARTÕES TEM `max-width`, e o número que justifica é medido.** Num
+monitor de 1680px o cartão da Início tem **1312px**, e o parágrafo que explica o
+saldo corria a **171 caracteres por linha** — 2,3× o teto tipográfico de ~75.
+
+⚠️ **E as DUAS COLUNAS do protótipo não são o conserto disto**: metade da
+largura ainda dá ~80 caracteres. Quem resolve é o teto (`70ch`, medido em 70),
+que é o que Faturas já fazia com `42ch`. Duas colunas seguem sendo decisão de
+layout possível; o que elas não são é a correção deste defeito.
+
+⚠️ **A LISTA PRECISOU DE OUTRO TETO, E QUEM ACHOU FOI A CAPTURA DE TELA.** Com
+o teto só na prosa, a lista esticava os 1312px e o nome da conta ficava a
+~1000px do saldo dela: `justify-content: space-between`, que é o certo numa
+largura razoável, vira o defeito na largura grande. A medição anterior tinha
+contado caracteres por linha e voltado 70 — número certo sobre a coisa errada,
+porque linha de duas colunas não tem "caracteres por linha". Com `34rem`: 544px
+de lista e 407px entre nome e valor.
+
 ### A TESE DA INÍCIO É O SALDO, e o patrimônio NÃO é candidato
 
 A Início é a única tela sem título visível, de propósito: as outras quatro
@@ -1895,7 +1926,8 @@ destino.)
 **A TABELA DE MAPEAMENTO MAPEIA POR TAMANHO; O POSTO CERTO DEPENDE DO PAPEL.**
 Primeira tela em que a tabela foi de fato aplicada — Faturas já estava migrada
 e não teve o que traduzir. Em Lançamentos ela cobriu 13 das 15 conversões
-sozinha; as duas que sobraram eram `0.875rem` (14px), que a tabela manda para
+sozinha (a tela estava PARCIALMENTE migrada: 9 usos de `--space-*` e 10 de
+`--text-*` já existiam, e o que faltava era tipo, não espaçamento); as duas que sobraram eram `0.875rem` (14px), que a tabela manda para
 `--text-base` (15px) porque no protótipo aquela faixa era rótulo de linha de
 lista. Aqui 14px é NOTA de formulário e LISTA COMPACTA de parcelas, e os dois
 papéis o app já escreve em `--text-sm` — arredondar para cima faria deles o

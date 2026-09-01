@@ -5,11 +5,30 @@
 
 /* O corpo vem do posto `is-apurado`; aqui não sobra nada a declarar. */
 
+/**
+ * ⚠️ **A PROSA TEM TETO DE LARGURA, e o número que o justifica é medido.**
+ *
+ * Sem ele, num monitor de 1680px o cartão da Início tem 1312px e este
+ * parágrafo corre a **171 caracteres por linha** — 2,3× o teto tipográfico de
+ * ~75. O olho perde a linha na volta, e é justamente o parágrafo que explica
+ * de que o saldo é feito.
+ *
+ * O protótipo resolve com DUAS COLUNAS no desktop, e medido isso NÃO resolve:
+ * metade da largura ainda dá ~80 caracteres. Quem resolve é o teto, que é o
+ * que Faturas já faz (`max-width: 42ch`). Duas colunas seguem sendo uma
+ * decisão de layout possível; o que elas não são é o conserto DESTE defeito.
+ */
 .basis,
 .empty {
   margin: var(--space-3) 0 0;
+  max-width: 70ch;
   font-size: var(--text-sm);
   line-height: var(--leading);
+}
+
+.debt,
+.invoice .muted {
+  max-width: 70ch;
 }
 
 /* A dívida fica ABAIXO do saldo e menor: são respostas diferentes, e a do
@@ -27,6 +46,43 @@
 
 .debt strong {
   font-size: var(--text-lg);
+}
+
+/* As contas que somam o total. Lista, não tabela: são duas colunas e
+   poucas linhas. */
+/**
+ * ⚠️ **A LISTA TEM TETO, e foi a TELA que mostrou — a medição não pegou.**
+ *
+ * Com o teto só na prosa, num monitor de 1680px a lista esticava os 1312px do
+ * cartão e o nome da conta ficava a ~1000px do saldo dela. Ler o par exigia
+ * atravessar a tela, e o `justify-content: space-between` — que é o certo numa
+ * largura razoável — vira o defeito na largura grande.
+ *
+ * A medição anterior contou caracteres por linha da PROSA e voltou 70, correto
+ * e irrelevante para a lista: linha de duas colunas não tem "caracteres por
+ * linha". Foi a captura de tela que mostrou. Fica como nota: número certo
+ * sobre a coisa errada continua sendo o número errado.
+ */
+.accounts {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  max-width: 34rem;
+  font-size: var(--text-sm);
+}
+
+.accounts li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+  color: var(--text-muted);
+}
+
+.accounts strong {
+  color: var(--text);
+  font-weight: 500;
 }
 
 /* Fatura corrente por cartão, com a dívida total logo abaixo. */

@@ -226,4 +226,88 @@ describe('BalanceBlockComponent', () => {
     expect(root.querySelector('.cards')).toBeNull();
     expect(root.querySelector('.basis')).not.toBeNull();
   });
+
+  /**
+   * A LISTA DE CONTAS QUE COMPÕEM O TOTAL — adição desta rodada.
+   *
+   * A frase acima dela diz QUANTAS contas somam; a lista diz QUAIS, que é a
+   * pergunta seguinte de quem não reconhece o total.
+   */
+  describe('de que o total é feito', () => {
+    const conta = (id: number, name: string, currentBalance: string) => ({
+      id,
+      name,
+      type: 'CHECKING',
+      currentBalance,
+      archivedAt: null,
+      initialBalance: '0.00',
+      initialDate: '2026-01-01',
+      paidIncome: '0.00',
+      paidExpense: '0.00',
+      transfersIn: '0.00',
+      transfersOut: '0.00',
+      disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+    });
+
+    const CARTAO = {
+      ...conta(9, 'Nubank', '-3106.40'),
+      type: 'CREDIT_CARD',
+      closingDay: 3,
+      dueDay: 10,
+    };
+
+    it('lista as contas que somam o total, com o saldo de cada uma', () => {
+      const texto = render(
+        summary({ totalBalance: '8288.45', accountCount: 2, creditCardCount: 0 }),
+        [conta(1, 'Conta Inter', '6108.45'), conta(2, 'Poupança Caixa', '2180.00')],
+        [],
+      );
+
+      expect(texto).toContain('Conta Inter');
+      expect(texto).toContain('6.108,45');
+      expect(texto).toContain('Poupança Caixa');
+      expect(texto).toContain('2.180,00');
+    });
+
+    it('O CARTÃO NÃO ENTRA NA LISTA — acima dela há um TOTAL de saldo', () => {
+      // Uma linha de dívida sob um total de saldo é lida como parcela dele.
+      // O cartão tem seção própria, logo abaixo, com fatura e dívida.
+      render(
+        summary({ totalBalance: '6108.45', accountCount: 1, creditCardCount: 1 }),
+        [conta(1, 'Conta Inter', '6108.45'), CARTAO],
+        [],
+      );
+      const itens = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.accounts li'),
+      ).map((li) => li.textContent ?? '');
+
+      expect(itens.some((t) => t.includes('Nubank'))).toBe(false);
+    });
+
+    it('a soma da lista é o total: lista e total falam do mesmo dinheiro', () => {
+      // Se divergissem, a lista seria pior que a ausência dela.
+      render(
+        summary({ totalBalance: '8288.45', accountCount: 2, creditCardCount: 0 }),
+        [conta(1, 'Conta Inter', '6108.45'), conta(2, 'Poupança Caixa', '2180.00'), CARTAO],
+        [],
+      );
+      const centavos = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.accounts strong'),
+      )
+        .map((el) => (el.textContent ?? '').replace(/[^\d]/g, ''))
+        .reduce((soma, v) => soma + BigInt(v || '0'), 0n);
+
+      expect(centavos).toBe(828845n);
+    });
+
+    it('com UMA conta só, a lista não aparece — repetiria o número de cima', () => {
+      render(
+        summary({ totalBalance: '6108.45', accountCount: 1, creditCardCount: 0 }),
+        [conta(1, 'Conta Inter', '6108.45')],
+        [],
+      );
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('.accounts')).toBeNull();
+    });
+  });
 });

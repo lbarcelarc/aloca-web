@@ -42,6 +42,15 @@ import { CardComponent } from '../../../shared/components/card.component';
 })
 export class BalanceBlockComponent {
   protected readonly store = inject(DashboardStore);
+
+  /**
+   * As contas que compõem o total, sem os cartões.
+   *
+   * `accounts.cash()` já filtra por tipo E por arquivada, que é exatamente o
+   * conjunto que `GET /accounts/summary` soma — então a lista e o total falam
+   * do mesmo dinheiro. Se divergissem, a lista seria pior que a ausência dela.
+   */
+  protected readonly contasDeCaixa = computed(() => this.accounts.cash());
   protected readonly state = this.store.balance;
 
   private readonly accounts = inject(AccountsService);

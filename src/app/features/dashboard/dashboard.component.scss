@@ -1,8 +1,8 @@
 .dashboard {
-  padding: 1.5rem 2rem 3rem;
+  padding: var(--space-6) var(--space-8) var(--space-10);
 }
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
