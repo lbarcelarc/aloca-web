@@ -1716,6 +1716,56 @@ consultar o elemento renderizado — como já fazem `transactions.component.spec
 Testar o componente só pela classe cobre a lógica e deixa passar a tela em
 branco.
 
+### O RELÓGIO DA SUÍTE É FIXO — 15/08/2026 ao meio-dia local
+
+Em 01/09/2026 quatro testes de `transactions.component.spec` amanheceram
+vermelhos sem uma linha de código ter mudado. **Não era fixture congelada numa
+redação antiga — o defeito conhecido desta base —, era fixture congelada num
+CALENDÁRIO:**
+
+- o componente cai em `currentMonth()` quando a URL não traz `?month=`;
+- o spec nunca põe `?month=` e escreve `2026-08` como "o mês da tela" e
+  `2026-09`/`2026-10` como "outro mês";
+- enquanto a máquina esteve em agosto de 2026, a suíte concordou.
+
+Os quatro contam a mesma história em quatro vozes: o que devia ficar mudo
+falava, o que devia falar no plural falou no singular, o teste pelo negativo
+virou positivo, e o que dependia do botão daquele bloco estourou com
+`undefined`.
+
+⚠️ **O ESTRAGO NÃO É O DIA EM QUE ELES CAEM.** É o que vem depois: falha
+pré-existente vira ruído de fundo, e "já estava vermelho" é exatamente como uma
+regressão de verdade passa despercebida.
+
+O congelamento é GLOBAL (`src/test-setup.ts`, ligado por
+`angular.json > test.options.setupFiles`) e não spec a spec, porque a varredura
+achou **20 specs citando `2026-08` e DEZ fontes lendo `new Date()`**, com
+**zero** specs congelando o relógio. Só quatro quebraram naquele dia — os outros
+não são imunes, são sortudos.
+
+Três detalhes que custaram para descobrir e não devem ser desfeitos:
+
+1. **O congelamento é no TOPO do módulo, não dentro de `beforeAll`.** Com o
+   hook, `transaction-form.component.spec` quebrou: ele calcula
+   `const HOJE = new Date()…` no topo do próprio módulo, que roda na
+   IMPORTAÇÃO — antes de qualquer hook. O spec via 01/09 e o componente via
+   15/08, o vencimento sugerido caía fora do mês e o formulário parava de
+   submeter. `setupFiles` são avaliados antes do grafo de módulos de teste.
+2. **Só `Date` é falsificado** (`toFake: ['Date']`). Falsificar `setTimeout`
+   penduraria a suíte — o Angular depende dele.
+3. **`shouldAdvanceTime: true`, e por isso a guarda afere o DIA e não o
+   milissegundo.** O relógio PARTE do ponto e anda com o tempo real; medido, a
+   deriva foi de 80ms numa rodada. Travar o milissegundo tornaria a guarda
+   flocada por construção.
+
+A data é meio de mês para não esbarrar em virada, e MEIO-DIA porque
+`new Date('2026-08-15')` é meia-noite UTC — que em UTC-3 vira 14/08, a mesma
+classe de defeito com outra roupa.
+
+**`src/test-setup.spec.ts` é a guarda**, e ela existe porque o congelamento vive
+em CONFIGURAÇÃO: apagar a linha do `angular.json` não deixaria rastro em código
+nenhum. Confirmado por mutação — removido o `setupFiles`, quatro testes caem.
+
 **`computed` sobre `FormControl` calcula uma vez e nunca mais**, e essa
 armadilha já mordeu duas vezes. `FormControl` não é signal: um `computed` que
 lê `.value` congela no estado inicial. Em Ajustes › Contas isso tornava
