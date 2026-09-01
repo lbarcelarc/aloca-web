@@ -73,6 +73,15 @@ describe('grade de espaçamento', () => {
     // para 6px deixaria metade da segunda escala voltar sem derrubar nada —
     // medido por mutação.
     expect(foraDaGrade('  gap: 0.35rem;', 'x.scss').length).toBe(1);
+    // O CONTROLE EM `px`, e ele é a metade que faltava: as três linhas acima
+    // são todas em `rem`, então uma varredura que só entendesse `rem`
+    // passaria por elas e voltaria VERDE sobre um arquivo escrito em `px`.
+    // `11px` é o valor mais frequente fora da grade no material que entrou
+    // nesta rodada — 38 ocorrências, `gap` de ícone↔texto e `padding` de
+    // linha —, e é o caso que a guarda TEM que pegar para a migração
+    // significar alguma coisa.
+    expect(foraDaGrade('  padding: 11px;', 'x.scss').length).toBe(1);
+    expect(foraDaGrade('  padding: 11px 18px;', 'x.scss').length).toBe(2);
     // e NÃO reprova as três isenções
     expect(foraDaGrade('  margin: -1px;', 'x.scss')).toEqual([]);
     expect(foraDaGrade('  gap: 2px;', 'x.scss')).toEqual([]);

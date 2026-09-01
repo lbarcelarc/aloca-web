@@ -52,13 +52,13 @@ Quatro destinos no menu, mais Ajustes na engrenagem do cabeçalho. Esta é a
 estrutura do produto, não um detalhe de layout — mexer nela é mexer no que o
 app diz que faz.
 
-| Destino       | Rota             | Conteúdo                                                                                   |
-| ------------- | ---------------- | ------------------------------------------------------------------------------------------ |
-| Início        | `/inicio`        | Saldo em conta (tese), mês corrente, o que pede ação — **caixa, não patrimônio**           |
-| Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta               |
+| Destino       | Rota             | Conteúdo                                                                                                                 |
+| ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Início        | `/inicio`        | Saldo em conta (tese), mês corrente, o que pede ação — **caixa, não patrimônio**                                         |
+| Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta                                             |
 | Investimentos | `/investimentos` | **Patrimônio total (tese, acima das abas)**; abas Variável e Renda fixa; blocos de evolução e projeção; importação da B3 |
-| Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                                          |
-| Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                                         |
+| Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                                                                        |
+| Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                                                                       |
 
 Sub-rotas: `/lancamentos/orcamento`, `/investimentos/renda-fixa`,
 `/investimentos/operacoes` (+ `/nova`), `/investimentos/novo` (porta única),
@@ -436,10 +436,10 @@ de salvar (conferir agora é mais barato que descobrir depois).
 
 **O AVISO DA INÍCIO FOI EXERCITADO — dívida fechada em 29/08/2026.** O
 `fixedIncomeCoverageWarning` voltou NÃO-NULO na produção, com a série do CDI
-publicada até 27/08 e a consulta em 29/08: *"1 aplicação(ões) indexada(s) ao CDI
+publicada até 27/08 e a consulta em 29/08: _"1 aplicação(ões) indexada(s) ao CDI
 não pôde(ram) ser apurada(s) até 2026-08-29: a série está publicada até
 2026-08-27. O valor mostrado é o apurado até onde a série alcança — nada foi
-estimado, e ele tende a subir quando as taxas restantes saírem."* O total da
+estimado, e ele tende a subir quando as taxas restantes saírem."_ O total da
 Início (R$ 5.146,24) é real e parcial, como o contrato prevê. O caminho PARCIAL da simulação e do resgate, esse sim, foi
 medido na produção: um CDB de R$ 10.000,00 a 115% do CDI desde 05/01/2026 valia
 R$ 11.046,22 (161 dias úteis), e pedir resgate em 31/08 devolveu cobertura
@@ -606,6 +606,74 @@ força como sinal.
 Ao mexer em qualquer cor, refazer a conta de contraste antes — é o que está
 escrito em `shared/styles/_tokens.scss`, e vale para as duas paletas.
 
+### As superfícies escuras são MARINHAS desde a rodada de sistema
+
+Elas eram neutras (`#0f1116` / `#171a21` / `#1e222b`) e passaram a
+`#0e1729` / `#18233b` / `#212c46`. Não é gosto: é a separação de camada, que no
+neutro dependia inteiramente da borda.
+
+| degrau página→cartão                    | contraste   | ΔL\*      | ΔE76     |
+| --------------------------------------- | ----------- | --------- | -------- |
+| neutro (antes)                          | 1.085:1     | +4.18     | 4.66     |
+| **marinho (hoje)**                      | **1.144:1** | **+6.07** | **7.03** |
+| marinho do redesign `#101c33`/`#1b2a4a` | 1.195:1     | +6.98     | 8.75     |
+
+⚠️ **NÃO é o marinho do redesign, e os dois motivos são medidos.** `#1b2a4a` **é**
+o `--brand-base` do tema CLARO — ΔE76 0,00, o mesmo hex. Os dois nunca coexistem
+(no escuro a marca é `#f4f5f7`, 13,04:1 sobre aquele fundo), então não há colisão
+em TELA; a colisão é de tabela de token, com o mesmo valor significando "marca"
+num tema e "superfície" no outro. E o marinho do redesign é mais claro (cartão
+L\* 17,38) e cobra ~1,5 ponto de contraste em TODO token; `#18233b` (L\* 13,90)
+captura 87% do ganho por metade do custo, a ΔE76 6,17 do hex da marca.
+
+Os 14 tokens foram remedidos contra os três fundos novos e **todos passam AA como
+texto**, não só como elemento gráfico. Pior caso: `--text-muted` a 5,32:1 sobre o
+afundado (era 6,67:1 no cartão neutro).
+
+### A razão da sombra estava certa sobre o fundo antigo, e deixou de valer
+
+`_tokens.scss` afirmava que "as sombras encolhem porque sombra some em fundo
+escuro — quem separa camada ali é a borda". Medido:
+
+| sombra preta 45% sobre               | ΔL\*      | contraste |
+| ------------------------------------ | --------- | --------- |
+| `#0f1116` (L\* 5.06, o fundo antigo) | +1.12     | 1.054:1   |
+| `#0e1729` (L\* 7.82, o fundo novo)   | **+4.20** | 1.086:1   |
+| `#0d1e3a` (L\* 10.41, o do redesign) | +4.53     | 1.097:1   |
+
+**Ela sumia porque a página era quase PRETA, não porque era escura**: abaixo de
+L\* ~5 não há para onde descer. A afirmação era verdadeira sobre o fundo que
+tinha e é falsa sobre o novo. Hoje a profundidade tem três dispositivos, nesta
+ordem: o degrau de luminância, a sombra (`--shadow-md` basta — nada de 46px) e a
+borda. Os valores das sombras não mudaram; o que mudou é que agora eles fazem
+alguma coisa.
+
+### O âmbar não rotula dado, e agora existe o número que diz por quê
+
+O piso de distância perceptual da paleta categórica é ΔE76 25,6. Medido contra
+ele, o âmbar da marca reprova em dois pares — e é isto, não preferência, que
+proíbe `--brand-*` de tocar em dado:
+
+| par                                               | ΔE76      |                |
+| ------------------------------------------------- | --------- | -------------- |
+| `--brand-apex #e0a245` × `--warning #f5c451`      | **15.09** | abaixo do piso |
+| `--brand-apex #e0a245` × `--class-cripto #f5a04f` | **10.69** | abaixo do piso |
+| `--brand-apex #c8862a` (claro) × `--warning`      | 24.36     | abaixo do piso |
+| `--brand-apex #c8862a` (claro) × `--class-cripto` | 13.77     | abaixo do piso |
+
+O `#e0a245` do escuro é o pior caso nos dois, e mesmo assim fica: ele nunca
+aparece ao lado de dado. É por isso que a rampa de âmbar do redesign — quatro
+classes de ativo e seis categorias de gasto tiradas de `accent-300…700` — foi
+recusada inteira.
+
+⚠️ **`--positive` e `--class-renda-fixa` são o MESMO hex, nos dois temas** —
+`#0f6c4a` no claro, `#5ddaa4` no escuro, ΔE76 0,00. Achado de passagem na
+remedição, anterior a esta rodada. A consequência é que um selo de classe "Renda
+fixa" e um valor positivo têm exatamente a mesma cor, e num bloco de renda fixa
+os dois convivem. Não foi mexido: separar os dois é decisão de paleta, e a
+informação sobrevive sem cor (o selo escreve o nome da classe, e o
+`app-signed-value` escreve a palavra).
+
 ## Navegação e toque
 
 - Quatro destinos, **lateral a partir de 900px e barra inferior abaixo disso**.
@@ -757,11 +825,11 @@ A API deixou de emitir TRÊS recusas que esta tela classificava. As três existi
 pela mesma premissa — a série a mercado só era capturável —, e caíram juntas quando
 o preço de uma data passada passou a ser obtível:
 
-| Recusa que sumiu                    | Por que sumiu                                        |
-| ----------------------------------- | ---------------------------------------------------- |
-| **409**, já capturado (é imutável)  | regravar virou reconstruir; responde 200 com `previousTotal` |
-| **400**, mês antigo                 | mês antigo é reconstruído do fechamento dele         |
-| **400**, "não existe backfill de MARKET" | o backfill a mercado existe                     |
+| Recusa que sumiu                         | Por que sumiu                                                |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| **409**, já capturado (é imutável)       | regravar virou reconstruir; responde 200 com `previousTotal` |
+| **400**, mês antigo                      | mês antigo é reconstruído do fechamento dele                 |
+| **400**, "não existe backfill de MARKET" | o backfill a mercado existe                                  |
 
 **O perigo NÃO era o `kind` virar `unknown`.** Era o 409 continuar casando com "já
 capturado" e a tela oferecer **descartar o ponto** para uma recusa que passou a
@@ -770,10 +838,10 @@ errado é pior que botão nenhum, porque parece resolver.
 
 **A recusa que existe hoje é uma só:**
 
-| Recusa                                    | Saída oferecida                                  |
-| ----------------------------------------- | ------------------------------------------------ |
-| **409**, evento corporativo não lançado   | lançar os eventos que a mensagem nomeia          |
-| **400**, mês ainda em ABERTO (só na captura) | trocar o mês                                  |
+| Recusa                                       | Saída oferecida                         |
+| -------------------------------------------- | --------------------------------------- |
+| **409**, evento corporativo não lançado      | lançar os eventos que a mensagem nomeia |
+| **400**, mês ainda em ABERTO (só na captura) | trocar o mês                            |
 
 A recusa do evento derruba a série INTEIRA, não o papel: cada ponto é a soma de todos
 os papéis, então um papel defasado erraria todos os pontos. A mensagem da API nomeia
@@ -954,6 +1022,19 @@ com o total de uma tabela por acidente de layout:
 | `.ui-figure` (fechamento)           | o que fecha uma lista ou cascata    | 1.375rem | 600  |
 | `td.numeric`, `.tabular` (corrente) | um número entre trinta              | herdado  | 500  |
 
+**A ESCALA DO ÍCONE É SEPARADA, e existe desde a rodada de sistema**
+(`--icon-sm` 1rem · `--icon-md` 1.25rem · `--icon-lg` 1.5rem). Ícone não é
+tipografia, e misturar os dois foi o que produziu, no material de origem, seis
+corpos indistinguíveis (13 · 14 · 15 · 17 · 19 · 22) para 24 ocorrências.
+Medido: dos 216 `font-size` do redesign, 24 eram ícone — separá-los dissolve a
+faixa de 19 a 24px, onde havia seis corpos de TEXTO para 14 ocorrências e depois
+da separação sobra zero.
+
+**A tradução do redesign para estes tokens está em `docs/redesign-mapeamento.md`**,
+e ela é normativa nas rodadas de tela: espaçamento (225 ocorrências fora da grade
+→ 15 regras, deslocamento máximo ±2px), tipo (24 corpos → 6 degraus de texto, 3
+postos de figura, 3 de ícone) e raio (12 → 4). Nenhuma linha de lá cria token.
+
 ⚠️ **Dinheiro numa cascata precisa da classe `.tabular`.** O posto corrente é
 por CLASSE, e `<dd>` sem classe fica em Archivo — foi o que aconteceu na
 primeira passada: a cascata do resgate saiu com intermediários em Archivo e o
@@ -1017,6 +1098,26 @@ que ela DEVE pegar e confirme que ela reprova.** Vale para teste de fonte,
 para varredura de texto e para qualquer asserção sobre "não existe nenhum".
 Uma varredura sem esse controle mede o próprio alcance, não o código.
 
+**A REGRA FOI APLICADA ÀS DUAS GUARDAS DE `.scss`, e o resultado é a prova.**
+Antes de a migração do redesign começar, cada uma recebeu o caso que ela deve
+pegar, e o mutante correspondente foi rodado para confirmar que ela reprova:
+
+| guarda              | controle acrescentado                    | mutante que ele mata           |
+| ------------------- | ---------------------------------------- | ------------------------------ |
+| `spacing-grid.spec` | `padding: 11px` e `padding: 11px 18px`   | a varredura entender só `rem`  |
+| `figure-face.spec`  | um `tabular-nums` solto, em duas grafias | o predicado não casar com nada |
+
+O `spacing-grid` já tinha autoteste, mas **só em `rem`** — uma varredura cega a
+`px` passaria por ele de olhos fechados, e `11px` é o valor mais frequente fora
+da grade no material que está entrando (38 ocorrências). O `figure-face` não
+tinha autoteste nenhum: o predicado vivia embutido num `filter` e foi extraído
+para `declaraFaceAMao()` só para poder ser exercitado.
+
+⚠️ **Sob os dois mutantes, os testes de AUSÊNCIA continuaram VERDES.** Foram só
+os dois controles que caíram. É a demonstração direta de que
+`expect(infratores).toEqual([])`, sozinho, não prova nada — e de que o autoteste
+não é zelo, é o que separa "não há ocorrência" de "não procurei ali".
+
 ⚠️ **E o corolário desagradável: a guarda `figure-face` não alcança o defeito
 mais provável.** Ela recusa o idioma escrito ERRADO; o que a produção mostrou
 foram três slots que não escreviam idioma NENHUM — a fatura da Início, o valor
@@ -1046,11 +1147,11 @@ atributo nenhum. Não é descuido de quem escreveu o Fiscal; é o padrão.
 
 As saídas foram MEDIDAS no navegador contra essa forma real de seletor:
 
-| caminho | medido |
-| --- | --- |
-| `@layer posto { … }` | **PIORA** — estilo sem camada vence camada, e o CSS de componente sai sem camada |
-| `.ui-figure.ui-figure.ui-figure` | perde — (0,3,0) contra (0,3,1), e `.tile.withheld` responde com (0,4,1) |
-| **`!important`** | **ganha**, inclusive contra o seletor de componente mais específico |
+| caminho                          | medido                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| `@layer posto { … }`             | **PIORA** — estilo sem camada vence camada, e o CSS de componente sai sem camada |
+| `.ui-figure.ui-figure.ui-figure` | perde — (0,3,0) contra (0,3,1), e `.tile.withheld` responde com (0,4,1)          |
+| **`!important`**                 | **ganha**, inclusive contra o seletor de componente mais específico              |
 
 Por isso o corpo e o peso do posto são `!important`, com a medição escrita no
 `_base.scss` — e há teste que derruba se alguém tirar. `is-apurado` continua
@@ -1148,7 +1249,7 @@ estado em que o bloco passava a maior parte do tempo. Hoje ele não renderiza.
 TODAS as fontes falham não há item — porque não houve verificação —, e com a
 condição óbvia a tela ficaria IDÊNTICA à de quem não tem pendência. Silêncio
 com cara de boa notícia, num bloco que existe para avisar. Nesse caso a frase
-muda para *"Não foi possível conferir se há algo pendente agora"*: dizer "parte
+muda para _"Não foi possível conferir se há algo pendente agora"_: dizer "parte
 das verificações" quando nenhuma foi feita é falso.
 
 ⚠️ **`partial()` NÃO fala de apuração** — ele diz que uma das fontes DO PRÓPRIO
@@ -1160,13 +1261,13 @@ Os cinco desfechos, medidos na produção em 29/08/2026 (os dois de falha
 forçados por patch de `fetch` — **o app usa o backend de `fetch`, não XHR**,
 e patch só de `XMLHttpRequest` não intercepta nada):
 
-| desfecho | card | altura |
-| --- | --- | --- |
-| nada pendente | **não existe** | 0 |
-| um item | existe | 141px |
-| dois itens | existe | 211px |
-| uma fonte falhou, com item | existe | 197px |
-| **todas as fontes falharam** | **existe, sem item** | 143px |
+| desfecho                     | card                 | altura |
+| ---------------------------- | -------------------- | ------ |
+| nada pendente                | **não existe**       | 0      |
+| um item                      | existe               | 141px  |
+| dois itens                   | existe               | 211px  |
+| uma fonte falhou, com item   | existe               | 197px  |
+| **todas as fontes falharam** | **existe, sem item** | 143px  |
 
 **O aviso de cobertura do patrimônio NÃO virou item, e o critério é ação.** Os
 três itens do bloco levam a um lugar onde se FAZ alguma coisa: pagar o DARF,
@@ -1221,12 +1322,12 @@ Não foi feito: exigiria o aviso virar uma das fontes daquele bloco.
 **Os quatro estados do bloco do saldo, medidos** (os dois últimos forçados por
 patch de XHR na produção, em 29/08/2026):
 
-| estado | altura | tem carimbo? |
-| --- | --- | --- |
-| com saldo | 184px | sim |
-| sem conta cadastrada | 116px | sim ("Em conta") |
-| **carregando** | **95px** | **não** |
-| **erro** | **116px** | **não** |
+| estado               | altura    | tem carimbo?     |
+| -------------------- | --------- | ---------------- |
+| com saldo            | 184px     | sim              |
+| sem conta cadastrada | 116px     | sim ("Em conta") |
+| **carregando**       | **95px**  | **não**          |
+| **erro**             | **116px** | **não**          |
 
 É a medição que sustenta o `<h1>` da Início viver na CASCA e não no carimbo do
 bloco: em dois dos quatro estados não existe carimbo nenhum, e a página ficaria

@@ -38,6 +38,20 @@ import { lerScss, RAIZ_SCSS } from '../testing/scss-sources';
 const MIXIN = 'app/shared/styles/_figure.scss';
 const BASE = 'app/shared/styles/_base.scss';
 
+/**
+ * O predicado da varredura, EXTRAÍDO para poder ser exercitado contra um caso
+ * sintético. Enquanto ele vivia embutido no `filter`, a única asserção sobre
+ * ele era `expect(infratores).toEqual([])` — que passa igual se o predicado
+ * nunca casar com coisa nenhuma. Varredura sem controle mede o próprio
+ * alcance, não o código.
+ */
+export function declaraFaceAMao(fontes: Record<string, string>): string[] {
+  return Object.entries(fontes)
+    .filter(([caminho]) => caminho !== MIXIN)
+    .filter(([, fonte]) => /font-variant-numeric:\s*tabular-nums/.test(fonte))
+    .map(([caminho]) => caminho);
+}
+
 describe('face do número', () => {
   let fontes: Record<string, string>;
 
@@ -51,12 +65,38 @@ describe('face do número', () => {
   });
 
   it('nenhum .scss declara tabular-nums fora do mixin', () => {
-    const infratores = Object.entries(fontes)
-      .filter(([caminho]) => caminho !== MIXIN)
-      .filter(([, fonte]) => /font-variant-numeric:\s*tabular-nums/.test(fonte))
-      .map(([caminho]) => caminho);
+    expect(declaraFaceAMao(fontes)).toEqual([]);
+  });
 
-    expect(infratores).toEqual([]);
+  /**
+   * O CONTROLE NEGATIVO, e ele é o irmão que faltava aqui.
+   *
+   * O teste acima afirma "não existe nenhuma"; sozinho, ele passa igual se a
+   * varredura estiver quebrada, olhando para a pasta errada ou casando com
+   * nada. Foi assim que esta mesma guarda já mentiu uma vez — começando em
+   * `src/app/` e jurando que não havia ocorrência enquanto o `styles.scss` da
+   * raiz tinha uma, achada pelo CSS publicado.
+   *
+   * Aqui damos a ela um `tabular-nums` solto e exigimos que reprove, nas duas
+   * grafias que o Sass aceita, E exigimos que o MIXIN continue isento — sem
+   * esta segunda metade, um predicado que reprovasse tudo também passaria.
+   */
+  it('a própria varredura reprova um tabular-nums solto — senão não prova nada', () => {
+    expect(
+      declaraFaceAMao({ 'app/x/y.component.scss': '.v { font-variant-numeric: tabular-nums; }' }),
+    ).toEqual(['app/x/y.component.scss']);
+    // sem espaço depois dos dois-pontos: é a mesma declaração
+    expect(
+      declaraFaceAMao({ 'app/x/z.component.scss': '.v{font-variant-numeric:tabular-nums}' }),
+    ).toEqual(['app/x/z.component.scss']);
+    // e o mixin, que é o único lugar onde ela PODE morar, continua isento
+    expect(
+      declaraFaceAMao({ [MIXIN]: '@mixin figura { font-variant-numeric: tabular-nums; }' }),
+    ).toEqual([]);
+    // e uma fonte sem a declaração não pode virar infrator
+    expect(declaraFaceAMao({ 'app/x/w.component.scss': '.v { @include fig.figura; }' })).toEqual(
+      [],
+    );
   });
 
   it('o mixin aplica a face E o alinhamento — um sem o outro é o defeito', () => {

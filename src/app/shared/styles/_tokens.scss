@@ -27,7 +27,11 @@
  * Contrastes recalculados no claro: tinta/papel 16.45, carimbo/papel 8.66,
  * carimbo/branco 9.54, branco/carimbo 9.54, texto/papel 8.52, muted/papel
  * 5.29, muted/afundado 5.11, positivo/papel 5.84, negativo/papel 5.98,
- * atenção/papel 5.85. O escuro não mudou.
+ * atenção/papel 5.85.
+ *
+ * O ESCURO MUDOU depois disso: as superfícies passaram de neutras a marinhas
+ * na rodada de sistema (ver `@mixin dark-tokens`), com os 14 tokens de cor
+ * remedidos contra os três fundos novos. O claro é que não mudou.
  */
 
 :root {
@@ -193,6 +197,28 @@
   --leading-tight: 1.25;
   --leading: 1.5;
 
+  /**
+   * ---- a escala do ÍCONE ----
+   *
+   * Três degraus, e ela é SEPARADA da escala de texto de propósito: ícone não
+   * é tipografia, e misturar os dois foi o que produziu, no material de
+   * origem, seis corpos distintos (13 · 14 · 15 · 17 · 19 · 22) para 24
+   * ocorrências — cada um deles indistinguível do vizinho e nenhum
+   * nomeável.
+   *
+   * Medido no redesign: dos 216 `font-size`, 24 eram ícone. Separá-los é o
+   * que dissolve a "zona desesperada" entre 19 e 24px, onde havia seis corpos
+   * de texto para 14 ocorrências — depois da separação, sobra ZERO degrau de
+   * texto ali.
+   *
+   *   sm  glifo em linha (caret, afordância dentro de uma frase ou botão)
+   *   md  glifo de cabeçalho de cartão
+   *   lg  glifo da barra de navegação
+   */
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
+
   /* ---- espaçamento (base 4) ---- */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -238,22 +264,79 @@
 
 /**
  * Escuro. Não é inversão mecânica: as cores de intenção clareiam para manter
- * contraste sobre fundo escuro, e as sombras encolhem porque sombra some em
- * fundo escuro — quem separa camada ali é a borda, que ganha peso.
+ * contraste sobre fundo escuro. A frase que ficava aqui — "as sombras
+ * encolhem porque sombra some em fundo escuro; quem separa camada ali é a
+ * borda" — era verdadeira sobre o fundo quase preto de antes e NÃO vale mais:
+ * ver a medição em `--shadow-*`, abaixo. Hoje a profundidade tem três
+ * dispositivos, nesta ordem: o degrau de luminância, a sombra e a borda.
  */
 @mixin dark-tokens {
-  --surface-page: #0f1116;
-  --surface-card: #171a21;
-  --surface-sunken: #1e222b;
+  /**
+   * ---- as superfícies escuras são MARINHAS, e o motivo é medido ----
+   *
+   * Elas eram neutras (`#0f1116` / `#171a21` / `#1e222b`). O marinho não é
+   * escolha de gosto: ele resolve a separação de camada, que no neutro
+   * dependia inteiramente da borda.
+   *
+   *   degrau página→cartão      neutro  1.085:1  ΔL* +4.18  ΔE76 4.66
+   *                            marinho  1.144:1  ΔL* +6.07  ΔE76 7.03
+   *
+   * 45% mais separação por luminância, antes de qualquer borda.
+   *
+   * ⚠️ NÃO é o marinho do redesign (`#101c33` / `#1b2a4a`). Dois motivos, os
+   * dois medidos:
+   *
+   * 1. `#1b2a4a` É o `--brand-base` do tema CLARO — ΔE76 0,00, o mesmo hex.
+   *    Os dois nunca coexistem (no escuro a marca é `#f4f5f7`, 13,04:1 sobre
+   *    aquele fundo), então não há colisão em TELA. A colisão é de tabela de
+   *    token: o mesmo valor passaria a significar "marca" num tema e
+   *    "superfície" no outro, que é a ambiguidade que a separação
+   *    marca/semântica existe para impedir. `#18233b` está a ΔE76 6,17 dele.
+   * 2. O marinho do redesign é mais claro (cartão L* 17,38) e cobra ~1,5
+   *    ponto de contraste em TODO token. `#18233b` (L* 13,90) captura 87% do
+   *    ganho de separação por metade do custo.
+   *
+   * Contraste dos 14 tokens que precisam sobreviver, sobre cartão / página /
+   * afundado — todos passam AA como TEXTO, não só como elemento gráfico:
+   *
+   *   text-strong 14.20/16.24/12.59 · text 9.78/11.19/8.68
+   *   text-muted   5.99/ 6.86/ 5.32 · primary 7.25/8.30/6.43
+   *   positive     8.96/10.25/ 7.95 · negative 7.66/8.77/6.80
+   *   warning      9.61/10.99/ 8.52
+   *   class-acao 7.25 · class-bdr 7.83 · class-cripto 7.47 · class-rf 8.96
+   *   brand-apex 7.02/8.03/6.23 · brand-mid 5.61/6.42/4.98 · brand-base 14.34
+   *
+   * O pior caso é `--text-muted` a 5,32:1 sobre o afundado. O neutro dava
+   * 6,67:1 no cartão; a folga encolheu e continua acima de 4,5.
+   */
+  --surface-page: #0e1729;
+  --surface-card: #18233b;
+  --surface-sunken: #212c46;
 
   --text-strong: #f2f4f7;
   --text: #c7cdd6;
   --text-muted: #98a1ae;
   --text-on-primary: #0d1220;
 
-  --border-subtle: #21252e;
-  --border: #2b303b;
-  --border-strong: #3b4250;
+  /**
+   * As bordas acompanham o marinho e continuam OPACAS.
+   *
+   * Opaca é o requisito, não o acabamento: o redesign as escrevia
+   * translúcidas (`rgba(196,209,232,0.13)`) sobre um cartão de vidro, e aí a
+   * borda deixa de ter um contraste e passa a ter uma FAIXA — medido, 1,34 a
+   * 1,36:1 conforme a posição do cartão na página. Valor opaco é um número
+   * que um teste consegue afirmar.
+   *
+   *   --border        #2c3a57  1.38:1 sobre o cartão  ΔL* +10.58
+   *   --border-strong #41527a  2.02:1 sobre o cartão  ΔL* +21.23
+   *
+   * `--border-strong` é a fronteira que carrega significado (o filete da nota
+   * de evento corporativo, o traço do fio de contenção); `--border` é o
+   * contorno do cartão, que já não carrega a separação sozinho.
+   */
+  --border-subtle: #1e2a44;
+  --border: #2c3a57;
+  --border-strong: #41527a;
 
   --primary: #8ab0ff;
   --primary-hover: #a6c3ff;
@@ -287,6 +370,26 @@
 
   --chart-bdr: #b69cff;
 
+  /**
+   * A SOMBRA VOLTA A EXISTIR, e isto CORRIGE a razão escrita no topo deste
+   * arquivo.
+   *
+   * Estava registrado que "as sombras encolhem porque sombra some em fundo
+   * escuro". Medido agora, a afirmação era verdadeira sobre o fundo que ela
+   * tinha e deixa de valer sobre o novo:
+   *
+   *   sombra preta 45% sobre #0f1116 (L* 5.06)  →  ΔL* +1.12  (1.054:1)
+   *   sombra preta 45% sobre #0e1729 (L* 7.82)  →  ΔL* +4.20  (1.086:1)
+   *   sombra preta 55% sobre #0e1729            →  ΔL* +5.12  (1.107:1)
+   *
+   * Ela sumia porque a página era quase PRETA, não porque era escura: abaixo
+   * de L* ~5 não há para onde descer. A partir de L* ~8 a sombra registra, e
+   * passa a ser o segundo dispositivo de profundidade — o primeiro é o degrau
+   * de luminância acima, e o terceiro é a borda.
+   *
+   * Os valores não mudam; o que muda é que agora eles fazem alguma coisa.
+   * Nada de sombra de 46px: `--shadow-md` já separa, medido.
+   */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);
   --shadow-lg: 0 10px 30px rgb(0 0 0 / 55%);
