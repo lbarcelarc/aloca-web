@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
-import { SettingsComponent, formatUptime } from './settings.component';
+import { SettingsComponent, formatUptime, iniciaisDe } from './settings.component';
 
 const USER = {
   id: 1,
@@ -15,6 +15,57 @@ const USER = {
   emailVerifiedAt: null,
   createdAt: '2026-08-18T21:00:00.000Z',
 };
+
+/**
+ * Cartão de caixa, cartão de crédito e uma conta ARQUIVADA — a arquivada
+ * existe no fixture só para provar que ela não aparece.
+ */
+const CONTAS = [
+  {
+    id: 3,
+    name: 'Conta Inter',
+    type: 'CHECKING',
+    initialBalance: '0.00',
+    initialDate: '2026-01-01',
+    paidIncome: '0.00',
+    paidExpense: '0.00',
+    transfersIn: '0.00',
+    transfersOut: '0.00',
+    currentBalance: '6108.45',
+    archivedAt: null,
+    disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+  },
+  {
+    id: 7,
+    name: 'Nubank',
+    type: 'CREDIT_CARD',
+    closingDay: 3,
+    dueDay: 10,
+    initialBalance: '0.00',
+    initialDate: '2026-01-01',
+    paidIncome: '0.00',
+    paidExpense: '0.00',
+    transfersIn: '0.00',
+    transfersOut: '0.00',
+    currentBalance: '-3106.40',
+    archivedAt: null,
+    disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+  },
+  {
+    id: 9,
+    name: 'Conta velha',
+    type: 'CHECKING',
+    initialBalance: '0.00',
+    initialDate: '2026-01-01',
+    paidIncome: '0.00',
+    paidExpense: '0.00',
+    transfersIn: '0.00',
+    transfersOut: '0.00',
+    currentBalance: '0.00',
+    archivedAt: '2026-06-01T00:00:00.000Z',
+    disregardedBeforeInitialDate: { count: 0, net: '0.00' },
+  },
+];
 
 describe('SettingsComponent', () => {
   let fixture: ComponentFixture<SettingsComponent>;
@@ -30,9 +81,14 @@ describe('SettingsComponent', () => {
     element = fixture.nativeElement as HTMLElement;
   });
 
-  function load(options: { user?: unknown; healthFails?: boolean } = {}): string {
+  function load(
+    options: { user?: unknown; healthFails?: boolean; accounts?: unknown[] } = {},
+  ): string {
     fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/users/me`).flush(options.user ?? USER);
+    http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) => r.flush(options.accounts ?? CONTAS));
     const health = http.expectOne(`${environment.apiUrl}/health`);
     if (options.healthFails) {
       health.error(new ProgressEvent('error'), { status: 0, statusText: 'sem resposta' });
@@ -120,5 +176,117 @@ describe('formatUptime', () => {
   it('não inventa valor para entrada inválida', () => {
     expect(formatUptime(Number.NaN)).toBe('');
     expect(formatUptime(-1)).toBe('');
+  });
+});
+
+/**
+ * O ÍNDICE DE CONTAS E CARTÕES — rodada 1 do redesign.
+ *
+ * Tudo aqui lê o DOM renderizado: método existir não prova que a tela usa, e
+ * signal existir não prova que a tela mostra. É a regra da casa, e ela nasceu
+ * de um bloco de template que não chegou ao arquivo com build verde e três de
+ * quatro testes passando.
+ */
+describe('SettingsComponent · contas e cartões', () => {
+  let fixture: ComponentFixture<SettingsComponent>;
+  let http: HttpTestingController;
+  let element: HTMLElement;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(SettingsComponent);
+    http = TestBed.inject(HttpTestingController);
+    element = fixture.nativeElement as HTMLElement;
+  });
+
+  function render(accounts: unknown[]): HTMLElement {
+    fixture.detectChanges();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush(USER);
+    http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush(accounts));
+    http
+      .match((r) => r.url === `${environment.apiUrl}/health`)
+      .forEach((r) =>
+        r.flush({ status: 'ok', uptimeSeconds: 60, timestamp: '2026-08-15T12:00:00.000Z' }),
+      );
+    fixture.detectChanges();
+    return element;
+  }
+
+  const linhas = () => Array.from(element.querySelectorAll('.cadastro li'));
+  const texto = () => (element.textContent ?? '').replace(/ /g, ' ');
+
+  it('lista conta e cartão, com o número de cada um', () => {
+    render(CONTAS);
+
+    expect(linhas()).toHaveLength(2);
+    expect(texto()).toContain('Conta Inter');
+    expect(texto()).toContain('Nubank');
+    expect(texto()).toContain('6.108,45');
+  });
+
+  it('CARTÃO E CAIXA NÃO SÃO SOMADOS — não existe total nesta lista', () => {
+    // O protótipo punha o cartão dentro de "Em conta" e somava. Aqui o
+    // número de cada linha é o dela, e a soma (6108,45 - 3106,40 = 3002,05)
+    // não pode aparecer em lugar nenhum.
+    render(CONTAS);
+
+    expect(texto()).not.toContain('3.002,05');
+    expect(element.querySelector('.cadastro .total')).toBeNull();
+  });
+
+  it('a dívida do cartão aparece NEGATIVA, como a API a manda', () => {
+    render(CONTAS);
+
+    const cartao = linhas()[1];
+    expect(cartao.textContent).toContain('Nubank');
+    expect(cartao.querySelector('.valor')?.textContent ?? '').toContain('-');
+    expect(cartao.textContent).toContain('3.106,40');
+  });
+
+  it('o cartão diz o dia de fechamento; a conta de caixa não inventa um', () => {
+    render(CONTAS);
+
+    expect(linhas()[1].textContent).toContain('fecha dia 3');
+    expect(linhas()[0].textContent).not.toContain('fecha dia');
+  });
+
+  it('TESTE PELO NEGATIVO: conta arquivada não entra', () => {
+    // Ela sai do consolidado; listá-la aqui a faria parecer conta esquecida.
+    render(CONTAS);
+
+    expect(texto()).not.toContain('Conta velha');
+  });
+
+  it('sem conta nenhuma, manda cadastrar em vez de mostrar lista vazia', () => {
+    render([]);
+
+    expect(element.querySelector('.cadastro')).toBeNull();
+    expect(texto()).toContain('Nenhuma conta cadastrada ainda');
+  });
+
+  it('o disco de identidade mostra as iniciais, e não é uma imagem', () => {
+    render(CONTAS);
+
+    const disco = element.querySelector('.disco');
+    expect(disco?.textContent?.trim()).toBe('L');
+    expect(element.querySelectorAll('img')).toHaveLength(0);
+  });
+});
+
+describe('iniciaisDe', () => {
+  it('primeira e última palavra, no máximo duas letras', () => {
+    expect(iniciaisDe('Lucas Barcelar')).toBe('LB');
+    expect(iniciaisDe('Mago')).toBe('M');
+    expect(iniciaisDe('Ana Maria de Souza')).toBe('AS');
+  });
+
+  it('devolve vazio quando não há nome — o disco não é renderizado', () => {
+    // Círculo com nada dentro parece imagem que não carregou.
+    expect(iniciaisDe('')).toBe('');
+    expect(iniciaisDe('   ')).toBe('');
+    expect(iniciaisDe(null)).toBe('');
+    expect(iniciaisDe(undefined)).toBe('');
   });
 });

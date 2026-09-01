@@ -50,8 +50,8 @@
       <a
         class="nav-item"
         [routerLink]="item.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+        [class.active]="ativo(item)"
+        [attr.aria-current]="ativo(item) ? 'page' : null"
       >
         {{ item.label }}
       </a>
@@ -77,16 +77,19 @@
   </a>
 }
 
-<!-- Barra inferior: os mesmos quatro destinos da lateral. -->
+<!-- Barra inferior: os mesmos cinco destinos da lateral. -->
 <nav class="bottom-bar" aria-label="Navegação principal">
   @for (item of items; track item.path) {
+    <!-- O rótulo pode ser abreviado (ver `NavItem.short`), mas o nome
+         acessível é sempre o inteiro. -->
     <a
       class="bottom-item"
       [routerLink]="item.path"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+      [class.active]="ativo(item)"
+      [attr.aria-current]="ativo(item) ? 'page' : null"
+      [attr.aria-label]="item.label"
     >
-      {{ item.label }}
+      {{ item.short ?? item.label }}
     </a>
   }
 </nav>

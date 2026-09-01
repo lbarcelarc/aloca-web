@@ -676,9 +676,32 @@ informação sobrevive sem cor (o selo escreve o nome da classe, e o
 
 ## Navegação e toque
 
-- Quatro destinos, **lateral a partir de 900px e barra inferior abaixo disso**.
-  A mesma lista alimenta as duas; `display: none` na que não vale é o que impede
-  dois marcos de navegação na árvore de acessibilidade.
+- **Cinco destinos**, lateral a partir de 900px e barra inferior abaixo disso.
+  Faturas subiu de aba de Lançamentos a destino, porque as abas de Lançamentos
+  são visões do MESMO recorte de mês e Faturas não usa o mês — aba que não
+  obedece à barra de abas promete um filtro que não existe. **Ajustes continua
+  na engrenagem**: é cadastro, não assunto, e a sexta coluna levaria o rótulo a
+  9,5px e o alvo a ~40px.
+- ⚠️ **QUEM ACENDE NA BARRA É `navAtivo`, NÃO `routerLinkActive`.**
+  `/lancamentos/faturas` é FILHO de `/lancamentos` na árvore de rotas e IRMÃO
+  na navegação; a diretiva casa por prefixo e não sabe excluir um ramo, então
+  os dois acendiam juntos — a barra dizendo que se está em dois lugares. Mover
+  a rota resolveria e sai caro: a URL é superfície do produto e já está
+  publicada. O predicado é exportado e testado por rota, com a propriedade
+  "exatamente um marcado" afirmada em todas elas.
+- ⚠️ **OS RÓTULOS DA BARRA SÃO ABREVIADOS, e o estouro é ANTERIOR à quinta
+  coluna.** Medido com a Archivo real a 13px/600 (peso do item ativo, pior
+  caso): "Lançamentos" 81,5px e "Investimentos" 84,8px contra 77,8px de largura
+  útil com QUATRO colunas a 375px — e `flex: 1` não encolhe abaixo de uma
+  palavra que não quebra, então quem ficava mais largo que a tela era a barra.
+  A barra usa `Lanç.` e `Invest.`; a lateral segue com o nome inteiro, e o
+  `aria-label` também — leitor de tela ouve "Investimentos". **Abreviatura, não
+  outra palavra**: "Carteira" daria um segundo nome a um destino cuja tela diz
+  o primeiro. Conjunto medido: Início 32,7 · Lanç. 33,2 · Faturas 45,3 ·
+  Invest. 40,4 · Fiscal 35,8, contra 48px de útil a 320px.
+- A lista dos destinos é uma só e alimenta as duas barras; `display: none` na
+  que não vale é o que impede dois marcos de navegação na árvore de
+  acessibilidade.
 - `env(safe-area-inset-bottom)` na barra e no `padding-bottom` do conteúdo.
 - **Botão flutuante só na Início e em Lançamentos**, e só no mobile: nas outras
   telas a ação principal já mora no cabeçalho.

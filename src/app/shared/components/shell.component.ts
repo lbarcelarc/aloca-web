@@ -24,8 +24,63 @@ function quickAddApplies(url: string): boolean {
 interface NavItem {
   path: string;
   label: string;
-  /** Só a Início: as demais ficam marcadas também nas sub-rotas. */
+  /**
+   * Rótulo da BARRA INFERIOR, quando o inteiro não cabe em cinco colunas.
+   *
+   * Medido com a Archivo real a 13px, peso 600 (o do item ativo, que é o pior
+   * caso), contra a largura útil de uma coluna (tela ÷ 5 menos os 8px de
+   * acolchoamento de cada lado):
+   *
+   *   "Lançamentos"   81,5px      "Investimentos" 84,8px
+   *   útil a 320px    48,0px      útil a 375px    59,0px
+   *
+   * ⚠️ **O ESTOURO É ANTERIOR À QUINTA COLUNA.** Com quatro colunas a 375px a
+   * útil era 77,8px, e os dois já não cabiam. Como `flex: 1` não encolhe
+   * abaixo do conteúdo e os rótulos são palavra única (não quebram), a barra
+   * é que ficava mais larga que a tela.
+   *
+   * Abreviatura, e não outra palavra: "Carteira" no lugar de "Investimentos"
+   * daria um segundo nome ao mesmo destino, e a tela de destino diz o
+   * primeiro. O nome ACESSÍVEL continua inteiro — ver o `aria-label` no
+   * template —, então quem usa leitor de tela ouve "Investimentos".
+   *
+   * Conjunto final a 13px: Início 32,7 · Lanç. 33,2 · Faturas 45,3 ·
+   * Invest. 40,4 · Fiscal 35,8. O pior caso é "Faturas", com 2,7px de folga
+   * a 320px e 13,7px a 375px.
+   */
+  short?: string;
+  /** Início e Faturas: as demais ficam marcadas também nas sub-rotas. */
   exact?: boolean;
+}
+
+/**
+ * QUAL DESTINO ESTÁ MARCADO — e por que isto não é `routerLinkActive`.
+ *
+ * `/lancamentos/faturas` é FILHO de `/lancamentos` na árvore de rotas, mas é
+ * um destino IRMÃO na navegação. Com `routerLinkActive` os dois acendiam
+ * juntos: a diretiva casa por prefixo e não sabe excluir um ramo. Dois itens
+ * marcados ao mesmo tempo não é enfeite — é a barra dizendo que você está em
+ * dois lugares.
+ *
+ * Trocar a rota de lugar resolveria e sai caro: a URL é superfície do produto
+ * e `/lancamentos/faturas` já está publicada.
+ *
+ * Então o predicado é explícito: um item `exact` casa só o caminho dele; um
+ * item não-`exact` casa o próprio caminho e os descendentes, MENOS os que são
+ * destino por conta própria. É por isso que `outros` entra — sem ele,
+ * "Lançamentos" acenderia dentro de Faturas.
+ */
+export function navAtivo(item: NavItem, url: string, outros: readonly NavItem[]): boolean {
+  const path = url.split('?')[0].split('#')[0];
+  if (item.exact) return path === item.path;
+  if (path !== item.path && !path.startsWith(`${item.path}/`)) return false;
+  return !outros.some(
+    (outro) =>
+      outro !== item &&
+      outro.path !== item.path &&
+      outro.path.startsWith(`${item.path}/`) &&
+      (path === outro.path || path.startsWith(`${outro.path}/`)),
+  );
 }
 
 /**
@@ -67,20 +122,38 @@ export class ShellComponent {
   protected readonly theme = inject(ThemeService);
 
   /**
-   * Quatro destinos, sem agrupamento. Os grupos ("Dia a dia", "Investimentos",
+   * Cinco destinos, sem agrupamento. Os grupos ("Dia a dia", "Investimentos",
    * "Planejamento", "Impostos") existiam para dar ordem a nove itens; com
-   * quatro, o rótulo do grupo passou a repetir o do item — "Investimentos"
+   * poucos, o rótulo do grupo passou a repetir o do item — "Investimentos"
    * dentro de "Investimentos" — e virou ruído.
+   *
+   * **FATURAS SUBIU A DESTINO** e é o quinto. Ela era aba de Lançamentos, e a
+   * promoção tem uma razão de conteúdo: as abas de Lançamentos são visões do
+   * MESMO recorte de mês, e Faturas não usa o mês — ela é o cartão inteiro,
+   * com meses próprios. Aba que não obedece ao recorte da barra de abas
+   * promete um filtro que não existe.
+   *
+   * ⚠️ **AJUSTES NÃO É DESTINO, e a recusa é da mesma família.** O protótipo o
+   * punha como sexta aba; ele é CADASTRO, não assunto, e a barra inferior é
+   * onde se escolhe o que olhar. Ele continua na engrenagem do cabeçalho — e
+   * seis colunas numa barra de telefone levariam o rótulo a 9,5px e o alvo a
+   * ~40px, abaixo dos 44px que a regra pede.
    *
    * Só a Início é `exact`: as outras precisam continuar marcadas nas
    * sub-rotas (o ledger dentro de Investimentos, o orçamento dentro de
    * Lançamentos), senão o menu apaga a origem justamente quando se está
    * fundo dentro dela.
+   *
+   * ⚠️ Faturas VEM ANTES de Investimentos porque é dinheiro do dia a dia,
+   * vizinha de Lançamentos. E ela é `exact` por um motivo estrutural: o
+   * caminho dela é filho de `/lancamentos`, então sem `exact` os DOIS itens
+   * ficariam marcados ao mesmo tempo.
    */
   protected readonly items: NavItem[] = [
     { path: '/inicio', label: 'Início', exact: true },
-    { path: '/lancamentos', label: 'Lançamentos' },
-    { path: '/investimentos', label: 'Investimentos' },
+    { path: '/lancamentos', label: 'Lançamentos', short: 'Lanç.' },
+    { path: '/lancamentos/faturas', label: 'Faturas', exact: true },
+    { path: '/investimentos', label: 'Investimentos', short: 'Invest.' },
     { path: '/fiscal', label: 'Fiscal' },
   ];
 
@@ -102,6 +175,22 @@ export class ShellComponent {
   protected readonly showQuickAdd = computed(
     () => this.quickAddRoute() && !this.quickAdd.isSuppressed(),
   );
+
+  /**
+   * A URL corrente. Alimenta o marcador da navegação, que é calculado aqui e
+   * não pela diretiva — ver `navAtivo`.
+   */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected ativo(item: NavItem): boolean {
+    return navAtivo(item, this.url(), this.items);
+  }
 
   private readonly quickAddRoute = toSignal(
     this.router.events.pipe(

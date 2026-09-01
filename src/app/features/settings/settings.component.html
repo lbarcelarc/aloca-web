@@ -10,15 +10,27 @@
         </button>
       </p>
     } @else if (state.user(); as user) {
+      <!--
+        A IDENTIDADE VEM ANTES DA TABELA, e o disco é derivado do nome.
+        Antes, quem abria Ajustes encontrava um `<dl>` de cinco linhas em que
+        "Nome" e "E-mail" tinham o mesmo peso de "Fuso horário" — a tela não
+        dizia de quem era a conta, listava propriedades dela.
+
+        O disco NÃO é avatar: não há imagem de usuário na API. Ver
+        `iniciaisDe`. Sem nome ele não renderiza, porque círculo vazio parece
+        imagem que falhou.
+      -->
+      <div class="identidade">
+        @if (iniciais(); as sigla) {
+          <span class="disco" aria-hidden="true">{{ sigla }}</span>
+        }
+        <span class="quem">
+          <strong>{{ user.name }}</strong>
+          <span class="muted">{{ user.email }}</span>
+        </span>
+      </div>
+
       <dl>
-        <div>
-          <dt>Nome</dt>
-          <dd>{{ user.name }}</dd>
-        </div>
-        <div>
-          <dt>E-mail</dt>
-          <dd>{{ user.email }}</dd>
-        </div>
         @if (user.baseCurrency) {
           <div>
             <dt>Moeda base</dt>
@@ -45,6 +57,49 @@
       </p>
     } @else {
       <p class="muted">Carregando…</p>
+    }
+  </app-card>
+
+  <!--
+    CONTAS E CARTÕES — o índice do que está cadastrado.
+    Sem total nenhum: ver o docblock de `cadastradas`. Somar dívida a saldo
+    responderia "quanto eu tenho" com a conta errada, e essa pergunta é da
+    Início, não daqui.
+  -->
+  <app-card title="Contas e cartões">
+    <a card-actions routerLink="/ajustes/contas">Gerenciar</a>
+
+    @if (!accounts.ready()) {
+      <p class="muted">Carregando…</p>
+    } @else if (!temCadastro()) {
+      <p class="muted">
+        Nenhuma conta cadastrada ainda. Sem conta não dá para lançar receita nem despesa.
+        <a routerLink="/ajustes/contas">Cadastrar a primeira</a>
+      </p>
+    } @else {
+      <ul class="cadastro">
+        @for (conta of cadastradas(); track conta.id) {
+          <li>
+            <span class="nome">
+              <strong>{{ conta.name }}</strong>
+              <span class="muted">
+                {{ tipoLabel(conta.type) }}
+                @if (ehCartao(conta) && conta.closingDay) {
+                  · fecha dia {{ conta.closingDay }}
+                }
+              </span>
+            </span>
+            <!--
+              O saldo do cartão vem NEGATIVO da API, porque é dívida, e é
+              exibido como veio. Reescrevê-lo em positivo aqui obrigaria a
+              tela a explicar o sinal, e o sinal já explica.
+            -->
+            <strong class="valor ui-figure-inline"
+              ><app-money [value]="conta.currentBalance"
+            /></strong>
+          </li>
+        }
+      </ul>
     }
   </app-card>
 

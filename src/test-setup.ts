@@ -32,7 +32,7 @@
  * Só `Date` é falsificado. `setTimeout` e companhia ficam reais — o Angular
  * depende deles, e falsificá-los penduraria a suíte.
  */
-import { afterAll, vi } from 'vitest';
+import { vi } from 'vitest';
 
 export const AGORA_DO_TESTE = new Date(2026, 7, 15, 12, 0, 0);
 
@@ -52,6 +52,15 @@ export const AGORA_DO_TESTE = new Date(2026, 7, 15, 12, 0, 0);
 vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
 vi.setSystemTime(AGORA_DO_TESTE);
 
-afterAll(() => {
-  vi.useRealTimers();
-});
+/**
+ * ⚠️ **NÃO RESTAURE O RELÓGIO NUM `afterAll`.** Havia um aqui, e ele era o
+ * próprio defeito de volta, com outra roupa: o hook roda ao fim de CADA
+ * arquivo, e o worker é reaproveitado entre arquivos sem reavaliar o setup.
+ * O primeiro arquivo a terminar descongelava o relógio para todos os
+ * seguintes, e o resultado passava a depender da ORDEM em que a suíte roda —
+ * medido: `test-setup.spec` passou numa rodada e caiu na seguinte, sem
+ * nenhuma mudança, com deriva de 17 dias (o intervalo até a data real).
+ *
+ * O processo de teste não tem nada a restaurar para: ele termina. Congelar
+ * uma vez, em tempo de avaliação, e não desfazer.
+ */
