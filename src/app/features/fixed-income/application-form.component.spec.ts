@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { ApplicationFormComponent } from './application-form.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../shared/testing/card-guard';
 
 /**
  * O formulário existe para tornar IMPOSSÍVEL confundir os dois números da
@@ -15,6 +17,19 @@ import { ApplicationFormComponent } from './application-form.component';
  * signal existir não prova que a tela mostra: um bloco de template que não
  * chega ao arquivo deixa o build verde e o componente funcionando por dentro.
  */
+/**
+ * AS GUARDAS, LIGADAS NESTA RODADA. Este spec existia e não as chamava — o
+ * `card-guard` e o `figure-guard` só valem onde rodam, e é o helper de render
+ * de cada spec que os roda.
+ */
+function guardas(raiz: HTMLElement): void {
+  expect({
+    semIdioma: figurasSemIdioma(raiz),
+    sobrescritas: figurasSobrescritas(raiz),
+    foraDoCartao: superficiesForaDoCartao(raiz),
+  }).toEqual({ semIdioma: [], sobrescritas: [], foraDoCartao: [] });
+}
+
 describe('ApplicationFormComponent', () => {
   let fixture: ComponentFixture<ApplicationFormComponent>;
   let http: HttpTestingController;
@@ -36,6 +51,9 @@ describe('ApplicationFormComponent', () => {
       .match((request) => request.url === CUSTODIANS_URL)
       .forEach((request) => request.flush([{ id: 1, name: 'Corretora Teste' }]));
     fixture.detectChanges();
+    // O formulário não tem helper de render: o `beforeEach` É a renderização,
+    // então a guarda roda aqui, uma vez por teste.
+    guardas(element);
   });
 
   function text(): string {

@@ -9,6 +9,8 @@ import {
   RedemptionSimulation,
 } from '../../core/models/fixed-income.models';
 import { ApplicationsComponent } from './applications.component';
+import { figurasSemIdioma, figurasSobrescritas } from '../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../shared/testing/card-guard';
 
 const APPLICATIONS_URL = `${environment.apiUrl}/fixed-income/applications`;
 
@@ -57,6 +59,19 @@ function simulation(overrides: Partial<RedemptionSimulation> = {}): RedemptionSi
   };
 }
 
+/**
+ * AS GUARDAS, LIGADAS NESTA RODADA. Este spec existia e não as chamava — o
+ * `card-guard` e o `figure-guard` só valem onde rodam, e é o helper de render
+ * de cada spec que os roda.
+ */
+function guardas(raiz: HTMLElement): void {
+  expect({
+    semIdioma: figurasSemIdioma(raiz),
+    sobrescritas: figurasSobrescritas(raiz),
+    foraDoCartao: superficiesForaDoCartao(raiz),
+  }).toEqual({ semIdioma: [], sobrescritas: [], foraDoCartao: [] });
+}
+
 describe('ApplicationsComponent', () => {
   let fixture: ComponentFixture<ApplicationsComponent>;
   let http: HttpTestingController;
@@ -86,6 +101,7 @@ describe('ApplicationsComponent', () => {
         .flush(simulations[app.id] ?? simulation());
     }
     fixture.detectChanges();
+    guardas(fixture.nativeElement as HTMLElement);
     return fixture.nativeElement as HTMLElement;
   }
 

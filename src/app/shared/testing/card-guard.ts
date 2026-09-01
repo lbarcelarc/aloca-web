@@ -86,7 +86,25 @@ function caminho(el: Element): string {
  * conceder a si mesmo escrevendo duas letras.
  */
 
-const CONTROLES = ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'];
+const CONTROLES = ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'FIELDSET'];
+
+/**
+ * ---- `<label>` QUE ENVOLVE UM CONTROLE É AFORDÂNCIA, NÃO SUPERFÍCIE ----
+ *
+ * Apareceu ao ligar a guarda no formulário de renda fixa: o `label.choice` de
+ * cada modo de taxa tem contorno, raio e acolchoamento, e clicá-lo SELECIONA o
+ * rádio que ele contém. É o widget, exatamente como `input` e `button` — só que
+ * desenhado em volta do controle em vez de nele.
+ *
+ * A verificação é estrutural: o `<label>` precisa CONTER um controle. `<label>`
+ * solto, que é só texto, continua sendo varrido.
+ *
+ * `FIELDSET` entrou na lista pelo mesmo motivo, e com um argumento a mais: a
+ * borda dele é o padrão do navegador, não uma escolha de quem escreveu.
+ */
+function ehRotuloDeControle(el: Element): boolean {
+  return el.tagName === 'LABEL' && el.querySelector('input, select, textarea') !== null;
+}
 const PAPEIS_DE_RECADO = ['alert', 'status', 'note'];
 
 /**
@@ -165,6 +183,7 @@ function moraEmOutroComponente(el: Element, raiz: HTMLElement): boolean {
 
 function isento(el: Element, raiz: HTMLElement, raio: string): boolean {
   if (CONTROLES.includes(el.tagName)) return true;
+  if (ehRotuloDeControle(el)) return true;
   if (PAPEIS_DE_RECADO.includes(el.getAttribute('role') ?? '')) return true;
   if (RAIO_DE_PILULA.test(raio)) return true;
   return moraEmOutroComponente(el, raiz);

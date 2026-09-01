@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { PatrimonyTotalComponent } from './patrimony-total.component';
 import { CacheRegistry } from '../../../core/cache/server-cache';
+import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
+import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 
 const WARNING =
   'Uma aplicação indexada ao CDI não pôde ser apurada até hoje: a série está publicada até ' +
@@ -16,6 +18,19 @@ const WARNING =
  * a única coisa que impede o total de ser lido como definitivo. Teste que lê o
  * DOM: signal existir não prova que a tela mostra.
  */
+/**
+ * AS GUARDAS, LIGADAS NESTA RODADA. Este spec existia e não as chamava — o
+ * `card-guard` e o `figure-guard` só valem onde rodam, e é o helper de render
+ * de cada spec que os roda.
+ */
+function guardas(raiz: HTMLElement): void {
+  expect({
+    semIdioma: figurasSemIdioma(raiz),
+    sobrescritas: figurasSobrescritas(raiz),
+    foraDoCartao: superficiesForaDoCartao(raiz),
+  }).toEqual({ semIdioma: [], sobrescritas: [], foraDoCartao: [] });
+}
+
 describe('PatrimonyTotalComponent', () => {
   let fixture: ComponentFixture<PatrimonyTotalComponent>;
   let http: HttpTestingController;
@@ -54,6 +69,7 @@ describe('PatrimonyTotalComponent', () => {
       generatedAt: '2026-08-26T12:00:00.000Z',
     });
     fixture.detectChanges();
+    guardas(fixture.nativeElement as HTMLElement);
     return fixture.nativeElement as HTMLElement;
   }
 

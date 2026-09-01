@@ -17,12 +17,12 @@
 }
 ul.legend {
   display: flex;
-  gap: 1.25rem;
+  gap: var(--space-5);
   flex-wrap: wrap;
-  margin: 0.75rem 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 ul.legend li {
   display: flex;
@@ -34,10 +34,21 @@ ul.legend li {
   height: 0.6rem;
   border-radius: 999px;
 }
+/**
+ * ⚠️ **O TETO É EM `ch`, NÃO EM `rem`.** Era `48rem` — 768px fixos —, e `rem`
+ * não acompanha o corpo do texto: a 12px aquilo dava ~124 caracteres por
+ * linha, bem acima do teto de ~75. `ch` é a unidade do problema, porque o
+ * problema É contagem de caracteres.
+ *
+ * Este é o card mais verboso do app, e está medido: 142px de prosa para 67px
+ * de número, com uma classe de ativo. O teto não resolve a proporção — isso é
+ * decisão de produto e segue anotada —, mas resolve a legibilidade de cada
+ * linha, que é o que o número de 124 dizia.
+ */
 .basis {
-  margin: 1rem 0 0;
-  max-width: 48rem;
-  font-size: 0.75rem;
+  margin: var(--space-4) 0 0;
+  max-width: 70ch;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 .empty {
@@ -56,5 +67,6 @@ ul.legend li {
  */
 .coverage {
   margin: var(--space-3) 0 0;
+  max-width: 70ch;
   font-size: var(--text-sm);
 }

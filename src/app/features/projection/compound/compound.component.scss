@@ -43,9 +43,9 @@ app-card.form-card {
 }
 .panel {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin-top: 1.5rem;
+  margin-top: var(--space-6);
 }
 /* Só LAYOUT: a caixa é do `<app-card>`, e `flex` é propriedade do
    hospedeiro, não do interior dele. */
@@ -53,15 +53,15 @@ app-card.form-card {
   flex: 3 1 24rem;
 }
 .chart h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
 }
 .assumptions {
   flex: 1 1 16rem;
 }
 .assumptions h3 {
-  margin: 0 0 0.5rem;
-  font-size: 0.9375rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
 }
 .assumptions dl {
   margin: 0;
@@ -69,9 +69,9 @@ app-card.form-card {
 .assumptions dl > div {
   display: flex;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.25rem 0;
-  font-size: 0.875rem;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
 }
 .assumptions dt {
   color: var(--text);
@@ -80,19 +80,19 @@ app-card.form-card {
   margin: 0;
 }
 .assumptions .note {
-  margin: 0.75rem 0 0;
-  font-size: 0.8125rem;
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--text);
 }
 ul.legend {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin: 0.5rem 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   color: var(--text);
 }
 ul.legend li {
@@ -111,9 +111,9 @@ ul.legend li {
 }
 .totals {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
-  margin-top: 1rem;
+  margin-top: var(--space-4);
 }
 .totals > app-card {
   flex: 1 1 12rem;
@@ -126,6 +126,6 @@ ul.legend li {
    o mesmo defeito que o relatório anual tinha, achado pelo `figure-guard`
    assim que este componente ganhou spec. */
 h3.section {
-  margin: 1.75rem 0 0.75rem;
-  font-size: 1rem;
+  margin: 1.75rem 0 var(--space-3);
+  font-size: var(--text-md);
 }

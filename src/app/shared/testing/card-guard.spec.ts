@@ -119,6 +119,27 @@ class CasoProjetado {}
 })
 class CasoPilula {}
 
+/** `<label>` que ENVOLVE um controle: afordância. E um solto, que não é. */
+@Component({
+  selector: 'app-caso-rotulo',
+  standalone: true,
+  template: `
+    <label class="escolha"><input type="radio" /><span>com controle</span></label>
+    <label class="solto">sem controle</label>
+  `,
+  styles: `
+    .escolha,
+    .solto {
+      display: block;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-card);
+    }
+  `,
+})
+class CasoRotulo {}
+
 function render(tipo: unknown): HTMLElement {
   const f = TestBed.createComponent(tipo as never);
   f.detectChanges();
@@ -184,6 +205,27 @@ describe('guarda da superfície', () => {
 
   it('não acusa PÍLULA: raio de pílula é geometria de rótulo, não de cartão', () => {
     expect(superficiesForaDoCartao(render(CasoPilula))).toEqual([]);
+  });
+
+  /**
+   * As duas metades de novo: a isenção do `<label>` é sobre CONTER um
+   * controle, não sobre ser um `<label>`. Sem a segunda asserção, bastaria
+   * isentar a tag inteira e todo rótulo do app viraria ponto cego.
+   */
+  it('não acusa `<label>` que envolve um controle — é afordância, como o botão', () => {
+    const acusados = superficiesForaDoCartao(render(CasoRotulo)).map(
+      (a) => a.caminho.split(' > ').at(-1) ?? '',
+    );
+
+    expect(acusados).not.toContain('label.escolha');
+  });
+
+  it('…mas ACUSA `<label>` solto: sem controle dentro, é só uma caixa com texto', () => {
+    const acusados = superficiesForaDoCartao(render(CasoRotulo)).map(
+      (a) => a.caminho.split(' > ').at(-1) ?? '',
+    );
+
+    expect(acusados).toContain('label.solto');
   });
 
   it('o acolchoamento do cartão é inalcançável de fora — medido, não suposto', () => {

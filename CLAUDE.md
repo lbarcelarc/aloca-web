@@ -1321,6 +1321,13 @@ mesmo instante. E sem cor semântica — nem positivo, nem negativo, nem aviso: 
 neutros de borda, mesma escolha da nota de evento corporativo, que agrupa sem
 classificar.
 
+**O TETO DE LINHA É EM `ch`, NÃO EM `rem`.** O `.basis` deste card tinha
+`max-width: 48rem` — 768px fixos —, e `rem` não acompanha o corpo do texto: a
+12px aquilo dava **112 caracteres por linha**, bem acima do teto de ~75. Com
+`70ch`, 481px e 70 caracteres, medido. O aviso de cobertura não tinha teto
+nenhum e ganhou o mesmo. `ch` é a unidade do problema, porque o problema É
+contagem de caracteres.
+
 ⚠️ **O CARD DE INVESTIMENTOS É MAIS EXPLICAÇÃO DO QUE NÚMERO.** Medido em
 29/08/2026 com uma classe de ativo: 403px, dos quais o número ocupa 67px e a
 prosa em volta ocupa **142px** — `answers` (18), `doesNotAnswer` (36), a
@@ -1620,6 +1627,15 @@ caixa, `empty` tracejado.
 ⚠️ **`card-guard.ts` cobra a AUSÊNCIA**, que é o que seletor nenhum pega:
 alguém construir a própria caixa. Roda sobre DOM renderizado, em oito specs,
 com três isenções **estruturais**, sem lista a manter:
+
+0. **Controle de formulário, incluindo `<fieldset>` e `<label>` que envolve um
+   controle.** `INPUT`/`SELECT`/`TEXTAREA`/`BUTTON` já estavam; `FIELDSET`
+   entrou porque a borda dele é o PADRÃO DO NAVEGADOR, não escolha de quem
+   escreveu, e o `<label>` porque clicá-lo seleciona o controle que ele contém
+   — é o widget desenhado em volta em vez de dentro. Apareceu ao ligar a guarda
+   no formulário de renda fixa, onde cada modo de taxa é um `label.choice` com
+   contorno. **A verificação é estrutural**: o `<label>` precisa CONTER um
+   controle, e há teste exigindo que um `<label>` SOLTO continue sendo acusado.
 
 1. **Elemento dentro de OUTRO componente** — cada spec responde pelo próprio
    DOM. Sem isto, o spec de uma tela acusaria o cartão do `<app-modal>` e o
