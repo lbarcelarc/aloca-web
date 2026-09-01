@@ -1,6 +1,10 @@
 <header class="ui-page-header">
   <div class="month-nav">
-    <h1>Transações</h1>
+    <!-- "Lançamentos", que é como o destino se chama na navegação e na URL.
+         Dizia "Transações": um segundo nome para o mesmo lugar, e a tela de
+         destino não pode contradizer o menu que levou até ela. É a mesma
+         regra que recusou "Carteira" no lugar de "Investimentos" na barra. -->
+    <h1>Lançamentos</h1>
     <app-month-picker [month]="month()" (monthChange)="pick($event)" />
   </div>
   <!-- Recorte por conta: "o que passou nesta conta". Fica no cabeçalho, ao

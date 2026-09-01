@@ -103,6 +103,18 @@ describe('TransactionsComponent', () => {
     );
   }
 
+  /**
+   * UM DESTINO, UM NOME. A navegação e a URL dizem "Lançamentos"; o `<h1>`
+   * dizia "Transações". Tela de destino não pode contradizer o menu que levou
+   * até ela — é a mesma regra que recusou "Carteira" no lugar de
+   * "Investimentos" no rótulo da barra.
+   */
+  it('o título da tela é o nome do destino, não um segundo nome', () => {
+    render([]);
+    const h1 = (fixture.nativeElement as HTMLElement).querySelector('h1');
+    expect(h1?.textContent?.trim()).toBe('Lançamentos');
+  });
+
   it('identifica a parcela dentro da série em vez de parecer um lançamento solto', () => {
     const element = render([parcel()]);
     // O seletor mudou de `.badge.installment` para `.installment` na Fase 2:

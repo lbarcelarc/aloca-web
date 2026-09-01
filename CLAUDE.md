@@ -1754,6 +1754,17 @@ dashboard consome.
   O app hoje consegue ser CLARO sobre isso (ver "Dois regimes na mesma lista"),
   mas não consegue dar o número.
 
+  ⚠️ **E ISSO TAMBÉM BLOQUEIA O RESUMO DO MÊS DENTRO DE LANÇAMENTOS.**
+  `GET /transactions/summary` aceita **só `month`** — não aceita `accountId`
+  nem `categoryId`, que são os dois recortes que a tela oferece. Um bloco
+  "Entrou / Saiu / Sobrando" no topo mostraria o total do mês INTEIRO acima de
+  uma lista recortada por conta ou categoria: dois números que não se explicam,
+  e o de cima é o que mente. Por isso o protótipo tem os três cards e a tela
+  não. Quando o agregado aceitar os mesmos filtros da listagem, ele passa a
+  caber — e a hierarquia já está decidida, porque o bloco do mês da Início
+  resolve os três: "Sobrando" leva `ui-figure is-closing` e os outros dois não.
+  Três pesos iguais, como no protótipo, seria três teses e nenhuma.
+
   ⚠️ **Não contornar com varredura de meses vizinhos.** É a saída que parece
   óbvia e falha em silêncio: uma compra em 24x gera 24 competências espalhadas
   por dois anos, todas com o MESMO `paidAt`. Qualquer janela fixa de meses
@@ -1873,6 +1884,24 @@ diálogos conforme o formulário crescesse. Em diálogo curto o `sticky` não fa
 nada. Medido antes: no lançamento (9 campos) o "Salvar" ficava em y=984 num
 viewport de 667. A regra mora em `styles.scss`, não no componente — conteúdo
 projetado carrega o atributo de encapsulamento de QUEM abriu o diálogo.
+
+**UM DESTINO, UM NOME.** O `<h1>` de Lançamentos dizia "Transações" enquanto a
+navegação e a URL diziam "Lançamentos" — segundo nome para o mesmo lugar, e a
+tela de destino não pode contradizer o menu que levou até ela. É a mesma regra
+que recusou "Carteira" no lugar de "Investimentos" no rótulo da barra. Há teste.
+(Ajustes › Perfil continua com nome próprio de propósito: é sub-página, não o
+destino.)
+
+**A TABELA DE MAPEAMENTO MAPEIA POR TAMANHO; O POSTO CERTO DEPENDE DO PAPEL.**
+Primeira tela em que a tabela foi de fato aplicada — Faturas já estava migrada
+e não teve o que traduzir. Em Lançamentos ela cobriu 13 das 15 conversões
+sozinha; as duas que sobraram eram `0.875rem` (14px), que a tabela manda para
+`--text-base` (15px) porque no protótipo aquela faixa era rótulo de linha de
+lista. Aqui 14px é NOTA de formulário e LISTA COMPACTA de parcelas, e os dois
+papéis o app já escreve em `--text-sm` — arredondar para cima faria deles o
+maior texto secundário da tela, acima do `.regime`, que diz coisa mais
+importante. **A tabela é ponto de partida, não sentença**: quando o tamanho de
+origem cai entre dois postos, quem decide é o papel do slot.
 
 **As três abas de Lançamentos carregam o mês, Faturas inclusive.** Faturas não
 USA o mês, e era por isso que o link nascera sem ele: a ida apagava o `?month`
