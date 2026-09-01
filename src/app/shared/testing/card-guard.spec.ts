@@ -82,6 +82,43 @@ class CasoVocabulario {}
 })
 class CasoNomeSemPapel {}
 
+/**
+ * O CASO DA PROJEÇÃO: uma superfície escrita pela TELA, colocada dentro de um
+ * `<app-card>`. É o buraco que a guarda tinha — ela subia procurando ancestral
+ * com hífen no nome e atribuía isto ao spec do cartão, que não o escreveu.
+ */
+@Component({
+  selector: 'app-caso-projetado',
+  standalone: true,
+  imports: [CardComponent],
+  template: `<app-card title="T"><div class="minha-caixa">projetado</div></app-card>`,
+  styles: `
+    .minha-caixa {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-card);
+    }
+  `,
+})
+class CasoProjetado {}
+
+/** Pílula: contorno, acolchoamento e raio de PÍLULA. Rótulo, não superfície. */
+@Component({
+  selector: 'app-caso-pilula',
+  standalone: true,
+  template: `<span class="selo">a pagar</span>`,
+  styles: `
+    .selo {
+      display: inline-block;
+      padding: 0 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+    }
+  `,
+})
+class CasoPilula {}
+
 function render(tipo: unknown): HTMLElement {
   const f = TestBed.createComponent(tipo as never);
   f.detectChanges();
@@ -115,6 +152,38 @@ describe('guarda da superfície', () => {
     const achados = superficiesForaDoCartao(render(CasoNomeSemPapel));
     expect(achados.length).toBe(1);
     expect(achados[0].caminho).toContain('p.ui-parece-vocabulario');
+  });
+
+  /**
+   * ⚠️ O CONTROLE DA PROJEÇÃO, e ele tem DUAS metades que precisam andar
+   * juntas: a guarda tem que ACUSAR o que a tela projetou e continuar
+   * ISENTANDO o interior do próprio cartão. Só a primeira metade tornaria a
+   * guarda barulhenta em toda tela; só a segunda a devolveria ao buraco.
+   */
+  it('ACUSA superfície projetada dentro de um <app-card> — quem a escreveu foi a tela', () => {
+    const achados = superficiesForaDoCartao(render(CasoProjetado));
+
+    expect(achados.length).toBe(1);
+    expect(achados[0].caminho).toContain('div.minha-caixa');
+  });
+
+  it('…e o interior do PRÓPRIO cartão continua isento', () => {
+    // `section.ui-card` e o cabeçalho dele são escritos por `card.component`.
+    // Se aparecessem aqui, todo spec do app acusaria o cartão que usa.
+    //
+    // ⚠️ A asserção é sobre o ELEMENTO ACUSADO, que é o ÚLTIMO segmento do
+    // caminho — `caminho()` monta até três ancestrais, então a string do
+    // achado legítimo já contém "ui-card" como ancestral. Casar a string
+    // inteira fazia este teste falhar sobre uma guarda correta.
+    const acusados = superficiesForaDoCartao(render(CasoProjetado)).map(
+      (a) => a.caminho.split(' > ').at(-1) ?? '',
+    );
+
+    expect(acusados).toEqual(['div.minha-caixa']);
+  });
+
+  it('não acusa PÍLULA: raio de pílula é geometria de rótulo, não de cartão', () => {
+    expect(superficiesForaDoCartao(render(CasoPilula))).toEqual([]);
   });
 
   it('o acolchoamento do cartão é inalcançável de fora — medido, não suposto', () => {

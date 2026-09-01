@@ -1521,17 +1521,59 @@ própria guarda, que passava pela razão errada (tinha `ui-` e não tinha `role`
 O caso ganhou `role="status"`, que é a isenção estrutural correta, e ao lado
 dele há agora um controle com `ui-` e SEM `role` que a guarda tem que acusar.
 
-⚠️ **BURACO DE FORMA QUE FICA DECLARADO: conteúdo PROJETADO num componente
-filho escapa da guarda.** `moraEmOutroComponente` sobe procurando ancestral com
-hífen no nome, e conteúdo projetado dentro de `<app-card>` tem o cartão como
-ancestral — então ele é atribuído ao spec do cartão, quando quem o escreveu foi
-a tela. Medido no `.option` de `new-investment`: ele tem `padding` e
-`border-radius` computados e mesmo assim passa, por estar dentro de um
-`<app-card>`. Naquele caso é inofensivo (é um ladrilho DENTRO de um cartão, sem
-fundo próprio), mas a forma é geral. O conserto seria comparar o atributo
-`_ngcontent-*` do elemento com o da raiz do fixture, em vez de olhar o nome da
-tag do ancestral — projetado carrega o encapsulamento de QUEM o escreveu. Não
-foi feito.
+### DE QUEM É O ELEMENTO: do ENCAPSULAMENTO, não do nome da tag
+
+A isenção "mora em outro componente" subia procurando ancestral com hífen no
+nome, e **isso isentava conteúdo PROJETADO**: uma superfície escrita pela TELA,
+colocada dentro de `<app-card>`, era atribuída ao spec do cartão — que não a
+escreveu e não pode consertá-la. O buraco era geral, não pontual: desde a
+rodada do acolchoamento único o app usa `<app-card>` para tudo, então quase
+todo conteúdo de tela é conteúdo projetado.
+
+O Angular já responde a pergunta certa. Medido no jsdom:
+
+```
+raiz    <div>            _nghost-a-c1757287728
+→       <app-card>       _ngcontent-a-c1757287728  _nghost-a-c3930315851
+→       section.ui-card                            _ngcontent-a-c3930315851
+→       div.minha        _ngcontent-a-c1757287728   ← o id da RAIZ
+```
+
+**Conteúdo projetado carrega o encapsulamento de quem o ESCREVEU.** A isenção
+compara o `_ngcontent-*` do elemento com o `_nghost-*` da raiz do fixture.
+
+⚠️ **O atributo só existe quando o componente TEM estilo.** Sem `.scss` não há
+id para comparar, e aí vale a heurística antiga — seguro, porque sem estilo
+próprio não há superfície própria a acusar.
+
+A correção acusou **quatro elementos em três das doze telas guardadas**: o
+`a.option` da porta única (×2, ladrilho com borda dentro de outro cartão — duas
+superfícies aninhadas, hoje um `<app-card>` por opção), o `p.exempt` do resgate
+(caixa de recado que ganhou o `role="status"` que já lhe faltava para leitor de
+tela) e o selo de situação do relatório anual, que era **falso positivo**.
+
+**PÍLULA NÃO É SUPERFÍCIE**, e essa é a quarta isenção — estrutural, ao
+contrário da nominal que morreu. O discriminador é o RAIO: `--radius-pill`
+(999px) ou `50%` é geometria de rótulo, e nenhum cartão deste app usa raio de
+pílula. Trocar o raio para o de cartão devolve o elemento à varredura, que é o
+que separa esta isenção da que isentava por nome de classe.
+
+⚠️ **SUPERFÍCIE COM `padding: 0` É INVISÍVEL PARA A GUARDA, e isso é DECISÃO.**
+O predicado exige `padding && border-radius` justamente para separar superfície
+de pílula: uma superfície tem conteúdo dentro e precisa de respiro; rótulo,
+barra de progresso e `skeleton` não têm. Tirar a exigência acusaria o
+`skeleton` — que é uma barra cinza — e toda pílula do app, trocando um falso
+negativo que não se encontrou na prática por falsos positivos garantidos. O
+caso não coberto: cartão que declare `padding: 0` explicitamente. O `is-flush`,
+que é esse caso no app, **tem** a regra e continua sendo cartão.
+
+⚠️ **`card.component` ganhou spec, e o motivo é peculiar:** `.ui-card` não era
+varrido por guarda nenhuma. Nos specs das telas ele é isento por construção, e
+spec próprio não existia — a única superfície que PODE ter fundo, raio e
+acolchoamento era a única que ninguém olhava. Não é paradoxo a resolver: o
+cartão É a superfície, e a guarda existe para achar quem não é ele. O que
+faltava era afirmar o contrato — três tons excludentes, `flush` sem tirar a
+caixa, `empty` tracejado.
 
 ⚠️ **`card-guard.ts` cobra a AUSÊNCIA**, que é o que seletor nenhum pega:
 alguém construir a própria caixa. Roda sobre DOM renderizado, em oito specs,

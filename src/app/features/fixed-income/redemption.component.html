@@ -65,7 +65,9 @@
     <p class="muted">Calculando…</p>
   } @else if (result(); as simulation) {
     @if (exemption()) {
-      <p class="exempt">{{ exemption() }}</p>
+      <!-- `role="status"` não é só a isenção da guarda: é o que faz o leitor
+           de tela anunciar a isenção quando ela aparece no resultado. -->
+      <p class="exempt" role="status">{{ exemption() }}</p>
     }
 
     <dl class="cascade">

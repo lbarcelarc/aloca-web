@@ -89,8 +89,72 @@ function caminho(el: Element): string {
 const CONTROLES = ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'];
 const PAPEIS_DE_RECADO = ['alert', 'status', 'note'];
 
+/**
+ * ---- PÍLULA NÃO É SUPERFÍCIE ----
+ *
+ * Apareceu quando a guarda passou a enxergar conteúdo PROJETADO: o selo de
+ * situação do relatório anual (`padding: 0 var(--space-2)` mais contorno e
+ * raio de pílula) casava o predicado, e é um rótulo, não um cartão.
+ *
+ * A isenção é ESTRUTURAL, e o discriminador é o raio: `--radius-pill` (999px)
+ * é geometria de rótulo. Nenhum cartão deste app usa raio de pílula — os
+ * cartões usam `--radius-lg`, e um cartão totalmente arredondado não é uma
+ * escolha que alguém faça por engano. Isto não é a isenção nominal de volta:
+ * ela isentava por NOME de classe, esta olha uma propriedade declarada do
+ * elemento, e trocar o raio para o de cartão o traz de volta para a varredura.
+ *
+ * ⚠️ O jsdom NÃO resolve `var()`, então o que se compara é o TEXTO declarado.
+ * Ambas as grafias contam: a variável e o literal.
+ */
+const RAIO_DE_PILULA = /radius-pill|999px|50%/;
+
 /** Está dentro de outro componente? Então é problema do spec dele. */
+/**
+ * ---- DE QUEM É ESTE ELEMENTO: do encapsulamento, não do nome da tag ----
+ *
+ * A isenção "mora em outro componente" existe porque cada spec responde pelo
+ * próprio DOM: o spec de uma tela não pode acusar o cartão do `<app-modal>`
+ * que ela apenas usa.
+ *
+ * ⚠️ **A VERSÃO ANTERIOR SUBIA PROCURANDO ANCESTRAL COM HÍFEN NO NOME, e isso
+ * isentava conteúdo PROJETADO.** Uma superfície escrita pela TELA, mas
+ * colocada dentro de `<app-card>`, tem o cartão como ancestral — e era
+ * atribuída ao spec do cartão, que não a escreveu e não pode consertá-la. O
+ * buraco era geral, não pontual: desde a rodada do acolchoamento único o app
+ * usa `<app-card>` para tudo, então praticamente todo conteúdo de tela é
+ * conteúdo projetado.
+ *
+ * O Angular já responde a pergunta certa. Medido no jsdom, com uma tela que
+ * projeta `<div class="minha">` dentro de um `<app-card title="T">`:
+ *
+ *   raiz    <div>          _nghost-a-c1757287728
+ *   →       <app-card>     _ngcontent-a-c1757287728  _nghost-a-c3930315851
+ *   →       section.ui-card               _ngcontent-a-c3930315851
+ *   →       h2                            _ngcontent-a-c3930315851
+ *   →       div.minha      _ngcontent-a-c1757287728   ← o id da RAIZ
+ *
+ * Conteúdo projetado carrega o encapsulamento de QUEM O ESCREVEU, e não o do
+ * hospedeiro. Então a pergunta é: o `_ngcontent-*` deste elemento é o mesmo
+ * `_nghost-*` da raiz do fixture?
+ *
+ * ⚠️ **O atributo só existe quando o componente TEM estilo.** Componente sem
+ * `.scss` não recebe nenhum, e aí não há id para comparar — nesse caso vale a
+ * heurística antiga, que é conservadora. E é seguro: sem estilo próprio não
+ * há superfície própria a acusar.
+ */
+function idDeAtributo(el: Element, prefixo: string): string | null {
+  for (const attr of el.attributes) {
+    if (attr.name.startsWith(prefixo)) return attr.name.slice(prefixo.length);
+  }
+  return null;
+}
+
 function moraEmOutroComponente(el: Element, raiz: HTMLElement): boolean {
+  const daRaiz = idDeAtributo(raiz, '_nghost-');
+  const doElemento = idDeAtributo(el, '_ngcontent-');
+  if (daRaiz !== null && doElemento !== null) return doElemento !== daRaiz;
+
+  // Sem encapsulamento para comparar: heurística antiga.
   let n = el.parentElement;
   while (n && n !== raiz) {
     if (n.tagName.includes('-')) return true;
@@ -99,9 +163,10 @@ function moraEmOutroComponente(el: Element, raiz: HTMLElement): boolean {
   return false;
 }
 
-function isento(el: Element, raiz: HTMLElement): boolean {
+function isento(el: Element, raiz: HTMLElement, raio: string): boolean {
   if (CONTROLES.includes(el.tagName)) return true;
   if (PAPEIS_DE_RECADO.includes(el.getAttribute('role') ?? '')) return true;
+  if (RAIO_DE_PILULA.test(raio)) return true;
   return moraEmOutroComponente(el, raiz);
 }
 
@@ -110,8 +175,8 @@ export function superficiesForaDoCartao(raiz: HTMLElement): SuperficieForaDoCart
   if (!vista) return [];
 
   return [...raiz.querySelectorAll('*')]
-    .filter((el) => !isento(el, raiz))
     .map((el) => ({ el, cs: vista.getComputedStyle(el) }))
+    .filter(({ el, cs }) => !isento(el, raiz, cs.borderRadius))
     .filter(({ cs }) => cs.padding !== '' && cs.borderRadius !== '')
     .filter(({ cs }) => cs.background !== '' || cs.backgroundColor !== '' || cs.border !== '')
     .map(({ el, cs }) => ({ caminho: caminho(el), padding: cs.padding }));
