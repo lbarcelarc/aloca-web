@@ -28,35 +28,6 @@
        do outro é o que faz alguém achar que o app errou a conta. -->
   <app-card>
     <div class="two">
-      <div>
-        <span class="ui-stamp">Dívida no cartão</span>
-        <!-- MESMO SINAL DA INÍCIO. O saldo da conta de cartão é negativo
-             porque é dívida, e mostrá-lo cru aqui dava "-R$ 5.266,20" sob o
-             rótulo "Dívida" — dívida negativa lê como crédito, e o mesmo
-             número aparece positivo na Início, que usa `creditCardDebt`.
-             Dois lugares, um conceito, sinais opostos. -->
-        <strong class="ui-figure is-apurado"
-          ><app-money [value]="debt(current.currentBalance)"
-        /></strong>
-        <p class="muted">
-          O que você comprou e ainda não pagou, incluindo as parcelas dos próximos meses: no cartão,
-          a compra parcelada compromete o limite inteiro no dia da compra.
-        </p>
-        <!-- O QUE A DÍVIDA NÃO CONTOU, dito onde o número aparece. Sem isto, a
-             dívida saía R$ 0,00 ao lado de uma fatura de R$ 455,00 e não havia
-             na tela nada que explicasse a diferença. -->
-        @if (current.disregardedBeforeInitialDate.count > 0) {
-          <p class="muted">
-            Fora deste número:
-            <strong>{{ current.disregardedBeforeInitialDate.count }}</strong>
-            {{ current.disregardedBeforeInitialDate.count === 1 ? 'compra' : 'compras' }} de antes
-            de <strong>{{ date(current.initialDate) }}</strong
-            >, quando o cartão entrou aqui —
-            <strong>{{ debt(current.disregardedBeforeInitialDate.net) | money }}</strong> no total.
-            As faturas abaixo contam todas.
-          </p>
-        }
-      </div>
       @if (invoice(); as data) {
         <div>
           <span class="ui-stamp">Fatura de {{ label(data.referenceMonth) }}</span>
@@ -83,6 +54,42 @@
           </p>
         </div>
       }
+      <div>
+        <span class="ui-stamp">Dívida no cartão</span>
+        <!-- MESMO SINAL DA INÍCIO. O saldo da conta de cartão é negativo
+             porque é dívida, e mostrá-lo cru aqui dava "-R$ 5.266,20" sob o
+             rótulo "Dívida" — dívida negativa lê como crédito, e o mesmo
+             número aparece positivo na Início, que usa `creditCardDebt`.
+             Dois lugares, um conceito, sinais opostos. -->
+        <!-- FECHAMENTO, NÃO APURADO. Os dois números eram `is-apurado`, lado
+             a lado: duas teses na mesma tela, e nenhuma delas vencendo. A
+             hierarquia certa já existia na Início — "a fatura corrente vem
+             primeiro: é o número que se paga agora; a dívida total responde
+             outra pergunta" — e esta tela a contradizia, com a dívida ainda
+             por cima. Mostrar os dois continua obrigatório; o que muda é qual
+             deles a tela está dando. -->
+        <strong class="ui-figure is-closing"
+          ><app-money [value]="debt(current.currentBalance)"
+        /></strong>
+        <p class="muted">
+          O que você comprou e ainda não pagou, incluindo as parcelas dos próximos meses: no cartão,
+          a compra parcelada compromete o limite inteiro no dia da compra.
+        </p>
+        <!-- O QUE A DÍVIDA NÃO CONTOU, dito onde o número aparece. Sem isto, a
+             dívida saía R$ 0,00 ao lado de uma fatura de R$ 455,00 e não havia
+             na tela nada que explicasse a diferença. -->
+        @if (current.disregardedBeforeInitialDate.count > 0) {
+          <p class="muted">
+            Fora deste número:
+            <strong>{{ current.disregardedBeforeInitialDate.count }}</strong>
+            {{ current.disregardedBeforeInitialDate.count === 1 ? 'compra' : 'compras' }} de antes
+            de <strong>{{ date(current.initialDate) }}</strong
+            >, quando o cartão entrou aqui —
+            <strong>{{ debt(current.disregardedBeforeInitialDate.net) | money }}</strong> no total.
+            As faturas abaixo contam todas.
+          </p>
+        }
+      </div>
     </div>
   </app-card>
 

@@ -124,6 +124,42 @@ describe('InvoicesComponent', () => {
     expect(text).toContain('apenas a parcela do mês');
   });
 
+  /**
+   * QUAL DOS DOIS NÚMEROS É A TESE DA TELA.
+   *
+   * Os dois eram `is-apurado`, lado a lado, com a dívida primeiro — duas teses
+   * na mesma tela e nenhuma vencendo. A hierarquia certa já estava escrita na
+   * Início ("a fatura corrente vem primeiro: é o número que se paga agora; a
+   * dívida total responde outra pergunta") e esta tela a contradizia.
+   *
+   * Mostrar OS DOIS continua obrigatório — esconder um do outro é o que faz
+   * parecer erro de conta. O que este teste fixa é qual deles a tela está
+   * dando, e ele existe porque a troca de hierarquia passou sem derrubar nada.
+   */
+  it('A FATURA É A TESE e a dívida é o fechamento — não duas teses lado a lado', () => {
+    render();
+    const element = fixture.nativeElement as HTMLElement;
+    const figuras = Array.from(element.querySelectorAll('.two .ui-figure'));
+
+    const apurado = figuras.filter((f) => f.classList.contains('is-apurado'));
+    expect(apurado).toHaveLength(1);
+    expect(apurado[0].closest('div')?.textContent).toContain('Fatura de');
+
+    const fechamento = figuras.filter(
+      (f) => f.classList.contains('is-closing') && !f.classList.contains('is-apurado'),
+    );
+    expect(fechamento).toHaveLength(1);
+    expect(fechamento[0].closest('div')?.textContent).toContain('Dívida no cartão');
+  });
+
+  it('a fatura vem ANTES da dívida na ordem de leitura', () => {
+    // Ordem de DOM, que é a ordem de quem navega por teclado e por leitor de
+    // tela — e, no telefone, a ordem visual, porque a grade empilha.
+    render();
+    const texto = (fixture.nativeElement as HTMLElement).querySelector('.two')?.textContent ?? '';
+    expect(texto.indexOf('Fatura de')).toBeLessThan(texto.indexOf('Dívida no cartão'));
+  });
+
   it('renderiza a convenção que a API mandou, sem reescrever', () => {
     const text = render();
 

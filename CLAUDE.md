@@ -174,6 +174,17 @@ runtime. A resposta é um ARRAY, uma linha por parcela, **todas PAID**.
 - **A fatura do mês** cobra só a parcela dela: 100. Os dois estão certos, e
   esconder um do outro faz parecer erro de conta.
 
+**A FATURA É A TESE DA TELA; A DÍVIDA É O FECHAMENTO.** Os dois números
+continuam obrigatórios lado a lado — esconder um do outro é o que faz parecer
+erro de conta —, mas eles não têm o mesmo peso. Os dois eram `is-apurado`, com
+a dívida PRIMEIRO, e isso contradizia a hierarquia que a Início já usava: a
+fatura corrente é o número que se paga agora, a dívida responde outra pergunta.
+Hoje a fatura vem primeira e no posto apurado (36px medidos), a dívida a segue
+em fechamento (22px), razão de corpo 1,64. A troca passou sem derrubar teste
+nenhum, o que era o defeito atrás do defeito — há agora dois testes, sobre o
+POSTO e sobre a ORDEM de leitura, e o mutante que devolve a dívida ao apurado
+derruba o primeiro.
+
 **A convenção da fatura vem no payload** (`convention.identifiedBy`,
 `closingRule`, `isNot`) e é RENDERIZADA como veio — mesma regra do `answers`
 da série. "Fatura de outubro" é ambíguo: pode ser a que fecha ou a que vence
