@@ -15,39 +15,73 @@
 }
 .tiles {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
+
+/**
+ * A tile É um `<app-card>`, e por isso não há aqui borda, fundo nem raio: a
+ * caixa é do cartão, e o realce sai de `tone`. Estas regras desenhavam a
+ * própria superfície — o segundo cartão que o `card-guard` existe para
+ * impedir, e que passou porque este componente não tinha spec.
+ *
+ * O que sobra é LAYOUT: quanto a tile ocupa na fileira. `flex` num
+ * `app-card` é propriedade do elemento hospedeiro, não do interior dele.
+ */
 .tile {
   flex: 1 1 18rem;
+}
+
+.tile-corpo {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 1rem 1.25rem;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-card);
-}
-.tile.due {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-.tile.due.zero {
-  border-color: var(--border);
-  background: var(--surface-card);
+  gap: var(--space-1);
 }
 .tile-label {
   align-self: flex-start;
 }
-.tile.due .tile-label {
+.tile-corpo.is-due .tile-label {
   color: var(--primary);
   font-weight: 700;
 }
-.tile strong {
-  font-size: var(--text-2xl);
+/**
+ * ⚠️ **O CORPO DO NÚMERO NÃO SE DECLARA AQUI — quem decide é o POSTO.**
+ *
+ * Havia `font-size: var(--text-2xl)` no herói e `var(--text-xl)` no retido, e
+ * o `figurasSobrescritas` os pegou na primeira renderização deste componente,
+ * assim que ele ganhou spec. O efeito era o defeito que os postos existem para
+ * impedir: "A pagar no ano" saía a 28px enquanto "Você precisa pagar", o MESMO
+ * papel na tela do mês, sai no posto apurado a 36px. Mesmo significado, dois
+ * corpos, por acidente de qual `.scss` foi escrito primeiro.
+ *
+ * Sem regra aqui, `is-apurado` e `is-closing` decidem, e as duas telas do
+ * Fiscal passam a dizer o mesmo número do mesmo tamanho.
+ */
+
+/**
+ * ---- o selo de situação do mês ----
+ *
+ * Sem cor semântica, e a escolha tem razão: "a pagar" não é erro nem alerta —
+ * é o resultado normal de um mês com lucro. Pintá-lo de vermelho trataria
+ * imposto devido como defeito, e âmbar é cromo da marca, que não rotula dado.
+ * Quem carrega o significado é a PALAVRA; a borda só agrupa.
+ *
+ * O peso separa os dois grupos que importam: o mês que pede ação ("a pagar")
+ * tem contorno; os outros três são estados de repouso e ficam em texto
+ * apagado, sem caixa. Selo em toda linha deixa de ser selo.
+ */
+.situacao {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
 }
-.tile.withheld strong {
-  font-size: var(--text-xl);
+.situacao[data-situacao='A_PAGAR'] {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-strong);
+  font-weight: 600;
 }
 .tile-note {
   color: var(--text);

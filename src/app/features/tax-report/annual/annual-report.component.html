@@ -3,25 +3,40 @@
 } @else if (loadError()) {
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 } @else if (report(); as data) {
-  <div class="tiles">
-    <div class="tile due" [class.zero]="!due()">
-      <span class="ui-stamp tile-label">A pagar no ano, via DARF</span>
-      <strong class="ui-figure is-closing is-apurado">{{ data.totalTaxDueViaDarf | money }}</strong>
-      <span class="tile-note">Soma do imposto apurado em ações e cripto nos 12 meses.</span>
-      <span class="tile-note faint">
-        O sistema não registra pagamentos: este total não diminui conforme você paga os DARFs de
-        cada mês.
-      </span>
-    </div>
+  <!--
+    AS DUAS NATUREZAS NUNCA SOMAM: uma é dívida do usuário, a outra já foi
+    descontada na fonte. Só a primeira tem realce.
 
-    <div class="tile withheld">
-      <span class="ui-stamp tile-label">Retido na fonte no ano</span>
-      <strong class="ui-figure is-closing">{{ data.totalIrWithheldAtSource | money }}</strong>
-      <span class="tile-note">
-        Já descontado nos resgates de renda fixa — informativo para a declaração, não é valor a
-        pagar.
-      </span>
-    </div>
+    O realce vem de `tone` do cartão, e a caixa é o `<app-card>` — a mesma
+    superfície do resto do app. Estas duas tiles desenhavam borda, fundo e raio
+    próprios, o que era literalmente o segundo cartão que o `card-guard` existe
+    para impedir; ele não pegava porque este componente não tinha spec nenhum.
+  -->
+  <div class="tiles">
+    <app-card class="tile" [tone]="due() ? 'primary' : 'default'">
+      <div class="tile-corpo" [class.is-due]="due()">
+        <span class="ui-stamp tile-label">A pagar no ano, via DARF</span>
+        <strong class="ui-figure is-closing is-apurado">{{
+          data.totalTaxDueViaDarf | money
+        }}</strong>
+        <span class="tile-note">Soma do imposto apurado em ações e cripto nos 12 meses.</span>
+        <span class="tile-note faint">
+          O sistema não registra pagamentos: este total não diminui conforme você paga os DARFs de
+          cada mês.
+        </span>
+      </div>
+    </app-card>
+
+    <app-card class="tile">
+      <div class="tile-corpo withheld">
+        <span class="ui-stamp tile-label">Retido na fonte no ano</span>
+        <strong class="ui-figure is-closing">{{ data.totalIrWithheldAtSource | money }}</strong>
+        <span class="tile-note">
+          Já descontado nos resgates de renda fixa — informativo para a declaração, não é valor a
+          pagar.
+        </span>
+      </div>
+    </app-card>
   </div>
 
   <h2 class="section">Por classe</h2>
@@ -97,6 +112,7 @@
       <thead>
         <tr>
           <th>Mês</th>
+          <th>Situação</th>
           <th class="numeric">Vendido</th>
           <th class="numeric">A pagar (DARF)</th>
           <th class="numeric">Retido na fonte</th>
@@ -114,6 +130,18 @@
               <a [routerLink]="['/fiscal']" [queryParams]="{ month: monthParam(month) }">{{
                 shortMonth(month)
               }}</a>
+            </td>
+            <!--
+              O selo usa SÓ o que a API agrega por mês. "Isento" e "prejuízo"
+              não aparecem aqui: eles existem por apuração — swing, day trade e
+              cripto —, e um mês pode ter os três ao mesmo tempo. Ver
+              `situacaoDoMes`. Quem os mostra é a tela do mês, que é para onde
+              o link acima leva.
+            -->
+            <td>
+              <span class="situacao" [attr.data-situacao]="situacao(month)">{{
+                situacaoLabel(month)
+              }}</span>
             </td>
             <td class="numeric">{{ soldIn(month) }}</td>
             <td class="numeric">{{ month.totalTaxDueViaDarf | money }}</td>

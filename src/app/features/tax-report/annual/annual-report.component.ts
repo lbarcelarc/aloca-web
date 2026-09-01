@@ -29,6 +29,57 @@ interface ClassRow {
   summary: AnnualClassSummary;
 }
 
+/**
+ * A SITUAÇÃO DE UM MÊS — e por que ela NÃO tem quatro estados.
+ *
+ * O protótipo desenha um selo por mês com quatro rótulos: isento, tributado,
+ * prejuízo e sem apuração. Os quatro SÃO deriváveis sem o front decidir regra
+ * fiscal nenhuma — `isExempt` é veredito da API, "prejuízo" é o sinal de
+ * `grossResult`, "tributado" é `taxDue` acima de zero, e nada disso reimplementa
+ * uma alíquota ou um limite.
+ *
+ * ⚠️ **O PROBLEMA NÃO É DERIVAR, É AGREGAR.** Aqueles três campos são POR
+ * apuração — swing, day trade e cripto —, e um mês tem até três delas, que não
+ * se compensam entre si. Um mês com swing isento, day trade no prejuízo e
+ * cripto tributado tem os TRÊS rótulos ao mesmo tempo, e um selo só teria que
+ * escolher um: aí sim o front estaria decidindo, e decidindo o que a apuração
+ * mantém separado de propósito.
+ *
+ * Então o selo usa exclusivamente o que a API já agrega POR MÊS —
+ * `totalTaxDueViaDarf` e `totalIrWithheldAtSource`, que são campos do
+ * `MonthlyTaxReport`, não de uma apuração. São quatro estados, e nenhum deles
+ * atravessa os eixos:
+ *
+ *   sem apuração     nenhum movimento em nenhum eixo
+ *   a pagar          `totalTaxDueViaDarf` > 0
+ *   retido na fonte  nada a pagar, mas houve IR descontado no resgate
+ *   sem imposto      houve movimento e não houve imposto de nenhuma natureza
+ *
+ * "Isento" e "prejuízo" ficam de fora daqui de propósito: eles existem por
+ * apuração, e é a tela do MÊS que os mostra, um bloco por eixo. O link da
+ * linha leva exatamente para lá.
+ */
+export type SituacaoDoMes = 'SEM_APURACAO' | 'A_PAGAR' | 'RETIDO' | 'SEM_IMPOSTO';
+
+export function situacaoDoMes(month: MonthlyTaxReport): SituacaoDoMes {
+  const moveu =
+    month.stocks.swing !== null ||
+    month.stocks.day !== null ||
+    month.crypto !== null ||
+    month.fixedIncome.redemptions.length > 0;
+  if (!moveu) return 'SEM_APURACAO';
+  if (hasValue(month.totalTaxDueViaDarf)) return 'A_PAGAR';
+  if (hasValue(month.totalIrWithheldAtSource)) return 'RETIDO';
+  return 'SEM_IMPOSTO';
+}
+
+const SITUACAO_LABEL: Record<SituacaoDoMes, string> = {
+  SEM_APURACAO: 'sem apuração',
+  A_PAGAR: 'a pagar',
+  RETIDO: 'retido na fonte',
+  SEM_IMPOSTO: 'sem imposto',
+};
+
 @Component({
   selector: 'app-annual-report',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,12 +145,15 @@ export class AnnualReportComponent {
 
   /** Houve movimento fiscal no mês? Sem isso, a linha fica esmaecida. */
   protected moved(month: MonthlyTaxReport): boolean {
-    return (
-      month.stocks.swing !== null ||
-      month.stocks.day !== null ||
-      month.crypto !== null ||
-      month.fixedIncome.redemptions.length > 0
-    );
+    return situacaoDoMes(month) !== 'SEM_APURACAO';
+  }
+
+  protected situacao(month: MonthlyTaxReport): SituacaoDoMes {
+    return situacaoDoMes(month);
+  }
+
+  protected situacaoLabel(month: MonthlyTaxReport): string {
+    return SITUACAO_LABEL[situacaoDoMes(month)];
   }
 
   /**

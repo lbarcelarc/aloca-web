@@ -581,6 +581,64 @@ porque é nome de AÇÃO e esta tela casa `/backfill de MARKET/`... **e nem isso
 sobreviveu**: aquela recusa deixou de existir em 30/08/2026 e a classificação
 por texto foi substituída por status. Ver "O contrato mudou em 30/08/2026".
 
+### O SELO DE SITUAÇÃO DO MÊS USA SÓ O QUE A API AGREGA POR MÊS
+
+O protótipo desenha quatro rótulos por mês na lista anual — isento, tributado,
+prejuízo e sem apuração. Os quatro **são deriváveis sem o front decidir regra
+fiscal nenhuma**: `isExempt` é veredito da API, "prejuízo" é o sinal de
+`grossResult`, "tributado" é `taxDue` acima de zero. Nada disso reimplementa
+alíquota ou limite.
+
+⚠️ **O problema não é derivar, é AGREGAR.** Esses três campos são POR APURAÇÃO
+— swing, day trade e cripto —, e um mês tem até três delas, que não se
+compensam entre si. Um mês com swing isento, day trade no prejuízo e cripto
+tributado tem os TRÊS rótulos ao mesmo tempo, e um selo só teria que escolher
+um: aí sim o front decide, e decide justamente o que a apuração mantém
+separado.
+
+Por isso `situacaoDoMes` usa exclusivamente campos do `MonthlyTaxReport`, que a
+API já agrega por mês: `sem apuração` (nenhum movimento), `a pagar`
+(`totalTaxDueViaDarf` > 0), `retido na fonte` (nada devido, houve retenção) e
+`sem imposto`. "Isento" e "prejuízo" ficam para a tela do MÊS, que mostra um
+bloco por eixo — e é para lá que o link da linha leva. Há teste com mês misto.
+
+O selo não tem cor semântica: "a pagar" não é erro, é o resultado normal de um
+mês com lucro, e pintá-lo de vermelho trataria imposto devido como defeito. Só
+ele tem contorno; os outros três são estados de repouso, em texto apagado —
+selo em toda linha deixa de ser selo.
+
+⚠️ **A BARRA DE "62% DO LIMITE ISENTO" NÃO EXISTE, E NÃO PODE PASSAR A
+EXISTIR.** Ela é o front reimplementando a regra fiscal: o limite não vem da
+API, e `utils/tax-notes.ts` registra que a tela nunca compara `totalSold` com
+limite nenhum. No dia em que a Receita mudar o valor, a tela seguiria afirmando
+o antigo — a mesma classe do acoplamento por texto que já se realizou aqui. Se
+o dado for desejável, ele vem da API.
+
+### O RELATÓRIO ANUAL NÃO TINHA SPEC, e foi isso que deixou dois defeitos passarem
+
+Ele era o único componente de tela sem nenhum teste. As guardas de `card-guard`
+e `figure-guard` rodam DENTRO do helper de render de cada spec — sem spec, elas
+não olhavam para cá e voltavam verdes. É a sexta ocorrência da mesma forma
+registrada em "varredura que não foi testada": o verde queria dizer "não
+procurei ali".
+
+O que apareceu assim que o spec nasceu:
+
+1. **A anual desenhava o próprio cartão** — `border-radius: 12px` à mão, mais
+   borda e fundo — enquanto a mensal já usava `<app-card>`. Era literalmente o
+   segundo cartão que o `card-guard` existe para impedir.
+2. **O posto do número estava sobrescrito.** `.tile strong { font-size:
+var(--text-2xl) }` punha o herói do ano em **28px**, enquanto "Você precisa
+   pagar", o MESMO papel na tela do mês, sai no posto apurado a **36px**. Mesmo
+   significado, dois corpos, por acidente de qual `.scss` foi escrito primeiro
+   — exatamente o defeito que os postos existem para impedir. Medido depois da
+   correção: 36px e 22px, em Plex, nos dois temas.
+
+⚠️ **`lerScss` depende de `process.cwd()`**, então `figure-face.spec` e
+`spacing-grid.spec` estouram com `ENOENT` se a suíte for rodada de dentro de
+uma subpasta. Não é defeito de código e não foi consertado; fica anotado porque
+o sintoma (duas suítes falhando ao carregar) não se parece com a causa.
+
 ## Marca e cor
 
 Duas paletas, e a separação é regra: **marca e semântica não se misturam**.

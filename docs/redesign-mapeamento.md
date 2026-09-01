@@ -1,6 +1,13 @@
 # Rodada 0 — tabela de mapeamento do redesign
 
-O redesign (`design/Aloca_Prototipo_Redesign.html`) não declara token de
+> **O protótipo é EXTERNO ao repositório.** Ele é um bundle de 5,3 MB
+> (`Aloca_Prototipo_Redesign.html`, feito no Claude Design), com os recursos em
+> base64 gzipado dentro de `<script type="__bundler/manifest">`. Não está
+> versionado aqui de propósito: peso desse tamanho não pertence ao histórico, e
+> tudo o que ele decide já está extraído nas tabelas abaixo — as medições foram
+> feitas sobre o arquivo e é delas que as rodadas dependem, não dele.
+
+O redesign não declara token de
 espaçamento, de raio nem de escala de tipo: os 216 `font-size`, 370 valores de
 espaçamento e 96 `border-radius` são literais inline. Este documento é a
 tradução deles para os tokens que já existem, e ele é **normativo** nas rodadas
@@ -115,9 +122,14 @@ derruba quem tirar o `!important`.
 
 ### Duas consequências declaradas agora, não depois
 
-1. **O rótulo da barra inferior sobe de 9,5px para 12px.** Com 5 colunas em vez
-   de 6 há largura para isso, e é o que permite o alvo chegar aos 44px que a
-   regra pede — o desenho de origem dá ~40px.
+1. ~~**O rótulo da barra inferior sobe de 9,5px para 12px.**~~ **DESMENTIDO NA
+   RODADA 1, por medição.** O app já usava 13px, acima do piso — os 12px eram o
+   piso para os 9,5px do protótipo, não um alvo para descer. E o problema real
+   era outro: com a Archivo a 13px/600, "Lançamentos" mede 81,5px e
+   "Investimentos" 84,8px contra **77,8px de largura útil já com QUATRO
+   colunas** a 375px. O estouro era anterior à quinta coluna. A barra passou a
+   abreviar (`Lanç.`, `Invest.`) com o nome inteiro no `aria-label`; o corpo
+   ficou em 13px e o alvo, em 56px, nunca esteve abaixo dos 44px.
 2. **O `<h1>` deixa de ter dois tamanhos.** O redesign usa 26px no desktop e
    30px no mobile; um `--text-2xl` de 28px atende os dois. Diferença de 4px
    entre larguras que ninguém vê lado a lado não é hierarquia.
