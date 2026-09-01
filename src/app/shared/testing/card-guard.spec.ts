@@ -42,11 +42,19 @@ class CasoCartaoProprio {}
 })
 class CasoCerto {}
 
-/** Vocabulário compartilhado tem caixa própria e NÃO é cartão de tela. */
+/**
+ * Caixa de recado tem caixa própria e NÃO é cartão de tela — mas quem a isenta
+ * é o `role`, que é ESTRUTURAL, e não o prefixo do nome.
+ *
+ * Este caso já existiu sem `role`, e passava pela isenção `ui-*`, que foi
+ * removida. Ele passava pela razão errada: se alguém tirasse o `ui-` da classe
+ * sem mexer em mais nada, o mesmo elemento — mesmo papel, mesma aparência —
+ * passaria a ser acusado. Com `role`, a isenção acompanha o que o elemento É.
+ */
 @Component({
   selector: 'app-caso-vocabulario',
   standalone: true,
-  template: `<p class="ui-alert warning">atenção</p>`,
+  template: `<p class="ui-alert warning" role="status">atenção</p>`,
   styles: `
     .ui-alert {
       padding: 12px 16px;
@@ -57,6 +65,22 @@ class CasoCerto {}
   `,
 })
 class CasoVocabulario {}
+
+/** Mesma caixa do caso acima, com o `ui-` e SEM o `role`. */
+@Component({
+  selector: 'app-caso-nome-sem-papel',
+  standalone: true,
+  template: `<p class="ui-parece-vocabulario">só o nome</p>`,
+  styles: `
+    .ui-parece-vocabulario {
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-card);
+    }
+  `,
+})
+class CasoNomeSemPapel {}
 
 function render(tipo: unknown): HTMLElement {
   const f = TestBed.createComponent(tipo as never);
@@ -76,8 +100,21 @@ describe('guarda da superfície', () => {
     expect(superficiesForaDoCartao(render(CasoCerto))).toEqual([]);
   });
 
-  it('não acusa o vocabulário compartilhado `ui-*`', () => {
+  it('não acusa caixa de recado — e a isenção é o `role`, não o nome da classe', () => {
     expect(superficiesForaDoCartao(render(CasoVocabulario))).toEqual([]);
+  });
+
+  /**
+   * O CONTROLE QUE PROVA QUE A QUARTA ISENÇÃO MORREU.
+   *
+   * `ui-*` isentava por NOME. Sem `role`, o mesmo elemento tem que ser
+   * acusado — senão a isenção nominal continua viva em algum lugar e
+   * `.ui-empty` volta a se esconder.
+   */
+  it('CLASSE `ui-` SOZINHA NÃO ISENTA MAIS: sem `role`, a caixa é acusada', () => {
+    const achados = superficiesForaDoCartao(render(CasoNomeSemPapel));
+    expect(achados.length).toBe(1);
+    expect(achados[0].caminho).toContain('p.ui-parece-vocabulario');
   });
 
   it('o acolchoamento do cartão é inalcançável de fora — medido, não suposto', () => {

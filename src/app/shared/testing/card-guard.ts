@@ -61,12 +61,30 @@ function caminho(el: Element): string {
   return partes.join(' > ');
 }
 
-/** `ui-*` é o vocabulário compartilhado; cartão de tela é `<app-card>`. */
-function ehVocabularioCompartilhado(el: Element): boolean {
-  return String(el.className || '')
-    .split(/\s+/)
-    .some((c) => c.startsWith('ui-'));
-}
+/**
+ * ---- A QUARTA ISENÇÃO FOI REMOVIDA, e a razão é a diferença entre estrutural
+ * e nominal ----
+ *
+ * Existia aqui um `ehVocabularioCompartilhado`, que isentava QUALQUER elemento
+ * cuja classe começasse com `ui-`. Ele não está mais neste arquivo, e não deve
+ * voltar.
+ *
+ * As três isenções que sobraram respondem **por que este elemento não é
+ * acusável**: ele pertence a outro componente, é um controle de formulário, ou
+ * é uma caixa de recado. São propriedades do elemento, verificáveis, e nenhuma
+ * delas depende de como alguém o nomeou.
+ *
+ * A do prefixo respondia outra coisa: **porque tem o nome certo**. E o preço
+ * disso foi medido — `.ui-empty` desenhava
+ * `padding: var(--space-10) var(--space-6)`, borda tracejada, raio e
+ * `--surface-card`: um cartão, com acolchoamento maior que o do `<app-card>`,
+ * presente em DEZ telas. Ele não aparecia em contagem nenhuma, e não podia
+ * aparecer: no spec de cada uma das dez ele cai na isenção de "mora em outro
+ * componente", e no spec dele próprio caía na do prefixo. Ponto cego perfeito.
+ *
+ * Convenção de nome não é garantia. Era a única isenção que um autor podia
+ * conceder a si mesmo escrevendo duas letras.
+ */
 
 const CONTROLES = ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'];
 const PAPEIS_DE_RECADO = ['alert', 'status', 'note'];
@@ -82,7 +100,6 @@ function moraEmOutroComponente(el: Element, raiz: HTMLElement): boolean {
 }
 
 function isento(el: Element, raiz: HTMLElement): boolean {
-  if (ehVocabularioCompartilhado(el)) return true;
   if (CONTROLES.includes(el.tagName)) return true;
   if (PAPEIS_DE_RECADO.includes(el.getAttribute('role') ?? '')) return true;
   return moraEmOutroComponente(el, raiz);

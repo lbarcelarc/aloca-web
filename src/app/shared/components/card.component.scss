@@ -18,6 +18,28 @@
   background: var(--primary-soft);
 }
 
+/**
+ * ---- a variante VAZIA ----
+ *
+ * O estado vazio desenhava a própria caixa (`.ui-empty`), com borda tracejada
+ * e acolchoamento maior que o do cartão — um terceiro cartão do app, presente
+ * em DEZ telas, que a guarda não acusava porque a classe começava com `ui-` e
+ * havia uma isenção nominal para isso. A isenção morreu; a caixa virou tom.
+ *
+ * O que a variante carrega é só o que a distingue: o tracejado, que diz
+ * "aqui caberia conteúdo e não há", e o respiro maior, que é o que dá ao
+ * vazio o peso de um estado e não o de um parágrafo. O resto — raio, fundo,
+ * contêiner de consulta — continua vindo do cartão, uma vez só.
+ */
+.ui-card.is-empty {
+  padding: var(--space-10) var(--space-6);
+  border-style: dashed;
+  border-color: var(--border-strong);
+  box-shadow: none;
+  text-align: center;
+  color: var(--text-muted);
+}
+
 .ui-card.is-flush {
   padding: 0;
   /* Rede de segurança: entre um corte e outro, conteúdo largo rola em vez

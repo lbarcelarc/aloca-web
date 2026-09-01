@@ -1,18 +1,18 @@
-.ui-empty {
-  padding: var(--space-10) var(--space-6);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-  text-align: center;
-  color: var(--text-muted);
+/**
+ * A CAIXA SAIU DAQUI. Ela era `.ui-empty` — borda tracejada, raio,
+ * `--surface-card` e acolchoamento maior que o do cartão —, e hoje é o tom
+ * `empty` do `<app-card>`. Ver `card.component.scss`.
+ *
+ * O que sobra neste arquivo é o conteúdo projetado: título e texto. Eles
+ * continuam com o encapsulamento DESTE componente mesmo dentro do cartão, que
+ * é o que permite estilizá-los daqui sem alcançar o interior do cartão.
+ */
+h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
 
-  h2 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-lg);
-  }
-
-  p {
-    margin: 0 auto var(--space-4);
-    max-width: 34rem;
-  }
+p {
+  margin: 0 auto var(--space-4);
+  max-width: 34rem;
 }

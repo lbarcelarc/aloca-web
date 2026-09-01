@@ -17,6 +17,7 @@ import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-i
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { BudgetsService } from '../../../core/services/budgets.service';
+import { CardComponent } from '../../../shared/components/card.component';
 import { CategoriesService } from '../../../core/services/categories.service';
 import { monthLabel, safeMonth, shiftMonth, toApiMonth } from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
@@ -52,6 +53,7 @@ interface BudgetRow {
     EmptyStateComponent,
     ButtonDirective,
     RouterLink,
+    CardComponent,
   ],
   templateUrl: './budget.component.html',
   styleUrl: './budget.component.scss',

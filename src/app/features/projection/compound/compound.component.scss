@@ -47,12 +47,10 @@ app-card.form-card {
   flex-wrap: wrap;
   margin-top: 1.5rem;
 }
+/* Só LAYOUT: a caixa é do `<app-card>`, e `flex` é propriedade do
+   hospedeiro, não do interior dele. */
 .chart {
   flex: 3 1 24rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
 }
 .chart h2 {
   margin: 0 0 0.75rem;
@@ -60,10 +58,6 @@ app-card.form-card {
 }
 .assumptions {
   flex: 1 1 16rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-sunken);
 }
 .assumptions h3 {
   margin: 0 0 0.5rem;
@@ -121,19 +115,16 @@ ul.legend li {
   flex-wrap: wrap;
   margin-top: 1rem;
 }
-.totals > div {
+.totals > app-card {
   flex: 1 1 12rem;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
 }
 .totals .label {
   display: block;
 }
-.totals strong {
-  font-size: var(--text-xl);
-}
+/* ⚠️ NÃO declare `font-size` no `<strong>` daqui: `.ui-figure.is-closing`
+   decide o corpo, e a regra local que existia aqui sobrescrevia o POSTO —
+   o mesmo defeito que o relatório anual tinha, achado pelo `figure-guard`
+   assim que este componente ganhou spec. */
 h3.section {
   margin: 1.75rem 0 0.75rem;
   font-size: 1rem;

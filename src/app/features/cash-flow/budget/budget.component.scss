@@ -20,11 +20,12 @@ ul.budgets {
   padding: 0;
   list-style: none;
 }
+/* O `<li>` é só a célula da grade; a caixa é o `<app-card>` dentro dele. */
 ul.budgets li {
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-card);
+  display: flex;
+}
+ul.budgets app-card {
+  flex: 1;
 }
 ul.budgets header {
   display: flex;

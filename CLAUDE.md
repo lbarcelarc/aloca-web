@@ -1467,6 +1467,72 @@ desenhava borda e fundo próprios; virou `tone="primary"` na superfície
 compartilhada. Quem precisar de um cartão diferente pede um tom, não refaz a
 caixa — refazer a caixa é literalmente o que criou o segundo cartão.
 
+### GUARDA VERDE SOBRE 10 DE 54 COMPONENTES FOI LIDA COMO GUARDA VERDE SOBRE O APP
+
+É a sétima ocorrência da forma registrada em "varredura que não foi testada", e
+a maior de todas — porque as seis anteriores eram uma varredura cega a um
+lugar, e esta era cega a 44 de 54.
+
+Levantamento de 01/09/2026:
+
+|                                  |                                                        |
+| -------------------------------- | ------------------------------------------------------ |
+| componentes com template         | **54**                                                 |
+| specs no total                   | 65                                                     |
+| specs que LIGAM alguma guarda    | **12**, das quais 2 são os testes das próprias guardas |
+| **telas efetivamente guardadas** | **10**                                                 |
+
+⚠️ **A pergunta certa não é "tem spec irmão" — é "é renderizado sob guarda".**
+As duas divergem nos dois sentidos: `positions.component` não tem spec com o
+nome dele e é coberto por `positions-market.spec`; `budget.component` tem tela
+roteada, dinheiro e caixa própria e não aparecia em spec NENHUM — o seletor
+`app-budget` não existe em template algum, então não havia nem cobertura
+acidental.
+
+Ao ligar as guardas nos oito componentes que faltavam, elas acusaram **sete
+infrações em dois deles** — `budget` (1) e `compound` (5 superfícies + 1 posto
+sobrescrito) —, e `fiscal`, `new-investment` e os quatro primitivos vieram
+limpos. As sete eram o mesmo dialeto anterior ao `<app-card>`:
+`padding: 1rem 1.25rem` com `border-radius: 12px` literal. Varrido o app, ele
+existia em exatamente três arquivos: os dois mais o relatório anual, corrigido
+na rodada anterior.
+
+### A QUARTA ISENÇÃO DA GUARDA ERA NOMINAL, E ESCONDEU UM CARTÃO EM DEZ TELAS
+
+`card-guard` tinha um `ehVocabularioCompartilhado` que isentava qualquer
+elemento com classe começada em `ui-`. **Foi removido.**
+
+As três isenções que ficaram respondem _por que este elemento não é acusável_:
+ele mora em outro componente, é um controle de formulário, ou é uma caixa de
+recado. São propriedades verificáveis do elemento. A do prefixo respondia
+_porque tem o nome certo_ — e era a única que um autor podia conceder a si
+mesmo escrevendo duas letras.
+
+O preço foi medido: `.ui-empty` desenhava
+`padding: var(--space-10) var(--space-6)`, borda tracejada, raio e
+`--surface-card`. Um cartão, com acolchoamento maior que o do `<app-card>`, em
+**dez telas** — e num ponto cego perfeito, porque no spec de cada uma das dez
+ele caía na isenção de "mora em outro componente", e no spec dele próprio caía
+na do prefixo. Hoje é o tom `empty` do cartão: o tracejado e o respiro são
+propriedade da VARIANTE, e a caixa continua sendo uma só.
+
+A remoção acusou exatamente dois elementos — o `.ui-empty` e o caso de teste da
+própria guarda, que passava pela razão errada (tinha `ui-` e não tinha `role`).
+O caso ganhou `role="status"`, que é a isenção estrutural correta, e ao lado
+dele há agora um controle com `ui-` e SEM `role` que a guarda tem que acusar.
+
+⚠️ **BURACO DE FORMA QUE FICA DECLARADO: conteúdo PROJETADO num componente
+filho escapa da guarda.** `moraEmOutroComponente` sobe procurando ancestral com
+hífen no nome, e conteúdo projetado dentro de `<app-card>` tem o cartão como
+ancestral — então ele é atribuído ao spec do cartão, quando quem o escreveu foi
+a tela. Medido no `.option` de `new-investment`: ele tem `padding` e
+`border-radius` computados e mesmo assim passa, por estar dentro de um
+`<app-card>`. Naquele caso é inofensivo (é um ladrilho DENTRO de um cartão, sem
+fundo próprio), mas a forma é geral. O conserto seria comparar o atributo
+`_ngcontent-*` do elemento com o da raiz do fixture, em vez de olhar o nome da
+tag do ancestral — projetado carrega o encapsulamento de QUEM o escreveu. Não
+foi feito.
+
 ⚠️ **`card-guard.ts` cobra a AUSÊNCIA**, que é o que seletor nenhum pega:
 alguém construir a própria caixa. Roda sobre DOM renderizado, em oito specs,
 com três isenções **estruturais**, sem lista a manter:

@@ -46,7 +46,10 @@
 
 @if (result(); as data) {
   <div class="panel">
-    <div class="chart">
+    <!-- As três caixas desta tela eram próprias, no dialeto anterior ao
+         `<app-card>` (`1rem 1.25rem` + `border-radius: 12px`). Hoje são o
+         cartão, e o que sobra no `.scss` é layout. -->
+    <app-card class="chart">
       <h2>
         Patrimônio projetado em {{ horizonLabel(data.months) }}
         <span appBadge="primary">simulação</span>
@@ -57,9 +60,9 @@
         [xLabel]="horizonLabel(data.months)"
         ariaLabel="Evolução do patrimônio projetado mês a mês, comparada ao total aportado"
       />
-    </div>
+    </app-card>
 
-    <aside class="assumptions">
+    <app-card class="assumptions">
       <h3>Premissas que você informou</h3>
       <dl>
         <div>
@@ -96,26 +99,26 @@
         </div>
       </dl>
       <p class="note">
-        O retorno é constante em todos os meses, sem oscilação. Nenhum mercado se comporta assim —
-        para ver a faixa de resultados possíveis, use o Monte Carlo.
+        O retorno é constante em todos os meses, sem oscilação. Nenhum mercado se comporta assim:
+        trate o número como um cenário, não como o que vai acontecer.
       </p>
-    </aside>
+    </app-card>
   </div>
 
   <div class="totals">
-    <div>
+    <app-card>
       <!-- Fecha a projeção; os dois ao lado são as partes que a compõem. -->
       <span class="ui-stamp label">Patrimônio ao fim</span>
       <strong class="ui-figure is-closing">{{ data.finalTotalPatrimony | money }}</strong>
-    </div>
-    <div>
+    </app-card>
+    <app-card>
       <span class="ui-stamp label">Do seu bolso</span>
       <strong class="muted tabular">{{ data.finalContributedAccumulated | money }}</strong>
-    </div>
-    <div>
+    </app-card>
+    <app-card>
       <span class="ui-stamp label">Rendimento acumulado</span>
       <strong class="muted tabular">{{ data.finalYieldAccumulated | money }}</strong>
-    </div>
+    </app-card>
   </div>
 
   <h3 class="section">Alguns marcos</h3>

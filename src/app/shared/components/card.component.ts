@@ -16,5 +16,5 @@ export class CardComponent {
    * que desenhava borda e fundo próprios: com o realce aqui, o cartão continua
    * sendo um só e a tela escolhe o tom em vez de refazer a caixa.
    */
-  readonly tone = input<'default' | 'primary'>('default');
+  readonly tone = input<'default' | 'primary' | 'empty'>('default');
 }

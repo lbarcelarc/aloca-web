@@ -38,44 +38,54 @@
     }
   </app-empty-state>
 } @else {
+  <!-- Cada limite é um CARTÃO, não uma caixa própria: o `<li>` desenhava
+       borda, raio e fundo em `1rem 1.25rem` — o dialeto anterior ao
+       `<app-card>`, o mesmo que a projeção e o relatório anual tinham. -->
   <ul class="budgets">
     @for (row of rows(); track row.budget.id) {
       <li>
-        <header>
-          <span class="name">
-            <span class="dot" [style.background]="cor(row.budget.category)"></span>
-            {{ row.budget.category.name }}
-          </span>
-          <span class="actions">
-            <!-- Do limite para o que o consumiu: é a pergunta seguinte óbvia. -->
-            <a
-              appButton="ghost"
-              size="sm"
-              [routerLink]="['/lancamentos']"
-              [queryParams]="{ month: month(), categoryId: row.budget.categoryId }"
-            >
-              Ver lançamentos
-            </a>
-            <button type="button" appButton="ghost" size="sm" (click)="openEdit(row.budget)">
-              Alterar limite
-            </button>
-            <button type="button" appButton="ghost" size="sm" (click)="confirming.set(row.budget)">
-              Excluir
-            </button>
-          </span>
-        </header>
+        <app-card>
+          <header>
+            <span class="name">
+              <span class="dot" [style.background]="cor(row.budget.category)"></span>
+              {{ row.budget.category.name }}
+            </span>
+            <span class="actions">
+              <!-- Do limite para o que o consumiu: é a pergunta seguinte óbvia. -->
+              <a
+                appButton="ghost"
+                size="sm"
+                [routerLink]="['/lancamentos']"
+                [queryParams]="{ month: month(), categoryId: row.budget.categoryId }"
+              >
+                Ver lançamentos
+              </a>
+              <button type="button" appButton="ghost" size="sm" (click)="openEdit(row.budget)">
+                Alterar limite
+              </button>
+              <button
+                type="button"
+                appButton="ghost"
+                size="sm"
+                (click)="confirming.set(row.budget)"
+              >
+                Excluir
+              </button>
+            </span>
+          </header>
 
-        <!-- Os valores da API vêm primeiro e maiores: são a informação
+          <!-- Os valores da API vêm primeiro e maiores: são a informação
              financeira. A porcentagem é só o rótulo da barra. -->
-        <p class="amounts ui-figure-inline">
-          <strong>{{ row.budget.spent | money }}</strong>
-          <span class="muted">de {{ row.budget.limitAmount | money }}</span>
-        </p>
+          <p class="amounts ui-figure-inline">
+            <strong>{{ row.budget.spent | money }}</strong>
+            <span class="muted">de {{ row.budget.limitAmount | money }}</span>
+          </p>
 
-        <div class="track" role="presentation">
-          <div class="fill" [class]="row.level" [style.width.%]="row.width"></div>
-        </div>
-        <p class="percent muted">{{ row.percent }} do limite</p>
+          <div class="track" role="presentation">
+            <div class="fill" [class]="row.level" [style.width.%]="row.width"></div>
+          </div>
+          <p class="percent muted">{{ row.percent }} do limite</p>
+        </app-card>
       </li>
     }
   </ul>

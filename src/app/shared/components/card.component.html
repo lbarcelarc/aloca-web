@@ -1,4 +1,9 @@
-<section class="ui-card" [class.is-flush]="flush()" [class.is-primary]="tone() === 'primary'">
+<section
+  class="ui-card"
+  [class.is-flush]="flush()"
+  [class.is-primary]="tone() === 'primary'"
+  [class.is-empty]="tone() === 'empty'"
+>
   @if (title()) {
     <header class="ui-card-header">
       <h2>{{ title() }}</h2>
