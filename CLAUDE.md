@@ -178,6 +178,21 @@ listagem virar paginada, este filtro tem que ir para o servidor no mesmo dia.**
 O chip some quando não há cartão: filtro que nunca casa ensina a ignorar a
 régua.
 
+⚠️ **O SELETOR DE CONTA NÃO REFLETIA A URL, e era o mesmo defeito mudo do
+parâmetro acima — outra causa.** Com `?accountId=3` o controle mostrava "Todas
+as contas" enquanto a lista e a frase abaixo dela estavam certas: só ele
+mentia. **A causa é ORDEM DE RENDERIZAÇÃO, não conversão de tipo** — foi a
+primeira hipótese, e `idToControl` não teria resolvido. O `[value]` do
+`<select>` é aplicado na passada de atualização do ELEMENTO, e as `<option>` do
+`@for` só existem depois: o navegador recebe `select.value = "3"` sem nenhuma
+opção na mão e descarta. Este era o único `<select>` do app fora de um reactive
+form, e por isso o único exposto a isso.
+
+A correção é declarar a seleção na PRÓPRIA opção (`[selected]`), que não
+depende de quem renderiza primeiro. Há dois testes — com recorte e sem — e o
+mutante que devolve o `[value]` derruba o primeiro. Achado em 02/09/2026, ao
+medir os três cards.
+
 **A SIGLA VEM DA CATEGORIA, não da descrição.** Derivada do texto da linha, ela
 mudaria a cada lançamento do mesmo tipo e viraria ruído; da categoria, ela
 agrupa. Transferência não tem categoria e leva `TR`. É decorativa

@@ -17,14 +17,20 @@
            demais: fora de um `.ui-field`, ele não recebia regra nenhuma e
            renderizava como widget do navegador — Arial, borda cinza do
            sistema e 19px de altura ao lado de botões de 39px. -->
-      <select
-        class="ui-control"
-        [value]="accountId()"
-        (change)="pickAccount($any($event.target).value)"
-      >
-        <option value="">Todas as contas</option>
+      <!-- ⚠️ A SELEÇÃO É DECLARADA NA OPÇÃO, não em `[value]` no `<select>`.
+           O `[value]` do select é aplicado na passada de atualização do
+           elemento, e as `<option>` do `@for` só existem depois: o navegador
+           recebia `select.value = "3"` sem nenhuma opção na mão, descartava, e
+           o controle ficava em "Todas as contas" com o recorte ativo. Defeito
+           mudo — a lista e a frase abaixo dela estavam certas, só o controle
+           mentia. Declarada na opção, a seleção não depende de quem renderiza
+           primeiro. -->
+      <select class="ui-control" (change)="pickAccount($any($event.target).value)">
+        <option value="" [selected]="accountId() === null">Todas as contas</option>
         @for (account of accounts.active(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
+          <option [value]="account.id" [selected]="account.id === accountId()">
+            {{ account.name }}
+          </option>
         }
       </select>
     </label>

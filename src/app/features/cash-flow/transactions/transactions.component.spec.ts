@@ -427,6 +427,40 @@ describe('TransactionsComponent', () => {
   });
 
   /**
+   * O SELETOR MOSTRAVA "TODAS AS CONTAS" COM UM RECORTE ATIVO, e o defeito
+   * era mudo — a mesma família do `accountId` que não era mandado.
+   *
+   * A causa é ordem de renderização, não conversão de tipo: o `[value]` do
+   * `<select>` é aplicado na passada de atualização do elemento, e as
+   * `<option>` do `@for` só existem DEPOIS. O navegador recebe
+   * `select.value = "3"` quando ainda não há opção nenhuma, descarta, e o
+   * controle fica no primeiro item. Nenhum erro, nenhuma falha de rede — a
+   * lista e a frase abaixo dela ficavam certas, e só o controle mentia.
+   *
+   * Por isso a seleção passou a ser declarada na PRÓPRIA opção: ela não
+   * depende de quem renderiza primeiro.
+   */
+  it('o seletor de conta REFLETE o recorte da URL', async () => {
+    await TestBed.inject(Router).navigate([], { queryParams: { accountId: 3 } });
+    const element = renderComDuasContas();
+    const select = element.querySelector('.account-filter select') as HTMLSelectElement;
+
+    expect(select.value).toBe('3');
+    const marcada = [...select.options].filter((o) => o.selected).map((o) => o.textContent?.trim());
+    expect(marcada).toEqual(['Nubank']);
+  });
+
+  it('sem recorte, o seletor volta para "Todas as contas"', () => {
+    const element = renderComDuasContas();
+    const select = element.querySelector('.account-filter select') as HTMLSelectElement;
+
+    // `accountId()` é `null` aqui, e `null` num atributo de valor viraria a
+    // string "null" — que não casa com opção nenhuma e daria o mesmo defeito
+    // pelo outro lado.
+    expect(select.value).toBe('');
+  });
+
+  /**
    * O PARÂMETRO QUE FALTAVA, e o defeito era MUDO.
    *
    * `TransactionFilters` declara `accountId`, a tela o passava, e
