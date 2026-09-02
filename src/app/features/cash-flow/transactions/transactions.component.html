@@ -56,6 +56,19 @@
   </p>
 }
 
+<!-- OS TRÊS CARDS FICAM ACIMA DOS CHIPS, e a ordem não é estética.
+     Eles seguem mês, conta e categoria — que são os recortes de cima — e NÃO
+     seguem o chip, que é o recorte de baixo. Pondo-os acima da régua de chips,
+     a tela desenha a própria fronteira: o que está acima dos cards vale para
+     eles, o que está abaixo não. A frase no rodapé do card diz isso por
+     extenso para quem não lê layout. -->
+<app-summary-strip
+  [month]="month()"
+  [accountId]="accountId()"
+  [categoryId]="categoryId()"
+  [chip]="filtro()"
+/>
+
 <!-- OS CHIPS. Três vão para o servidor (`type` e `status`, que já existiam no
      contrato e nunca tinham consumidor); "Cartão" é recortado no cliente e só
      aparece havendo cartão — ver `filtro` e `visiveis`. -->

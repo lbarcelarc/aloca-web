@@ -1,0 +1,112 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { TransactionsService } from '../../../core/services/transactions.service';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { SignedValueComponent } from '../../../shared/components/signed-value.component';
+import type { TransactionsSummary } from '../../../core/models/cash-flow.models';
+
+/**
+ * Receitas, despesas e saldo do recorte ATUAL de Lançamentos.
+ *
+ * ⚠️ **ELE ESPELHA OS FILTROS DA LISTA, e é a razão de existir.** Um total do
+ * mês inteiro acima de uma lista recortada por conta ou por categoria é um
+ * número que não descreve nada do que está abaixo dele — e a pessoa não tem
+ * como desconfiar, porque os dois estão na mesma tela. Foi por isso que estes
+ * cards não existiam até a API aceitar `accountId` e `categoryId` no resumo.
+ *
+ * ⚠️ **DOIS DOS CINCO CHIPS A API NÃO EXPRESSA, e a tela DIZ isso em vez de
+ * fingir.** O resumo aceita mês, conta e categoria; não aceita `type`,
+ * `status`, nem "qualquer cartão" (que é filtro de cliente, porque a rota
+ * recorta UMA conta). Com um desses chips ligado, o card continua sendo do
+ * mês/conta/categoria e ganha uma linha dizendo que não segue o chip.
+ *
+ * A alternativa — somar as linhas da lista no cliente — está fora de questão:
+ * somar dinheiro em JS é o que este endpoint existe para evitar.
+ */
+@Component({
+  selector: 'app-summary-strip',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MoneyPipe, SignedValueComponent],
+  templateUrl: './summary-strip.component.html',
+  styleUrl: './summary-strip.component.scss',
+})
+export class SummaryStripComponent {
+  private readonly transactions = inject(TransactionsService);
+
+  readonly month = input.required<string>();
+  readonly accountId = input<number | null>(null);
+  readonly categoryId = input<number | null>(null);
+  /** O chip ativo da lista, só para saber se há recorte que não viaja. */
+  readonly chip = input<string>('tudo');
+
+  protected readonly data = signal<TransactionsSummary | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly error = signal(false);
+
+  /** Há recorte de conta ou de categoria? Muda a frase, não o número. */
+  protected readonly narrowed = computed(
+    () => this.accountId() !== null || this.categoryId() !== null,
+  );
+
+  /**
+   * O chip escolhido NÃO viaja para o resumo.
+   *
+   * "tudo" é ausência de chip. Os outros quatro recortam a lista de um jeito
+   * que a rota de resumo não tem como reproduzir — e ficar calado faria os
+   * cards parecerem o total do que está listado.
+   */
+  protected readonly chipIgnored = computed(() => this.chip() !== 'tudo');
+
+  constructor() {
+    // Recarrega quando QUALQUER entrada muda. Ler as três aqui é o que amarra
+    // o card à lista: se um recorte novo aparecer e não for lido, o card
+    // passa a mentir em silêncio — o defeito exato que ele veio corrigir.
+    effect(() => {
+      const filters = {
+        month: this.month(),
+        accountId: this.accountId(),
+        categoryId: this.categoryId(),
+      };
+      this.loading.set(true);
+      this.error.set(false);
+      this.transactions.summary(filters).subscribe({
+        next: (data) => {
+          this.data.set(data);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(true);
+          this.loading.set(false);
+          // O dado antigo é DESCARTADO no erro. Mantê-lo deixaria na tela um
+          // total do recorte anterior sob os filtros novos — pior que campo
+          // vazio, porque parece atual.
+          this.data.set(null);
+        },
+      });
+    });
+  }
+
+  /** Há pendência dentro dos números? A frase do rodapé depende disso. */
+  protected readonly hasPending = computed(() => {
+    const data = this.data();
+    return !!data && (/[1-9]/.test(data.income.pending) || /[1-9]/.test(data.expense.pending));
+  });
+
+  protected readonly hasCanceled = computed(() => {
+    const data = this.data();
+    return !!data && data.income.count.canceled + data.expense.count.canceled > 0;
+  });
+
+  /**
+   * Transferências do recorte, ou `null`.
+   *
+   * Filtrando por CATEGORIA elas são sempre zero, e não é bug: transferência
+   * não tem categoria (o banco a proíbe), então nenhuma sobrevive ao recorte.
+   * O `null` faz a linha sumir em vez de afirmar "0 transferências", que
+   * pareceria informação.
+   */
+  protected readonly transfers = computed(() => {
+    const moved = this.data()?.transfers;
+    if (!moved) return null;
+    return moved.count.pending + moved.count.paid > 0 ? moved : null;
+  });
+}

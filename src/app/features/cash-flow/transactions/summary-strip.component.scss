@@ -1,0 +1,47 @@
+.strip {
+  margin-bottom: var(--space-4);
+}
+
+/* Enquanto recarrega, o número ANTIGO continua visível e esmaecido: piscar
+   para vazio a cada troca de filtro faria a tela saltar em quem só mudou de
+   mês. O valor some de verdade só no erro, onde ele deixaria de ser atual. */
+.strip.is-loading {
+  opacity: 0.55;
+  transition: opacity 120ms ease-out;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .figures {
+    /* Saldo ocupa a linha inteira embaixo: é ele que fecha o recorte. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figures .balance {
+    grid-column: 1 / -1;
+  }
+}
+
+.figures div {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+}
+
+.figures dd {
+  margin: 0;
+}
+
+.counts {
+  font-size: 0.75rem;
+}
+
+.note {
+  margin: var(--space-3) 0 0;
+  font-size: 0.8125rem;
+}

@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+.total {
+  margin: 0 0 var(--space-3);
+}
+
+/*
+  A BARRA É UMA LINHA SÓ, com os segmentos lado a lado em proporção. Altura
+  fixa e cantos arredondados só nas pontas: arredondar cada segmento abriria
+  vãos entre eles, e vão numa barra empilhada lê como "falta um pedaço".
+*/
+.bar {
+  display: flex;
+  width: 100%;
+  height: 0.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-sunken, rgba(127, 127, 127, 0.15));
+}
+
+.segment {
+  height: 100%;
+  /* Menos que isto some, e uma fatia invisível é pior que uma minúscula: o
+     total continua contando com ela e o olho não a encontra. */
+  min-width: 2px;
+}
+
+/* Categoria arquivada continua no seu lugar e com a sua cor; a hachura só
+   diz que ela não recebe lançamento novo. */
+.segment.is-archived {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.35) 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.legend {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.legend li {
+  display: grid;
+  /* O VALOR ALINHA À DIREITA em coluna própria: numa lista de dinheiro, a
+     vírgula alinhada é o que deixa comparar de relance. */
+  grid-template-columns: auto 1fr auto auto;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  align-self: center;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name a {
+  color: inherit;
+}
+
+.tag {
+  margin-left: var(--space-1);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.percent {
+  /* Largura fixa para a coluna não dançar entre "8%" e "54%". */
+  min-width: 2.5rem;
+  text-align: right;
+}
+
+.note {
+  margin: var(--space-3) 0 0;
+  font-size: 0.8125rem;
+}

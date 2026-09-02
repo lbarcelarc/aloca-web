@@ -1,0 +1,58 @@
+<section class="strip" [class.is-loading]="loading()">
+  @if (error()) {
+    <p class="muted">Não foi possível somar o recorte.</p>
+  } @else if (data(); as data) {
+    <dl class="figures">
+      <div>
+        <dt class="ui-stamp">Receitas</dt>
+        <dd><app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" /></dd>
+        <dd class="counts muted ui-figure-inline">
+          {{ data.income.count.pending }} pend · {{ data.income.count.paid }} pag
+        </dd>
+      </div>
+      <div>
+        <dt class="ui-stamp">Despesas</dt>
+        <dd><app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" /></dd>
+        <dd class="counts muted ui-figure-inline">
+          {{ data.expense.count.pending }} pend · {{ data.expense.count.paid }} pag
+        </dd>
+      </div>
+      <div class="balance">
+        <dt class="ui-stamp">Saldo</dt>
+        <dd class="ui-figure is-closing">
+          <app-signed-value
+            [value]="data.balance.total"
+            positiveLabel="sobrando"
+            negativeLabel="faltando"
+          />
+        </dd>
+      </div>
+    </dl>
+
+    <p class="note muted">
+      @if (narrowed()) {
+        Só o que está no recorte abaixo.
+      } @else {
+        Conta o que está lançado no mês, pago ou não.
+      }
+      @if (hasPending() && narrowed()) {
+        Pago e pendente, os dois.
+      }
+      @if (hasCanceled()) {
+        Cancelados ficam de fora.
+      }
+      @if (transfers(); as moved) {
+        Fora do resultado: {{ moved.count.pending + moved.count.paid }}
+        {{ moved.count.pending + moved.count.paid === 1 ? 'transferência' : 'transferências' }}
+        somando <span class="ui-figure-inline">{{ moved.total | money }}</span>.
+      }
+      <!-- SEM ESTA FRASE OS CARDS MENTIRIAM. Com um chip ligado, a lista
+           abaixo está mais recortada do que os números aqui em cima, e nada
+           na tela diria isso. -->
+      @if (chipIgnored()) {
+        <strong>O filtro selecionado não entra nestes totais</strong> — eles são do mês, da conta e
+        da categoria escolhidos.
+      }
+    </p>
+  }
+</section>

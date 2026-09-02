@@ -21,6 +21,17 @@ import { toApiMonth } from '../../shared/format/month';
  * Sem cache em signal: a lista é sempre a de um mês específico e
  * muda a cada pagamento, edição ou exclusão — quem exibe é dono do estado.
  */
+/**
+ * Recorte do resumo. Espelha os filtros da lista de lançamentos, menos
+ * `status` e `type`, que a rota de resumo não aceita — ela já devolve a
+ * quebra por status e por tipo dentro do payload.
+ */
+export interface TransactionsSummaryFilters {
+  month?: string;
+  accountId?: number | null;
+  categoryId?: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TransactionsService {
   private readonly http = inject(HttpClient);
@@ -50,10 +61,21 @@ export class TransactionsService {
   /**
    * Totais do mês somados pelo banco. Existe para o front não precisar somar
    * dinheiro em JS — antes disso o dashboard só podia contar lançamentos.
+   *
+   * **Recebe um objeto, e não três posicionais.** `accountId` e `categoryId`
+   * são os dois `number | undefined`: posicionais, trocar um pelo outro
+   * compila, e o resumo sairia de um recorte que ninguém pediu — errado por
+   * pouco e em silêncio, que é o pior desfecho num número de dinheiro.
+   *
+   * Os filtros recortam o resumo INTEIRO, `byCategory` incluído. É o que
+   * permite os cards de Lançamentos espelharem a lista: total do mês inteiro
+   * acima de uma lista recortada era o defeito que eles existem para fechar.
    */
-  summary(month?: string): Observable<TransactionsSummary> {
+  summary(filters: TransactionsSummaryFilters = {}): Observable<TransactionsSummary> {
     let params = new HttpParams();
-    if (month) params = params.set('month', toApiMonth(month));
+    if (filters.month) params = params.set('month', toApiMonth(filters.month));
+    if (filters.accountId) params = params.set('accountId', filters.accountId);
+    if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
     return this.http.get<TransactionsSummary>(`${this.url}/summary`, { params });
   }
 

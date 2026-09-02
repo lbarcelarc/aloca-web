@@ -28,6 +28,7 @@ import {
 import { describeTransactionError } from '../utils/transaction-errors';
 import { TransferFormComponent } from '../transfers/transfer-form.component';
 import { TransactionFormComponent, TransactionFormMode } from './transaction-form.component';
+import { SummaryStripComponent } from './summary-strip.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
@@ -62,6 +63,7 @@ interface Confirmation {
     ModalComponent,
     MoneyPipe,
     TransactionFormComponent,
+    SummaryStripComponent,
     CardComponent,
     EmptyStateComponent,
     ButtonDirective,

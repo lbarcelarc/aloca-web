@@ -152,7 +152,7 @@ export class DashboardStore {
 
   loadMonthSummary(): void {
     this.monthSummary.set({ loading: true, error: false, data: null });
-    this.transactions.summary(this.month).subscribe({
+    this.transactions.summary({ month: this.month }).subscribe({
       next: (data) => {
         this.monthSummary.set({ loading: false, error: false, data });
         if (isEmptySummary(data)) this.loadAllTimeSummary();

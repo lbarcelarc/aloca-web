@@ -1,0 +1,81 @@
+<app-card [title]="heading()" icon="list-dashes" iconTone="amber">
+  <a card-actions routerLink="/lancamentos" [queryParams]="{ month: store.month }">Ver detalhe</a>
+
+  @if (state().loading) {
+    <p class="muted">Somando por categoria…</p>
+  } @else if (state().error) {
+    <p class="muted">
+      Não foi possível carregar o gasto por categoria.
+      <button type="button" appButton="ghost" size="sm" (click)="store.loadMonthSummary()">
+        Tentar de novo
+      </button>
+    </p>
+  } @else if (empty()) {
+    <p class="muted">Nenhuma despesa em {{ label() }}.</p>
+  } @else if (!closes()) {
+    <!-- A API DIZ QUE AS PARTES NÃO FECHAM COM O TOTAL, e por isso não há
+         barra aqui. Desenhá-la seria afirmar uma proporção sobre um todo que
+         não é o todo — e a pessoa não teria como desconfiar, porque uma barra
+         empilhada parece exata por construção. O total sozinho continua
+         verdadeiro, então ele fica. -->
+    <p class="total ui-figure">{{ total() | money }}</p>
+    <p class="note muted">
+      A soma por categoria não fechou com o total do mês, então a divisão não é
+      exibida. O total acima continua valendo.
+    </p>
+  } @else {
+    <p class="total ui-figure">{{ total() | money }}</p>
+
+    <!-- A barra é DECORATIVA para quem usa leitor de tela: a mesma informação
+         está na lista logo abaixo, em texto, e um `role="img"` com rótulo
+         longo só faria repetir o que já vem a seguir. -->
+    <div class="bar" aria-hidden="true">
+      @for (slice of slices(); track slice.key) {
+        <span
+          class="segment"
+          [style.width.%]="slice.width"
+          [style.background]="slice.color"
+          [class.is-archived]="slice.archived"
+        ></span>
+      }
+    </div>
+
+    <ul class="legend">
+      @for (slice of legend(); track slice.key) {
+        <li>
+          <span class="dot" [style.background]="slice.color" aria-hidden="true"></span>
+          <span class="name">
+            @if (slice.categoryId !== null) {
+              <a routerLink="/lancamentos" [queryParams]="{ month: store.month, categoryId: slice.categoryId }">{{ slice.name }}</a>
+            } @else {
+              {{ slice.name }}
+            }
+            @if (slice.archived) {
+              <span class="tag">arquivada</span>
+            }
+            @if (slice.orphaned) {
+              <span class="tag">categoria excluída</span>
+            }
+          </span>
+          <span class="value ui-figure-inline">{{ slice.total | money }}</span>
+          <span class="percent muted ui-figure-inline">{{ slice.percent }}%</span>
+        </li>
+      }
+    </ul>
+
+    <p class="note muted">
+      <!-- A RESSALVA VEM DA API E É RENDERIZADA COMO VEIO. Ela não é texto
+           decorativo: diz que a decomposição é só de despesa, e que um estorno
+           lançado como receita não reduz a categoria em que a compra entrou —
+           informação que a tela não teria como saber sozinha. -->
+      {{ caveat() }}
+      @if (hasArchived()) {
+        Categoria arquivada continua aqui: arquivar impede lançamento novo, não apaga o mês
+        passado.
+      }
+      @if (hasOrphan()) {
+        A categoria excluída aparece pelo nome que estava gravado no lançamento.
+      }
+    </p>
+  }
+</app-card>

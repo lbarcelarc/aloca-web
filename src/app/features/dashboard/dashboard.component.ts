@@ -3,6 +3,7 @@ import { ColdStartNoticeComponent } from '../../shared/components/cold-start-not
 import { AttentionBlockComponent } from './blocks/attention-block.component';
 import { BalanceBlockComponent } from './blocks/balance-block.component';
 import { InvoiceBlockComponent } from './blocks/invoice-block.component';
+import { SpendingBlockComponent } from './blocks/spending-block.component';
 import { MonthBlockComponent } from './blocks/month-block.component';
 import { StartBlockComponent } from './blocks/start-block.component';
 import { DashboardStore } from './dashboard.store';
@@ -36,6 +37,7 @@ import { DashboardStore } from './dashboard.store';
     ColdStartNoticeComponent,
     BalanceBlockComponent,
     MonthBlockComponent,
+    SpendingBlockComponent,
     StartBlockComponent,
     AttentionBlockComponent,
     InvoiceBlockComponent,

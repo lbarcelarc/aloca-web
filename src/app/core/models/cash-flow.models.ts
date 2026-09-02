@@ -269,6 +269,59 @@ export interface TransactionsSummary {
    * conjunto de contas — só mudou de lugar.
    */
   transfers: TransactionsSummaryTotals;
+  /** Ver `TransactionsSummaryByCategory`. Sempre presente. */
+  byCategory: TransactionsSummaryByCategory;
+}
+
+/**
+ * Uma fatia do gasto do mês.
+ *
+ * **A identidade é `key`, NUNCA `categoryId`.** O id vem nulo em toda fatia
+ * cuja categoria não existe mais, e pode haver mais de uma delas na mesma
+ * resposta — usar o id como chave de `@for` colapsaria duas fatias diferentes
+ * numa só, que é justamente o que a API se deu ao trabalho de não fazer.
+ */
+export interface TransactionsSummaryCategorySlice {
+  /** `cat:<id>` para categoria viva, `orphan:<nome>` para a que não existe mais. */
+  key: string;
+  categoryId: number | null;
+  name: string;
+  color: string | null;
+  icon: string | null;
+  /**
+   * Categoria arquivada. Ela ENTRA no gasto do mês: arquivar impede lançamento
+   * novo e não apaga o passado. A tela pode marcá-la, nunca escondê-la — sem
+   * ela a barra deixa de somar o total.
+   */
+  archived: boolean;
+  /** A categoria foi excluída e `name` é o nome congelado no lançamento. */
+  orphaned: boolean;
+  totals: TransactionsSummaryTotals;
+}
+
+/**
+ * Decomposição de `expense` por categoria, com a conferência de que as partes
+ * fecham com o total.
+ *
+ * **`closes` não é decoração, e a tela precisa respeitá-lo.** `sum` e
+ * `expenseTotal` saem de duas agregações independentes no banco; `false`
+ * significa defeito de servidor, e desenhar a barra empilhada nesse estado
+ * seria afirmar uma proporção que não existe.
+ *
+ * A lista NÃO é truncada pela API. Agrupar as menores numa fatia "Outras" é
+ * decisão de TELA, e só vale enquanto o valor agrupado continuar somado —
+ * esconder cauda é o mesmo defeito que o top-N no servidor teria.
+ */
+export interface TransactionsSummaryByCategory {
+  /** Ordenadas por `totals.total` decrescente, desempate por nome. */
+  categories: TransactionsSummaryCategorySlice[];
+  sum: string;
+  expenseTotal: string;
+  difference: string;
+  closes: boolean;
+  answers: string;
+  /** Ressalvas que viajam com o dado — renderizar como vieram. */
+  doesNotAnswer: string;
 }
 
 export interface TransactionFilters {

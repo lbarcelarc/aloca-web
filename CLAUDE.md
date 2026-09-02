@@ -186,10 +186,11 @@ o leitor de tela soletrar "ME" antes de cada descrição.
 
 **O QUE FICOU FORA, e por quê:**
 
-- **Os três cards Entrou/Saiu/Sobrando** — `GET /transactions/summary` aceita
-  só `month`, e a tela oferece recorte por conta e por categoria. O total do
-  mês inteiro acima de uma lista recortada é o número de cima mentindo. Já
-  estava registrado em "Pendências de backend"; segue valendo.
+- ~~**Os três cards Entrou/Saiu/Sobrando**~~ — **FEITO em 02/09/2026.** A API
+  passou a aceitar `accountId` e `categoryId` no resumo, e com isso os cards
+  puderam nascer espelhando a lista. Ver "Os três cards de Lançamentos" logo
+  abaixo, inclusive os dois chips que a rota não expressa e que a tela declara
+  em vez de fingir.
 - **O agrupamento por dia** — depende do recorte por data de COMPRA, que a API
   não tem. Uma compra em 24x gera 24 competências com o mesmo `paidAt`.
 - ⚠️ **A tabela NÃO virou lista de duas alturas por inteiro.** A sigla entrou e
@@ -197,6 +198,103 @@ o leitor de tela soletrar "ME" antes de cada descrição.
   selo de transferência, o de investimento com link para a operação e o ponto
   de cor, e dobrá-la numa linha de meta junto com o resto exigiria refazer essa
   lógica. **Declarado, não feito.**
+
+### Os três cards de Lançamentos (02/09/2026)
+
+`SummaryStripComponent`, acima da régua de chips. Ele chama
+`GET /transactions/summary` com os MESMOS `month`, `accountId` e `categoryId`
+que a lista está usando — é a razão inteira de existir, e o motivo de ter
+esperado a API.
+
+⚠️ **DOIS DOS CINCO CHIPS A ROTA NÃO EXPRESSA, e a tela DIZ isso.** O resumo
+aceita mês, conta e categoria; não aceita `type`, `status`, nem "qualquer
+cartão" (que é filtro de cliente, porque a rota recorta UMA conta). Com um
+desses chips ligado, os números continuam sendo do mês/conta/categoria e o
+rodapé do card afirma, em negrito, que o filtro selecionado não entra neles.
+
+**Somar as linhas da lista no cliente estava fora de questão** — é exatamente o
+que o endpoint de resumo existe para evitar, e é regra do projeto.
+
+**A POSIÇÃO É ARGUMENTO, não estética:** os cards ficam ACIMA dos chips e
+ABAIXO do seletor de mês e de conta. A tela desenha a própria fronteira — o que
+está acima dos cards vale para eles, o que está abaixo não. A frase do rodapé
+existe para quem não lê layout.
+
+**No erro, o número some.** Manter o valor antigo deixaria na tela o total do
+recorte anterior sob os filtros novos, que parece atual e não é. Durante o
+recarregamento ele fica esmaecido, sem piscar para vazio.
+
+## "Para onde foi" — o gasto do mês por categoria (02/09/2026)
+
+`SpendingBlockComponent`, na coluna esquerda da Início, abaixo do saldo e da
+fatura. Ele fecha a coluna que o comentário do `dashboard.component.html`
+registrava como deformada — 271px contra 753px — justamente porque este bloco
+não existia.
+
+**A leitura da coluna vira "tenho / devo / gastei".** Saldo e fatura são
+dinheiro PARADO; este é dinheiro que JÁ FOI.
+
+**ZERO CHAMADA NOVA.** `byCategory` viaja dentro do resumo do mês que o bloco
+vizinho já carrega. É o que torna o card barato o bastante para ficar sempre
+visível em vez de atrás de um clique — e o teste que prova isso é um
+`http.verify()` depois de renderizar.
+
+### ⚠️ A barra usa TODAS as fatias; a legenda só nomeia as maiores
+
+O agrupamento "Outras N" é de LEGENDA. Os segmentos da cauda continuam
+desenhados um a um, com as cores deles, e o valor delas continua somado na
+linha agrupada. Esconder a cauda seria a tela recriando o top-N que a API se
+recusou a fazer, e a barra deixaria de somar o total sem nada denunciando.
+
+**Isso nasceu de um bug, e o bug é instrutivo.** Na primeira versão a fatia
+agrupada era devolvida na MESMA lista das individuais, e o template desenhava a
+lista inteira: a cauda entrava na barra duas vezes e a largura passava de 100%.
+Um teste de largura pegou; no olho, com uma cauda pequena, teria passado.
+Barra e legenda respondem coisas diferentes — proporção e leitura — e por isso
+são dois `computed`, não um.
+
+### ⚠️ `closes` manda: sem ele, sem barra
+
+Quando a API diz que as partes não fecham com o total, o card mostra o total e
+NÃO desenha a barra. Uma proporção sobre um todo que não é o todo é número
+mentindo com aparência de rigor, e barra empilhada parece exata por construção
+— quem olha não teria como desconfiar.
+
+O teste da regra mira o TEMPLATE, e a distinção custou uma medição: há guarda
+nos dois lados (no `computed` e no `@else if`), e mutar só o `computed` NÃO
+derruba teste nenhum, porque o template já barra. Guarda dupla é defensável;
+teste que mira a redundante e não o que decide, não.
+
+### As três formas de categoria na tela
+
+- **Arquivada**: aparece, com selo, e com a cor dela. Some da barra e o total
+  deixa de fechar.
+- **Excluída** (`orphaned`): nome congelado, sem link — um link para
+  `categoryId=null` devolveria a lista inteira dizendo que é daquela categoria.
+  Cor neutra, porque inventar uma a faria parecer categoria comum.
+- **Só com lançamento cancelado**: total zero, não vira segmento. Não é
+  "esconder": não há o que esconder de um zero, e um segmento de 0% seria
+  invisível com o total contando com ele.
+
+### `sumCents` — e o teste que quase teve nome de garantia
+
+A soma da fatia "Outras N" é a única aritmética de dinheiro do front, e é feita
+em CENTAVOS INTEIROS.
+
+⚠️ **A justificativa NÃO é "senão o float erra".** Medido em 02/09/2026:
+`reduce` com `Number` e `toFixed(2)` dá o MESMO resultado em 2,8 milhões de
+casos aleatórios em magnitude de app — zero contraexemplo, porque o `toFixed`
+absorve um erro que só passa de meio centavo em escalas que este app não
+alcança. O que sustenta a versão inteira é a regra do projeto (dinheiro não
+passa por `number` do JS) e não depender de o arredondamento final salvar a
+conta.
+
+**O teste foi reescrito por causa disso.** A primeira versão se chamava "sem
+erro de ponto flutuante" e a implementação com float PASSAVA nela — a forma de
+teste vazio que o CLAUDE.md da API cataloga cinco vezes, a perigosa, a que tem
+nome de garantia e faz quem lê parar de verificar. Agora ele afirma o contrato:
+aritmética exata de centavos, sinal, escala de saída, e que o resultado volta a
+ser entrada válida.
 
 ## Cartão de crédito
 
@@ -2504,16 +2602,18 @@ dashboard consome.
   O app hoje consegue ser CLARO sobre isso (ver "Dois regimes na mesma lista"),
   mas não consegue dar o número.
 
-  ⚠️ **E ISSO TAMBÉM BLOQUEIA O RESUMO DO MÊS DENTRO DE LANÇAMENTOS.**
-  `GET /transactions/summary` aceita **só `month`** — não aceita `accountId`
-  nem `categoryId`, que são os dois recortes que a tela oferece. Um bloco
-  "Entrou / Saiu / Sobrando" no topo mostraria o total do mês INTEIRO acima de
-  uma lista recortada por conta ou categoria: dois números que não se explicam,
-  e o de cima é o que mente. Por isso o protótipo tem os três cards e a tela
-  não. Quando o agregado aceitar os mesmos filtros da listagem, ele passa a
-  caber — e a hierarquia já está decidida, porque o bloco do mês da Início
-  resolve os três: "Sobrando" leva `ui-figure is-closing` e os outros dois não.
-  Três pesos iguais, como no protótipo, seria três teses e nenhuma.
+  ✅ **A METADE DO RESUMO FOI DESBLOQUEADA EM 02/09/2026.**
+  `GET /transactions/summary` passou a aceitar `accountId` e `categoryId`, e os
+  três cards existem — ver "Os três cards de Lançamentos". A hierarquia é a que
+  já estava decidida: "Sobrando" leva `ui-figure is-closing` e os outros dois
+  não; três pesos iguais seria três teses e nenhuma.
+
+  **O que continua bloqueado é o recorte por data da COMPRA, e só ele.** O
+  resumo segue sendo por competência, então para quem usa cartão "quanto saiu
+  este mês" continua sem resposta — os cards são honestos sobre o mês de
+  competência, não sobre o mês da compra. Os dois chips que a rota não expressa
+  (`type`/`status` e "qualquer cartão") são limitação menor e declarada na
+  própria tela.
 
   ⚠️ **Não contornar com varredura de meses vizinhos.** É a saída que parece
   óbvia e falha em silêncio: uma compra em 24x gera 24 competências espalhadas
