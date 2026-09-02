@@ -178,6 +178,9 @@ listagem virar paginada, este filtro tem que ir para o servidor no mesmo dia.**
 O chip some quando não há cartão: filtro que nunca casa ensina a ignorar a
 régua.
 
+⚠️ **O MESMO DEFEITO DE `<select>` EXISTIA EM FATURAS**, no seletor de cartão, e foi
+corrigido junto em 02/09/2026 com a mesma técnica.
+
 ⚠️ **O SELETOR DE CONTA NÃO REFLETIA A URL, e era o mesmo defeito mudo do
 parâmetro acima — outra causa.** Com `?accountId=3` o controle mostrava "Todas
 as contas" enquanto a lista e a frase abaixo dela estavam certas: só ele
@@ -450,6 +453,75 @@ descartado em silêncio.
 (`GET /accounts/summary`) separa `totalBalance` (só caixa) de
 `creditCardDebt`, e a tela **não soma os dois**: uma coisa é o que se tem,
 outra é o que se deve.
+
+### Limite do cartão (02/09/2026)
+
+Campo **opcional** no cadastro do cartão e uma barra de uso na Início e em Faturas.
+`LimitBarComponent` é um componente só para as duas telas — o mesmo número com as mesmas
+ressalvas, e duas implementações divergiriam na primeira mudança de texto.
+
+⚠️ **O NÚMERO DA BARRA NÃO É `creditCardDebt`.** O consolidado aplica um corte pela data em
+que o cartão entrou no app; a barra usa `limit.committed`, que é a soma das faturas. Medido
+na API: um cartão cadastrado hoje com compras anteriores dava dívida R$ 0,00 e R$ 1.800 em
+faturas abertas. **A tela não pode trocar um pelo outro.**
+
+**E os dois convivem no mesmo card da Início**, o que exigiu uma linha a mais: com a barra
+marcando R$ 2.500,00 logo abaixo de "Dívida total R$ 1.700,00", nada explicava a diferença.
+A frase só aparece quando há compra desconsiderada — sem ela os dois números são iguais e
+não haveria o que explicar. Usa o MESMO `soleCardDisregarded` que o caso `-1` já usava.
+
+**Passar de 100% é ESTADO NORMAL, e a barra trava.** Rotativo, limite que o emissor subiu,
+cadastro velho — as três causas dão o mesmo número e nem o app nem a tela distinguem. A
+largura vem travada da API; a porcentagem crua sai no texto (125% no caso medido) e o tom é
+**âmbar de atenção, nunca vermelho de erro**: pintar de erro afirmaria a leitura mais dura
+como se fosse a única. Há um terceiro tom, `tight`, a partir de 80% — quando o limite
+aperta, o número que importa é o que SOBRA, e a barra é o único aviso antes do estouro.
+
+**Sem limite cadastrado a barra NÃO é desenhada** — nem vazia, nem em zero: as duas leriam
+como afirmação ("folgado", "esgotado") sobre um número que não existe. O componente **não
+aceita `null`** de propósito, para não convidar a renderizar o nada; quem decide é o `@if`
+da tela. Em Faturas entra no lugar uma OFERTA que diz o ganho e não pede nada; na Início não
+entra coisa alguma, porque uma tarefa administrativa não ocupa o lugar de um número na tela
+mais nobre.
+
+**Na Início a barra só aparece com UM cartão.** Com dois, um "limite total" somaria
+denominadores diferentes — e se um deles não tiver limite, o denominador é falso com o
+numerador contando os dois. Faturas mostra a barra de cada cartão separada.
+
+`dense` esconde só a RESSALVA longa (o texto do piso), nunca os números.
+
+### ⚠️ Três defeitos pré-existentes achados no caminho, dois deles não corrigidos
+
+O limite passa por cima do campo "Dívida inicial" do cartão, e foi ao medir o round trip
+dele que estes apareceram. **Nenhum foi introduzido nesta rodada.**
+
+1. **CORRIGIDO — a dívida inicial do cartão ia com o sinal trocado.** O campo se chama
+   "Dívida inicial" e a API guarda `initialBalance`, que é um SALDO: dever R$ 2.000 é saldo
+   −2.000. O formulário mandava `+2000`, que a API lê como CRÉDITO A FAVOR. Medido contra a
+   API: cartão com dívida inicial 2.000 e uma compra de 500 devolvia
+   `creditCardDebt: -1500,00`, quando a verdade é que se deve 2.500. A conversão agora mora
+   numa fronteira só (`toApiBalance`/`toFormBalance`), com as duas direções juntas — em
+   funções separadas, a próxima edição mexeria numa e esqueceria a outra.
+2. **CORRIGIDO — `toApiDecimal` corrompia milhar redondo por um fator de mil.**
+   `toDisplayDecimal("2000.00")` dá `"2.000"`, e sem regra de milhar essa string voltava para
+   a API como DUAS unidades: abrir a edição de uma conta de R$ 2.000,00 e salvar sem tocar no
+   campo gravava R$ 2,00. Com "1.000.000" era pior — nem decimal válido. **A regra não é
+   nova**: é exatamente a exceção que `maskDecimalBR` já documentava e aplicava; faltava só
+   na ponta de ESCRITA, e por isso o defeito só aparecia ao salvar. Há teste de ida e volta
+   sobre escala de dinheiro, e o mutante que remove a regra derruba cinco testes.
+3. **NÃO CORRIGIDOS, caracterizados em teste — a máscara descarta o sinal e erra abaixo do
+   centavo.** `maskDecimalBR` reduz a parte inteira a dígitos, e o menos não é dígito:
+   `toDisplayDecimal("-80.00")` dá `"80"`. Consequência real: abrir a edição de uma conta
+   corrente em cheque especial de −R$ 80,00 mostra "80", e salvar grava +80 — a conta salta
+   160 reais em silêncio. E abaixo de um centavo `decimalDot` só reconhece uma ou duas casas,
+   então `"0.0035"` vira `"00.035"`, dez vezes o valor (atinge quantidade de CRIPTO, escala
+   8). Os dois exigem dar ao `maskDecimalBR` um conceito de sinal e de escala, e ele roda a
+   cada tecla em TODO campo de valor do app — raio próprio, decisão própria. Ficaram testes
+   de CARACTERIZAÇÃO que afirmam o comportamento errado, para que a correção futura os
+   derrube em vez de passar despercebida.
+
+**O cartão não é atingido pelo (3)**: ali o campo é "Dívida inicial" e o positivo na tela é o
+significado certo, por causa da inversão do item (1).
 
 **Pagar fatura não tem rota nova**: é a transferência de sempre, com
 `toAccountId` = cartão e `competenceDate` = mês da fatura. Esse vínculo é

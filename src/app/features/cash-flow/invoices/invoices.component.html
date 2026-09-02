@@ -3,9 +3,15 @@
   @if (accounts.cards().length > 1) {
     <label class="card-picker">
       <span class="ui-stamp">Cartão</span>
-      <select [value]="cardId()" (change)="pickCard($any($event.target).value)">
+      <!-- A seleção é declarada na OPÇÃO, não em `[value]` no `<select>`:
+           o binding do elemento roda antes de o `@for` criar as opções, e o
+           controle ficava no primeiro cartão com outro selecionado na URL.
+           Mesmo defeito que o seletor de conta de Lançamentos tinha. -->
+      <select (change)="pickCard($any($event.target).value)">
         @for (option of accounts.cards(); track option.id) {
-          <option [value]="option.id">{{ option.name }}</option>
+          <option [value]="option.id" [selected]="option.id === cardId()">
+            {{ option.name }}
+          </option>
         }
       </select>
     </label>
@@ -99,6 +105,22 @@
                 >, quando o cartão entrou aqui —
                 <strong>{{ debt(current.disregardedBeforeInitialDate.net) | money }}</strong> no
                 total. As faturas ao lado contam todas.
+              </p>
+            }
+
+            <!-- A BARRA FICA COLADA NA DÍVIDA, que é o número que ela mede —
+                 e não na fatura, que é só a parcela do mês. Aqui ela vem
+                 COMPLETA (sem `dense`): a ressalva de que o número é um piso
+                 pertence à tela de quem foi olhar o cartão. -->
+            @if (current.limit; as limite) {
+              <app-limit-bar [usage]="limite" />
+            } @else {
+              <!-- OFERTA, não pendência. Cartão sem limite funciona inteiro; o
+                   que falta é só a barra. Por isso a frase diz o GANHO e não
+                   pede nada — nem asterisco, nem "complete seu cadastro". -->
+              <p class="muted offer">
+                Cadastre o limite deste cartão para ver quanto ainda cabe.
+                <a routerLink="/ajustes/contas">Cadastrar</a>
               </p>
             }
           </div>

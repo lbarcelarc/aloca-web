@@ -110,6 +110,24 @@ describe('AccountsComponent', () => {
     expect(query('#account-closing')).toBeNull();
   });
 
+  function preencherCiclo(fechamento: number, vencimento: number): void {
+    const f = query('#account-closing') as HTMLInputElement;
+    f.value = String(fechamento);
+    f.dispatchEvent(new Event('input'));
+    const v = query('#account-due') as HTMLInputElement;
+    v.value = String(vencimento);
+    v.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function salvar(): void {
+    (
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
+        (b) => (b.textContent ?? '').trim() === 'Salvar',
+      ) as HTMLButtonElement
+    ).click();
+  }
+
   it('manda closingDay e dueDay ao criar um cartão', () => {
     abrirFormulario();
     escolherTipo('CREDIT_CARD');
@@ -135,6 +153,59 @@ describe('AccountsComponent', () => {
     expect(body['closingDay']).toBe(25);
     expect(body['dueDay']).toBe(5);
     request.flush({ id: 1 });
+  });
+
+  /**
+   * ⚠️ O CAMPO DIZ "DÍVIDA" E A API GUARDA "SALDO" — o sinal tem que virar
+   * na fronteira, e não virava.
+   *
+   * O rótulo do formulário em cartão é **Dívida inicial**, com a dica
+   * "Quanto você já devia neste cartão". A API guarda `initialBalance`, que é
+   * um SALDO: em cartão, dever R$ 2.000 é saldo −2.000. O formulário mandava
+   * `+2000`, que a API lê como CRÉDITO A FAVOR de dois mil.
+   *
+   * Medido contra a API real em 02/09/2026: cartão com "dívida inicial" 2.000
+   * e uma compra de 500 devolvia `creditCardDebt: -1500,00` — dívida
+   * NEGATIVA, quando a verdade é que se deve 2.500. O sinal errado esconde
+   * dívida, e com a barra de limite em cima disso o cartão apareceria com
+   * folga que não tem.
+   */
+  it('cartão: a DÍVIDA inicial vira saldo NEGATIVO na API', () => {
+    abrirFormulario();
+    escolherTipo('CREDIT_CARD');
+    preencher('Cartão Itaú', '2.000,00');
+    preencherCiclo(25, 5);
+    salvar();
+
+    const request = http.expectOne(`${environment.apiUrl}/accounts`);
+    expect((request.request.body as Record<string, unknown>)['initialBalance']).toBe(
+      '-2000.00',
+    );
+    request.flush({ id: 1 });
+  });
+
+  it('cartão sem dívida inicial manda zero, não "-0"', () => {
+    abrirFormulario();
+    escolherTipo('CREDIT_CARD');
+    preencher('Cartão Itaú', '0,00');
+    preencherCiclo(25, 5);
+    salvar();
+
+    const request = http.expectOne(`${environment.apiUrl}/accounts`);
+    expect((request.request.body as Record<string, unknown>)['initialBalance']).toBe('0.00');
+    request.flush({ id: 1 });
+  });
+
+  it('TESTE PELO NEGATIVO: conta de caixa NÃO tem o sinal invertido', () => {
+    // Em conta corrente o campo é SALDO e negativo é cheque especial: virar
+    // o sinal aqui transformaria todo saldo positivo em dívida.
+    abrirFormulario();
+    preencher('Corrente', '100,00');
+    salvar();
+
+    const request = http.expectOne(`${environment.apiUrl}/accounts`);
+    expect((request.request.body as Record<string, unknown>)['initialBalance']).toBe('100.00');
+    request.flush({ id: 2 });
   });
 
   it('conta de caixa NÃO leva os dois dias — a API recusa nos dois sentidos', () => {
@@ -212,6 +283,53 @@ describe('AccountsComponent', () => {
       // Pelo negativo: o formato cru da API não pode aparecer no campo.
       expect(campo.value).not.toBe('1234.56');
       expect(campo.value).not.toContain('.56');
+    });
+
+    /**
+     * A IDA E A VOLTA SÃO O MESMO NÚMERO — é a garantia que separa "inverter
+     * o sinal" de "corromper o valor". Sem a volta, editar um cartão e salvar
+     * sem tocar no campo trocaria o sinal a cada gravação.
+     */
+    it('cartão: a dívida guardada como saldo negativo volta POSITIVA ao campo', () => {
+      const CARTAO_COM_DIVIDA = {
+        ...CONTA,
+        id: 9,
+        name: 'Cartão',
+        type: 'CREDIT_CARD',
+        closingDay: 25,
+        dueDay: 5,
+        initialBalance: '-2000.00',
+        currentBalance: '-2000.00',
+      };
+      TestBed.inject(AccountsService).list().subscribe();
+      http
+        .match((r) => r.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) => r.flush([CARTAO_COM_DIVIDA]));
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      [...element.querySelectorAll('button')]
+        .find((b) => (b.textContent ?? '').trim() === 'Editar')!
+        .click();
+      fixture.detectChanges();
+
+      const campo = element.querySelector<HTMLInputElement>('#account-balance')!;
+      // `toDisplayDecimal` corta zeros à direita: "2000.00" vira "2.000".
+      // O que importa é o SINAL, e o menos não pode aparecer no campo.
+      expect(campo.value).toBe('2.000');
+      expect(campo.value).not.toContain('-');
+
+      // E salvar sem tocar no campo devolve o MESMO saldo negativo.
+      salvar();
+      const request = http.expectOne(`${environment.apiUrl}/accounts/9`);
+      // "-2000", e não "-2000.00": a máscara corta zeros à direita e a API
+      // aceita as duas grafias. O que a asserção guarda é a GRANDEZA e o
+      // SINAL — antes da correção isto voltava "2.000", que a API leria
+      // como dois reais de crédito a favor.
+      const enviado = (request.request.body as Record<string, unknown>)[
+        'initialBalance'
+      ] as string;
+      expect(Number(enviado)).toBe(-2000);
+      request.flush({ id: 9 });
     });
   });
 

@@ -14,6 +14,23 @@ const DECIMAL = /^\d{1,3}(\.\d{3})*(,\d+)?$|^\d+([.,]\d+)?$/;
 export function toApiDecimal(raw: string): string {
   const value = raw.trim();
   if (value.includes(',')) return value.replace(/\./g, '').replace(',', '.');
+  // ⚠️ PONTO EM POSIÇÃO DE MILHAR, SEM VÍRGULA — o caso que corrompia
+  // dinheiro por um fator de mil.
+  //
+  // `toDisplayDecimal("2000.00")` devolve `"2.000"` (a máscara pt-BR corta os
+  // zeros e agrupa o milhar). Sem esta regra, essa string voltava intacta
+  // para a API, que a lê como DUAS unidades: abrir a edição de uma conta de
+  // R$ 2.000,00 e salvar sem tocar no campo gravava R$ 2,00. Com
+  // "1.000.000" era pior — a string nem é decimal válido.
+  //
+  // A regra não é nova: é exatamente a exceção que `maskDecimalBR` já
+  // documenta e aplica (`^\d{1,3}(\.\d{3})+$` é separador, não decimal).
+  // Ela faltava só aqui, que é a ponta de ESCRITA — e por isso o defeito só
+  // aparecia ao salvar.
+  //
+  // Não pega "1.5" nem "34.90": um ponto seguido de menos de três dígitos
+  // continua sendo decimal, como sempre foi.
+  if (/^\d{1,3}(\.\d{3})+$/.test(value)) return value.replace(/\./g, '');
   return value;
 }
 

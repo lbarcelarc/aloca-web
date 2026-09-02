@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.track {
+  height: 0.5rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-sunken, rgba(127, 127, 127, 0.18));
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent, #3b7dd8);
+  /* Menos que isto some, e uso pequeno tem que continuar visível: barra vazia
+     num cartão com R$ 30 gastos leria "não usei nada". */
+  min-width: 3px;
+}
+
+/*
+  TRÊS TONS, e o de estouro é ATENÇÃO, não erro. Passar do limite cadastrado é
+  compatível com rotativo, com limite novo do emissor e com cadastro velho — o
+  app não distingue os três, e pintar de vermelho afirmaria a leitura mais
+  dura como se fosse a única.
+*/
+.is-tight .fill {
+  background: var(--warning, #e07a1f);
+}
+
+.is-over .fill {
+  background: var(--warning-strong, var(--warning, #c2410c));
+}
+
+.figures {
+  margin: var(--space-2) 0 0;
+}
+
+.figures .used {
+  font-weight: 600;
+}
+
+.over {
+  color: var(--warning-text, var(--warning, #b45309));
+}
+
+.remaining {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8125rem;
+}

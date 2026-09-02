@@ -84,6 +84,14 @@ export class AccountsComponent {
      */
     closingDay: [1],
     dueDay: [1],
+    /**
+     * OPCIONAL, e opcional para sempre. Vazio significa "não cadastrado",
+     * que é estado legítimo: o cartão funciona inteiro sem limite, só não
+     * tem a barra de uso. Sem `Validators.required` de propósito — e o
+     * `decimalValidator` só reclama de texto que não é número, nunca da
+     * ausência.
+     */
+    creditLimit: ['', [decimalValidator]],
   });
 
   /**
@@ -147,6 +155,7 @@ export class AccountsComponent {
       initialDate: today(),
       closingDay: 1,
       dueDay: 1,
+      creditLimit: '',
     });
     this.form.controls.initialBalance.enable();
     this.form.controls.initialDate.enable();
@@ -162,7 +171,8 @@ export class AccountsComponent {
       // A API devolve escala fixa (`"1234.56"`), e o campo é pt-BR: sem esta
       // conversão o formulário abria com ponto — `0.00` numa tela em que todo
       // o resto é `R$ 0,00` — e só virava vírgula depois da primeira tecla.
-      initialBalance: toDisplayDecimal(account.initialBalance),
+      initialBalance: this.toFormBalance(account),
+      creditLimit: toDisplayDecimal(account.creditLimit ?? null),
       initialDate: account.initialDate,
       closingDay: account.closingDay ?? 1,
       dueDay: account.dueDay ?? 1,
@@ -214,6 +224,58 @@ export class AccountsComponent {
     this.editing.set(null);
   }
 
+  /**
+   * ⚠️ A FRONTEIRA DE SINAL DO CARTÃO.
+   *
+   * O campo se chama **Dívida inicial** e a API guarda `initialBalance`, que é
+   * um SALDO. Em cartão, dever R$ 2.000 é saldo −2.000 — o mesmo sinal que
+   * `currentBalance` já usa (dívida de cartão é saldo negativo, e é por isso
+   * que `creditCardDebt` sai negado do consolidado).
+   *
+   * Sem esta conversão o formulário mandava `+2000`, que a API lê como
+   * CRÉDITO A FAVOR de dois mil. Medido contra a API real em 02/09/2026: um
+   * cartão com "dívida inicial" 2.000 e uma compra de 500 devolvia
+   * `creditCardDebt: -1500,00` — dívida negativa, quando a verdade é que se
+   * deve 2.500.
+   *
+   * Em conta de caixa NÃO há inversão: ali o campo é saldo, e negativo é
+   * cheque especial. Inverter os dois transformaria todo saldo em dívida.
+   *
+   * As duas direções vivem juntas de propósito: separadas, a próxima edição
+   * do formulário mexeria numa e esqueceria a outra, e o valor daria uma
+   * volta trocando de sinal só na ida.
+   */
+  private toApiBalance(raw: string): string {
+    const api = toApiDecimal(raw);
+    if (!this.formIsCard()) return api;
+    // Zero não ganha sinal: "-0.00" é o mesmo número com grafia que a API
+    // aceitaria e que ninguém quer ver de volta no campo.
+    if (/^-?0(\.0+)?$/.test(api)) return api.replace('-', '');
+    return api.startsWith('-') ? api.slice(1) : `-${api}`;
+  }
+
+  /**
+   * O caminho de volta: saldo da API vira dívida no campo.
+   *
+   * ⚠️ **A inversão aqui é EXPLÍCITA de propósito, e hoje ela é redundante.**
+   * `maskDecimalBR` descarta o sinal de menos (a parte inteira é reduzida a
+   * dígitos), então `toDisplayDecimal("-2000.00")` já devolve "2.000" sozinho
+   * — o campo de um cartão apareceria positivo mesmo sem esta função.
+   *
+   * Depender disso seria correção por acidente: no dia em que a máscara
+   * aprender a exibir negativo — e ela precisa, porque hoje ela também
+   * corrompe cheque especial (ver a caracterização em
+   * `decimal-input.spec.ts`) —, o campo do cartão passaria a mostrar
+   * "-2.000" sob o rótulo "Dívida inicial" sem que ninguém tivesse mexido
+   * aqui. A conversão declara a intenção agora, para continuar certa depois.
+   */
+  private toFormBalance(account: Account): string {
+    const raw = account.initialBalance.trim();
+    if (account.type !== 'CREDIT_CARD') return toDisplayDecimal(raw);
+    if (/^-?0(\.0+)?$/.test(raw)) return toDisplayDecimal(raw.replace('-', ''));
+    return toDisplayDecimal(raw.startsWith('-') ? raw.slice(1) : `-${raw}`);
+  }
+
   protected save(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.saving()) return;
@@ -222,8 +284,19 @@ export class AccountsComponent {
     const target = this.editing();
     const opening = this.form.controls.initialBalance.enabled;
     // Cartão leva os dois dias; conta de caixa não pode levá-los.
+    // Cartão leva os dois dias e o limite; conta de caixa não pode levar
+    // nenhum dos três — a API recusa com 400 nos dois sentidos.
+    //
+    // O limite VAZIO vira `null` na edição e some do payload na criação, e a
+    // diferença é o contrato: na edição `null` é LIMPAR (a pessoa apagou o
+    // campo de propósito), e na criação não há nada a limpar.
+    const limiteVazio = value.creditLimit.trim() === '';
     const cardDays = this.formIsCard()
-      ? { closingDay: Number(value.closingDay), dueDay: Number(value.dueDay) }
+      ? {
+          closingDay: Number(value.closingDay),
+          dueDay: Number(value.dueDay),
+          creditLimit: limiteVazio ? null : toApiDecimal(value.creditLimit),
+        }
       : {};
 
     const request = target
@@ -233,7 +306,7 @@ export class AccountsComponent {
           ...cardDays,
           ...(opening
             ? {
-                initialBalance: toApiDecimal(value.initialBalance),
+                initialBalance: this.toApiBalance(value.initialBalance),
                 initialDate: value.initialDate,
               }
             : {}),
@@ -242,7 +315,7 @@ export class AccountsComponent {
           name: value.name,
           type: value.type,
           ...cardDays,
-          initialBalance: toApiDecimal(value.initialBalance),
+          initialBalance: this.toApiBalance(value.initialBalance),
           initialDate: value.initialDate,
         });
 

@@ -327,6 +327,25 @@
         </div>
       }
 
+      @if (formIsCard()) {
+        <div class="ui-field">
+          <label for="account-limit">Limite do cartão <span class="optional">(opcional)</span></label>
+          <input id="account-limit" type="text" appDecimalMask formControlName="creditLimit" />
+          <!-- O GANHO É DITO, e a ausência não é tratada como pendência: o
+               cartão funciona inteiro sem limite, só não mostra quanto ainda
+               cabe. Um asterisco ou um "obrigatório" aqui transformaria uma
+               oferta em cobrança. -->
+          <span class="hint">
+            Em branco, o cartão funciona igual — você só não vê quanto ainda cabe. O limite é
+            <strong>informativo</strong>: nada aqui recusa uma compra por causa dele.
+          </span>
+          @if (form.controls.creditLimit.touched && form.controls.creditLimit.errors) {
+            <app-field-errors [messages]="['Informe o limite, como 5.000,00.']" />
+          }
+          <app-field-errors [messages]="formError().fields['creditLimit'] ?? []" />
+        </div>
+      }
+
       <div class="ui-field">
         <label for="account-balance">{{ formIsCard() ? 'Dívida inicial' : 'Saldo inicial' }}</label>
         <input id="account-balance" type="text" appDecimalMask formControlName="initialBalance" />

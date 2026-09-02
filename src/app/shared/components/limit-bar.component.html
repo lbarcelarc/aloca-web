@@ -1,0 +1,37 @@
+<div class="limit" [class]="'is-' + tone()">
+  <!-- A BARRA É DECORATIVA para leitor de tela: a mesma informação está nos
+       números logo abaixo, em texto. Um `role="progressbar"` aqui anunciaria
+       "50 por cento" e a linha seguinte repetiria tudo. -->
+  <div class="track" aria-hidden="true">
+    <span class="fill" [style.width.%]="usage().usedPercent"></span>
+  </div>
+
+  <p class="figures">
+    <span class="used ui-figure-inline">{{ usage().committed | money }}</span>
+    de
+    <span class="ui-figure-inline">{{ usage().creditLimit | money }}</span>
+    @if (usage().overLimit) {
+      <!-- A PORCENTAGEM CRUA aparece só aqui: a barra travou em 100 e o
+           tamanho do estouro sumiria com ela. -->
+      <strong class="over">· {{ usage().usedPercentRaw }}% do limite</strong>
+    } @else {
+      <span class="muted">· {{ usage().usedPercent }}%</span>
+    }
+  </p>
+
+  <p class="remaining">
+    @if (usage().overLimit) {
+      Passou <span class="ui-figure-inline">{{ abs(usage().available) | money }}</span> do que
+      você cadastrou.
+    } @else {
+      Ainda cabem <span class="ui-figure-inline">{{ usage().available | money }}</span
+      >.
+    }
+  </p>
+
+  @if (!dense()) {
+    <!-- A ressalva vem da API e é renderizada como veio: ela diz que o número
+         é um PISO e, havendo estouro, oferece as três leituras. -->
+    <p class="note muted">{{ usage().doesNotAnswer }}</p>
+  }
+</div>

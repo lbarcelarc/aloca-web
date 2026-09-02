@@ -5,6 +5,7 @@ import {
   digitsBefore,
   maskDecimalBR,
   toApiDecimal,
+  toDisplayDecimal,
 } from './decimal-input';
 
 describe('entrada decimal do formulário de operação', () => {
@@ -109,5 +110,99 @@ describe('máscara pt-BR do campo de valor', () => {
     // três dígitos, então não é separador de milhar.
     expect(maskDecimalBR('1.5')).toBe('1,5');
     expect(maskDecimalBR('1234.56')).toBe('1.234,56');
+  });
+
+  /**
+   * ⚠️ A IDA E A VOLTA TÊM QUE DAR O MESMO NÚMERO.
+   *
+   * O defeito que este bloco fecha corrompia dinheiro por um fator de mil, e
+   * era mudo: `toDisplayDecimal("2000.00")` dá `"2.000"`, e sem a regra de
+   * milhar em `toApiDecimal` essa string voltava para a API como DUAS
+   * unidades. Bastava abrir a edição de uma conta de R$ 2.000,00 e salvar sem
+   * tocar no campo.
+   *
+   * A comparação é de NÚMERO, não de grafia: "100.00" volta como "100", que é
+   * o mesmo valor com outra escala e a API aceita — o que não pode mudar é a
+   * grandeza.
+   */
+  describe('ida e volta preserva a grandeza', () => {
+    const mesmoNumero = (a: string, b: string) =>
+      Number(a).toFixed(4) === Number(b).toFixed(4);
+
+    it.each([
+      '2000.00',
+      '1000000.00',
+      '1234.56',
+      '100.00',
+      '10.50',
+      '0.00',
+      '999.99',
+      '5000.00',
+    ])('%s sobrevive a toDisplayDecimal -> toApiDecimal', (api) => {
+      const volta = toApiDecimal(toDisplayDecimal(api));
+      expect(mesmoNumero(volta, api)).toBe(true);
+    });
+
+    it('o caso que corrompia: 2000 nunca mais vira 2', () => {
+      expect(toApiDecimal('2.000')).toBe('2000');
+      expect(toApiDecimal('1.000.000')).toBe('1000000');
+    });
+
+    /**
+     * ⚠️ DEFEITO PRÉ-EXISTENTE, CARACTERIZADO E NÃO CORRIGIDO AQUI.
+     *
+     * A ida e a volta acima cobrem ESCALA DE DINHEIRO (duas casas), que é a
+     * de toda conta, orçamento e transação. Abaixo de um centavo a máscara
+     * já quebra ANTES de `toApiDecimal` entrar em cena: `decimalDot` só
+     * reconhece uma ou duas casas depois do ponto, então "0.0035" não é
+     * tratado como decimal e os pontos são removidos — o resultado é
+     * "00.035", que é dez vezes o valor.
+     *
+     * Isso NÃO é do limite de cartão nem da correção de milhar: é a máscara,
+     * e atinge quantidade de CRIPTO (escala 8), não dinheiro. Corrigi-lo
+     * significa mexer em `decimalDot`, que roda a cada tecla em todos os
+     * campos de valor do app — mudança com raio próprio, que não cabe de
+     * carona aqui.
+     *
+     * Fica um teste de CARACTERIZAÇÃO: ele afirma o comportamento errado,
+     * para que a correção futura derrube este teste em vez de passar
+     * despercebida.
+     */
+    it('CARACTERIZAÇÃO: abaixo de um centavo a máscara ainda erra', () => {
+      expect(maskDecimalBR('0.0035')).toBe('00.035');
+      expect(toDisplayDecimal('0.0035')).toBe('00.035');
+    });
+
+    /**
+     * ⚠️ SEGUNDO DEFEITO PRÉ-EXISTENTE, também caracterizado e não corrigido.
+     *
+     * A máscara DESCARTA o sinal de menos: ela reduz a parte inteira a
+     * dígitos (`replace(/\D/g, '')`), e o menos não é dígito. Consequência
+     * real: abrir a edição de uma conta corrente em cheque especial de
+     * −R$ 80,00 mostra "80" no campo, e salvar sem tocar nele grava +80 —
+     * a conta salta 160 reais e nada acusa.
+     *
+     * Não atinge CARTÃO, onde o campo é "Dívida inicial" e o sinal é
+     * invertido na fronteira de propósito: lá o positivo na tela é o
+     * significado certo. Atinge conta de caixa, que é o único lugar onde o
+     * negativo precisa ser exibível.
+     *
+     * Corrigir é dar ao `maskDecimalBR` um conceito de sinal, e ele roda a
+     * cada tecla em todo campo de valor do app — raio próprio, decisão
+     * própria.
+     */
+    it('CARACTERIZAÇÃO: a máscara descarta o sinal negativo', () => {
+      expect(maskDecimalBR('-80')).toBe('80');
+      expect(toDisplayDecimal('-80.00')).toBe('80');
+      expect(toDisplayDecimal('-2000.00')).toBe('2.000');
+    });
+
+    it('TESTE PELO NEGATIVO: um ponto decimal continua decimal', () => {
+      // Menos de três dígitos depois do ponto é centavo, e mexer nisso
+      // erraria por um fator de dez no sentido contrário.
+      expect(toApiDecimal('1.5')).toBe('1.5');
+      expect(toApiDecimal('34.90')).toBe('34.90');
+      expect(toApiDecimal('0.0035')).toBe('0.0035');
+    });
   });
 });

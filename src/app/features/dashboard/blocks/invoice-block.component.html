@@ -73,6 +73,34 @@
           }
           <a routerLink="/lancamentos/faturas">Ver faturas</a>
         </p>
+
+        <!-- A BARRA FECHA O CARD, abaixo dos dois números que ela qualifica.
+             Só existe havendo UM cartão COM limite cadastrado: sem limite não
+             há barra, e a tela continua exatamente como era. `dense` esconde
+             a ressalva longa — na Início ela roubaria a altura do bloco, e o
+             lugar dela é a tela de Faturas. -->
+        @if (soleCardLimit(); as limite) {
+          <app-limit-bar [usage]="limite" [dense]="true" />
+          <!-- ⚠️ TERCEIRO NÚMERO NO MESMO CARD, e ele PRECISA se explicar.
+               A dívida acima aplica o corte pela data em que o cartão entrou
+               aqui; a barra não aplica, porque limite comprometido é o total
+               em aberto — o que foi comprado antes do cadastro continua
+               ocupando limite. Visto na tela: dívida R$ 1.700,00 e barra
+               marcando R$ 2.500,00, sem nada dizendo por quê.
+
+               A linha usa o MESMO dado que o caso `-1` acima já usava, e
+               aparece só quando os dois números de fato divergem — quando não
+               há compra desconsiderada, eles são iguais e a frase não teria o
+               que explicar. -->
+          @if (soleCardDisregarded(); as fora) {
+            <p class="note muted">
+              A barra conta também {{ fora.count }}
+              {{ fora.count === 1 ? 'compra anterior' : 'compras anteriores' }} a
+              {{ date(fora.initialDate) }}, que a dívida acima deixa de fora — limite ocupado é
+              limite ocupado, mesmo antes de o cartão entrar aqui.
+            </p>
+          }
+        }
       </div>
     </app-card>
   }

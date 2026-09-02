@@ -205,4 +205,84 @@ describe('InvoiceBlockComponent', () => {
    * produção em 25/08/2026: ~290px abaixo do número que explica, com dois
    * outros números no meio. Ligar as duas exigia rolar de volta.
    */
+
+  /**
+   * A BARRA DE LIMITE NA INÍCIO, e o terceiro número que ela trouxe.
+   */
+  describe('limite do cartão', () => {
+    const limite = (over: Record<string, unknown> = {}) => ({
+      creditLimit: '5000.00',
+      committed: '2500.00',
+      available: '2500.00',
+      usedPercent: 50,
+      usedPercentRaw: 50,
+      overLimit: false,
+      answers: 'Quanto do limite deste cartão já está comprometido.',
+      doesNotAnswer: 'O número é um PISO: conta só o que foi lançado aqui.',
+      ...over,
+    });
+
+    it('desenha a barra quando há UM cartão com limite', () => {
+      const text = render(
+        summary({ creditCardDebt: '1700.00' }),
+        [card({ currentBalance: '-1700.00', creditLimit: '5000.00', limit: limite() })],
+        [invoice()],
+      );
+      expect(text).toContain('R$ 2.500,00');
+      expect(text).toContain('Ainda cabem');
+    });
+
+    it('TESTE PELO NEGATIVO: sem limite cadastrado NÃO há barra', () => {
+      // Barra vazia leria "folgado" e barra em zero leria "esgotado".
+      const host = fixture.nativeElement as HTMLElement;
+      render(summary(), [card({ creditLimit: null, limit: null })], [invoice()]);
+      expect(host.querySelector('app-limit-bar')).toBeNull();
+    });
+
+    it('TESTE PELO NEGATIVO: com DOIS cartões não há barra', () => {
+      // Um "limite total" somaria denominadores de cartões diferentes — e um
+      // deles pode nem ter limite cadastrado.
+      const host = fixture.nativeElement as HTMLElement;
+      render(
+        summary({ creditCardCount: 2 }),
+        [
+          card({ limit: limite() }),
+          card({ id: 2, name: 'Itaú', limit: limite() }),
+        ],
+        [invoice(), invoice({ accountId: 2 })],
+      );
+      expect(host.querySelector('app-limit-bar')).toBeNull();
+    });
+
+    /**
+     * ⚠️ O TERCEIRO NÚMERO SE EXPLICA. A dívida acima aplica o corte pela
+     * data em que o cartão entrou aqui e a barra não aplica — limite ocupado
+     * é limite ocupado. Visto na tela rodando: dívida R$ 1.700,00 logo acima
+     * de uma barra marcando R$ 2.500,00, sem nada dizendo por quê.
+     */
+    it('explica por que a barra conta mais que a dívida logo acima', () => {
+      const text = render(
+        summary({ creditCardDebt: '1700.00' }),
+        [
+          card({
+            currentBalance: '-1700.00',
+            disregardedBeforeInitialDate: { count: 1, net: '-800.00' },
+            limit: limite(),
+          }),
+        ],
+        [invoice()],
+      );
+      expect(text).toContain('A barra conta também 1 compra anterior');
+    });
+
+    it('TESTE PELO NEGATIVO: sem compra desconsiderada, a frase NÃO aparece', () => {
+      // Os dois números são iguais aí, e não haveria o que explicar.
+      const text = render(
+        summary({ creditCardDebt: '2500.00' }),
+        [card({ currentBalance: '-2500.00', limit: limite() })],
+        [invoice()],
+      );
+      expect(text).not.toContain('A barra conta também');
+    });
+  });
 });

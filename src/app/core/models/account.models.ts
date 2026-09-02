@@ -72,6 +72,48 @@ export interface Account {
   currentBalance: string;
   disregardedBeforeInitialDate: DisregardedBeforeInitialDate;
   archivedAt: string | null;
+  /** Limite cadastrado do cartão. Null em conta de caixa e em cartão sem limite. */
+  creditLimit?: string | null;
+  /**
+   * O uso do limite, ou `null`.
+   *
+   * ⚠️ **`null` NÃO pode virar zero nem barra vazia na tela.** Zero leria
+   * "limite esgotado" e barra vazia leria "limite folgado" — duas mentiras em
+   * direções opostas. `null` significa "não há limite cadastrado", e a
+   * resposta certa é não desenhar barra nenhuma.
+   */
+  limit?: CardLimitUsage | null;
+}
+
+/**
+ * O uso do limite do cartão.
+ *
+ * ⚠️ **`committed` NÃO é `creditCardDebt`, e a tela não pode trocar um pelo
+ * outro.** O consolidado aplica um corte por data de saldo inicial que faz
+ * sentido em conta de caixa e não faz em cartão: medido na API em
+ * 02/09/2026, um cartão cadastrado hoje com compras anteriores aparecia com
+ * dívida R$ 0,00 e R$ 1.800 em faturas abertas. `committed` é a soma das
+ * faturas, que é o número que a barra precisa.
+ *
+ * ⚠️ **`usedPercent` já vem TRAVADO em 100** e é o único número desta
+ * interface que não é dinheiro — é largura de barra. A porcentagem real está
+ * em `usedPercentRaw`, e é ela que o texto usa quando há estouro.
+ */
+export interface CardLimitUsage {
+  creditLimit: string;
+  /** Quanto do limite está comprometido. É um PISO — ver `doesNotAnswer`. */
+  committed: string;
+  /** `creditLimit - committed`. Negativo quando estourou. */
+  available: string;
+  /** Largura da barra, 0 a 100, já travada. Geometria, não dinheiro. */
+  usedPercent: number;
+  /** A porcentagem sem trava, para o texto poder dizer o tamanho do estouro. */
+  usedPercentRaw: number;
+  /** Estado NORMAL, não erro: pode ser rotativo, limite novo ou cadastro velho. */
+  overLimit: boolean;
+  answers: string;
+  /** Renderizar como veio. */
+  doesNotAnswer: string;
 }
 
 /** `GET /accounts/summary` — soma apenas as contas ATIVAS. */
@@ -99,6 +141,8 @@ export interface CreateAccountPayload {
   /** Obrigatórios em CREDIT_CARD, recusados em conta de caixa. */
   closingDay?: number;
   dueDay?: number;
+  /** Opcional em CREDIT_CARD, recusado em conta de caixa. Precisa ser > 0. */
+  creditLimit?: string | null;
 }
 
 /**
@@ -114,6 +158,8 @@ export interface UpdateAccountPayload {
   initialDate?: string;
   closingDay?: number;
   dueDay?: number;
+  /** `null` é significativo: LIMPA o limite. Ausente é "não mexe". */
+  creditLimit?: string | null;
 }
 
 /**

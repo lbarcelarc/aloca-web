@@ -11,6 +11,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Account, CardInvoice } from '../../../core/models/account.models';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
+import { LimitBarComponent } from '../../../shared/components/limit-bar.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -65,6 +66,7 @@ import { ContainmentRuleComponent } from './containment-rule.component';
     RouterLink,
     ContainmentRuleComponent,
     IconTileComponent,
+    LimitBarComponent,
   ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',

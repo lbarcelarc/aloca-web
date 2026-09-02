@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
 import { AccountsService } from '../../../core/services/accounts.service';
+import { LimitBarComponent } from '../../../shared/components/limit-bar.component';
 import { CardInvoice } from '../../../core/models/account.models';
 import { currentInvoiceMonth } from '../../../shared/format/invoice-month';
 import { fullDate } from '../../../shared/format/month';
@@ -35,7 +36,7 @@ import { IconTileComponent } from '../../../shared/components/icon-tile.componen
 @Component({
   selector: 'app-invoice-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, RouterLink, CardComponent, IconTileComponent],
+  imports: [MoneyPipe, RouterLink, CardComponent, IconTileComponent, LimitBarComponent],
   templateUrl: './invoice-block.component.html',
   styleUrl: './invoice-block.component.scss',
 })
@@ -92,6 +93,23 @@ export class InvoiceBlockComponent {
     // inicial do cartão" é vocabulário de cadastro, e quem lê a Início nunca
     // viu esse campo.
     return { ...disregarded, initialDate: cards[0].initialDate };
+  });
+
+  /**
+   * A BARRA DE LIMITE, e ela só aparece com UM cartão.
+   *
+   * Com dois, um "limite total" somaria denominadores de cartões diferentes —
+   * e se um deles não tiver limite cadastrado, a soma seria um denominador
+   * falso, com o numerador contando os dois. A Início é a tela do número
+   * único; a de Faturas mostra a barra de cada cartão separada.
+   *
+   * `null` quando não é um cartão só, quando o cartão não tem limite
+   * cadastrado, ou quando a API é anterior a este campo — e `null` significa
+   * NÃO DESENHAR, nunca desenhar vazio.
+   */
+  protected readonly soleCardLimit = computed(() => {
+    const cards = this.accounts.cards();
+    return cards.length === 1 ? (cards[0].limit ?? null) : null;
   });
 
   protected readonly abs = (value: string) => absDecimalText(value);

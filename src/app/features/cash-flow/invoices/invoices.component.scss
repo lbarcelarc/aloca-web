@@ -201,3 +201,10 @@
 }
 
 /* O valor que vai ser lançado. Também não declarava nada. */
+
+/* A oferta de cadastrar o limite: mesma voz de nota, nunca de alerta. Ela não
+   pede nada — diz o que se ganha. */
+.offer {
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+}
