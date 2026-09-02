@@ -117,7 +117,7 @@
                   [class.active]="month() === item.slice(0, 7)"
                   (click)="loadInvoice(item.slice(0, 7))"
                 >
-                  {{ label(item) }}
+                  {{ labelCurto(item) }}
                 </button>
               }
               @if (olderCount() > 0) {

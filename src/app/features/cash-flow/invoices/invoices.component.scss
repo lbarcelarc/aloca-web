@@ -24,7 +24,19 @@
    colunas empilham e a leitura continua sendo fatura → dívida → compras. */
 @media (min-width: 60rem) {
   .invoice-grid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    /*
+     * 4fr/8fr, e não 5fr/7fr, porque a COLUNA DIREITA TEM UMA TABELA.
+     *
+     * O colapso de tabela em lista é `@container (max-width: 44rem)` — 704px,
+     * medido para tabela de seis a sete colunas. Com 5fr/7fr a direita ficava
+     * em ~570px e a tabela de compras colapsava em rótulos verticais mesmo
+     * num monitor largo, onde ela caberia inteira: cinco colunas, não sete.
+     *
+     * Baixar o limiar global resolveria aqui e quebraria lá, porque a regra
+     * não sabe quantas colunas a tabela tem. Dar largura à coluna resolve só
+     * onde o problema está.
+     */
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   }
 }
 

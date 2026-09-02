@@ -18,7 +18,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { fullDate, monthLabel } from '../../../shared/format/month';
+import { fullDate, monthLabel, shortMonthLabel } from '../../../shared/format/month';
 import {
   absDecimalText,
   compareDecimalText,
@@ -324,6 +324,8 @@ export class InvoicesComponent {
   }
 
   protected readonly label = (month: string) => monthLabel(month.slice(0, 7));
+  /** O rótulo curto da régua de pílulas — ver `shortMonthLabel`. */
+  protected readonly labelCurto = (month: string) => shortMonthLabel(month.slice(0, 7));
 
   protected showOlder(): void {
     this.shown.update((count) => count + this.PAGE);

@@ -17,7 +17,7 @@
   saltar, e "Conferindo…" não é informação — é a ausência dela, com moldura.
 -->
 @if (items().length > 0 || partial()) {
-  <app-card title="Precisa da sua atenção">
+  <app-card title="Precisa da sua atenção" icon="warning-circle" iconTone="alert">
     @if (items().length > 0) {
       <ul>
         @for (item of items(); track item.key) {

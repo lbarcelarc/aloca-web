@@ -44,6 +44,26 @@ export function shiftMonth(month: string, delta: number): string {
 }
 
 /** Rótulo humano: `2026-08` → "agosto de 2026". */
+/**
+ * "Set 26" — o rótulo CURTO, para régua de pílulas.
+ *
+ * `monthLabel` devolve "Setembro de 2026", que numa pílula quebra em duas
+ * linhas: medido em 02/09/2026, a faixa de meses de Faturas ocupava duas
+ * fileiras onde o redesign usa uma. Ele continua sendo o rótulo por extenso
+ * onde há espaço — em cabeçalho, em frase e no seletor de mês.
+ *
+ * ⚠️ O ano vai com DOIS dígitos, como no redesign ("Set 26"). Numa régua em
+ * que todos os itens são do mesmo par de anos, os dois primeiros dígitos não
+ * distinguem nada e custam a quebra de linha.
+ */
+export function shortMonthLabel(month: string): string {
+  const [year, position] = month.split('-').map(Number);
+  const mes = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(year, position - 1, 1)))
+    .replace('.', '');
+  return `${mes.charAt(0).toUpperCase()}${mes.slice(1)} ${String(year).slice(-2)}`;
+}
+
 export function monthLabel(month: string): string {
   const [year, position] = month.split('-').map(Number);
   const label = new Intl.DateTimeFormat('pt-BR', {

@@ -49,14 +49,32 @@
 
 .ui-card-header {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+  /*
+   * `center`, e não `baseline`: com o ladrilho no cabeçalho, alinhar pela
+   * linha de base do texto deixava o quadrado de 36px pendurado.
+   */
+  align-items: center;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
 
   h2 {
     margin: 0;
     font-size: var(--text-lg);
+  }
+
+  /*
+   * ⚠️ A AÇÃO VAI PARA A DIREITA POR `margin-left: auto`, e não por
+   * `justify-content: space-between` no pai.
+   *
+   * Com dois filhos (título e ação) o `space-between` funcionava. Com TRÊS —
+   * ladrilho, título e ação — ele distribui os três, e o título vai parar no
+   * meio do cabeçalho: medido em 02/09/2026, "Este mês" e "Precisa da sua
+   * atenção" saíram centralizados assim que o ladrilho entrou.
+   *
+   * `margin: auto` no último filho não depende de quantos filhos existem.
+   */
+  ::ng-deep [card-actions] {
+    margin-left: auto;
   }
 }
 

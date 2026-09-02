@@ -6,6 +6,9 @@
 >
   @if (title()) {
     <header class="ui-card-header">
+      @if (icon(); as nome) {
+        <app-icon-tile [name]="nome" [tone]="iconTone()" />
+      }
       <h2>{{ title() }}</h2>
       <ng-content select="[card-actions]" />
     </header>

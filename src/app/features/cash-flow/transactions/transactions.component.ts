@@ -182,16 +182,14 @@ export class TransactionsComponent {
      * Agora: pega a inicial das duas primeiras palavras que COMEÇAM com letra
      * de verdade. Uma palavra só devolve as duas primeiras letras dela.
      */
-    const palavras = (item.categoryNameSnapshot ?? '')
-      .split(/[\s·/-]+/)
-      .filter(
-        (palavra) =>
-          /^[\p{Alphabetic}]/u.test(palavra) &&
-          !/^[º°ª]/.test(palavra) &&
-          // Descarta conjunção e preposição de uma letra: "Impostos e taxas"
-          // dava "IE" e agora dá "IT"; "13º e férias" dava "EF" e dá "FE".
-          palavra.length > 1,
-      );
+    const palavras = (item.categoryNameSnapshot ?? '').split(/[\s·/-]+/).filter(
+      (palavra) =>
+        /^[\p{Alphabetic}]/u.test(palavra) &&
+        !/^[º°ª]/.test(palavra) &&
+        // Descarta conjunção e preposição de uma letra: "Impostos e taxas"
+        // dava "IE" e agora dá "IT"; "13º e férias" dava "EF" e dá "FE".
+        palavra.length > 1,
+    );
     if (palavras.length === 0) return '—';
     if (palavras.length === 1) return palavras[0].slice(0, 2).toUpperCase();
     return (palavras[0][0] + palavras[1][0]).toUpperCase();
