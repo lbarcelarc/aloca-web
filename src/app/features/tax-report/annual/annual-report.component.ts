@@ -19,6 +19,7 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { TaxService } from '../services/tax.service';
 import { hasValue } from '../utils/tax-notes';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { TermComponent } from '../../../shared/components/term.component';
@@ -90,6 +91,7 @@ const SITUACAO_LABEL: Record<SituacaoDoMes, string> = {
     CardComponent,
     DataTableDirective,
     SignedValueComponent,
+    IconTileComponent,
   ],
   templateUrl: './annual-report.component.html',
   styleUrl: './annual-report.component.scss',

@@ -108,3 +108,10 @@ tr.empty td {
   font-size: 0.8125rem;
   line-height: 1.5;
 }
+
+/* O ladrilho e o título da seção lêem como uma linha só. */
+h2.section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

@@ -8,6 +8,7 @@ import { MonthlyTaxReport, TaxAssessment } from '../../../core/models/tax.models
 import { MonthlyReportComponent } from './monthly-report.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
+import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
 
 function assessment(overrides: Partial<TaxAssessment> = {}): TaxAssessment {
   return {
@@ -62,6 +63,7 @@ describe('MonthlyReportComponent', () => {
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
+    assertIconesDecorativos(fixture.nativeElement as HTMLElement);
     return fixture.nativeElement as HTMLElement;
   }
 
@@ -217,5 +219,42 @@ describe('MonthlyReportComponent', () => {
     expect(content).toContain('Nenhuma venda de cripto neste mês');
     expect(content).toContain('Nenhum resgate neste mês');
     expect(content).toContain('Nada a pagar neste mês');
+  });
+
+  /**
+   * O MÊS MISTO — a mesma armadilha dos quatro rótulos, do outro lado.
+   *
+   * `lossCarriedToNextMonth` é POR APURAÇÃO, e um mês pode ter os três. Somar
+   * prometeria um abatimento que não existe: prejuízo de swing não abate lucro
+   * de cripto. O card mostra uma linha por eixo e nenhum total.
+   */
+  it('lista o prejuízo a compensar POR EIXO, e não soma os três', () => {
+    const element = render(
+      report({
+        stocks: {
+          swing: assessment({ grossResult: '-1000.00', lossCarriedToNextMonth: '1000.00' }),
+          day: assessment({ grossResult: '-200.00', lossCarriedToNextMonth: '200.00' }),
+        },
+        crypto: assessment({ grossResult: '-45.00', lossCarriedToNextMonth: '45.00' }),
+      }),
+    );
+
+    const linhas = Array.from(element.querySelectorAll('.prejuizos li')).map((li) =>
+      (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(linhas).toHaveLength(3);
+    expect(linhas[0]).toContain('Swing trade');
+    expect(linhas[1]).toContain('Day trade');
+    expect(linhas[2]).toContain('Cripto');
+
+    // O total que a soma daria — 1.245,00 — não pode existir na tela.
+    const texto = (element.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).not.toContain('1.245');
+  });
+
+  /** Sem prejuízo acumulado, o card não existe — não é card vazio. */
+  it('não desenha o card quando não há prejuízo a compensar', () => {
+    const element = render(report({ stocks: { swing: assessment(), day: null }, crypto: null }));
+    expect(element.querySelector('.prejuizos')).toBeNull();
   });
 });

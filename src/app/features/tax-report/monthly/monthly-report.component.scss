@@ -65,3 +65,48 @@ h2.section {
 td.strong {
   font-weight: 600;
 }
+
+/* O ladrilho e o carimbo lêem como uma linha só — mesmo arranjo de Faturas. */
+.tile-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+/*
+ * UMA LINHA POR EIXO, e nenhum total: ver `prejuizoAcumulado`. O valor vai
+ * para a direita porque é o que se compara entre as linhas.
+ */
+.prejuizos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* MEDIDO NA PRODUÇÃO: sem teto, num monitor de 1680px o rótulo ficava a
+     1.105px do valor dele. É o mesmo defeito que a lista de contas da Início
+     já resolveu — `space-between` é o certo numa largura razoável e vira o
+     defeito na largura grande —, e o teto é o mesmo 34rem de lá. */
+  max-width: 34rem;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* 112 caracteres por linha medidos, contra o teto tipográfico de ~75. `ch` é
+   a unidade do problema, porque o problema É contagem de caractere. */
+.prejuizos + .note {
+  max-width: 70ch;
+}
+
+.prejuizos li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* A última prosa acima do teto na varredura de 01/09/2026: 88 caracteres por
+   linha. As notas do ladrilho seguem o mesmo 70ch do resto da tela. */
+.tile-note {
+  max-width: 70ch;
+}

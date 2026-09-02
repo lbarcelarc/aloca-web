@@ -45,3 +45,20 @@ dd {
   font-size: 0.8125rem;
   line-height: 1.45;
 }
+
+/*
+ * OS MESMOS DOIS TETOS, e aqui eles são conserto de defeito PRÉ-EXISTENTE
+ * achado na passada com dado real de 01/09/2026.
+ *
+ * Medido num monitor de 1680px: as linhas do `<dl>` punham o rótulo a 664–745px
+ * do valor, e as notas corriam a 98–119 caracteres por linha. Nenhuma guarda
+ * pega isso — nem `card-guard`, nem `figure-guard`, nem as de `.scss` —, porque
+ * as três cobram token e superfície, e nenhuma mede LARGURA de linha.
+ */
+.assessment dl {
+  max-width: 34rem;
+}
+
+.assessment .note {
+  max-width: 70ch;
+}

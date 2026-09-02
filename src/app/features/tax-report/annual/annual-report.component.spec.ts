@@ -12,6 +12,7 @@ import {
 import { AnnualReportComponent, situacaoDoMes } from './annual-report.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
+import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
 
 /**
  * ⚠️ ESTE COMPONENTE NÃO TINHA SPEC NENHUM, e é por isso que ele desenhava o
@@ -100,6 +101,7 @@ describe('AnnualReportComponent', () => {
     expect(figurasSemIdioma(raiz)).toEqual([]);
     expect(figurasSobrescritas(raiz)).toEqual([]);
     expect(superficiesForaDoCartao(raiz)).toEqual([]);
+    assertIconesDecorativos(raiz);
     return raiz;
   }
 

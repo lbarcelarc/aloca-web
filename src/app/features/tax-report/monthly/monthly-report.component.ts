@@ -16,6 +16,7 @@ import { TaxService } from '../services/tax.service';
 import { hasValue } from '../utils/tax-notes';
 import { AssessmentBlockComponent } from './assessment-block.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { TermComponent } from '../../../shared/components/term.component';
@@ -31,6 +32,7 @@ import { TermComponent } from '../../../shared/components/term.component';
     CardComponent,
     BadgeDirective,
     DataTableDirective,
+    IconTileComponent,
   ],
   templateUrl: './monthly-report.component.html',
   styleUrl: './monthly-report.component.scss',
@@ -50,6 +52,34 @@ export class MonthlyReportComponent {
   protected readonly loadError = signal('');
 
   protected readonly due = computed(() => hasValue(this.report()?.totalTaxDueViaDarf));
+  /**
+   * O PREJUÍZO A COMPENSAR, POR EIXO — e a soma é RECUSADA.
+   *
+   * O protótipo desenha um card só, com um número só. Mas
+   * `lossCarriedToNextMonth` é campo de `TaxAssessment`, ou seja **por
+   * apuração**: swing, day trade e cripto têm cada um o seu, e eles NÃO se
+   * compensam entre si — é exatamente por isso que a apuração os mantém
+   * separados. `MonthlyTaxReport` não tem agregado dele, ao contrário de
+   * `totalTaxDueViaDarf`, e essa ausência é contrato, não esquecimento.
+   *
+   * Somar os três daria um número que não existe em lugar nenhum e, pior,
+   * prometeria uma capacidade de abatimento maior que a de qualquer bucket:
+   * R$ 1.000 de prejuízo em swing não abate um centavo de lucro em cripto.
+   * É a mesma armadilha dos quatro rótulos por mês, que também foram
+   * recusados — o front decidindo justamente o que a apuração separa.
+   *
+   * Então é uma linha por eixo que TENHA prejuízo acumulado, e nenhum total.
+   */
+  protected readonly prejuizoAcumulado = computed(() => {
+    const data = this.report();
+    if (!data) return [];
+    return [
+      { eixo: 'Swing trade', valor: data.stocks.swing?.lossCarriedToNextMonth },
+      { eixo: 'Day trade', valor: data.stocks.day?.lossCarriedToNextMonth },
+      { eixo: 'Cripto', valor: data.crypto?.lossCarriedToNextMonth },
+    ].filter((linha): linha is { eixo: string; valor: string } => hasValue(linha.valor));
+  });
+
   protected readonly iof = computed(() => hasValue(this.report()?.totalIofWithheld));
   protected readonly date = fullDate;
 
