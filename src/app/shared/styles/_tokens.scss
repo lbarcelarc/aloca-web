@@ -40,6 +40,52 @@
   --surface-card: #ffffff;
   --surface-sunken: #eef0f4;
 
+  /**
+   * ---- lavagem de fundo ----
+   *
+   * A LAVAGEM É PRESA AO ORÇAMENTO DE SEPARAÇÃO DO CARTÃO, e o número que a
+   * limita foi medido no protótipo renderizado (`design/telas`, faturas):
+   * amostrando a coluna de fundo, a página dele vai de L* 19,78 no topo a
+   * 6,38 na base — **amplitude 13,4 L\***, mais que o dobro do degrau
+   * página→cartão inteiro deste app (+6,07).
+   *
+   * Ela só funciona lá porque o cartão do protótipo é TRANSLÚCIDO e flutua
+   * junto (medido: L* 21,39 no topo, 11,24 no meio). Com cartão OPACO, que é
+   * o que este app usa, a mesma lavagem faz a separação CRUZAR O ZERO:
+   *
+   *   topo #182d61  ΔL* -5.88  -> o cartão fica mais ESCURO que a página
+   *   meio #132142  ΔL* +0.55  -> 1.014:1, o cartão DESAPARECE
+   *   base #0c1424  ΔL* +7.52
+   *
+   * É a falha que as superfícies neutras antigas já tinham, de a borda
+   * carregar a separação sozinha. Por isso a amplitude aqui é derivada, não
+   * escolhida: a página só pode passear dentro da faixa que mantém o cartão
+   * separado dela.
+   *
+   * NO CLARO A ASSIMETRIA É ESTRUTURAL. O cartão é `#ffffff`, L* 100 — teto
+   * absoluto, sem headroom acima. Então a lavagem clara só pode ESCURECER, e
+   * o risco nunca é contraste (toda descida aumenta a separação): é a página
+   * deixar de ler como papel.
+   *
+   *   topo #f4f4f1  L* 96.12  ΔL* +3.88  1.102:1
+   *   base #e9ecf3  L* 93.36  ΔL* +6.64  1.183:1
+   *   amplitude 2.76 L*
+   *
+   * `--text-muted` no extremo pior dá 4,93:1 — passa AA com folga curta, e é
+   * ela que fixou a base em `#e9ecf3`.
+   *
+   * ⚠️ **NÃO HÁ RADIAL NO CLARO, e não é esquecimento.** Um radial marinho a
+   * 5% sobre a base leva a página a L* 89,90 (amplitude 6,22, acima do teto) e
+   * derruba `--text-muted` para exatamente **4,50:1** — o fio da navalha do
+   * AA, sem margem nenhuma. E o radial ÂMBAR do protótipo sai pela razão
+   * medida: âmbar a 14% CLAREIA +8,03 L* sobre a base escura (lê como luz) e
+   * ESCURECE -4,87 L* sobre o papel, chegando em `#eee5d5` — mancha, não
+   * iluminação. Mesma tinta, gesto oposto. Papel não emite.
+   */
+  --wash-from: #f4f4f1;
+  --wash-to: #e9ecf3;
+  --wash-glow: transparent;
+
   /* ---- texto ---- */
   --text-strong: #0f1622;
   --text: #3f4753;
@@ -132,13 +178,40 @@
    * Contraste de cada classe sobre papel/cartão no claro: ação 8.66/9.54,
    * BDR 7.91/8.72, cripto 5.68/6.26, RF 5.84/6.43.
    */
-  --class-acao: #2b3e91;
+
+  /**
+   * ---- classes de ativo, AQUECIDAS ----
+   *
+   * O protótipo pinta as quatro em degraus do MESMO âmbar. Recusado por
+   * medição na rodada 0: dois pares reprovam o piso perceptual (accent-500 ×
+   * 600 dá ΔE76 **12,14**, e 600 × 700 dá **17,05**, contra o piso de 25,6), a
+   * rampa é mono-hue — separação ZERO para quem não distingue matiz — e dois
+   * dos quatro degraus reprovam contraste (accent-700 a 2,30:1 sobre o cartão
+   * escuro, accent-300 a 1,57:1 sobre o claro).
+   *
+   * O que entrou é a TEMPERATURA do protótipo mantendo QUATRO MATIZES:
+   *
+   *   escuro  piso ΔE 25,86 · contrastes 6,42 a 7,79:1 sobre o cartão
+   *   claro   piso ΔE 27,68 · contrastes 5,08 a 6,99:1 sobre o cartão
+   *
+   * ⚠️ `--class-cripto` segue a ΔE 10,3 (escuro) e 18,4 (claro) do
+   * `--brand-apex`, abaixo do piso — e continua valendo, pela mesma razão de
+   * sempre: a marca nunca aparece ao lado de dado.
+   *
+   * ⚠️ **A COLISÃO `--positive` × `--class-renda-fixa` NÃO FOI RESOLVIDA pelo
+   * aquecimento.** Ela era ΔE **0,00** (o mesmo hex) e passou a **6,01** no
+   * claro e **11,38** no escuro — melhor, e ainda bem abaixo do piso. Separar
+   * as duas de verdade é decisão de paleta, não efeito colateral desta
+   * rodada; a informação segue sobrevivendo sem cor (o selo escreve o nome da
+   * classe e o `app-signed-value` escreve a palavra).
+   */
+  --class-acao: #3355a8;
   --class-acao-soft: #eceef9;
-  --class-bdr: #6b21a8;
+  --class-bdr: #7b3fa0;
   --class-bdr-soft: #f5ecfd;
-  --class-cripto: #9a4a00;
+  --class-cripto: #a85a12;
   --class-cripto-soft: #fdf0e3;
-  --class-renda-fixa: #0f6c4a;
+  --class-renda-fixa: #186b52;
   --class-renda-fixa-soft: #e8f6ef;
 
   /** Cor de série de gráfico sem equivalente semântico (classe BDR). */
@@ -313,6 +386,35 @@
   --surface-card: #18233b;
   --surface-sunken: #212c46;
 
+  /**
+   * ---- lavagem de fundo (escuro) ----
+   *
+   * Ver a nota do tema claro para o orçamento e para a medição do protótipo.
+   * Aqui a página ORBITA o `#0e1729` (L* 7,82) em vez de o atravessar:
+   *
+   *   pico  #0d1930  L* 8.94  ΔL* p/ cartão +4.96  1.120:1
+   *   base  #0b1322  L* 5.89  ΔL* p/ cartão +8.01  1.187:1
+   *   amplitude 3.05 L*, contra o teto de 3.54 e os 13.40 do protótipo
+   *
+   * ⚠️ **UM RADIAL, NÃO TRÊS, e a aritmética é que decide.** O linear já
+   * consome 1,38 L* do orçamento; sobra ~1,1 para o brilho. Qualquer par de
+   * radiais do protótipo se SOMA onde eles se cruzam e estoura o teto —
+   * medido, o par mais fraco que tentei (0,05 + 0,04) leva o pico a L* 10,29,
+   * com o cartão a apenas +3,61. O gesto de três brilhos sobrepostos não cabe
+   * em 3,54 L*, então a lavagem daqui é um APROFUNDAMENTO direcional com um
+   * único realce, não um brilho.
+   *
+   * ⚠️ O composto é o que conta. Medir o linear e o radial em separado é o
+   * erro que este comentário existe para impedir: os alfas são baixos porque
+   * foram escolhidos contra a SOMA, sobre o topo do linear.
+   *
+   * Tokens sobre o pico (o extremo pior): text-strong 15,90:1 ·
+   * text-muted 6,71:1 · brand-apex 7,86:1 · primary 8,12:1.
+   */
+  --wash-from: #0c1628;
+  --wash-to: #0b1322;
+  --wash-glow: rgb(23 64 140 / 8%);
+
   --text-strong: #f2f4f7;
   --text: #c7cdd6;
   --text-muted: #98a1ae;
@@ -359,13 +461,14 @@
 
   --surface-nav: var(--surface-page);
 
-  --class-acao: #8ab0ff;
+  /* Aquecidas — ver a nota no tema claro. Piso ΔE 25,86 aqui. */
+  --class-acao: #7fa6f0;
   --class-acao-soft: #16233d;
-  --class-bdr: #d0a5ff;
+  --class-bdr: #c79bea;
   --class-bdr-soft: #2a1b3d;
-  --class-cripto: #f5a04f;
+  --class-cripto: #f0a35a;
   --class-cripto-soft: #33200f;
-  --class-renda-fixa: #5ddaa4;
+  --class-renda-fixa: #69c9a0;
   --class-renda-fixa-soft: #10291f;
 
   --chart-bdr: #b69cff;

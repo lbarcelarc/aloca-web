@@ -67,6 +67,33 @@ body {
   line-height: var(--leading);
 }
 
+/**
+ * A LAVAGEM É PRESA À JANELA, não ao documento, e isso é o que mantém a
+ * amplitude medida valendo. Rolando com o conteúdo, o gradiente esticaria numa
+ * página longa e a queda por tela deixaria de ser a que foi medida — o
+ * orçamento de separação do cartão é por TELA, porque é ali que o olho compara
+ * o cartão com o fundo atrás dele.
+ *
+ * `position: fixed` num pseudo-elemento, e não `background-attachment: fixed`
+ * no `body`: o segundo repinta a cada quadro de rolagem no WebKit e é o padrão
+ * conhecido de travar a rolagem no iOS.
+ *
+ * `z-index: -1` funciona porque o fundo do `body` PROPAGA para a tela do
+ * navegador e é pintado atrás de tudo, inclusive de z-index negativo. A cor
+ * chapada continua sendo o piso: se o gradiente não pintar, a página não fica
+ * branca.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 12% -10%, var(--wash-glow), transparent 62%),
+    linear-gradient(170deg, var(--wash-from) 0%, var(--wash-to) 100%);
+}
+
 h1,
 h2,
 h3,
