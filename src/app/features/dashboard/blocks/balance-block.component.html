@@ -11,7 +11,7 @@
   } @else if (state().data; as balance) {
     @if (balance.accountCount === 0) {
       <span class="topo">
-        <app-icon-tile name="house" />
+        <app-icon-tile name="house" tone="amber" />
         <span class="ui-stamp label">Em conta</span>
       </span>
       <p class="empty muted">
@@ -21,7 +21,7 @@
       </p>
     } @else {
       <span class="topo">
-        <app-icon-tile name="house" />
+        <app-icon-tile name="house" tone="amber" />
         <span class="ui-stamp label">Em conta · saldo disponível</span>
       </span>
       <strong class="ui-figure is-closing is-apurado total"

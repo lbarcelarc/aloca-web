@@ -9,7 +9,7 @@
     <app-card class="tile" [tone]="due() ? 'primary' : 'default'">
       <div class="tile-corpo" [class.is-due]="due()">
         <span class="tile-topo">
-          <app-icon-tile name="receipt" />
+          <app-icon-tile name="receipt" tone="amber" />
           <span class="ui-stamp tile-label">Você precisa pagar</span>
         </span>
         <strong class="ui-figure is-closing is-apurado">{{
@@ -33,7 +33,7 @@
     <app-card class="tile">
       <div class="tile-corpo withheld">
         <span class="tile-topo">
-          <app-icon-tile name="arrow-up-right" />
+          <app-icon-tile name="arrow-up-right" tone="slate" />
           <span class="ui-stamp tile-label">Já retido na fonte</span>
         </span>
         <strong class="ui-figure is-closing">{{ data.totalIrWithheldAtSource | money }}</strong>
@@ -57,7 +57,7 @@
   @if (prejuizoAcumulado().length > 0) {
     <app-card>
       <span class="tile-topo">
-        <app-icon-tile name="trend-up" />
+        <app-icon-tile name="trend-up" tone="alert" />
         <span class="ui-stamp">Prejuízo a compensar</span>
       </span>
       <ul class="prejuizos">

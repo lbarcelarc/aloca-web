@@ -9,7 +9,7 @@
   /* O protótipo usa 11px; a escala tem 12. Um pixel não justifica um
      quinto degrau numa escala que a rodada de sistema reduziu de 12 raios
      para 4. */
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-tile);
   background: var(--surface-sunken);
   color: var(--text-muted);
 }
@@ -17,4 +17,51 @@
 :host(.is-primary) {
   background: var(--primary-soft);
   color: var(--primary);
+}
+
+/**
+ * AS QUATRO VARIANTES, POR PAPEL — e o mapeamento é do redesign, não meu.
+ *
+ * ⚠️ CORRIJO O QUE ESTA FOLHA AFIRMAVA. O docblock do componente dizia que as
+ * quatro cores do protótipo eram "variedade, sem regra". Aquela leitura veio
+ * do bundle, onde os ladrilhos eram gradientes inline sem nome. No export com
+ * CSS limpo as classes são `.tile--amber`, `.tile--blue`, `.tile--slate` e
+ * `.tile--alert` — nomeadas por PAPEL. A regra existia; eu não a enxerguei.
+ *
+ *   âmbar  patrimônio e saldo — o número que a tela existe para dar
+ *   azul   lista e ledger
+ *   slate  cartão e crédito
+ *   alerta o que pede ação
+ *
+ * ⚠️ AS PONTAS CLARAS FORAM ESCURECIDAS 3 A 8%, e isso é medição, não gosto.
+ * Com os valores do redesign, o ícone quase-branco dava 2,56 a 2,85:1 sobre a
+ * ponta clara de três dos quatro — abaixo do piso de 3:1 de objeto gráfico.
+ * Depois do ajuste todos passam (3,01 a 3,91:1), a ΔE 2,4 a 5,0 do original, e
+ * os quatro seguem distintos entre si (piso ΔE 39,0).
+ */
+:host(.is-amber) {
+  background: linear-gradient(160deg, #e0a94f, #a86c1e);
+  color: #101c33;
+}
+
+:host(.is-blue) {
+  background: linear-gradient(160deg, #5888e7, #2b5fc4);
+  color: #eaf1ff;
+}
+
+:host(.is-slate) {
+  background: linear-gradient(160deg, #828ea9, #4d5c7d);
+  color: #f4f5f7;
+}
+
+:host(.is-alert) {
+  background: linear-gradient(160deg, #e36556, #b8342a);
+  color: #fff0ed;
+}
+
+:host(.is-amber),
+:host(.is-blue),
+:host(.is-slate),
+:host(.is-alert) {
+  box-shadow: 0 3px 10px rgb(4 10 22 / 40%);
 }

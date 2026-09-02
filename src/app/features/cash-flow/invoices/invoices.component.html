@@ -46,7 +46,7 @@
           @if (invoice(); as data) {
             <div class="band">
               <span class="band-label">
-                <app-icon-tile name="credit-card" />
+                <app-icon-tile name="credit-card" tone="slate" />
                 <span class="ui-stamp">Fatura de {{ label(data.referenceMonth) }}</span>
               </span>
               <strong class="ui-figure is-apurado"><app-money [value]="data.total" /></strong>
@@ -144,7 +144,7 @@
       } @else if (invoice(); as data) {
         <app-card>
           <header class="invoice-header">
-            <app-icon-tile name="list-dashes" />
+            <app-icon-tile name="list-dashes" tone="blue" />
             <div>
               <h2>{{ label(data.referenceMonth) }}</h2>
               <!-- A CONVENÇÃO VEM DA API e é renderizada como veio: "fatura de

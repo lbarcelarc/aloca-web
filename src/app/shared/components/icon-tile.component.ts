@@ -40,8 +40,17 @@ import { IconComponent, type IconName } from './icon.component';
  * eixo SEMÂNTICO com regra — e hoje o app não tipa card. Cor por card seria a
  * variedade do protótipo com outro nome.
  */
+/** O papel do ladrilho, não a cor dele — ver a nota no `.scss`. */
+export type IconTileTone = 'neutral' | 'amber' | 'blue' | 'slate' | 'alert';
+
 @Component({
   selector: 'app-icon-tile',
+  host: {
+    '[class.is-amber]': "tone() === 'amber'",
+    '[class.is-blue]': "tone() === 'blue'",
+    '[class.is-slate]': "tone() === 'slate'",
+    '[class.is-alert]': "tone() === 'alert'",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent],
   template: `<app-icon [name]="name()" />`,
@@ -49,4 +58,10 @@ import { IconComponent, type IconName } from './icon.component';
 })
 export class IconTileComponent {
   readonly name = input.required<IconName>();
+  /**
+   * ⚠️ É PAPEL, NÃO COR. `amber` quer dizer "o número que a tela existe para
+   * dar", não "âmbar" — quem escrever `tone="amber"` num ladrilho de lista
+   * quebra o mapeamento sem que nada acuse.
+   */
+  readonly tone = input<IconTileTone>('neutral');
 }

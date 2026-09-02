@@ -123,7 +123,7 @@
     <ul class="cadastros">
       @for (item of cadastros(); track item.rota) {
         <li>
-          <app-icon-tile [name]="item.icone" />
+          <app-icon-tile [name]="item.icone" tone="blue" />
           <a [routerLink]="item.rota">{{ item.nome }}</a>
           @if (item.detalhe; as detalhe) {
             <span class="muted">{{ detalhe }}</span>
