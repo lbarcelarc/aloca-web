@@ -173,6 +173,14 @@
   --chrome-accent: var(--primary);
   --chrome-accent-soft: var(--primary-soft);
   --chrome-accent-line: var(--primary);
+  /**
+   * A SUPERFÍCIE DO BOTÃO PRIMÁRIO, separada do acento de TEXTO.
+   *
+   * No claro é o carimbo chapado, como sempre foi. No escuro é o gradiente
+   * âmbar — ver a nota do tema escuro.
+   */
+  --chrome-fill: var(--primary);
+  --chrome-fill-hover: var(--primary-hover);
 
   /**
    * Paleta CATEGÓRICA das classes de ativo.
@@ -527,6 +535,33 @@
   --chrome-accent: #f7e2c1;
   --chrome-accent-soft: rgb(200 134 42 / 18%);
   --chrome-accent-line: rgb(224 169 79 / 55%);
+
+  /**
+   * O BOTÃO PRIMÁRIO É CHEIO, e o redesign o desenha CONTORNADO — a
+   * divergência é medida, e a razão é de arquitetura de informação.
+   *
+   * O `.btn--accent` dele tem borda 55% e fundo 14%, exatamente os valores do
+   * chip ativo: medido, os dois ficam a **ΔE76 4,1** um do outro. Isso não é
+   * problema LÁ porque o redesign nunca põe os dois na mesma tela — Início tem
+   * botão e zero chips; Lançamentos e Faturas têm chips e zero botões de
+   * acento. Ele evita a colisão pela IA, não pelo desenho.
+   *
+   * ⚠️ **O APP PÕE OS DOIS JUNTOS**: "Novo lançamento" fica acima dos chips em
+   * Lançamentos, e "Pagar fatura" convive com as pílulas de mês em Faturas.
+   * Portar o contornado literalmente faria AÇÃO e FILTRO ATIVO virarem o mesmo
+   * elemento a poucos pixels de distância.
+   *
+   * Cheio, o botão fica a **ΔE 70,0 do chip** e o rótulo dá 6,14:1 no pior
+   * ponto do gradiente. É a mesma cápsula que a navegação ativa usa, e pela
+   * mesma razão: superfície de acento marca ESCOLHA, não estado de filtro.
+   *
+   * ⚠️ Ele é SUPERFÍCIE, não texto — por isso não cai na regra do âmbar em
+   * dado. Um fundo âmbar não se confunde com um NÚMERO âmbar: o número é
+   * tinta sobre o cartão, e a distância do `--class-cripto` (ΔE 14,7 no pior
+   * ponto) só importaria se os dois fossem tinta.
+   */
+  --chrome-fill: linear-gradient(160deg, #eec98f, #c8862a);
+  --chrome-fill-hover: linear-gradient(160deg, #f7e2c1, #e0a94f);
 
   /* Aquecidas — ver a nota no tema claro. Piso ΔE 25,86 aqui. */
   --class-acao: #7fa6f0;

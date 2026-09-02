@@ -1210,6 +1210,29 @@ centímetros do ponto laranja da classe Cripto. É exatamente onde cromo esbarra
 em dado. `--amber-100 #f7e2c1` fica a **39,8 do cripto e 44,7 do warning**: o
 cromo clareia até sair do alcance do dado laranja, e é essa a linha.
 
+**O BOTÃO PRIMÁRIO É CHEIO, e o redesign o desenha CONTORNADO.** A divergência
+é medida, e a razão é de arquitetura de informação — não de cor.
+
+O `.btn--accent` dele tem borda 55% e fundo 14%, que são **exatamente os
+valores do chip ativo**: medido, os dois ficam a **ΔE76 4,1** um do outro. Isso
+não é problema LÁ porque **o redesign nunca põe os dois na mesma tela** —
+Início tem botão de acento e zero chips; Lançamentos e Faturas têm chips e zero
+botões de acento. Ele evita a colisão pela IA, não pelo desenho.
+
+⚠️ **O APP PÕE OS DOIS JUNTOS**: "Novo lançamento" fica acima da régua de chips
+em Lançamentos, e "Pagar fatura" convive com as pílulas de mês em Faturas.
+Portar o contornado literalmente faria AÇÃO e FILTRO ATIVO virarem o mesmo
+elemento a poucos pixels de distância.
+
+Cheio, o botão fica a **ΔE 70,0 do chip**, com o rótulo a **6,14:1** no pior
+ponto do gradiente. É a mesma cápsula da navegação ativa, pela mesma razão:
+superfície de acento marca ESCOLHA, não estado de filtro.
+
+⚠️ Ele é **SUPERFÍCIE, não texto**, e por isso não cai na regra do âmbar em
+dado. Um fundo âmbar não se confunde com um NÚMERO âmbar — o número é tinta
+sobre o cartão, e a distância do `--class-cripto` (ΔE 14,7 no pior ponto) só
+importaria se os dois fossem tinta.
+
 ⚠️ **NO CLARO NÃO HÁ ESPAÇO PARA ÂMBAR, E ISSO NÃO É ESCOLHA — É AUSÊNCIA DE
 ESPAÇO.** Registrado com o número para ninguém tentar de novo daqui a seis
 meses achando que foi falta de vontade.

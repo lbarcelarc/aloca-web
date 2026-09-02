@@ -28,7 +28,9 @@
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--primary);
+  /* CROMO: a superfície de acento marca ESCOLHA. Ver `--chrome-fill`, que é
+     o carimbo chapado no claro e o gradiente âmbar no escuro. */
+  background: var(--chrome-fill);
   color: var(--text-on-primary);
   font-family: inherit;
   font-size: var(--text-base);
@@ -42,7 +44,7 @@
     color var(--transition-fast);
 
   &:hover:not(:disabled) {
-    background: var(--primary-hover);
+    background: var(--chrome-fill-hover);
   }
 
   &:disabled,
