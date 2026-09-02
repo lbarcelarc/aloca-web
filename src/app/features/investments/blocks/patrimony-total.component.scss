@@ -70,3 +70,51 @@ ul.legend li {
   max-width: 70ch;
   font-size: var(--text-sm);
 }
+
+/* O ladrilho e o carimbo lêem como uma linha só. */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+/*
+ * DUAS COLUNAS, e elas resolvem ALTURA — não comprimento de linha.
+ *
+ * Medido antes: 403px de card para 67px de número e 142px de prosa, a maior
+ * proporção de explicação por valor do app. O teto em `ch` continua sendo quem
+ * resolve linha longa; as colunas resolvem a prosa empurrar o resto para
+ * baixo. No protótipo este card não tem prosa NENHUMA e sobra ~200px de vazio
+ * — o espaço que a nossa precisa já está lá.
+ */
+.duas {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .duas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.duas .prosa > *:first-child {
+  margin-top: 0;
+}
+
+/* Uma linha, não uma por classe. */
+.valuations {
+  margin: var(--space-2) 0 0;
+  max-width: 70ch;
+  font-size: var(--text-sm);
+}
+
+.parts {
+  margin: var(--space-2) 0 0;
+  max-width: 70ch;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}

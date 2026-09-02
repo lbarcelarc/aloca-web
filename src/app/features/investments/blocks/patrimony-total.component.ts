@@ -17,6 +17,7 @@ import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { quoteAgeLabel } from '../../../shared/format/quote-age';
 import { MoneyComponent } from '../../../shared/components/money.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 
 const CLASS_LABELS: Record<AssetClass, string> = {
   ACAO: 'Ações',
@@ -33,24 +34,57 @@ const CLASS_LABELS: Record<AssetClass, string> = {
  * rótulo binário não consegue dizer. `MODEL` também não é "sem cotação":
  * renda fixa não tem preço de mercado por natureza, não por falta.
  */
-const VALUATION_LABELS: Record<ClassValuation, string> = {
+/**
+ * OS QUATRO VALORES DE VALUATION, SEM VÍRGULA INTERNA.
+ *
+ * Havia dois mapas: um longo, que a legenda por classe usava, e este. Com a
+ * legenda virando UMA linha que enumera as bases, o longo ficou sem consumidor
+ * e saiu — a série de patrimônio tem o rótulo dela própria.
+ *
+ * Medido na tela em 02/09/2026: com os rótulos longos, a linha saía
+ * "a mercado, a custo, sem cotação e a modelo, com os juros contratados" —
+ * as vírgulas dos rótulos colidem com as do enumerado e o leitor conta CINCO
+ * bases onde há três. Numa lista, o separador não pode aparecer dentro do
+ * item.
+ */
+const VALUATION_CURTO: Record<ClassValuation, string> = {
   MARKET: 'a mercado',
-  COST: 'a custo, sem cotação',
-  MODEL: 'a modelo, com os juros contratados',
-  MISTA: 'parte a mercado, parte a custo',
+  COST: 'a custo',
+  MODEL: 'a modelo',
+  MISTA: 'parte a mercado e parte a custo',
 };
 
+/**
+ * ⚠️ ERAM HEX LITERAIS, E DE DUAS RODADAS ATRÁS.
+ *
+ * O mapa trazia `#1d4ed8 · #7c3aed · #b45309 · #047857` — a paleta ANTERIOR à
+ * rodada de identidade, que o próprio `_tokens.scss` registra ter trocado
+ * (`#047857` virou `#0f6c4a` ali). Congelados num literal de TS, eles ficavam
+ * fora do alcance de qualquer varredura de `.scss` e **não mudavam com o
+ * tema**: a barra do patrimônio pintava as classes com as cores claras mesmo
+ * no escuro.
+ *
+ * Achado em 02/09/2026 ao aquecer a paleta categórica — o aquecimento não
+ * chegaria aqui. Agora a cor sai do token, que é onde ela é medida.
+ */
 const CLASS_COLORS: Record<AssetClass, string> = {
-  ACAO: '#1d4ed8',
-  BDR: '#7c3aed',
-  CRIPTO: '#b45309',
-  RENDA_FIXA: '#047857',
+  ACAO: 'var(--class-acao)',
+  BDR: 'var(--class-bdr)',
+  CRIPTO: 'var(--class-cripto)',
+  RENDA_FIXA: 'var(--class-renda-fixa)',
 };
 
 @Component({
   selector: 'app-patrimony-total',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyComponent, MoneyPipe, ButtonDirective, RouterLink, CardComponent],
+  imports: [
+    MoneyComponent,
+    MoneyPipe,
+    ButtonDirective,
+    RouterLink,
+    CardComponent,
+    IconTileComponent,
+  ],
   templateUrl: './patrimony-total.component.html',
   styleUrl: './patrimony-total.component.scss',
 })
@@ -65,6 +99,27 @@ export class PatrimonyTotalComponent implements ServerCache {
    * para mostrar o próprio assunto. O `DashboardService` é `providedIn:
    * 'root'`, então isto é uma chamada à mesma rota, não uma rota nova.
    */
+  /**
+   * AS BASES PRESENTES, uma vez cada — não uma por classe.
+   *
+   * A legenda repetia o mesmo vocabulário em cada linha da composição: com
+   * quatro classes, quatro "a mercado / a custo / a modelo". Aqui ela nomeia
+   * só as bases que a carteira de fato tem, na ordem em que aparecem.
+   *
+   * Os quatro valores continuam distintos — MISTA é a classe com papel cotado
+   * E papel sem cotação, e é o que um rótulo binário não diz.
+   */
+  protected readonly basesPresentes = computed(() => {
+    const vistas: string[] = [];
+    for (const item of this.composition()) {
+      const rotulo = VALUATION_CURTO[item.valuation] ?? '';
+      if (rotulo && !vistas.includes(rotulo)) vistas.push(rotulo);
+    }
+    if (vistas.length === 0) return '';
+    if (vistas.length === 1) return `Tudo ${vistas[0]}.`;
+    return `${vistas.slice(0, -1).join(', ')} e ${vistas[vistas.length - 1]}.`;
+  });
+
   protected readonly state = signal<{
     loading: boolean;
     error: boolean;
@@ -169,9 +224,6 @@ export class PatrimonyTotalComponent implements ServerCache {
 
   protected readonly label = (assetClass: AssetClass) => CLASS_LABELS[assetClass];
 
-  /** Rótulo dos QUATRO valores. Valor novo na API cai em texto vazio, não numa mentira. */
-  protected readonly valuationLabel = (valuation: ClassValuation) =>
-    VALUATION_LABELS[valuation] ?? '';
   protected readonly color = (assetClass: AssetClass) => CLASS_COLORS[assetClass];
 
   /** Geometria da barra: o percentual já vem pronto da API. */

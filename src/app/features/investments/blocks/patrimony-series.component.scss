@@ -129,3 +129,12 @@ td.gain {
     margin-top: var(--space-1);
   }
 }
+
+/*
+ * Teto na prosa do estado vazio: 153 caracteres por linha medidos a 1680px na
+ * passada de 02/09/2026. Mesma razão do resto da tela — o protótipo não
+ * desenha a série, então o teto vem do conteúdo, não da referência.
+ */
+.series p.muted {
+  max-width: 70ch;
+}

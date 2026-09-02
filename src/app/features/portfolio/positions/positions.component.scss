@@ -105,3 +105,27 @@
     content: none;
   }
 }
+
+/*
+ * OS DOIS TETOS, achados na passada com dado real de 02/09/2026 numa janela
+ * de 1680px. O protótipo não desenha esta superfície — não há referência
+ * visual, então o desenho se adapta ao conteúdo, e o conteúdo aqui é prosa
+ * longa da API.
+ *
+ *   .footnote          99 caracteres por linha
+ *   .ui-alert.warning 176 caracteres por linha  (o aviso de posição sem cotação)
+ */
+.footnote,
+.ui-alert {
+  max-width: 70ch;
+}
+
+/*
+ * A BARRA DE CONTROLES tinha 1006px entre o primeiro e o último — os dois
+ * controles nas pontas opostas de uma tela larga, e o olho não os liga.
+ * `space-between` é o certo numa largura razoável e vira o defeito na grande,
+ * exatamente como a lista de contas da Início.
+ */
+.toolbar {
+  max-width: 34rem;
+}

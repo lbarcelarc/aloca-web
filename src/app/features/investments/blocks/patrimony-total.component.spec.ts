@@ -139,7 +139,10 @@ describe('PatrimonyBlockComponent — composição do total', () => {
         positionsAtCost: 1,
         fixedIncome: 'MODEL',
         oldestPriceAsOf: '2026-08-25T20:05:53.000Z',
-        answers: 'Quanto meu patrimônio vale hoje, com 1 posição(ões) entrando a CUSTO',
+        // O `answers` REAL, copiado da produção em 02/09/2026. Com um texto
+        // inventado, o teste pelo negativo abaixo passaria a vazio.
+        answers:
+          'Quanto meu patrimônio vale hoje, com 1 posição entrando a CUSTO por falta de cotação, e renda fixa a modelo',
         doesNotAnswer: 'Quanto eu aportei — para isso, a série a custo',
       },
       compositionByClass: [
@@ -183,15 +186,45 @@ describe('PatrimonyBlockComponent — composição do total', () => {
   it('renderiza as frases da API, não uma versão reescrita aqui', () => {
     const text = render();
 
-    expect(text).toContain('com 1 posição(ões) entrando a CUSTO');
+    expect(text).toContain('com 1 posição entrando a CUSTO por falta de cotação');
     expect(text).toContain('Quanto eu aportei — para isso, a série a custo');
   });
 
-  it('mostra quantas posições entraram de cada jeito', () => {
+  /**
+   * O QUE A TELA ACRESCENTA AO `answers`, E SÓ ISSO.
+   *
+   * A lista tinha três itens e dois deles repetiam o que a frase da API já
+   * dizia. Medido na produção em 02/09/2026, o `answers` real é:
+   *
+   *   "Quanto meu patrimônio vale hoje, com 1 posição entrando a CUSTO por
+   *    falta de cotação, e renda fixa a modelo"
+   *
+   * Ele cobre a posição a custo e a renda fixa a modelo. NÃO cobre quantas
+   * entraram a preço nem — o que mais importa — a IDADE da cotação mais velha,
+   * que é o que qualifica o total. Sobra uma linha, e é essa.
+   */
+  it('acrescenta ao answers o que ele não diz: quantas a preço e a idade da cotação', () => {
     const text = render();
 
     expect(text).toContain('2 posição(ões) a preço de mercado');
-    expect(text).toContain('1 posição(ões) a custo');
+    expect(text).toContain('cotação mais antiga');
+  });
+
+  /**
+   * TESTE PELO NEGATIVO: a tela não repete o que a API já disse.
+   *
+   * O fixture usa o `answers` REAL justamente para isto ter sentido — com um
+   * texto inventado que não mencionasse "a custo", a asserção passaria sem
+   * provar nada.
+   */
+  it('NÃO repete o que o answers já diz — a frase da API cobre, a lista não duplica', () => {
+    const text = render();
+    const daApi = text.indexOf('com 1 posição entrando a CUSTO');
+
+    expect(daApi).toBeGreaterThan(-1);
+    // "a custo, por falta de cotação" era a segunda linha da lista antiga.
+    expect(text).not.toContain('posição(ões) a custo');
+    expect(text).not.toContain('Renda fixa pelo valor de hoje');
   });
 
   it('a idade do total usa a cotação MAIS VELHA, que é a que a API manda', () => {
@@ -217,13 +250,25 @@ describe('PatrimonyBlockComponent — composição do total', () => {
     expect(text).not.toContain('a custo, por falta de cotação');
   });
 
+  /**
+   * OS QUATRO VALORES CONTINUAM DISTINTOS — MISTA inclusive.
+   *
+   * Tratar valuation como booleano perderia justamente MISTA, que é a classe
+   * com papel cotado E papel sem cotação. O que mudou foi ONDE isso aparece:
+   * era um rótulo repetido em cada linha da composição, e virou uma linha só
+   * que ENUMERA as bases presentes.
+   *
+   * ⚠️ Os rótulos desta linha não têm vírgula interna, e é medição de tela:
+   * com os longos, ela saía "a mercado, a custo, sem cotação e a modelo, com
+   * os juros contratados" — o leitor conta cinco bases onde há três.
+   */
   it('os QUATRO valores de valuation viram rótulo — MISTA inclusive', () => {
-    // Tratar como booleano perderia justamente MISTA, que é a classe com
-    // papel cotado E papel sem cotação.
     const text = render();
 
-    expect(text).toContain('parte a mercado, parte a custo');
-    expect(text).toContain('a modelo, com os juros contratados');
+    expect(text).toContain('parte a mercado e parte a custo');
+    expect(text).toContain('a modelo');
+    // e o separador não aparece DENTRO de nenhum item
+    expect(text).not.toContain('a custo, sem cotação');
   });
 
   it('TESTE PELO NEGATIVO: classe toda cotada não recebe rótulo de MISTA', () => {
@@ -235,6 +280,25 @@ describe('PatrimonyBlockComponent — composição do total', () => {
 
     expect(text).toContain('a mercado');
     expect(text).not.toContain('parte a mercado, parte a custo');
+  });
+
+  /**
+   * A COR DA CLASSE VEM DO TOKEN, e este teste existe porque ela não vinha.
+   *
+   * O mapa trazia hex literais da paleta de DUAS rodadas atrás
+   * (`#047857` etc.), congelados num `.ts` — fora do alcance das varreduras de
+   * `.scss` e sem trocar com o tema: a barra pintava cores claras no escuro.
+   * Achado em 02/09/2026 ao aquecer a paleta categórica.
+   */
+  it('a barra pinta as classes com o TOKEN, nunca com hex literal', () => {
+    render();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const faixas = [...raiz.querySelectorAll<HTMLElement>('.bar span')];
+
+    expect(faixas.length).toBeGreaterThan(0);
+    for (const faixa of faixas) {
+      expect(faixa.style.background).toMatch(/^var\(--class-/);
+    }
   });
 });
 

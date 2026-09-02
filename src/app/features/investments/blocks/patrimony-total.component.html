@@ -9,76 +9,92 @@
   } @else if (state().data; as summary) {
     <!-- O carimbo sai do `patrimonyBasis` da API. Fixo em "a custo", ele
          passou a mentir no dia em que a cotação existiu. -->
-    <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
+    <span class="topo">
+      <app-icon-tile name="trend-up" />
+      <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
+    </span>
     <strong class="ui-figure is-closing is-apurado total"
       ><app-money [value]="summary.totalPatrimony"
     /></strong>
 
-    @if (composition().length > 0) {
-      <!-- A largura vem do percentage que a API já calculou. -->
-      <div class="bar" role="presentation">
-        @for (item of composition(); track item.assetClass) {
-          <span
-            [style.width.%]="width(item.percentage)"
-            [style.background]="color(item.assetClass)"
-          ></span>
+    <div class="duas">
+      <div class="valor">
+        @if (composition().length > 0) {
+          <!-- A largura vem do percentage que a API já calculou. -->
+          <div class="bar" role="presentation">
+            @for (item of composition(); track item.assetClass) {
+              <span
+                [style.width.%]="width(item.percentage)"
+                [style.background]="color(item.assetClass)"
+              ></span>
+            }
+          </div>
+          <ul class="legend">
+            @for (item of composition(); track item.assetClass) {
+              <li>
+                <span class="dot" [style.background]="color(item.assetClass)"></span>
+                {{ label(item.assetClass) }}
+                <strong class="ui-figure-inline">{{ item.value | money }}</strong>
+                <span class="muted">{{ item.percentage }}%</span>
+              </li>
+            }
+          </ul>
+          <!-- A LEGENDA DE VALUATION VIROU UMA LINHA SÓ. Ela repetia em cada
+           classe o mesmo vocabulário — com quatro classes, quatro repetições
+           de "a mercado / a custo / a modelo". Aqui ela nomeia só as bases
+           PRESENTES, o que diz o mesmo num quarto do espaço. Os quatro valores
+           continuam distintos: MISTA é a classe com papel cotado e papel sem
+           cotação, que um rótulo binário não conseguiria dizer. -->
+          <p class="valuations muted">{{ basesPresentes() }}</p>
+        } @else {
+          <p class="muted empty">
+            Nada registrado ainda. O patrimônio soma o que você registrou:
+            <a routerLink="/investimentos/operacoes/nova">uma compra de ativo</a> ou
+            <a routerLink="/investimentos/renda-fixa">uma aplicação de renda fixa</a>.
+          </p>
         }
       </div>
-      <ul class="legend">
-        @for (item of composition(); track item.assetClass) {
-          <li>
-            <span class="dot" [style.background]="color(item.assetClass)"></span>
-            {{ label(item.assetClass) }}
-            <strong class="ui-figure-inline">{{ item.value | money }}</strong>
-            <span class="muted">{{ item.percentage }}%</span>
-            <!-- QUATRO valores possíveis, não dois: MISTA é a classe com
-                 papel cotado e papel sem cotação, e é o que um rótulo
-                 binário não conseguiria dizer. -->
-            <span class="valuation muted">{{ valuationLabel(item.valuation) }}</span>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="muted empty">
-        Nada registrado ainda. O patrimônio soma o que você registrou:
-        <a routerLink="/investimentos/operacoes/nova">uma compra de ativo</a> ou
-        <a routerLink="/investimentos/renda-fixa">uma aplicação de renda fixa</a>.
-      </p>
-    }
-
-    <!-- O total é REAL e pode estar apurado só até onde a série do CDI
+      <div class="prosa">
+        <!-- O total é REAL e pode estar apurado só até onde a série do CDI
          alcançou. O aviso vem da API e é renderizado como veio, colado no
          número que ele qualifica — mesma regra do `staleMonthsWarning` da
          série de patrimônio. -->
-    @if (coverageWarning(); as warning) {
-      <p class="ui-alert warning coverage" role="status">{{ warning }}</p>
-    }
+        @if (coverageWarning(); as warning) {
+          <p class="ui-alert warning coverage" role="status">{{ warning }}</p>
+        }
 
-    <!-- A MISTURA É DECLARADA, não escondida: o total soma ações a preço,
+        <!-- A MISTURA É DECLARADA, não escondida: o total soma ações a preço,
          ações sem cotação a custo e renda fixa a modelo. As duas frases vêm
          da API e mudam conforme a carteira; escrever aqui congelaria uma
          delas. -->
-    @if (patrimony(); as parts) {
-      <p class="basis">{{ parts.answers }}</p>
-      <p class="basis muted">Não responde: {{ parts.doesNotAnswer }}</p>
+        @if (patrimony(); as parts) {
+          <p class="basis">{{ parts.answers }}</p>
+          <p class="basis muted">Não responde: {{ parts.doesNotAnswer }}</p>
 
-      <ul class="parts muted">
-        @if (parts.pricedPositions > 0) {
-          <li>
-            {{ parts.pricedPositions }} posição(ões) a preço de mercado
-            @if (priceAge()) {
-              <!-- A cotação MAIS VELHA das que entraram: é ela que diz a
-                   idade do total. A mais nova diria que o número é fresco
-                   quando metade dele não é. -->
-              <span class="quote-age">— cotação mais antiga: {{ priceAge() }}</span>
-            }
-          </li>
+          <!--
+        A LISTA ENCOLHEU PARA UMA LINHA, e quem decidiu foi o `answers` REAL,
+        medido na produção em 02/09/2026 com três posições e uma aplicação:
+
+          "Quanto meu patrimônio vale hoje, com 1 posição entrando a CUSTO por
+           falta de cotação, e renda fixa a modelo"
+
+        Ele já diz a posição a custo E a renda fixa a modelo — dois dos três
+        itens que esta lista repetia logo abaixo dele. O que ele NÃO diz é
+        quantas posições entraram a PREÇO e, sobretudo, a IDADE da cotação
+        mais velha, que é o que qualifica o total.
+
+        ⚠️ `oldestPriceAsOf` é a cotação MAIS ANTIGA das que entraram, não a
+        mais nova: a mais nova diria que o número é fresco quando metade dele
+        não é.
+      -->
+          @if (parts.pricedPositions > 0 && priceAge()) {
+            <p class="parts muted">
+              {{ parts.pricedPositions }} posição(ões) a preço de mercado — cotação mais antiga:
+              {{ priceAge() }}
+            </p>
+          }
         }
-        @if (parts.positionsAtCost > 0) {
-          <li>{{ parts.positionsAtCost }} posição(ões) a custo, por falta de cotação</li>
-        }
-        <li>Renda fixa pelo valor de hoje, com os juros contratados</li>
-      </ul>
-    }
+      </div>
+    </div>
   }
 </app-card>
