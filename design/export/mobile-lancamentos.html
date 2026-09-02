@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lançamentos · Aloca</title>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="aloca.css">
+</head>
+<body class="mobile">
+<div class="app">
+  <div class="status">
+    <span>9:41</span>
+    <span class="icons">
+      <svg viewBox="0 0 18 12" width="17" height="11" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"></rect><rect x="4.6" y="6" width="3" height="6" rx="1"></rect><rect x="9.2" y="3.5" width="3" height="8.5" rx="1"></rect><rect x="13.8" y="1" width="3" height="11" rx="1"></rect></svg>
+      <svg viewBox="0 0 26 12" width="24" height="11" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="0.6" y="0.6" width="21" height="10.8" rx="3"></rect><rect x="2.4" y="2.4" width="14" height="7.2" rx="1.8" fill="currentColor" stroke="none"></rect><path d="M23.4 4.2v3.6" stroke-width="2.4" stroke-linecap="round"></path></svg>
+    </span>
+  </div>
+  <header class="app-bar">
+    <a class="brand" href="mobile-inicio.html">
+      <svg viewBox="4 8 56 48" width="19" height="17" role="img" aria-label="Aloca">
+        <rect x="22" y="12" width="20" height="10" rx="2.5" fill="var(--brand-apex)"></rect>
+        <rect x="15" y="27" width="34" height="10" rx="2.5" fill="var(--brand-mid)"></rect>
+        <rect x="8" y="42" width="48" height="10" rx="2.5" fill="var(--brand-base)"></rect>
+      </svg>
+      <b>Aloca</b>
+    </a>
+    <div class="bar-end"><span class="avatar">MG</span></div>
+  </header>
+  <main class="app-main">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-title">Lançamentos</h1>
+        <div class="right">
+          <div class="stepper">
+            <button type="button" aria-label="Mês anterior"><i class="ph ph-caret-left"></i></button>
+            <span>Agosto 2026</span>
+            <button type="button" aria-label="Mês seguinte"><i class="ph ph-caret-right"></i></button>
+          </div>
+          <button type="button" class="btn btn--accent"><i class="ph ph-plus"></i> Novo</button>
+        </div>
+      </div>
+
+      <div class="band">
+        <section class="card"><div class="card-body"><span class="stat stat--big"><span class="k">Entrou</span><span class="v">R$ 7.850,00</span></span><p class="note-2">2 receitas</p></div></section>
+        <section class="card"><div class="card-body"><span class="stat stat--big"><span class="k">Saiu</span><span class="v">− R$ 5.238,45</span></span><p class="note-2">23 despesas</p></div></section>
+        <section class="card"><div class="card-body"><span class="stat stat--big stat--lit"><span class="k">Sobrando</span><span class="v">R$ 2.611,55</span></span><p class="note-2">33% da renda</p></div></section>
+      </div>
+
+      <div class="chips">
+        <button type="button" class="chip is-on">Tudo</button>
+        <button type="button" class="chip">Despesas</button>
+        <button type="button" class="chip">Receitas</button>
+        <button type="button" class="chip">Cartão</button>
+        <button type="button" class="chip">Pendentes</button>
+      </div>
+
+      <section class="card">
+        <div class="day"><strong>Hoje · 31 ago</strong><span>− R$ 214,80</span></div>
+        <ul class="rows">
+          <li class="row row--link"><span class="sigla ">ME</span><span class="desc"><strong>Zaffari</strong><span class="meta">Mercado · Conta Inter</span></span><span class="val"><strong>− R$ 186,40</strong><span class="sit">pago</span></span><i class="ph ph-caret-right chevron"></i></li>
+          <li class="row row--link"><span class="sigla ">TR</span><span class="desc"><strong>Uber</strong><span class="meta">Transporte · Nubank</span></span><span class="val"><strong>− R$ 28,40</strong><span class="sit">na fatura</span></span><i class="ph ph-caret-right chevron"></i></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="day"><strong>Ontem · 30 ago</strong><span>+ R$ 3.170,00</span></div>
+        <ul class="rows">
+          <li class="row row--link"><span class="sigla sigla--in">SL</span><span class="desc"><strong>Salário</strong><span class="meta">Renda · Conta Inter</span></span><span class="val"><strong>+ R$ 3.400,00</strong><span class="sit">recebido</span></span><i class="ph ph-caret-right chevron"></i></li>
+          <li class="row row--link"><span class="sigla ">LZ</span><span class="desc"><strong>Cinema Arcoplex</strong><span class="meta">Lazer · Nubank · 1/2</span></span><span class="val"><strong>− R$ 62,00</strong><span class="sit">na fatura</span></span><i class="ph ph-caret-right chevron"></i></li>
+          <li class="row row--link"><span class="sigla ">SA</span><span class="desc"><strong>Farmácia Panvel</strong><span class="meta">Saúde · Conta Inter</span></span><span class="val"><strong>− R$ 168,00</strong><span class="sit">pago</span></span><i class="ph ph-caret-right chevron"></i></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <div class="day"><strong>28 ago</strong><span>− R$ 1.812,30</span></div>
+        <ul class="rows">
+          <li class="row row--link"><span class="sigla ">MO</span><span class="desc"><strong>Aluguel</strong><span class="meta">Moradia · Conta Inter</span></span><span class="val"><strong>− R$ 1.680,00</strong><span class="sit">pago</span></span><i class="ph ph-caret-right chevron"></i></li>
+          <li class="row row--link"><span class="sigla sigla--mute">MO</span><span class="desc"><strong>Energia CEEE</strong><span class="meta">Moradia · débito automático</span></span><span class="val"><strong>− R$ 132,30</strong><span class="sit">pendente</span></span><i class="ph ph-caret-right chevron"></i></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <nav class="tabbar">
+    <a class="" href="mobile-inicio.html"><i class="ph ph-house"></i><span>Início</span></a>
+    <a class="is-on" href="mobile-lancamentos.html"><i class="ph ph-list-dashes"></i><span>Lanç.</span></a>
+    <a class="" href="mobile-faturas.html"><i class="ph ph-credit-card"></i><span>Faturas</span></a>
+    <a class="" href="mobile-investimentos.html"><i class="ph ph-trend-up"></i><span>Invest.</span></a>
+    <a class="" href="mobile-fiscal.html"><i class="ph ph-receipt"></i><span>Fiscal</span></a>
+    <a class="" href="mobile-ajustes.html"><i class="ph ph-gear"></i><span>Ajustes</span></a>
+  </nav>
+</div>
+</body>
+</html>

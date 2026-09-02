@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiscal · Aloca</title>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="aloca.css">
+</head>
+<body class="desktop">
+<div class="app">
+  <header class="app-bar">
+    <a class="brand" href="desktop-inicio.html">
+      <svg viewBox="4 8 56 48" width="22" height="19" role="img" aria-label="Aloca">
+        <rect x="22" y="12" width="20" height="10" rx="2.5" fill="var(--brand-apex)"></rect>
+        <rect x="15" y="27" width="34" height="10" rx="2.5" fill="var(--brand-mid)"></rect>
+        <rect x="8" y="42" width="48" height="10" rx="2.5" fill="var(--brand-base)"></rect>
+      </svg>
+      <b>Aloca</b>
+    </a>
+    <nav class="nav">
+      <a class="" href="desktop-inicio.html">Início</a>
+      <a class="" href="desktop-lancamentos.html">Lançamentos</a>
+      <a class="" href="desktop-faturas.html">Faturas</a>
+      <a class="" href="desktop-investimentos.html">Investimentos</a>
+      <a class="is-on" href="desktop-fiscal.html">Fiscal</a>
+    </nav>
+    <div class="bar-end">
+      <a class="btn" href="desktop-ajustes.html">Ajustes</a>
+      <span class="avatar">MG</span>
+    </div>
+  </header>
+  <main class="app-main">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-title">Fiscal</h1>
+        <div class="right"><button type="button" class="btn">Exportar 2026</button></div>
+      </div>
+
+      <div class="band">
+        <section class="card span-all">
+          <div class="card-body card-lit">
+            <div class="card-head" style="padding:0">
+              <span class="tile tile--amber"><i class="ph ph-receipt"></i></span>
+              <span class="titles">
+                <h2>DARF de agosto</h2>
+                <span class="sub-lit">estimativa · nada a pagar</span>
+              </span>
+            </div>
+            <strong class="figure figure--md">R$ 0,00</strong>
+            <p class="note">Suas vendas de ações ficaram abaixo do limite isento.</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-body stack--tight stack">
+            <span class="stat stat--big"><span class="k">Vendas de ações em agosto</span><span class="v">R$ 12.400,00</span></span>
+            <div class="meter"><i style="width:62%"></i></div>
+            <p class="note-2">62% do limite isento de R$ 20.000 no mês</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-body stack--tight stack">
+            <span class="stat stat--big"><span class="k">Prejuízo a compensar</span><span class="v">R$ 1.845,60</span></span>
+            <p class="note-2">Abate lucro futuro da mesma categoria, sem prazo para usar.</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="tile tile--blue"><i class="ph ph-calendar-blank"></i></span>
+          <span class="titles">
+            <h2>Mês a mês em 2026</h2>
+            <span class="sub">apuração de renda variável</span>
+          </span>
+        </div>
+        <ul class="rows">
+          <li class="row"><span class="desc"><strong>Agosto</strong><span class="meta">R$ 12.400 vendidos</span></span><span class="val"><span class="badge badge--accent">isento</span></span><span class="val"><strong>R$ 0,00</strong></span></li>
+          <li class="row"><span class="desc"><strong>Julho</strong><span class="meta">R$ 24.900 vendidos</span></span><span class="val"><span class="badge ">tributado</span></span><span class="val"><strong>R$ 318,40</strong></span></li>
+          <li class="row"><span class="desc"><strong>Junho</strong><span class="meta">R$ 8.100 vendidos</span></span><span class="val"><span class="badge badge--accent">isento</span></span><span class="val"><strong>R$ 0,00</strong></span></li>
+          <li class="row"><span class="desc"><strong>Maio</strong><span class="meta">sem vendas</span></span><span class="val"><span class="badge badge--mute">sem apuração</span></span><span class="val"><strong>—</strong></span></li>
+          <li class="row"><span class="desc"><strong>Abril</strong><span class="meta">R$ 31.200 vendidos</span></span><span class="val"><span class="badge ">prejuízo</span></span><span class="val"><strong>R$ 0,00</strong></span></li>
+        </ul>
+      </section>
+
+      <p class="note-2">Estimativa para conferência — não substitui a apuração do seu contador.</p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

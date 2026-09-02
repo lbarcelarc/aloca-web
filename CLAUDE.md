@@ -1127,6 +1127,112 @@ com Ajustes (o app mantém cinco — a sexta leva o rótulo a 9,5px e o alvo a
 ~40px) e a **barra de status falsa do iOS** (9:41, sinal, bateria), que é
 moldura de maquete.
 
+### O VIDRO FICOU FORA — mas o argumento que o recusa hoje é OUTRO
+
+Fechado em 02/09/2026, depois de medir as três opções. Três coisas se perdem
+se não ficarem escritas.
+
+**1. A RECUSA ORIGINAL CAIU.** Na rodada 0 eu recusei o vidro pela
+INDETERMINAÇÃO: o cartão do protótipo varia **11,38 L\*** conforme a posição na
+página, porque ele é translúcido sobre uma lavagem de amplitude 28. Medido de
+novo contra a lavagem CONTIDA que está no ar, a indeterminação seria **0,97
+L\*** — abaixo do limiar de percepção. **Aquele argumento não sustenta mais
+nada**, e quem reabrir esta decisão não deve usá-lo.
+
+O que sustenta o opaco hoje é outra coisa, que só apareceu ao medir:
+
+| tela                       | cards | área somada | **em viewports** | maior card  |
+| -------------------------- | ----- | ----------- | ---------------- | ----------- |
+| **Lançamentos, 68 linhas** | 1     | 5,17 Mpx    | **3,41×**        | **3.944px** |
+| Faturas                    | 3     | 0,94 Mpx    | 0,62×            | 557px       |
+| Investimentos              | 3     | 0,83 Mpx    | 0,54×            | 301px       |
+| Início                     | 4     | 0,61 Mpx    | 0,40×            | 283px       |
+| Fiscal                     | 3     | 0,49 Mpx    | 0,32×            | 229px       |
+
+**Lançamentos é UM card de 3.944px — 3,4 vezes a área da viewport**, e ele
+cresce com o número de lançamentos: hoje 68, ano que vem 800.
+`backdrop-filter` obriga o compositor a recalcular o desfoque dessa superfície
+inteira. **O custo não é constante: é proporcional ao dado**, e a tela que mais
+cresce é a que mais custaria. Num app de conferir número, rolagem travada
+decide sozinha.
+
+⚠️ **O FPS NÃO FOI MEDIDO, e não por falta de tentativa.** Sob automação a aba
+fica com `visibilityState: "hidden"` e `requestAnimationFrame` não dispara —
+sem quadros não há FPS. A tabela acima é medição ESTRUTURAL, não de
+desempenho. Quem quiser o número precisa de janela com foco real.
+
+**2. O `--border-strong` a 1,76:1 no vidro é HERANÇA, não custo dele.**
+
+|                            |               |
+| -------------------------- | ------------- |
+| documentado no `CLAUDE.md` | 1,73:1        |
+| opaco de hoje              | **2,02:1**    |
+| vidro                      | 1,76 a 1,81:1 |
+
+O vidro devolveria o filete ao patamar **já documentado e defendido**; o que o
+opaco tem é uma melhora ACIDENTAL, que veio da troca de superfície e nunca foi
+decidida. Não conta contra o vidro.
+
+**3. LAVAGEM INTENSA E VIDRO SÃO UMA PEÇA SÓ, e tratá-las como duas foi o
+erro estrutural desta sequência.**
+
+Com a lavagem contida, o vidro quase não aparece — não há gradiente forte atrás
+para desfocar. **O efeito do redesign vem da lavagem, e o vidro só a revela.**
+Vidro sem lavagem intensa é custo sem ganho; lavagem intensa sem vidro devolve
+a indeterminação, porque o cartão opaco não acompanha o fundo.
+
+⚠️ **É a explicação de por que SEIS das sete decisões, cada uma defensável
+sozinha, não produziram o visual do protótipo.** Eu as avaliei uma a uma e
+elas se sustentam uma a uma; o que não medi foi o EFEITO ACUMULADO, e neste
+par ele não é aditivo — é multiplicativo. Se um dia o pacote for retomado, o
+começo é medir os dois JUNTOS, com a compensação vindo da sombra e da borda em
+vez da luminância.
+
+### ÂMBAR EM CROMO ENTRA NO ESCURO — E NÃO CABE NO CLARO
+
+A recusa do âmbar tinha DUAS metades, e só uma era medida. Âmbar em **dado**
+segue recusado, com a medição da rampa (dois pares abaixo do piso). Âmbar em
+**cromo** — carimbo, link, chip ativo, botão — era extensão do mesmo argumento,
+feita por mim **sem medir**. Medido em 02/09/2026, ele entra no escuro.
+
+| uso, tema escuro                   | contraste            |
+| ---------------------------------- | -------------------- |
+| carimbo                            | 12,37:1              |
+| link                               | 12,37:1              |
+| chip ativo (texto sobre fundo 18%) | 9,57:1               |
+| borda do chip                      | 3,20:1 (gráfico)     |
+| botão cheio, rótulo `#101c33`      | 5,58:1 no pior ponto |
+
+⚠️ **MAS NÃO COM O ÂMBAR DO REDESIGN.** `--amber-200 #eec98f` está a **ΔE76
+24,0 de `--class-cripto`**, abaixo do piso de 25,6 — e os dois convivem no
+MESMO card em Investimentos, com o carimbo "Patrimônio · a mercado" a
+centímetros do ponto laranja da classe Cripto. É exatamente onde cromo esbarra
+em dado. `--amber-100 #f7e2c1` fica a **39,8 do cripto e 44,7 do warning**: o
+cromo clareia até sair do alcance do dado laranja, e é essa a linha.
+
+⚠️ **NO CLARO NÃO HÁ ESPAÇO PARA ÂMBAR, E ISSO NÃO É ESCOLHA — É AUSÊNCIA DE
+ESPAÇO.** Registrado com o número para ninguém tentar de novo daqui a seis
+meses achando que foi falta de vontade.
+
+O redesign não tem tema claro. Sobre papel, o âmbar dele dá **1,26 a 3,04:1** —
+reprova como texto. Um âmbar legível precisa ser escuro, e aí todos colidem
+com `--warning`:
+
+| candidato | contraste s/ branco | ΔE de `--warning` `#8a5200` |
+| --------- | ------------------- | --------------------------- |
+| `#8a5200` | 6,39:1              | **0,0 — é o mesmo hex**     |
+| `#7d5218` | 6,79:1              | 11,5                        |
+| `#6d4a15` | 7,95:1              | **16,9 — o melhor caso**    |
+
+**Todo âmbar legível sobre papel colide com o âmbar de aviso**, e o melhor caso
+fica em ΔE 16,9, bem abaixo do piso de 25,6. As três saídas eram: divergir por
+tema, trocar o `--warning` de família, ou aceitar a colisão. Ficou a primeira —
+**é a única que não sacrifica um sinal semântico para ganhar cromo**.
+
+Por isso existe `--chrome-accent`, e ele DIVERGE ENTRE OS TEMAS de propósito:
+âmbar no escuro, carimbo azul no claro. Divergir por tema tem precedente aqui —
+`--surface-nav` é o cartão no claro e a página no escuro, também por decisão.
+
 ### As superfícies escuras são MARINHAS desde a rodada de sistema
 
 Elas eram neutras (`#0f1116` / `#171a21` / `#1e222b`) e passaram a

@@ -103,7 +103,7 @@ h4 {
 }
 
 a {
-  color: var(--primary);
+  color: var(--chrome-accent);
 }
 
 :focus-visible {
@@ -270,7 +270,9 @@ td.numeric,
   line-height: 1.3;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  /* O carimbo é CROMO: ele rotula o número, não é o número. Ver
+     `--chrome-accent`, que é âmbar no escuro e o carimbo azul no claro. */
+  color: var(--chrome-accent);
 }
 
 .muted {

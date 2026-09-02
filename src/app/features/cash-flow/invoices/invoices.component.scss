@@ -110,9 +110,11 @@
 }
 
 .month.active {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary);
+  /* CROMO, não dado — ver `--chrome-accent`. Âmbar no escuro, carimbo azul
+     no claro, e a divergência entre os temas é medida. */
+  border-color: var(--chrome-accent-line);
+  background: var(--chrome-accent-soft);
+  color: var(--chrome-accent);
   font-weight: 600;
 }
 

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faturas · Aloca</title>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="aloca.css">
+</head>
+<body class="desktop">
+<div class="app">
+  <header class="app-bar">
+    <a class="brand" href="desktop-inicio.html">
+      <svg viewBox="4 8 56 48" width="22" height="19" role="img" aria-label="Aloca">
+        <rect x="22" y="12" width="20" height="10" rx="2.5" fill="var(--brand-apex)"></rect>
+        <rect x="15" y="27" width="34" height="10" rx="2.5" fill="var(--brand-mid)"></rect>
+        <rect x="8" y="42" width="48" height="10" rx="2.5" fill="var(--brand-base)"></rect>
+      </svg>
+      <b>Aloca</b>
+    </a>
+    <nav class="nav">
+      <a class="" href="desktop-inicio.html">Início</a>
+      <a class="" href="desktop-lancamentos.html">Lançamentos</a>
+      <a class="is-on" href="desktop-faturas.html">Faturas</a>
+      <a class="" href="desktop-investimentos.html">Investimentos</a>
+      <a class="" href="desktop-fiscal.html">Fiscal</a>
+    </nav>
+    <div class="bar-end">
+      <a class="btn" href="desktop-ajustes.html">Ajustes</a>
+      <span class="avatar">MG</span>
+    </div>
+  </header>
+  <main class="app-main">
+    <div class="wrap">
+      <h1 class="page-title">Faturas</h1>
+
+      <div class="band--wide band">
+        <section class="card">
+          <div class="card-body card-lit">
+            <div class="card-head" style="padding:0">
+              <span class="tile tile--slate"><i class="ph ph-credit-card"></i></span>
+              <span class="titles">
+                <h2>Nubank</h2>
+                <span class="sub-lit">Fatura aberta · fecha 03 set</span>
+              </span>
+              <span class="act"><span class="badge badge--accent">Aberta</span></span>
+            </div>
+            <strong class="figure">R$ 1.284,90</strong>
+            <p class="note">Vence 10 set · pagamento não agendado</p>
+          </div>
+          <div class="card-body pair">
+            <span class="k">Dívida total com parcelas futuras</span>
+            <span class="v">R$ 3.106,40</span>
+          </div>
+          <div class="card-body">
+            <div class="chips">
+              <button type="button" class="chip is-on">Set 26</button>
+              <button type="button" class="chip">Ago 26</button>
+              <button type="button" class="chip">Jul 26</button>
+              <button type="button" class="chip">Jun 26</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span class="tile tile--blue"><i class="ph ph-list-dashes"></i></span>
+            <span class="titles">
+              <h2>Compras de setembro</h2>
+              <span class="sub">6 lançamentos nesta fatura</span>
+            </span>
+          </div>
+          <ul class="rows">
+            <li class="row"><span class="desc"><strong>Uber</strong><span class="meta">31 ago · Transporte</span></span><span class="val"><strong>R$ 28,40</strong></span></li>
+            <li class="row"><span class="desc"><strong>Cinema Arcoplex</strong><span class="meta">30 ago · Lazer · parcela 1/2</span></span><span class="val"><strong>R$ 62,00</strong></span></li>
+            <li class="row"><span class="desc"><strong>Spotify</strong><span class="meta">27 ago · Assinaturas</span></span><span class="val"><strong>R$ 34,90</strong></span></li>
+            <li class="row"><span class="desc"><strong>Amazon</strong><span class="meta">24 ago · Casa · parcela 3/6</span></span><span class="val"><strong>R$ 189,80</strong></span></li>
+            <li class="row"><span class="desc"><strong>Posto Ipiranga</strong><span class="meta">22 ago · Transporte</span></span><span class="val"><strong>R$ 240,00</strong></span></li>
+            <li class="row"><span class="desc"><strong>iFood</strong><span class="meta">21 ago · Alimentação</span></span><span class="val"><strong>R$ 73,20</strong></span></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

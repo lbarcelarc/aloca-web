@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investimentos · Aloca</title>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="aloca.css">
+</head>
+<body class="desktop">
+<div class="app">
+  <header class="app-bar">
+    <a class="brand" href="desktop-inicio.html">
+      <svg viewBox="4 8 56 48" width="22" height="19" role="img" aria-label="Aloca">
+        <rect x="22" y="12" width="20" height="10" rx="2.5" fill="var(--brand-apex)"></rect>
+        <rect x="15" y="27" width="34" height="10" rx="2.5" fill="var(--brand-mid)"></rect>
+        <rect x="8" y="42" width="48" height="10" rx="2.5" fill="var(--brand-base)"></rect>
+      </svg>
+      <b>Aloca</b>
+    </a>
+    <nav class="nav">
+      <a class="" href="desktop-inicio.html">Início</a>
+      <a class="" href="desktop-lancamentos.html">Lançamentos</a>
+      <a class="" href="desktop-faturas.html">Faturas</a>
+      <a class="is-on" href="desktop-investimentos.html">Investimentos</a>
+      <a class="" href="desktop-fiscal.html">Fiscal</a>
+    </nav>
+    <div class="bar-end">
+      <a class="btn" href="desktop-ajustes.html">Ajustes</a>
+      <span class="avatar">MG</span>
+    </div>
+  </header>
+  <main class="app-main">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-title">Investimentos</h1>
+        <div class="right"><button type="button" class="btn btn--accent"><i class="ph ph-plus"></i> Adicionar</button></div>
+      </div>
+
+      <div class="band--wide band">
+        <section class="card">
+          <div class="card-body card-lit">
+            <div class="card-head" style="padding:0">
+              <span class="tile tile--amber"><i class="ph ph-trend-up"></i></span>
+              <span class="titles">
+                <h2>Patrimônio investido</h2>
+                <span class="sub-lit">+ R$ 1.204,30 em agosto · +1,9%</span>
+              </span>
+            </div>
+            <strong class="figure">R$ 62.340<span class="cents">,18</span></strong>
+          </div>
+          <div class="card-body stack">
+            <div class="alloc">
+              <i style="flex:38; background:var(--amber-200)"></i>
+              <i style="flex:30; background:var(--amber-400)"></i>
+              <i style="flex:24; background:var(--amber-500)"></i>
+              <i style="flex:8; background:var(--amber-600)"></i>
+            </div>
+            <ul class="alloc-key">
+              <li><span class="mark" style="background:var(--amber-200)"></span><span>Ações</span><span class="w">38%</span></li>
+              <li><span class="mark" style="background:var(--amber-400)"></span><span>Renda fixa</span><span class="w">30%</span></li>
+              <li><span class="mark" style="background:var(--amber-500)"></span><span>FIIs</span><span class="w">24%</span></li>
+              <li><span class="mark" style="background:var(--amber-600)"></span><span>Cripto</span><span class="w">8%</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span class="tile tile--blue"><i class="ph ph-chart-bar"></i></span>
+            <span class="titles"><h2>Posições</h2></span>
+            <span class="act">
+              <button type="button" class="chip is-on">Variável</button>
+              <button type="button" class="chip">Renda fixa</button>
+            </span>
+          </div>
+          <ul class="rows">
+            <li class="row row--link"><span class="desc"><strong class="ticker">ITSA4</strong><span class="meta">Ações · 1.200 cotas · PM R$ 9,84</span></span><span class="val"><strong>R$ 12.912,00</strong><span class="sit" style="color:var(--amber-200)">+ 9,2%</span></span><i class="ph ph-caret-right chevron"></i></li>
+            <li class="row row--link"><span class="desc"><strong class="ticker">HGLG11</strong><span class="meta">FII · 82 cotas · PM R$ 158,40</span></span><span class="val"><strong>R$ 13.448,00</strong><span class="sit" style="color:var(--amber-200)">+ 3,5%</span></span><i class="ph ph-caret-right chevron"></i></li>
+            <li class="row row--link"><span class="desc"><strong class="ticker">PETR4</strong><span class="meta">Ações · 300 cotas · PM R$ 38,10</span></span><span class="val"><strong>R$ 10.917,00</strong><span class="sit">− 4,5%</span></span><i class="ph ph-caret-right chevron"></i></li>
+            <li class="row row--link"><span class="desc"><strong class="ticker">Tesouro Selic 2029</strong><span class="meta">Renda fixa · 100% Selic</span></span><span class="val"><strong>R$ 18.740,90</strong><span class="sit" style="color:var(--amber-200)">+ 0,9% no mês</span></span><i class="ph ph-caret-right chevron"></i></li>
+            <li class="row row--link"><span class="desc"><strong class="ticker">BTC</strong><span class="meta">Cripto · 0,00841 · PM R$ 512.400</span></span><span class="val"><strong>R$ 6.322,28</strong><span class="sit" style="color:var(--amber-200)">+ 11,4%</span></span><i class="ph ph-caret-right chevron"></i></li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="tile tile--slate"><i class="ph ph-arrow-up-right"></i></span>
+          <span class="titles">
+            <h2>Se você aportar R$ 800 por mês</h2>
+            <span class="sub">simulação com 0,8% ao mês · não é previsão</span>
+          </span>
+        </div>
+        <div class="card-body stack">
+          <div class="bars">
+            <i style="height:22%; background:rgba(200,134,42,0.28)"></i>
+            <i style="height:28%; background:rgba(200,134,42,0.36)"></i>
+            <i style="height:35%; background:rgba(200,134,42,0.44)"></i>
+            <i style="height:42%; background:rgba(200,134,42,0.52)"></i>
+            <i style="height:50%; background:rgba(200,134,42,0.60)"></i>
+            <i style="height:58%; background:rgba(200,134,42,0.68)"></i>
+            <i style="height:68%; background:rgba(200,134,42,0.76)"></i>
+            <i style="height:78%; background:rgba(200,134,42,0.84)"></i>
+            <i style="height:89%; background:rgba(200,134,42,0.92)"></i>
+            <i style="height:100%; background:rgba(200,134,42,1.00)"></i>
+          </div>
+          <div class="bars-axis"><span>hoje · R$ 62,3 mil</span><span>em 10 anos · R$ 246,7 mil</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

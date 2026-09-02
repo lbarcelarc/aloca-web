@@ -156,6 +156,25 @@
   --surface-nav: var(--surface-card);
 
   /**
+   * ---- cromo ----
+   *
+   * O ACENTO DO CROMO: carimbo, link, chip ativo e botão cheio. Ele NÃO toca
+   * dado — para isso valem `--positive`, `--negative`, `--warning` e as
+   * classes de ativo.
+   *
+   * ⚠️ **ELE DIVERGE ENTRE OS TEMAS, e a divergência é medida, não gosto.**
+   * No escuro é âmbar, como o redesign. No claro continua sendo o carimbo
+   * azul, porque no claro **não há espaço para âmbar** — ver a nota do tema
+   * claro logo abaixo.
+   *
+   * Divergir por tema tem precedente nesta base: `--surface-nav` é o cartão no
+   * claro e a página no escuro, também por decisão.
+   */
+  --chrome-accent: var(--primary);
+  --chrome-accent-soft: var(--primary-soft);
+  --chrome-accent-line: var(--primary);
+
+  /**
    * Paleta CATEGÓRICA das classes de ativo.
    *
    * Não é escala semântica: aqui a cor não significa bom/ruim, só separa
@@ -491,6 +510,23 @@
   --brand-word: #f4f5f7;
 
   --surface-nav: var(--surface-page);
+
+  /**
+   * O CROMO ÂMBAR, e é `--amber-100` do redesign — não o `--amber-200` que
+   * ele usa.
+   *
+   * Medido: `#eec98f` (o do redesign) está a **ΔE76 24,0 de
+   * `--class-cripto`**, abaixo do piso de 25,6 — e os dois convivem no MESMO
+   * card em Investimentos, onde o carimbo "Patrimônio · a mercado" fica a
+   * centímetros do ponto laranja da classe Cripto. `#f7e2c1` fica a **39,8 do
+   * cripto e 44,7 do warning**, com 12,37:1 de contraste sobre o cartão.
+   *
+   * É onde cromo esbarra em dado, e a linha passa aqui: o cromo clareia até
+   * sair do alcance do dado laranja.
+   */
+  --chrome-accent: #f7e2c1;
+  --chrome-accent-soft: rgb(200 134 42 / 18%);
+  --chrome-accent-line: rgb(224 169 79 / 55%);
 
   /* Aquecidas — ver a nota no tema claro. Piso ΔE 25,86 aqui. */
   --class-acao: #7fa6f0;
