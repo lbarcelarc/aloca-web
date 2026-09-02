@@ -12,6 +12,7 @@ import { Account, CardInvoice } from '../../../core/models/account.models';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
@@ -63,6 +64,7 @@ import { ContainmentRuleComponent } from './containment-rule.component';
     MoneyPipe,
     RouterLink,
     ContainmentRuleComponent,
+    IconTileComponent,
   ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',

@@ -7,38 +7,67 @@
   gap: var(--space-2);
 }
 
-/* Dívida e fatura lado a lado: é a comparação que a tela existe para fazer. */
-.two {
+/*
+ * DUAS COLUNAS: a tese à esquerda, o ledger à direita.
+ * O `align-items: start` é o que impede o defeito visível no protótipo — lá o
+ * grid estica os dois cartões à mesma altura e o da esquerda ganha ~200px de
+ * vazio no rodapé. Aqui cada cartão tem a altura do próprio conteúdo.
+ */
+.invoice-grid {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-5);
   grid-template-columns: 1fr;
+  align-items: start;
 }
 
-@media (min-width: 40rem) {
-  .two {
-    grid-template-columns: 1fr 1fr;
+/* O ponto de quebra é o mesmo do `.two` que existia aqui: abaixo dele as duas
+   colunas empilham e a leitura continua sendo fatura → dívida → compras. */
+@media (min-width: 60rem) {
+  .invoice-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
 
-/* O corpo vem do posto `is-apurado`: os dois números são o que esta tela
-   existe para dar, e o tamanho deles não é assunto de layout local. */
-.two .ui-figure {
+/*
+ * AS BANDAS DO CARTÃO DA FATURA.
+ * O fio entre elas é `--border-subtle`, não `--border`: ele separa seções
+ * DENTRO de uma superfície, e no peso do contorno do cartão as bandas
+ * pareceriam três cartões encostados — que é o segundo cartão de novo, por
+ * outro caminho.
+ */
+.bands {
+  display: flex;
+  flex-direction: column;
+}
+
+.band + .band {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* O corpo vem do posto `is-apurado`/`is-closing`: os dois números são o que
+   esta tela existe para dar, e o tamanho deles não é assunto de layout local. */
+.band .ui-figure {
   display: block;
   margin: var(--space-1) 0 var(--space-2);
 }
 
-.two p {
+.band p {
   margin: 0;
   max-width: 42ch;
   font-size: var(--text-sm);
   line-height: var(--leading);
 }
 
+.band p + p {
+  margin-top: var(--space-2);
+}
+
 .months {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
-  margin: var(--space-5) 0;
 }
 
 .month {
@@ -58,7 +87,10 @@
 
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  background: var(--surface-card);
+  /* AFUNDADO, NÃO CARTÃO. As pílulas passaram a viver DENTRO do cartão, e
+     `--surface-card` as deixava da cor exata do fundo atrás delas — só a
+     borda as separava. O afundado é o token que existe para isto. */
+  background: var(--surface-sunken);
   color: var(--text);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -72,12 +104,24 @@
   font-weight: 600;
 }
 
+/* O ladrilho e o carimbo lêem como uma linha só. */
+.band-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
 .invoice-header {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+
+.invoice-header > div {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .invoice-header h2 {

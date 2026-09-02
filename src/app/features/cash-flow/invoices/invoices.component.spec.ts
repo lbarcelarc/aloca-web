@@ -8,6 +8,7 @@ import { CardInvoice } from '../../../core/models/account.models';
 import { InvoicesComponent } from './invoices.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
+import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
 
 const CARTAO = {
   id: 1,
@@ -108,6 +109,7 @@ describe('InvoicesComponent', () => {
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
+    assertIconesDecorativos(fixture.nativeElement as HTMLElement);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
 
@@ -139,24 +141,24 @@ describe('InvoicesComponent', () => {
   it('A FATURA É A TESE e a dívida é o fechamento — não duas teses lado a lado', () => {
     render();
     const element = fixture.nativeElement as HTMLElement;
-    const figuras = Array.from(element.querySelectorAll('.two .ui-figure'));
+    const figuras = Array.from(element.querySelectorAll('.bands .ui-figure'));
 
     const apurado = figuras.filter((f) => f.classList.contains('is-apurado'));
     expect(apurado).toHaveLength(1);
-    expect(apurado[0].closest('div')?.textContent).toContain('Fatura de');
+    expect(apurado[0].closest('.band')?.textContent).toContain('Fatura de');
 
     const fechamento = figuras.filter(
       (f) => f.classList.contains('is-closing') && !f.classList.contains('is-apurado'),
     );
     expect(fechamento).toHaveLength(1);
-    expect(fechamento[0].closest('div')?.textContent).toContain('Dívida no cartão');
+    expect(fechamento[0].closest('.band')?.textContent).toContain('Dívida no cartão');
   });
 
   it('a fatura vem ANTES da dívida na ordem de leitura', () => {
     // Ordem de DOM, que é a ordem de quem navega por teclado e por leitor de
     // tela — e, no telefone, a ordem visual, porque a grade empilha.
     render();
-    const texto = (fixture.nativeElement as HTMLElement).querySelector('.two')?.textContent ?? '';
+    const texto = (fixture.nativeElement as HTMLElement).querySelector('.bands')?.textContent ?? '';
     expect(texto.indexOf('Fatura de')).toBeLessThan(texto.indexOf('Dívida no cartão'));
   });
 
