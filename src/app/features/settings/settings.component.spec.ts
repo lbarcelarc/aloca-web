@@ -4,6 +4,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
+import { superficiesForaDoCartao } from '../../shared/testing/card-guard';
+import { figurasSemIdioma, figurasSobrescritas } from '../../shared/testing/figure-guard';
+import { assertIconesDecorativos } from '../../shared/testing/icon-guard';
 import { SettingsComponent, formatUptime, iniciaisDe } from './settings.component';
 
 const USER = {
@@ -201,6 +204,35 @@ describe('SettingsComponent · contas e cartões', () => {
     element = fixture.nativeElement as HTMLElement;
   });
 
+  /** Duas categorias, uma delas arquivada; duas corretoras; um ativo. */
+  const CADASTROS = {
+    categories: [
+      {
+        id: 1,
+        name: 'Mercado',
+        type: 'EXPENSE',
+        color: null,
+        icon: null,
+        isDefault: false,
+        archivedAt: null,
+      },
+      {
+        id: 2,
+        name: 'Antiga',
+        type: 'EXPENSE',
+        color: null,
+        icon: null,
+        isDefault: false,
+        archivedAt: '2026-01-01',
+      },
+    ],
+    custodians: [
+      { id: 1, name: 'Clear' },
+      { id: 2, name: 'Rico' },
+    ],
+    assets: [{ id: 1, ticker: 'ITSA4', name: 'Itausa', class: 'ACAO', currency: 'BRL' }],
+  };
+
   function render(accounts: unknown[]): HTMLElement {
     fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/users/me`).flush(USER);
@@ -210,7 +242,20 @@ describe('SettingsComponent · contas e cartões', () => {
       .forEach((r) =>
         r.flush({ status: 'ok', uptimeSeconds: 60, timestamp: '2026-08-15T12:00:00.000Z' }),
       );
+    for (const rota of ['categories', 'custodians', 'assets']) {
+      http
+        .match((r) => r.url === `${environment.apiUrl}/${rota}`)
+        .forEach((r) => r.flush(CADASTROS[rota as keyof typeof CADASTROS]));
+    }
     fixture.detectChanges();
+    // AS TRÊS GUARDAS, em toda renderização deste arquivo. Ajustes era uma das
+    // 44 telas de 54 que o levantamento achou sem guarda nenhuma: o spec
+    // existia e voltava verde sem que ninguém olhasse para a superfície, para
+    // o posto do número nem para o ícone.
+    expect(superficiesForaDoCartao(element)).toEqual([]);
+    expect(figurasSemIdioma(element)).toEqual([]);
+    expect(figurasSobrescritas(element)).toEqual([]);
+    assertIconesDecorativos(element);
     return element;
   }
 
@@ -272,6 +317,47 @@ describe('SettingsComponent · contas e cartões', () => {
     const disco = element.querySelector('.disco');
     expect(disco?.textContent?.trim()).toBe('L');
     expect(element.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  /**
+   * A CONTAGEM SAI DO SIGNAL, e o teste lê o DOM — método existir não prova
+   * que a tela usa.
+   */
+  it('conta os cadastros, e nomeia as corretoras quando são poucas', () => {
+    render(CONTAS);
+    const itens = Array.from(element.querySelectorAll('.cadastros li')).map((li) =>
+      (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(itens).toHaveLength(3);
+    // duas categorias, uma arquivada — e "arquivada" é FATO, ao contrário de
+    // "sem uso", que a API não sabe responder
+    expect(itens[0]).toContain('2 categorias');
+    expect(itens[0]).toContain('1 arquivada');
+    // com três ou menos, os nomes dizem mais que o número
+    expect(itens[1]).toContain('Clear, Rico');
+    expect(itens[2]).toContain('1 cadastrado');
+  });
+
+  /**
+   * TESTE PELO NEGATIVO — "3 sem uso" é do protótipo e é ficção.
+   *
+   * Nada em `Category`, `Asset` ou `Custodian` registra uso, e a API não
+   * devolve contagem de lançamentos por categoria. Se alguém "completar" a
+   * paridade com o protótipo escrevendo isso, o número seria um palpite com
+   * cara de fato — a mesma classe do "Aloca+ desde março de 2026", que também
+   * não entrou.
+   */
+  it('não escreve "sem uso" em lugar nenhum: a API não sabe responder isso', () => {
+    render(CONTAS);
+    expect(texto()).not.toContain('sem uso');
+    expect(texto()).not.toContain('Aloca+');
+  });
+
+  /** UM DESTINO, UM NOME: a tela de destino não pode contradizer o menu. */
+  it('o h1 nomeia o DESTINO, e não uma parte dele', () => {
+    render(CONTAS);
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Ajustes');
+    expect(element.querySelectorAll('h1')).toHaveLength(1);
   });
 });
 

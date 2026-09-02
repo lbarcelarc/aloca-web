@@ -1,4 +1,14 @@
-<header class="ui-page-header"><h1>Perfil</h1></header>
+<!--
+  UM DESTINO, UM NOME. Esta tela é a HOME de Ajustes — tem perfil, contas,
+  sessão e sobre dentro —, e dizia "Perfil", que é o nome de uma parte dela.
+  Era o mesmo defeito que "Transações" tinha em Lançamentos: a tela de destino
+  contradizendo o menu que levou até ela, aqui pela engrenagem do cabeçalho e
+  pela URL, que dizem "ajustes" as duas.
+  As sub-páginas (Contas, Categorias, Corretoras, Ativos) seguem com nome
+  próprio: essas são sub-páginas de verdade, com assunto próprio, e cada uma
+  continua tendo exatamente um <h1>.
+-->
+<header class="ui-page-header"><h1>Ajustes</h1></header>
 
 <div class="stack">
   <app-card title="Dados da conta">
@@ -101,6 +111,26 @@
         }
       </ul>
     }
+  </app-card>
+
+  <!--
+    OS CADASTROS DE APOIO, como no protótipo: um índice com a contagem de cada
+    um. Eles já estão na subnav acima, e isto não é repetição — a subnav diz
+    para onde dá para ir, e a contagem diz o que tem lá dentro, que é a
+    pergunta de quem está decidindo se precisa entrar.
+  -->
+  <app-card title="Cadastros">
+    <ul class="cadastros">
+      @for (item of cadastros(); track item.rota) {
+        <li>
+          <app-icon-tile [name]="item.icone" />
+          <a [routerLink]="item.rota">{{ item.nome }}</a>
+          @if (item.detalhe; as detalhe) {
+            <span class="muted">{{ detalhe }}</span>
+          }
+        </li>
+      }
+    </ul>
   </app-card>
 
   <app-card title="Sessão">

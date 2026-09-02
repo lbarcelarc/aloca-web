@@ -147,3 +147,28 @@ dd .ui-button.is-ghost {
   margin-left: 0.5rem;
   font-size: 0.8125rem;
 }
+
+/*
+ * OS CADASTROS DE APOIO. O ladrilho, o nome e a contagem lêem como uma linha
+ * só; a contagem vai para a direita porque é o que se compara entre linhas.
+ */
+.cadastros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cadastros li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.cadastros li .muted {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  text-align: right;
+}

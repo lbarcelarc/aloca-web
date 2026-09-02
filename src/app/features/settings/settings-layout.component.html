@@ -1,12 +1,33 @@
 <section class="feature">
   <nav class="subnav" aria-label="Seções dos ajustes">
-    <a routerLink="/ajustes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-      Perfil
+    <!--
+      "Geral", e não "Perfil": esta aba aponta para a HOME de Ajustes, que tem
+      contas, sessão e sobre além do perfil. Chamá-la de Perfil dava um segundo
+      nome ao destino e prometia uma tela que ela não é.
+      `ariaCurrentWhenActive` é a metade que faltava: `routerLinkActive` põe
+      classe, que é cor — quem navega por leitor de tela não recebia nada
+      dizendo qual seção está aberta.
+    -->
+    <a
+      routerLink="/ajustes"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      Geral
     </a>
-    <a routerLink="/ajustes/contas" routerLinkActive="active">Contas</a>
-    <a routerLink="/ajustes/categorias" routerLinkActive="active">Categorias</a>
-    <a routerLink="/ajustes/corretoras" routerLinkActive="active">Corretoras</a>
-    <a routerLink="/ajustes/ativos" routerLinkActive="active">Ativos</a>
+    <a routerLink="/ajustes/contas" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Contas
+    </a>
+    <a routerLink="/ajustes/categorias" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Categorias
+    </a>
+    <a routerLink="/ajustes/corretoras" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Corretoras
+    </a>
+    <a routerLink="/ajustes/ativos" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Ativos
+    </a>
   </nav>
 
   <app-cold-start-notice />

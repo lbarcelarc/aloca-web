@@ -17,6 +17,19 @@
 }
 
 .subnav a {
+  /* AS DUAS METADES DA REGRA DE ALVO. Medido em 02/09/2026 numa janela de
+     500px: os itens da subnav davam 41px, abaixo dos 44 que o app declara.
+     A regra global de 44px existe em `styles.scss`, mas é escopada a BOTÃO e
+     nunca alcançou estes links. A barra inferior está certa (56px medidos);
+     era só a subnav. */
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
+
   padding: var(--space-3) var(--space-4);
   border-bottom: 2px solid transparent;
   color: var(--text-muted);

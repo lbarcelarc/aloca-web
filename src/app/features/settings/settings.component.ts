@@ -9,6 +9,11 @@ import { ButtonDirective } from '../../shared/directives/button.directive';
 import { CardComponent } from '../../shared/components/card.component';
 import { MoneyComponent } from '../../shared/components/money.component';
 import { AccountsService } from '../../core/services/accounts.service';
+import { AssetsService } from '../../core/services/assets.service';
+import { CategoriesService } from '../../core/services/categories.service';
+import { CustodiansService } from '../../core/services/custodians.service';
+import { IconTileComponent } from '../../shared/components/icon-tile.component';
+import type { IconName } from '../../shared/components/icon.component';
 import { accountTypeLabel, isCreditCard } from '../../core/models/account.models';
 
 /**
@@ -31,13 +36,74 @@ import { accountTypeLabel, isCreditCard } from '../../core/models/account.models
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonDirective, CardComponent, MoneyComponent, RouterLink],
+  imports: [ButtonDirective, CardComponent, IconTileComponent, MoneyComponent, RouterLink],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent {
   protected readonly state = inject(AuthState);
   protected readonly accounts = inject(AccountsService);
+  private readonly categories = inject(CategoriesService);
+  private readonly custodians = inject(CustodiansService);
+  private readonly assets = inject(AssetsService);
+
+  /**
+   * OS CADASTROS DE APOIO, com a contagem que o protótipo mostra.
+   *
+   * ⚠️ **A contagem sai de signal JÁ CARREGADO — nenhuma chamada nova.** As
+   * quatro listas de raiz vivem em cache porque o cold start do Render torna
+   * caro recarregá-las a cada navegação, e o `refreshOnWriteInterceptor` as
+   * mantém frescas. Buscar aqui só para contar seria pagar a espera duas vezes
+   * pela mesma resposta.
+   *
+   * ⚠️ **"3 sem uso" NÃO ENTROU, e é ficção da mesma classe do "Aloca+".**
+   * O protótipo escreve "14 categorias · 3 sem uso", mas nada em `Category`,
+   * `Asset` ou `Custodian` registra uso, e a API não devolve contagem de
+   * lançamentos por categoria. O que existe é `archivedAt` — então a linha diz
+   * quantas estão ARQUIVADAS, que é um fato, e não quantas estão sem uso, que
+   * seria um palpite com cara de número.
+   *
+   * Enquanto a lista não carregou, `detalhe` é nulo e a linha não escreve
+   * contagem nenhuma: "0 categorias" numa lista que ainda vai chegar é falso.
+   */
+  protected readonly cadastros = computed<
+    { nome: string; rota: string; icone: IconName; detalhe: string | null }[]
+  >(() => {
+    const categorias = this.categories.categories();
+    const arquivadas = this.categories.archived().length;
+    const corretoras = this.custodians.custodians();
+    const ativos = this.assets.assets();
+    const plural = (n: number, um: string, muitos: string) => `${n} ${n === 1 ? um : muitos}`;
+    return [
+      {
+        nome: 'Categorias',
+        rota: '/ajustes/categorias',
+        icone: 'list-dashes',
+        detalhe: categorias.length
+          ? plural(categorias.length, 'categoria', 'categorias') +
+            (arquivadas > 0 ? ` · ${plural(arquivadas, 'arquivada', 'arquivadas')}` : '')
+          : null,
+      },
+      {
+        nome: 'Corretoras',
+        rota: '/ajustes/corretoras',
+        icone: 'trend-up',
+        // Os NOMES, como no protótipo ("Clear, Rico"): com poucas corretoras
+        // eles cabem e dizem mais que a contagem. Acima de três, a contagem.
+        detalhe: corretoras.length
+          ? corretoras.length <= 3
+            ? corretoras.map((c) => c.name).join(', ')
+            : plural(corretoras.length, 'corretora', 'corretoras')
+          : null,
+      },
+      {
+        nome: 'Ativos',
+        rota: '/ajustes/ativos',
+        icone: 'chart-bar',
+        detalhe: ativos.length ? plural(ativos.length, 'cadastrado', 'cadastrados') : null,
+      },
+    ];
+  });
   private readonly auth = inject(AuthService);
   private readonly healthService = inject(HealthService);
 
@@ -87,6 +153,13 @@ export class SettingsComponent {
      * esta tela.
      */
     this.accounts.ensureLoaded();
+    // Idempotente: carrega UMA vez por sessão e depois serve do signal, com o
+    // `refreshOnWriteInterceptor` mantendo fresco. Sem isto a contagem ficaria
+    // vazia para quem cai direto em /ajustes sem ter visitado as sub-páginas —
+    // que é o caminho normal, já que a engrenagem leva para cá.
+    this.categories.ensureLoaded();
+    this.custodians.ensureLoaded();
+    this.assets.ensureLoaded();
   }
 
   protected loadProfile(): void {
