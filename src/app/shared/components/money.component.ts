@@ -32,19 +32,7 @@ import { formatMoneyParts } from '../format/decimal-format';
   template: `<span class="ui-money-sign">{{ parts().sign }}</span
     ><span class="ui-money-cur">{{ parts().currency }}</span
     ><span class="ui-money-val">{{ parts().number }}</span>`,
-  styles: `
-    :host {
-      display: inline;
-    }
-
-    /* A moeda sai da disputa: menor, mais leve e em tinta muda. O sinal NÃO
-       acompanha — ele fica no corpo do valor. */
-    .ui-money-cur {
-      font-size: 0.62em;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-  `,
+  styleUrl: './money.component.scss',
 })
 export class MoneyComponent {
   /** A string decimal como a API mandou. Nunca um `number`. */

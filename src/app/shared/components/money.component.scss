@@ -1,0 +1,11 @@
+:host {
+  display: inline;
+}
+
+/* A moeda sai da disputa: menor, mais leve e em tinta muda. O sinal NÃO
+   acompanha — ele fica no corpo do valor. */
+.ui-money-cur {
+  font-size: 0.62em;
+  font-weight: 500;
+  color: var(--text-muted);
+}
