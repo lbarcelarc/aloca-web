@@ -1,0 +1,20 @@
+:host {
+  /* 36px = --icon-md (20) + --space-2 (8) dos dois lados. Na grade de
+     4, ao contrário dos 34px do protótipo. */
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  /* O protótipo usa 11px; a escala tem 12. Um pixel não justifica um
+     quinto degrau numa escala que a rodada de sistema reduziu de 12 raios
+     para 4. */
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+:host(.is-primary) {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
