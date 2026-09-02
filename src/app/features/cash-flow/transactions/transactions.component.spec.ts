@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Transaction } from '../../../core/models/cash-flow.models';
 import { environment } from '../../../../environments/environment';
@@ -424,6 +424,59 @@ describe('TransactionsComponent', () => {
 
     expect(filtro).not.toBeNull();
     expect(filtro!.classList.contains('ui-control')).toBe(true);
+  });
+
+  /**
+   * O PARÂMETRO QUE FALTAVA, e o defeito era MUDO.
+   *
+   * `TransactionFilters` declara `accountId`, a tela o passava, e
+   * `TransactionsService.list` montava todos os outros parâmetros menos este.
+   * A lista voltava com o mês INTEIRO enquanto a tela escrevia "Mostrando só o
+   * que passou em X" por cima dela — a tela afirmando um recorte inexistente.
+   * Nada estourava: por isso durou.
+   */
+  it('MANDA accountId para a API quando há recorte por conta', async () => {
+    // A navegação é assíncrona: sem o `await`, os `queryParams` ainda não
+    // chegaram ao `effect` quando a asserção roda, e o teste falha por
+    // sincronismo em vez de por comportamento.
+    await TestBed.inject(Router).navigate([], { queryParams: { accountId: 3 } });
+    fixture.detectChanges();
+    const pedidos = http.match((r) => r.url === `${environment.apiUrl}/transactions`);
+    const comConta = pedidos.filter((r) => r.request.params.get('accountId') === '3');
+    expect(comConta.length).toBeGreaterThan(0);
+    pedidos.forEach((r) => {
+      r.flush([]);
+    });
+    http.match(`${environment.apiUrl}/categories`).forEach((r) => {
+      r.flush([]);
+    });
+    http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) => {
+        r.flush([]);
+      });
+  });
+
+  /**
+   * A SIGLA, e os casos que o dado REAL trouxe.
+   *
+   * "13º e férias" é categoria semeada pela própria API, e a primeira versão
+   * desta função a renderizava como **"ºE"**: ela limpava com `\p{L}` e
+   * cortava dois caracteres, e `º` (indicador ordinal masculino) É letra em
+   * Unicode. Achado na passada com dado real de 02/09/2026 — nenhum teste
+   * pegava, porque nenhuma fixture tinha categoria com ordinal.
+   */
+  it.each([
+    ['Cuidados pessoais', 'CP'],
+    ['13º e férias', 'FÉ'],
+    ['Impostos e taxas', 'IT'],
+    ['Assinaturas', 'AS'],
+    ['Educação', 'ED'],
+  ])('a sigla de %s é %s', (categoria, esperado) => {
+    const element = render([
+      parcel({ id: 900, categoryNameSnapshot: categoria, installmentTotal: 1 }),
+    ]);
+    expect(element.querySelector('.sigla')?.textContent?.trim()).toBe(esperado);
   });
 });
 

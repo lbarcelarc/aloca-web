@@ -32,6 +32,18 @@ export class TransactionsService {
     if (filters.status) params = params.set('status', filters.status);
     if (filters.type) params = params.set('type', filters.type);
     if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
+    /*
+     * ⚠️ ELE FALTAVA, e o defeito era mudo: `TransactionFilters` declara
+     * `accountId`, a tela de Lançamentos o passava, e este método montava
+     * todos os outros parâmetros menos este. A lista voltava com o mês
+     * INTEIRO enquanto a tela escrevia "Mostrando só o que passou em X" por
+     * cima dela — a tela afirmando um recorte que não existia.
+     *
+     * Não quebrava nada visível: a lista carrega, nada estoura, e só quem
+     * conferisse linha a linha perceberia. Achado em 02/09/2026, ao ligar os
+     * chips de filtro; anterior a esta rodada.
+     */
+    if (filters.accountId) params = params.set('accountId', filters.accountId);
     return this.http.get<Transaction[]>(this.url, { params });
   }
 

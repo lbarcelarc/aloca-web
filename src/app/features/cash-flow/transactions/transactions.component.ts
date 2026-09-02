@@ -120,6 +120,82 @@ export class TransactionsComponent {
    * rodada de contas e os lançamentos dela nunca tiveram recorte.
    */
   protected readonly accountId = computed(() => toId(this.params()?.get('accountId')));
+
+  /**
+   * OS CHIPS DE FILTRO, e três deles vão para o SERVIDOR.
+   *
+   * `type` e `status` já existiam em `TransactionFilters` e nunca tinham
+   * consumidor — Despesas, Receitas e Pendentes são exatamente eles.
+   *
+   * ⚠️ **"CARTÃO" É O ÚNICO FILTRADO NO CLIENTE, e isso exigiu conferir a
+   * forma da resposta.** A API recorta por `accountId`, que é UMA conta; com
+   * dois cartões, "compras em qualquer cartão" não é expressável lá. Filtrar no
+   * cliente só é honesto porque `GET /transactions` devolve `Transaction[]`
+   * INTEIRO, sem paginação — conferido no serviço. Numa resposta paginada isto
+   * filtraria a PÁGINA e diria que filtrou o mês, que é a classe de defeito
+   * que esta base mais recusa.
+   *
+   * O chip some quando não há cartão: filtro que nunca casa com nada ensina a
+   * ignorar a régua.
+   */
+  protected readonly filtro = computed(() => this.params()?.get('filtro') ?? 'tudo');
+
+  private readonly idsDeCartao = computed(
+    () => new Set(this.accounts.cards().map((conta) => conta.id)),
+  );
+
+  protected readonly filtros = computed(() => {
+    const base = [
+      { chave: 'tudo', nome: 'Tudo' },
+      { chave: 'despesas', nome: 'Despesas' },
+      { chave: 'receitas', nome: 'Receitas' },
+    ];
+    if (this.accounts.cards().length > 0) base.push({ chave: 'cartao', nome: 'Cartão' });
+    base.push({ chave: 'pendentes', nome: 'Pendentes' });
+    return base;
+  });
+
+  protected pickFiltro(chave: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { filtro: chave === 'tudo' ? null : chave },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /**
+   * A SIGLA DA LINHA, derivada da CATEGORIA — como no protótipo ("ME" para
+   * Mercado). Em transferência não há categoria, e a sigla vira a do destino
+   * conceitual: "TR". Nunca é a inicial da DESCRIÇÃO, que mudaria de linha
+   * para linha do mesmo tipo e viraria ruído.
+   */
+  protected readonly sigla = (item: Transaction): string => {
+    if (item.type === 'TRANSFER') return 'TR';
+    /*
+     * ⚠️ AS INICIAIS SAEM DE PALAVRAS, não dos dois primeiros caracteres.
+     *
+     * A primeira versão limpava com `\p{L}` e cortava dois — e "13º e férias"
+     * saiu **"ºE"** na tela, porque `º` (indicador ordinal masculino) É letra
+     * em Unicode. Achado na passada com dado real de 02/09/2026, com a
+     * categoria semeada pela própria API.
+     *
+     * Agora: pega a inicial das duas primeiras palavras que COMEÇAM com letra
+     * de verdade. Uma palavra só devolve as duas primeiras letras dela.
+     */
+    const palavras = (item.categoryNameSnapshot ?? '')
+      .split(/[\s·/-]+/)
+      .filter(
+        (palavra) =>
+          /^[\p{Alphabetic}]/u.test(palavra) &&
+          !/^[º°ª]/.test(palavra) &&
+          // Descarta conjunção e preposição de uma letra: "Impostos e taxas"
+          // dava "IE" e agora dá "IT"; "13º e férias" dava "EF" e dá "FE".
+          palavra.length > 1,
+      );
+    if (palavras.length === 0) return '—';
+    if (palavras.length === 1) return palavras[0].slice(0, 2).toUpperCase();
+    return (palavras[0][0] + palavras[1][0]).toUpperCase();
+  };
   protected readonly accountName = computed(
     () => this.accounts.accounts().find((item) => item.id === this.accountId())?.name ?? '',
   );
@@ -202,7 +278,13 @@ export class TransactionsComponent {
   constructor() {
     // Trocar de mês ou de recorte pela URL (setas, seletor, voltar do
     // navegador, link de outra tela) recarrega.
-    effect(() => this.load(this.month(), this.categoryId(), this.accountId()));
+    // `filtro()` é lido aqui de propósito: os chips de tipo e de situação
+    // recarregam do servidor. "Cartão" não precisaria, mas ler todos mantém
+    // uma regra só — e recarregar de graça é barato perto de duas regras.
+    effect(() => {
+      this.filtro();
+      this.load(this.month(), this.categoryId(), this.accountId());
+    });
     // Quem chegou pelo botão flutuante já entra com o formulário aberto.
     effect(() => {
       if (this.openByLink()) this.formMode.set('create');
@@ -260,11 +342,15 @@ export class TransactionsComponent {
   ): void {
     this.loading.set(true);
     this.loadError.set('');
+    const chip = this.filtro();
     this.service
       .list({
         month,
         ...(categoryId !== null ? { categoryId } : {}),
         ...(accountId !== null ? { accountId } : {}),
+        ...(chip === 'despesas' ? { type: 'EXPENSE' as const } : {}),
+        ...(chip === 'receitas' ? { type: 'INCOME' as const } : {}),
+        ...(chip === 'pendentes' ? { status: 'PENDING' as const } : {}),
       })
       .subscribe({
         next: (transactions) => {
@@ -281,6 +367,16 @@ export class TransactionsComponent {
   private reload(): void {
     this.load(this.month(), this.categoryId(), this.accountId());
   }
+
+  /**
+   * O RECORTE DE "CARTÃO" MORA AQUI, depois da resposta. Os outros três já
+   * vieram recortados do servidor — ver `filtro` e `load`.
+   */
+  protected readonly visiveis = computed(() => {
+    if (this.filtro() !== 'cartao') return this.items();
+    const cartoes = this.idsDeCartao();
+    return this.items().filter((item) => item.accountId !== null && cartoes.has(item.accountId));
+  });
 
   /** Vem do `<select>`, então é TEXTO — a URL guarda o texto e `toId` converte na leitura. */
   protected pickAccount(accountId: string): void {

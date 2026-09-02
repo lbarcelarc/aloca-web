@@ -4,6 +4,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  /* MEDIDO em 02/09/2026 num viewport de 386px: sem `wrap`, o título e o
+     seletor de mês somavam 406px e o seletor ficava CORTADO — o controle que
+     troca o mês, ilegível pela borda. Não aparecia como rolagem horizontal
+     porque um ancestral contém o estouro, então só a medição de largura por
+     elemento pega. */
+  flex-wrap: wrap;
 }
 .month-nav h1 {
   margin: 0;
@@ -164,6 +170,11 @@ ul.series .numeric {
   margin: 0 0 var(--space-3);
   font-size: var(--text-sm);
   line-height: var(--leading);
+
+  /* MEDIDO em 02/09/2026 numa janela de 1680px: 176 caracteres por linha,
+     2,3x o teto tipográfico. Ela é a declaração PERMANENTE do regime e não
+     sai — o que faltava era teto, e `ch` é a unidade do problema. */
+  max-width: 70ch;
 }
 
 /* Onde a linha caiu. Tom de atenção, não de erro: nada deu errado — o
@@ -186,4 +197,73 @@ ul.series .numeric {
   margin: 0 0 var(--space-3);
   font-size: var(--text-sm);
   line-height: var(--leading);
+}
+
+/*
+ * A RÉGUA DE CHIPS. Mesma geometria das pílulas de mês de Faturas: afundado
+ * para separar do fundo, alvo de 44px no dedo.
+ */
+.filtros {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-4);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+
+  /* AS DUAS METADES DA REGRA. Escrevi só `pointer: coarse` e os chips deram
+     32px de altura numa janela de 500px — medido. O corte do app é por
+     CAPACIDADE e por LARGURA, e a segunda é justamente a que dá para conferir
+     redimensionando a janela, que foi como o defeito apareceu. */
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
+}
+
+.chip.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/*
+ * A LINHA DE DUAS ALTURAS: a sigla à esquerda, a descrição ao lado.
+ * A sigla é DECORATIVA (`aria-hidden`) — o nome da categoria está na coluna
+ * seguinte, e anunciá-la faria o leitor de tela soletrar "ME" antes de cada
+ * descrição.
+ */
+.linha {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sigla {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }

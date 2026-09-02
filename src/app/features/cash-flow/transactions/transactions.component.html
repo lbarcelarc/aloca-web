@@ -56,6 +56,23 @@
   </p>
 }
 
+<!-- OS CHIPS. Três vão para o servidor (`type` e `status`, que já existiam no
+     contrato e nunca tinham consumidor); "Cartão" é recortado no cliente e só
+     aparece havendo cartão — ver `filtro` e `visiveis`. -->
+<div class="filtros" role="group" aria-label="Filtrar lançamentos">
+  @for (f of filtros(); track f.chave) {
+    <button
+      type="button"
+      class="chip"
+      [class.active]="filtro() === f.chave"
+      [attr.aria-pressed]="filtro() === f.chave"
+      (click)="pickFiltro(f.chave)"
+    >
+      {{ f.nome }}
+    </button>
+  }
+</div>
+
 <!-- ONDE A LINHA CAIU: o mês vem do `competenceDate` da resposta, não de
      recálculo da regra de fechamento aqui. -->
 @if (landedElsewhere().length > 0) {
@@ -156,11 +173,18 @@
         </tr>
       </thead>
       <tbody>
-        @for (item of items(); track item.id) {
+        @for (item of visiveis(); track item.id) {
           <tr [class.canceled]="item.status === 'CANCELED'">
             <td class="ui-figure-inline">{{ due(item) }}</td>
             <td>
-              <span class="description">{{ item.description }}</span>
+              <span class="linha">
+                <!-- A SIGLA VEM DA CATEGORIA, não da descrição: derivada do
+                     texto da linha ela mudaria a cada lançamento do mesmo
+                     tipo e viraria ruído. Decorativa — o nome da categoria
+                     está na coluna ao lado. -->
+                <span class="sigla" aria-hidden="true">{{ sigla(item) }}</span>
+                <span class="description">{{ item.description }}</span>
+              </span>
               @if (item.installmentTotal > 1) {
                 <button
                   type="button"
