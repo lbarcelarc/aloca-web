@@ -20,19 +20,51 @@
 
   <app-cold-start-notice />
 
-  <div class="stack">
-    <app-balance-block />
-    <app-month-block />
+  <!--
+    DUAS COLUNAS NO DESKTOP, como o protótipo: o saldo à esquerda, e à direita
+    o mês, a fatura e o que pede ação.
 
-    <!-- Enquanto falta trilha, o cartão de primeiros passos ocupa o lugar do
+    ⚠️ A ORDEM DO DOM é a ordem de leitura, e ela é a mesma nas duas larguras:
+    saldo → mês → fatura → atenção. Abaixo do ponto de quebra as colunas
+    empilham nessa ordem, então quem navega por teclado ou por leitor de tela
+    recebe a mesma sequência que quem vê a grade. O saldo continua sendo o
+    primeiro bloco — é ele que responde a pergunta diária.
+  -->
+  <div class="grid">
+    <div class="col">
+      <app-balance-block />
+      <!--
+        A FATURA SAIU DE DENTRO DO BLOCO DE SALDO e virou card próprio — uma
+        coisa é o que se TEM, outra é o que se DEVE, a mesma separação que
+        `GET /accounts/summary` faz entre `totalBalance` e `creditCardDebt`.
+
+        ⚠️ MAS ELA FICA NA MESMA COLUNA DO SALDO, e a razão é medida. Com ela à
+        direita, a coluna esquerda ficava com 271px de altura contra 753px da
+        direita — um card solto ao lado de uma pilha, não duas colunas. É
+        consequência direta de "Para onde foi agosto" ter ficado de fora
+        (`TransactionsSummary` não tem `byCategory`): o protótipo enchia esta
+        coluna com ele.
+
+        A ordem de leitura passa a ser saldo → fatura → mês → atenção, e ela é
+        mais coerente do que a anterior: os dois números de dinheiro parado
+        vêm juntos, e é a essa vizinhança que o `@switch` da dívida se refere
+        quando compara uma com a outra.
+      -->
+      <app-invoice-block />
+    </div>
+    <div class="col">
+      <app-month-block />
+
+      <!-- Enquanto falta trilha, o cartão de primeiros passos ocupa o lugar do
          bloco de atenção: "nada pendente agora" numa conta vazia não é boa
          notícia, é uma frase falsa com três jargões dentro. -->
-    @if (store.startPending()) {
-      <app-start-block />
-    }
+      @if (store.startPending()) {
+        <app-start-block />
+      }
 
-    @if (!store.startPending()) {
-      <app-attention-block />
-    }
+      @if (!store.startPending()) {
+        <app-attention-block />
+      }
+    </div>
   </div>
 </section>

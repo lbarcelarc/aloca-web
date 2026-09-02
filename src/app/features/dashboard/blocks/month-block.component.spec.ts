@@ -8,6 +8,7 @@ import { DashboardStore } from '../dashboard.store';
 import { MonthBlockComponent } from './month-block.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
+import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
 
 /** Molde do agregado, no formato que a API devolve. */
 function summary(overrides: Record<string, unknown> = {}) {
@@ -63,6 +64,7 @@ describe('MonthBlockComponent', () => {
     expect(figurasSemIdioma(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(figurasSobrescritas(fixture.nativeElement as HTMLElement)).toEqual([]);
     expect(superficiesForaDoCartao(fixture.nativeElement as HTMLElement)).toEqual([]);
+    assertIconesDecorativos(fixture.nativeElement as HTMLElement);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\u00a0/g, ' ');
   }
 

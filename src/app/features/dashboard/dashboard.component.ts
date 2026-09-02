@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
 import { AttentionBlockComponent } from './blocks/attention-block.component';
 import { BalanceBlockComponent } from './blocks/balance-block.component';
+import { InvoiceBlockComponent } from './blocks/invoice-block.component';
 import { MonthBlockComponent } from './blocks/month-block.component';
 import { StartBlockComponent } from './blocks/start-block.component';
 import { DashboardStore } from './dashboard.store';
@@ -37,6 +38,7 @@ import { DashboardStore } from './dashboard.store';
     MonthBlockComponent,
     StartBlockComponent,
     AttentionBlockComponent,
+    InvoiceBlockComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

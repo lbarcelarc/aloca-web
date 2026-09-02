@@ -1,0 +1,57 @@
+/* O ladrilho e o carimbo lêem como uma linha só. */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+/* Fatura corrente por cartão, com a dívida total logo abaixo. */
+.cards {
+  margin-top: var(--space-3);
+}
+
+.invoice {
+  margin: 0 0 var(--space-2);
+
+  /* A METADE DE CIMA DO PAR. A dívida logo abaixo já é figura; sem esta
+     regra a fatura saía em Archivo ao lado dela — os DOIS números que a
+     tela existe para comparar, em duas faces. Medido na produção. */
+  strong {
+    margin-left: var(--space-2);
+    font-size: var(--text-lg);
+  }
+
+  .muted {
+    display: block;
+    font-size: var(--text-sm);
+  }
+}
+
+/* MEDIDO em 02/09/2026 a 1680px: 83 caracteres por linha. A regra pegava
+   `.invoice .muted` e o `<p class="invoice">` INTEIRO ficava sem teto — o
+   carimbo e o valor moram nele, e é ele que define a caixa. */
+.debt,
+.invoice {
+  max-width: 70ch;
+}
+
+/* A dívida fica ABAIXO do saldo e menor: são respostas diferentes, e a do
+   caixa é a que se pergunta todo dia. */
+.debt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+}
+
+.debt strong {
+  font-size: var(--text-lg);
+}
+
+/* As contas que somam o total. Lista, não tabela: são duas colunas e
+   poucas linhas. */

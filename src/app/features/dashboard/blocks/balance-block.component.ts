@@ -17,6 +17,7 @@ import { fullDate } from '../../../shared/format/month';
 import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 import { MoneyComponent } from '../../../shared/components/money.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 
 /**
  * Saldo em conta — quanto existe de dinheiro disponível agora.
@@ -36,7 +37,14 @@ import { CardComponent } from '../../../shared/components/card.component';
 @Component({
   selector: 'app-balance-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyComponent, MoneyPipe, ButtonDirective, RouterLink, CardComponent],
+  imports: [
+    MoneyComponent,
+    MoneyPipe,
+    ButtonDirective,
+    RouterLink,
+    CardComponent,
+    IconTileComponent,
+  ],
   templateUrl: './balance-block.component.html',
   styleUrl: './balance-block.component.scss',
 })
@@ -120,12 +128,6 @@ export class BalanceBlockComponent {
    * faturas — e somar dinheiro no front é o cálculo financeiro que este
    * projeto não faz. Sem o par, a frase não afirma comparação nenhuma.
    */
-  protected readonly debtVsInvoice = computed<-1 | 0 | 1 | null>(() => {
-    const balance = this.state().data;
-    const invoices = this.invoices();
-    if (!balance || balance.creditCardCount !== 1 || invoices.length !== 1) return null;
-    return compareDecimalText(balance.creditCardDebt, invoices[0].total);
-  });
 
   /**
    * O desconsiderado do ÚNICO cartão — a explicação do caso "menor".
@@ -134,17 +136,6 @@ export class BalanceBlockComponent {
    * o consolidado de `/accounts/summary` não traz o campo. Sem cartão único
    * não há o que atribuir, e a tela prefere não dar razão a não inventar uma.
    */
-  protected readonly soleCardDisregarded = computed(() => {
-    const cards = this.accounts.cards();
-    if (cards.length !== 1) return null;
-    const disregarded = cards[0].disregardedBeforeInitialDate;
-    if (disregarded.count === 0) return null;
-    // A DATA VAI JUNTO, e não o nome do campo que a produz. "Data de saldo
-    // inicial do cartão" é vocabulário de cadastro: quem lê a Início nunca viu
-    // esse campo. A frase diz a data e o que ela significa — quando o cartão
-    // entrou aqui —, que é a informação, não o rótulo interno.
-    return { ...disregarded, initialDate: cards[0].initialDate };
-  });
 
   /** O desconsiderado vem negativo; aqui ele é uma quantia, não um saldo. */
   protected readonly abs = (value: string) => absDecimalText(value);

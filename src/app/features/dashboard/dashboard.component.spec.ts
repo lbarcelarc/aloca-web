@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { lerScss } from '../../shared/testing/scss-sources';
 
 import { DashboardComponent } from './dashboard.component';
 
@@ -73,5 +74,54 @@ describe('DashboardComponent', () => {
   it('o patrimônio não mora mais na Início — o assunto dela é o caixa', () => {
     expect(raiz.querySelector('app-patrimony-total')).toBeNull();
     expect(raiz.textContent).not.toContain('Patrimônio');
+  });
+
+  /**
+   * A ORDEM DE LEITURA, e ela migrou de escopo.
+   *
+   * Este teste vivia em `balance-block.component.spec` comparando `.basis` com
+   * `.cards` dentro do MESMO componente. Com a fatura virando card próprio,
+   * os dois passaram a viver em componentes diferentes e a ordem virou
+   * responsabilidade DESTA tela — que é onde a grade de duas colunas decide.
+   *
+   * A asserção é sobre o DOM, não sobre a coluna: é a ordem do DOM que o
+   * teclado e o leitor de tela seguem, e é ela que vale quando as colunas
+   * empilham no estreito.
+   */
+  it('a ordem de leitura é saldo → fatura → mês → atenção, nas duas larguras', () => {
+    const blocos = [
+      ...raiz.querySelectorAll(
+        'app-balance-block, app-month-block, app-invoice-block, app-attention-block, app-start-block',
+      ),
+    ].map((el) => el.tagName.toLowerCase());
+
+    expect(blocos[0]).toBe('app-balance-block');
+    // A FATURA VEM LOGO DEPOIS DO SALDO, e não é arrumação de coluna: é a
+    // vizinhança a que o `@switch` da dívida se refere quando diz "por isso é
+    // maior que a fatura". Medido: com ela na outra coluna, a esquerda ficava
+    // com 271px contra 753px da direita.
+    expect(blocos[1]).toBe('app-invoice-block');
+    expect(blocos[2]).toBe('app-month-block');
+  });
+
+  /**
+   * TESTE PELO NEGATIVO: a grade não pode inverter a leitura.
+   *
+   * `order` ou `grid-row`/`grid-column` explícitos poriam a coluna da direita
+   * antes no VISUAL sem mexer no DOM — e aí o teste de ordem acima passaria
+   * enquanto a tela diria outra coisa, que é o pior desfecho possível para uma
+   * asserção de ordem.
+   *
+   * ⚠️ A leitura é da FONTE, não do DOM. A primeira versão media
+   * `getComputedStyle(col).order` e esperava `'0'`: o jsdom devolve **string
+   * vazia** para propriedade não declarada, então ela passava sem olhar para
+   * nada. É a mesma armadilha do `:host`, já registrada.
+   */
+  it('a grade não reordena visualmente o que o DOM ordena', async () => {
+    const fontes = await lerScss();
+    const css = fontes['app/features/dashboard/dashboard.component.scss'];
+    expect(css).toBeDefined();
+    expect(css).not.toMatch(/^\s*order\s*:/m);
+    expect(css).not.toMatch(/grid-(row|column|area)\s*:/);
   });
 });

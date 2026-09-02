@@ -1,0 +1,79 @@
+<!--
+  A FATURA É CARD PRÓPRIO. Ver o docblock do componente: nada de prosa saiu na
+  mudança, e o `@switch` da comparação veio inteiro.
+-->
+@if (state().data; as balance) {
+  @if (balance.creditCardCount > 0) {
+    <app-card>
+      <span class="topo">
+        <app-icon-tile name="credit-card" />
+        <span class="ui-stamp">
+          {{ balance.creditCardCount === 1 ? 'Fatura aberta' : 'Faturas abertas' }}
+        </span>
+      </span>
+      <div class="cards">
+        @for (invoice of invoices(); track invoice.accountId) {
+          <p class="invoice">
+            <span class="ui-stamp">
+              Fatura de {{ invoice.accountName }}
+              @if (balance.creditCardCount === 1) {
+                · vence em {{ date(invoice.dueDate) }}
+              }
+            </span>
+            <strong class="ui-figure-inline">{{ invoice.total | money }}</strong>
+            <span class="muted">
+              @if (balance.creditCardCount > 1) {
+                Vence em {{ date(invoice.dueDate) }}.
+              }
+              {{ invoice.convention.identifiedBy }}.
+              @if (invoice.closed) {
+                Já fechada.
+              } @else {
+                Ainda aberta — compras novas ainda entram nela.
+              }
+            </span>
+          </p>
+        }
+        @if (invoicesLoading() && invoices().length === 0) {
+          <p class="muted">Buscando a fatura…</p>
+        }
+
+        <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA. Ver `debtVsInvoice`: a
+             frase "por isso é maior que a fatura" era escrita direto e saía
+             falsa nos casos de igualdade e de compra anterior ao início do
+             cartão. -->
+        <p class="debt muted">
+          <span class="ui-stamp">Dívida total</span>
+          <strong class="ui-figure-inline">{{ balance.creditCardDebt | money }}</strong>
+          em {{ balance.creditCardCount }}
+          {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }}.
+          <!-- A REGRA GERAL VIVE DENTRO DO CASO QUE ELA EXPLICA. Antes, a
+               frase "inclui as parcelas que vencem nos próximos meses" era
+               dita sempre, e o caso `-1` a contradizia na mesma linha ("é
+               MENOR que a fatura"). O `@switch` já sabe qual caso é. -->
+          @switch (debtVsInvoice()) {
+            @case (1) {
+              Inclui as parcelas dos próximos meses, por isso é maior que a fatura.
+            }
+            @case (0) {
+              Igual à fatura: não há parcela de mês seguinte em aberto.
+            }
+            @case (-1) {
+              Menor que a fatura, e não é erro.
+              @if (soleCardDisregarded(); as fora) {
+                Fora deste número: {{ fora.count }} {{ fora.count === 1 ? 'compra' : 'compras' }} de
+                antes de {{ date(fora.initialDate) }}, quando o cartão entrou aqui —
+                <span class="ui-figure-inline">{{ abs(fora.net) | money }}</span> no total. A fatura
+                conta todas.
+              } @else {
+                A dívida conta a partir da entrada do cartão aqui; a fatura conta todas as compras.
+              }
+              <a routerLink="/ajustes/contas">Ver o cartão</a>
+            }
+          }
+          <a routerLink="/lancamentos/faturas">Ver faturas</a>
+        </p>
+      </div>
+    </app-card>
+  }
+}

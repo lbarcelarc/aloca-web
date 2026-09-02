@@ -6,3 +6,28 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/*
+ * DUAS COLUNAS, e `align-items: start` pelo mesmo motivo de Faturas: sem ele o
+ * grid estica as duas à mesma altura e a mais curta ganha vazio no rodapé —
+ * defeito visível no próprio protótipo.
+ */
+.grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (min-width: 60rem) {
+  .grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
