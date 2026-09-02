@@ -1,5 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, it, expect } from 'vitest';
-import { navAtivo } from './shell.component';
+import { ShellComponent, navAtivo } from './shell.component';
 
 /**
  * QUAL DESTINO ESTÁ MARCADO.
@@ -9,9 +13,13 @@ import { navAtivo } from './shell.component';
  * ramo, então os dois acendiam juntos — a barra dizendo que você está em dois
  * lugares. Daí o predicado explícito.
  *
- * Estes testes são de função pura porque é a função que decide; o DOM da
- * casca é exercitado em `settings.component.spec`, que renderiza a barra
- * inteira.
+ * Estes testes são de função pura porque é a função que decide.
+ *
+ * ⚠️ O docblock dizia que o DOM da casca era exercitado em
+ * `settings.component.spec` — e NÃO ERA, por spec nenhum. A casca nunca teve
+ * teste de DOM, e a afirmação sobreviveu porque ninguém a conferiu. Achado em
+ * 02/09/2026 ao mover a navegação para o cabeçalho. O describe do DOM está no
+ * fim deste arquivo.
  */
 const ITENS = [
   { path: '/inicio', label: 'Início', exact: true },
@@ -113,5 +121,55 @@ describe('rótulo curto da barra inferior', () => {
     for (const item of ITENS) {
       expect((item.short ?? item.label).length, item.label).toBeLessThanOrEqual(8);
     }
+  });
+});
+
+/**
+ * O DOM DA CASCA — o describe que não existia.
+ */
+describe('ShellComponent · a casca', () => {
+  function render(): HTMLElement {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  /**
+   * A NAVEGAÇÃO LARGA MUDOU DE LUGAR — do lado para o cabeçalho.
+   *
+   * Era uma lateral fixa de 15rem e virou a barra de pílulas do redesign. O
+   * que NÃO pode mudar é a garantia que já valia: a lista de destinos é uma
+   * só, e só UM marco de navegação existe na árvore de acessibilidade em cada
+   * largura — a outra sai por `display: none`, não por remoção do DOM.
+   */
+  it('a lista de destinos alimenta as DUAS barras, e é a mesma', () => {
+    const raiz = render();
+
+    const topo = [...raiz.querySelectorAll('.top-item')].map((a) => a.textContent?.trim());
+    const baixo = [...raiz.querySelectorAll('.bottom-item')].map((a) =>
+      a.getAttribute('aria-label'),
+    );
+
+    expect(topo).toHaveLength(5);
+    // A inferior abrevia o RÓTULO, mas o nome acessível é o inteiro.
+    expect(baixo).toEqual(topo);
+  });
+
+  /**
+   * TESTE PELO NEGATIVO: a lateral não pode voltar por engano.
+   *
+   * Ela não foi renomeada — foi removida, e o conteúdo deixou de recuar. Se
+   * alguém reintroduzir `.sidebar` sem tirar a `.top-nav`, o app passa a ter
+   * duas navegações largas ao mesmo tempo.
+   */
+  it('não existe mais navegação LATERAL', () => {
+    const raiz = render();
+
+    expect(raiz.querySelector('.sidebar')).toBeNull();
+    expect(raiz.querySelector('.nav-item')).toBeNull();
+    expect(raiz.querySelector('.top-nav')).not.toBeNull();
   });
 });

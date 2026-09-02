@@ -1385,12 +1385,34 @@ nesse ponto cego.
 
 ## Navegação e toque
 
-- **Cinco destinos**, lateral a partir de 900px e barra inferior abaixo disso.
+- **Cinco destinos**, **barra de pílulas no CABEÇALHO** a partir de 900px e
+  barra inferior abaixo disso.
+
+  ⚠️ **ELA ERA LATERAL, e a troca fechou a maior divergência visual que
+  restava.** A lateral fixa de 15rem era a primeira coisa que se via em
+  qualquer tela, e eu **nunca a portei nem a listei** nas seis rodadas de
+  aproximação — reportei conteúdo de tela e nunca a casca. O redesign tem a
+  cápsula centralizada no topo; o app tinha uma coluna à esquerda.
+
+  A garantia que já valia continua: a lista de destinos é UMA (`items`) e
+  alimenta as duas barras, e só um marco de navegação existe na árvore de
+  acessibilidade em cada largura — a outra sai por `display: none`, não por
+  remoção do DOM. **Medido depois:** a 1680px a barra do topo é `flex` e a
+  inferior some; a 386px o inverso, com um marco visível em cada caso e alvo
+  de 56px na inferior.
+
+  ⚠️ **A CASCA NUNCA TEVE TESTE DE DOM, e o spec dela AFIRMAVA que tinha.** O
+  docblock de `shell.component.spec` dizia que o DOM era exercitado em
+  `settings.component.spec` — e não era, por spec nenhum. É a mesma forma de
+  "varredura que não foi testada": a afirmação sobreviveu porque ninguém a
+  conferiu. Hoje há um describe de DOM ali, com o teste pelo negativo que
+  derruba se a lateral voltar.
   Faturas subiu de aba de Lançamentos a destino, porque as abas de Lançamentos
   são visões do MESMO recorte de mês e Faturas não usa o mês — aba que não
   obedece à barra de abas promete um filtro que não existe. **Ajustes continua
   na engrenagem**: é cadastro, não assunto, e a sexta coluna levaria o rótulo a
   9,5px e o alvo a ~40px.
+
 - ⚠️ **QUEM ACENDE NA BARRA É `navAtivo`, NÃO `routerLinkActive`.**
   `/lancamentos/faturas` é FILHO de `/lancamentos` na árvore de rotas e IRMÃO
   na navegação; a diretiva casa por prefixo e não sabe excluir um ramo, então

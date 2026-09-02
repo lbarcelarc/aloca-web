@@ -6,6 +6,29 @@
     <span>Aloca</span>
   </a>
 
+  <!--
+    A NAVEGAÇÃO LARGA VIVE NO CABEÇALHO, em pílulas — como o redesign.
+    Era uma LATERAL fixa de 15rem, e essa era a maior divergência visual
+    restante: a primeira coisa que se vê, e eu nunca a portei nem a listei.
+
+    ⚠️ A LISTA DE DESTINOS CONTINUA SENDO UMA SÓ (`items`), alimentando esta
+    barra e a inferior. O que muda é onde a versão larga mora, não o que ela
+    contém — e `display: none` na que não vale segue impedindo dois marcos de
+    navegação na árvore de acessibilidade.
+  -->
+  <nav id="navegacao" class="top-nav" aria-label="Navegação principal">
+    @for (item of items; track item.path) {
+      <a
+        class="top-item"
+        [routerLink]="item.path"
+        [class.active]="ativo(item)"
+        [attr.aria-current]="ativo(item) ? 'page' : null"
+      >
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+
   <div class="account">
     <button
       type="button"
@@ -43,20 +66,6 @@
 </header>
 
 <div class="shell-body">
-  <!-- Lateral a partir de 900px. Abaixo disso ela some e quem navega é a
-       barra inferior, com a mesma lista. -->
-  <nav id="navegacao" class="sidebar" aria-label="Navegação principal">
-    @for (item of items; track item.path) {
-      <a
-        class="nav-item"
-        [routerLink]="item.path"
-        [class.active]="ativo(item)"
-        [attr.aria-current]="ativo(item) ? 'page' : null"
-      >
-        {{ item.label }}
-      </a>
-    }
-  </nav>
 
   <main id="conteudo" class="shell-content" [class.has-quick-add]="showQuickAdd()">
     <router-outlet />

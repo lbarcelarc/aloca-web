@@ -125,51 +125,68 @@
  * inferior — e `display: none` aqui é o que garante que só um dos dois marcos
  * de navegação exista na árvore de acessibilidade por vez.
  */
-.sidebar {
+/**
+ * A BARRA DE DESTINOS, no cabeçalho e em pílulas — como o redesign.
+ *
+ * Era uma LATERAL fixa de 15rem. Portá-la fechou a maior divergência visual
+ * que restava: a primeira coisa que se vê em qualquer tela.
+ *
+ * ⚠️ SÓ EXISTE ACIMA DE 900px. Abaixo, quem navega é a barra inferior, com a
+ * MESMA lista — e o `display: none` aqui é o que impede dois marcos de
+ * navegação na árvore de acessibilidade, exatamente como valia para a
+ * lateral.
+ */
+.top-nav {
   display: none;
 
   @include bp.up(bp.$bp-md) {
-    display: block;
-    position: fixed;
-    inset: var(--header-height) auto 0 0;
-    z-index: 16;
-    width: var(--sidebar-width);
-    padding: var(--space-4) var(--space-3);
-    overflow-y: auto;
-    border-right: 1px solid var(--border);
-    background: var(--surface-nav);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    /* `auto` dos dois lados centraliza a barra na largura do cabeçalho, com a
+       marca à esquerda e o canto da conta à direita — sem depender de quanto
+       cada um deles mede. */
+    margin: 0 auto;
+    /* O redesign usa 3px; a grade de 4 tem `--space-1`. A diferença de 1px
+       não distingue nada e a exceção custaria uma isenção na varredura. */
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface-sunken);
   }
 }
 
-.nav-item {
-  display: block;
-  padding: var(--space-3);
-  margin-bottom: var(--space-1);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  font-size: var(--text-base);
+.top-item {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 
   &:hover {
-    background: var(--surface-sunken);
+    color: var(--text-strong);
   }
+}
 
-  /**
-   * O item ativo carrega a barra ÂMBAR da marca. É um dos dois únicos lugares
-   * onde o âmbar aparece fora do símbolo, e é cromo: nenhum dado usa esta
-   * cor. Sobre a superfície da navegação ela dá 3.04 no claro e 8.47 no
-   * escuro — elemento gráfico pede 3:1.
-   *
-   * A cor não é a única marcação. O fundo, o peso e o `aria-current` que o
-   * `routerLinkActive` aplica dizem a mesma coisa sem depender de enxergar
-   * âmbar.
-   */
-  &.active {
-    background: var(--primary-soft);
-    color: var(--primary);
-    font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--brand-apex);
-  }
+/**
+ * A CÁPSULA CHEIA é o único lugar do app com fundo de acento sólido, e é
+ * cromo — não toca dado. O rótulo escuro sobre ela é o par medido do redesign
+ * (5,58:1 no pior ponto do gradiente).
+ *
+ * ⚠️ No tema CLARO `--chrome-accent` é o carimbo azul, não âmbar: ver a nota
+ * sobre âmbar em cromo em `CLAUDE.md`. Por isso o rótulo sai de
+ * `--text-on-primary`, que acompanha o tema, e não de um hex fixo.
+ */
+.top-item.active {
+  background: var(--chrome-accent);
+  color: var(--text-on-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 
 .shell-content {
@@ -205,8 +222,9 @@
   }
 
   @include bp.up(bp.$bp-md) {
-    margin-left: var(--sidebar-width);
-
+    /* Sem recuo lateral: a navegação subiu para o cabeçalho e o conteúdo
+       passa a ocupar a largura inteira. O teto de leitura continua vindo do
+       `--content-max` em `styles.scss`. */
     &.has-quick-add {
       padding-bottom: 0;
     }
