@@ -152,6 +152,52 @@ a compra debita a conta e a venda credita, gerando uma transferência vinculada:
   investimento, que não é conta nenhuma. A tela escreve "Investimento", nunca
   um traço.
 
+## Lançamentos — chips, sigla, e o parâmetro que não era mandado
+
+⚠️ **`accountId` NUNCA CHEGAVA À API, e o defeito era mudo.**
+`TransactionFilters` declara o campo, a tela o passava para
+`TransactionsService.list`, e o método montava `month`, `status`, `type` e
+`categoryId` — **todos menos este**. A lista voltava com o mês INTEIRO enquanto
+a tela escrevia "Mostrando só o que passou em X" por cima dela: a tela
+afirmando um recorte que não existia. Nada estourava, nada ficava vermelho, e
+só quem conferisse linha a linha perceberia — por isso durou. Achado em
+02/09/2026 ao ligar os chips; anterior à troca de ids. Há teste, e o mutante
+que remove o parâmetro o derruba.
+
+**OS CHIPS: três vão para o servidor, um fica no cliente.** Despesas, Receitas
+e Pendentes são `type` e `status`, que já existiam no contrato e nunca tinham
+consumidor.
+
+⚠️ **"Cartão" é o único filtrado no CLIENTE, e isso exigiu conferir a forma da
+resposta.** A API recorta por `accountId`, que é UMA conta; com dois cartões,
+"compras em qualquer cartão" não é expressável lá. Filtrar aqui só é honesto
+porque `GET /transactions` devolve `Transaction[]` **inteiro, sem paginação** —
+conferido no serviço. Numa resposta paginada isto filtraria a PÁGINA e diria
+que filtrou o mês, que é a classe de defeito que esta base mais recusa. **Se a
+listagem virar paginada, este filtro tem que ir para o servidor no mesmo dia.**
+O chip some quando não há cartão: filtro que nunca casa ensina a ignorar a
+régua.
+
+**A SIGLA VEM DA CATEGORIA, não da descrição.** Derivada do texto da linha, ela
+mudaria a cada lançamento do mesmo tipo e viraria ruído; da categoria, ela
+agrupa. Transferência não tem categoria e leva `TR`. É decorativa
+(`aria-hidden`): o nome da categoria está na coluna ao lado, e anunciá-la faria
+o leitor de tela soletrar "ME" antes de cada descrição.
+
+**O QUE FICOU FORA, e por quê:**
+
+- **Os três cards Entrou/Saiu/Sobrando** — `GET /transactions/summary` aceita
+  só `month`, e a tela oferece recorte por conta e por categoria. O total do
+  mês inteiro acima de uma lista recortada é o número de cima mentindo. Já
+  estava registrado em "Pendências de backend"; segue valendo.
+- **O agrupamento por dia** — depende do recorte por data de COMPRA, que a API
+  não tem. Uma compra em 24x gera 24 competências com o mesmo `paidAt`.
+- ⚠️ **A tabela NÃO virou lista de duas alturas por inteiro.** A sigla entrou e
+  a linha ganhou altura, mas a coluna Categoria continua coluna: ela carrega o
+  selo de transferência, o de investimento com link para a operação e o ponto
+  de cor, e dobrá-la numa linha de meta junto com o resto exigiria refazer essa
+  lógica. **Declarado, não feito.**
+
 ## Cartão de crédito
 
 Cartão é um **tipo de conta** (`CREDIT_CARD`), com `closingDay` e `dueDay`
@@ -184,6 +230,30 @@ em fechamento (22px), razão de corpo 1,64. A troca passou sem derrubar teste
 nenhum, o que era o defeito atrás do defeito — há agora dois testes, sobre o
 POSTO e sobre a ORDEM de leitura, e o mutante que devolve a dívida ao apurado
 derruba o primeiro.
+
+**A TELA É DE DUAS COLUNAS, e elas resolvem ALTURA — não comprimento de
+linha.** A tese à esquerda (fatura, dívida e a faixa de meses, em BANDAS
+separadas por fio), o ledger à direita. Os dois números saíram de colunas
+irmãs: lado a lado eles liam como PAR, que é o que a hierarquia
+fatura-tese/dívida-fechamento recusa; empilhados, a ordem de leitura passa a
+dizer o mesmo que os postos. Os postos não mudaram, e os dois testes que os
+guardam continuam de pé — foram eles que pegaram a renomeação de `.two` para
+`.bands`.
+
+⚠️ **`align-items: start` no grid, e o motivo é um defeito do protótipo.** Lá o
+grid estica os dois cartões à mesma altura e o da esquerda ganha ~200px de
+vazio no rodapé. Aqui cada cartão tem a altura do próprio conteúdo.
+
+⚠️ **As pílulas de mês passaram a usar `--surface-sunken`.** Elas entraram para
+DENTRO do cartão, e em `--surface-card` ficavam da cor exata do fundo atrás
+delas — só a borda as separava.
+
+⚠️ **OS LADRILHOS DE ÍCONE DO PROTÓTIPO NÃO ENTRARAM.** Todo cabeçalho de card
+lá tem um quadrado arredondado com ícone (Phosphor, via CDN). O app não tem
+sistema de ícone nenhum, e escolher um é decisão de SISTEMA — qual conjunto,
+custo de bundle, como carrega — não de Faturas. Desenhar SVG solto aqui criaria
+o segundo vocabulário de ícone, que é a mesma classe de erro do segundo cartão.
+Fica pendente para uma rodada própria, antes das telas que dependem mais dele.
 
 **A convenção da fatura vem no payload** (`convention.identifiedBy`,
 `closingRule`, `isNot`) e é RENDERIZADA como veio — mesma regra do `answers`
@@ -650,6 +720,326 @@ var(--text-2xl) }` punha o herói do ano em **28px**, enquanto "Você precisa
 uma subpasta. Não é defeito de código e não foi consertado; fica anotado porque
 o sintoma (duas suítes falhando ao carregar) não se parece com a causa.
 
+### AJUSTES — a contagem é fato, e "sem uso" não é
+
+O card **Cadastros** traz Categorias, Corretoras e Ativos com a contagem de
+cada um, como o protótipo. Ela sai de **signal já carregado** — as quatro
+listas de raiz vivem em cache por causa do cold start —, com `ensureLoaded()`,
+que é idempotente e carrega uma vez por sessão. Sem ele a contagem ficaria
+vazia para quem cai direto em `/ajustes`, que é o caminho normal.
+
+⚠️ **"3 sem uso" NÃO ENTROU: é ficção da mesma classe do "Aloca+ desde março de
+2026", só menos óbvia.** O protótipo escreve "14 categorias · 3 sem uso", mas
+nada em `Category`, `Asset` ou `Custodian` registra uso, e a API não devolve
+contagem de lançamentos por categoria. O que existe é `archivedAt` — então a
+linha diz quantas estão **arquivadas**, que é fato, e não quantas estão sem
+uso, que seria palpite com cara de número. Há teste pelo negativo.
+
+Corretora mostra os NOMES quando são três ou menos ("Clear, Rico"), como o
+protótipo: com poucas, o nome diz mais que a contagem. Enquanto a lista não
+carregou, a linha não escreve contagem nenhuma — "0 categorias" numa lista que
+ainda vai chegar é falso.
+
+Ajustes era uma das **44 telas de 54 sem guarda nenhuma** do levantamento de
+01/09/2026. As três estão ligadas no helper de render do spec.
+
+### LARGURA DE LINHA NÃO VIRA GUARDA, e a razão é medida
+
+A pergunta se impôs quando os tetos de `34rem` e `70ch` foram aplicados à mão
+pela terceira vez. Resposta: **não dá**, e os dois motivos são medição, não
+estimativa.
+
+**1. O jsdom não faz layout.** Medido com um `.row` de 1270px declarado:
+`getBoundingClientRect()` devolve **0** para o container e para os filhos, e o
+vão calculado dá **0**. O que ele devolve é a DECLARAÇÃO ecoada —
+`getComputedStyle().width` volta `832px` porque foi isso que o `.scss` escreveu,
+e `justifyContent` volta `space-between`. Ou seja: dá para ler o que foi
+declarado, nunca o que foi renderizado. As três guardas de DOM não podem medir
+isto, e não é falha delas.
+
+**2. Um predicado sobre o `.scss` não consegue decidir.** A varredura acha **20
+regras com `space-between`, 19 sem `max-width` no mesmo bloco** — e a maioria
+está CERTA, porque o limite vem de um ancestral. Conferido caso a caso:
+
+| regra                        | teto no pai, no mesmo arquivo?    |
+| ---------------------------- | --------------------------------- |
+| `.accounts li` (Início)      | sim — `.accounts` tem `34rem`     |
+| `.prejuizos li` (Fiscal)     | sim                               |
+| **`.cadastro li`** (Ajustes) | **não, e mesmo assim está certa** |
+| **`dl > div`** (Ajustes)     | **não, e mesmo assim está certa** |
+| **`.toolbar`** (Posições)    | **não**                           |
+
+As três últimas rendem bem porque o cartão mede ~604px na tela, limitado pelo
+`.stack` — que mora em OUTRO arquivo. **Boundedness é propriedade de layout
+herdada de ancestral que o componente não escreve**, então o predicado
+acusaria três regras corretas de cada cinco. Guarda que grita lobo é guarda que
+alguém silencia, e silenciada é pior que inexistente.
+
+**O que existe no lugar:**
+
+- **`tools/varredura-de-largura.js`** — o instrumento, para colar no console
+  com a tela aberta em janela larga e com dado. Ele acha as duas coisas (prosa
+  acima de ~78 caracteres por linha, vão acima de 400px em `space-between`) e
+  foi o que achou os defeitos de 01/09. Existe para a passada não ser
+  re-improvisada a cada rodada.
+- **Item declarado do checklist da passada**, abaixo.
+
+⚠️ **O caminho para virar CI existe e tem preço nomeado:** rodar os componentes
+num navegador de verdade (Vitest em modo browser, ou Playwright), com viewport
+largo forçado e conteúdo realista. Aí há layout e a medição é a mesma que o
+instrumento faz. O custo é infraestrutura que este projeto não tem — outro
+runner, navegador no CI, e fixtures com texto de tamanho realista. **Decisão em
+aberto, não recusada.**
+
+### A PASSADA DE 02/09/2026 — Lançamentos e Fiscal, e o estreito enfim
+
+**O estreito era alcançável o tempo todo.** O `resize_window` FUNCIONA; o que
+falhou em 01/09 foi eu medir na aba errada depois de navegar. Confirmado a
+500px de `innerWidth`. Não é preciso emulação nem DevTools.
+
+**O que o estreito mostrou, medido:**
+
+|                          | medido                                                      |                              |
+| ------------------------ | ----------------------------------------------------------- | ---------------------------- |
+| barra inferior           | **56px** de alvo, `position: static`                        | ✓                            |
+| sobreposição             | `elementFromPoint` no topo da barra devolve a PRÓPRIA barra | ✓ a garantia estrutural vale |
+| **chips de Lançamentos** | **32px**                                                    | ✗ meu                        |
+| **subnav**               | **41px**                                                    | ✗ pré-existente              |
+
+⚠️ **A REGRA DE ALVO TEM DUAS METADES E EU ESCREVI SÓ UMA.** O app corta por
+CAPACIDADE (`pointer: coarse`) **e por LARGURA** (`below($bp-md)`), e a segunda
+existe justamente porque é a que dá para conferir redimensionando a janela. Nos
+chips escrevi só a primeira, e num desktop estreito eles ficaram em 32px. A
+subnav não tinha nenhuma das duas: a regra global de 44px mora em `styles.scss`
+mas é **escopada a BOTÃO** e nunca alcançou aqueles links. Corrigidas as duas,
+nos três layouts que têm subnav.
+
+**A varredura de largura, em janela de 1680px:**
+
+- **Lançamentos: a declaração permanente do regime corria a 176 caracteres por
+  linha** — 2,3× o teto. É a frase que NÃO sai; o que faltava era teto. Com
+  `70ch`, 70 medidos.
+- **Fiscal: zero prosa acima do teto.** Os consertos de 01/09 aguentaram.
+- Os vãos de 402 a 431px em Fiscal são o resultado natural de uma linha já
+  limitada em `34rem` (544px) — não são defeito, e o teto do instrumento subiu
+  de 400 para **450** para não acusar o próprio conserto que ele pede.
+- ⚠️ **Falso positivo conhecido, agora documentado no instrumento:** o
+  CABEÇALHO de página mede ~508px de vão, e ali `space-between` é o layout, não
+  rótulo longe do valor.
+
+⚠️ **A SIGLA SAÍA COMO `ºE`, e só o dado real pegou.** A categoria "13º e
+férias" é semeada pela PRÓPRIA API; o predicado limpava com `\p{L}` e cortava
+dois caracteres, e `º` (indicador ordinal masculino) **é letra em Unicode**.
+Nenhuma fixture tinha ordinal, então nenhum teste via. Hoje as iniciais saem de
+PALAVRAS, descartando as de uma letra — "Impostos e taxas" dava `IE` e dá `IT`.
+Há teste por caso, e o mutante que devolve o predicado antigo derruba três.
+
+**A conta desta passada também ficou.** `DELETE /users/me` segue 404. Apagados:
+4 operações, 12 transações, 2 ativos, 1 corretora e 3 contas (duas delas
+cartão). **Fica:** o usuário `id 9` (`passada-1788308410@aloca.test`) e as 17
+categorias padrão, que a API recusa excluir com 409. Sessão revogada. Somando
+com a de 01/09, são **dois usuários órfãos** — e é o preço declarado de validar
+contra produção sem endpoint de exclusão.
+
+### A PASSADA DE 02/09/2026 (2) — Início em duas colunas, e o estreito por IFRAME
+
+**O `resize_window` é INSTÁVEL: pegou numa rodada e não pegou na seguinte.** O
+caminho confiável é **iframe com viewport próprio** — media query dentro de
+iframe responde à largura DELE, não à da janela. Um `<iframe src="/rota">` de
+390px dá `innerWidth` 386 e as media queries disparam certo. É assim que o
+estreito deve ser conferido daqui em diante.
+
+**O empilhamento de Faturas, enfim visto:** o grid colapsa para uma coluna
+(322px), as duas colunas empilham na ordem fatura → dívida, as pílulas de mês
+medem 44px e não há rolagem horizontal. Estava certo desde que foi portado.
+
+**Medido no estreito (386px), nas três telas:** barra inferior 56px, subnav
+44px, chips 44px, rolagem horizontal zero. Os consertos de alvo da rodada
+anterior valem.
+
+⚠️ **`.month-nav` ESTOURAVA 20px e não aparecia como rolagem.** O `<h1>` e o
+seletor de mês somavam **406px num viewport de 386**, sem `flex-wrap`, e o
+seletor ficava cortado pela borda — o controle que troca o mês, ilegível. Um
+ancestral continha o estouro, então `scrollWidth` dava zero: **só a medição de
+largura POR ELEMENTO pega**. Anterior a esta rodada.
+
+### A INÍCIO EM DUAS COLUNAS, e a fatura mudou de lugar por medição
+
+A fatura saiu de dentro do bloco de saldo e virou **card próprio**
+(`invoice-block`), levando junto a busca das faturas e os quatro derivados.
+Nada de prosa saiu: a comparação dívida × fatura com os três casos do
+`@switch`, a frase do que a dívida não contou e a convenção vieram inteiras.
+
+⚠️ **ELA FICA NA COLUNA DO SALDO, e a razão é medida.** Com ela à direita, a
+coluna esquerda ficava com **271px de altura contra 753px** da direita — um
+card solto ao lado de uma pilha, não duas colunas. É consequência direta de
+"Para onde foi agosto" ter ficado de fora (`TransactionsSummary` não tem
+`byCategory`): no protótipo era ele que enchia esta coluna. Com a fatura
+movida: **567 × 457**.
+
+A ordem de leitura passou a ser **saldo → fatura → mês → atenção**, e ela é
+mais coerente que a anterior: os dois números de dinheiro parado vêm juntos, e
+é a essa vizinhança que o `@switch` se refere ao dizer "por isso é maior que a
+fatura". Há teste de ordem de DOM — que é a ordem do teclado e do leitor de
+tela, e a ordem visual quando as colunas empilham.
+
+⚠️ **O teste que garantia essa ordem migrou de escopo.** Ele vivia em
+`balance-block.component.spec` comparando `.basis` com `.cards` dentro do mesmo
+componente; com a fatura em componente próprio, a ordem virou responsabilidade
+da TELA. Migrou junto com os cinco testes da seção de cartão, que foram para
+`invoice-block.component.spec` — nenhum foi apagado.
+
+⚠️ **E um teste meu nasceu vazio.** A primeira versão do teste pelo negativo
+sobre reordenação lia `getComputedStyle(col).order` e esperava `'0'`: o jsdom
+devolve **string vazia** para propriedade não declarada, então ele passava sem
+olhar para nada. Mesma armadilha do `:host`, segunda ocorrência minha. Hoje é
+leitura de FONTE — o `.scss` não pode declarar `order` nem `grid-area`.
+
+**A varredura de largura, rodada JUNTO com a rodada:** a prosa da fatura corria
+a **83 caracteres por linha**, porque a regra de teto pegava `.invoice .muted`
+e o `<p class="invoice">` INTEIRO — que é quem define a caixa — ficava sem.
+Corrigido, zero prosa acima do teto.
+
+⚠️ **Terceiro falso positivo do instrumento, agora documentado:** o cabeçalho
+de `<app-card>` (título + `card-actions`) mede ~541px de vão. Como o cabeçalho
+de página, ali `space-between` é o layout.
+
+**A conta desta passada ficou, e a limpeza quase falhou em silêncio:** o access
+token EXPIROU no meio dela e os `DELETE` voltaram **401** — a primeira passagem
+reportou "0 contas" porque a leitura também estava sem sessão. Refeita com
+login novo, apagou 10 transações e 3 contas. **Fica:** o usuário `id 10`
+(`inicio-1788309754@aloca.test`) e as 17 categorias padrão. Com os anteriores,
+são **três usuários órfãos**.
+
+### O CHECKLIST DA PASSADA COM DADO REAL
+
+Ela não é opcional depois de uma rodada de tela, e o que ela cobre é
+exatamente o que guarda nenhuma cobre:
+
+1. **Janela LARGA** (≥1600px) — os dois defeitos são invisíveis no estreito.
+2. **Com dado**, e de preferência com o caso incômodo (parcelamento longo,
+   mais de uma classe de ativo, prejuízo em mais de um eixo).
+3. Rodar `tools/varredura-de-largura.js` e zerar o que ela achar.
+4. **Janela estreita** — empilhamento, barra inferior, alvo de toque.
+5. **Os dois temas.**
+6. Conferir postos e face do número no DOM (`getComputedStyle`), não a olho.
+
+⚠️ **O item 4 usa IFRAME, não `resize_window`** — este último pegou numa
+rodada e não na seguinte. Feito em 02/09 para Início, Lançamentos, Fiscal e
+Faturas (o empilhamento, enfim). **Falta Ajustes.** O item 5 (os dois temas) só
+foi feito em Ajustes.
+
+⚠️ E o item 1 ganhou um irmão: **medir largura POR ELEMENTO**, não só
+`scrollWidth`. O estouro do `.month-nav` não produzia rolagem porque um
+ancestral o continha.
+
+### A PASSADA COM DADO REAL DE 01/09/2026 — o que oito rodadas de guarda verde não pegaram
+
+Primeira validação em navegador com massa de verdade desde o começo da
+aproximação visual. As guardas estavam todas verdes; a tela tinha dois
+defeitos que o `CLAUDE.md` **já registrava em outro lugar**, reintroduzidos por
+mim em Fiscal.
+
+Medido num monitor de 1680px, na tela do mês:
+
+| defeito                                 | medido                               | teto que a base já usava             |
+| --------------------------------------- | ------------------------------------ | ------------------------------------ |
+| rótulo longe do valor (`space-between`) | **1.105px** e **1.157px**            | `34rem` da lista de contas da Início |
+| prosa por linha                         | **112**, e 88 a 119 no resto da tela | `70ch` dos cartões da Início         |
+
+⚠️ **E não era só o card novo: era a TELA.** A varredura achou seis prosas
+acima de 78 caracteres por linha e sete vãos acima de 400px, e a maioria era
+**pré-existente** no `assessment-block`. Depois dos tetos: uma prosa e vãos de
+no máximo 431px — a mesma ordem dos 407px que a lista da Início mede.
+
+⚠️ **NENHUMA DAS TRÊS GUARDAS PEGA ISSO, e não é falha delas.** `card-guard`
+cobra superfície, `figure-guard` cobra o posto do número, `icon-guard` cobra o
+ícone; **nenhuma mede LARGURA de linha nem vão entre rótulo e valor**. Guarda
+verde continua querendo dizer "não achei o que sei procurar", e comprimento de
+linha não está na lista. Enquanto não estiver, a passada com dado real em
+janela larga é o único jeito de achar — e o custo de pular oito rodadas dela
+foi este.
+
+**O que a passada CONFIRMOU** (e portanto não precisa ser reconferido): postos
+de Faturas a 36px/22px, razão 1,64, os dois em Plex; ordem de leitura fatura →
+dívida; ladrilho 36×36 com raio 12px e ícone 20px, em `--surface-sunken` e
+`--text-muted`, sem marca e sem semântica; todo ícone com `aria-hidden`; o
+card de prejuízo com uma linha por eixo e sem total; `<h1>Ajustes</h1>` com a
+aba "Geral"; as contagens derivadas de signal.
+
+⚠️ **QUASE "CONSERTEI" UMA DECISÃO.** A faixa de meses de Faturas aparece como
+Set/26, Fev/27, Jan/27, Dez, Nov, Out — fora de ordem à primeira vista, e é
+`orderedMonths` pondo a fatura CORRENTE em primeiro, de propósito e com
+docblock. Com as pílulas quebrando em duas linhas o salto ficou mais visível;
+o rótulo longo ("Setembro de 2026" contra "Set 26" do protótipo) é o que força
+a quebra. Declarado, não mexido.
+
+⚠️ **O ESTREITO NÃO FOI VISTO.** O redimensionamento da janela não pegou
+(seguiu em 1680px), então o empilhamento das duas colunas de Faturas e a barra
+inferior continuam sem conferência com dado real.
+
+⚠️ **A CONTA DE VALIDAÇÃO FICOU NO BANCO.** `DELETE /users/me` responde 404 —
+é a pendência de backend já registrada. Apagados: 6 operações, 12 transações
+(as pagas exigiram `PATCH /:id/unpay` antes), 3 ativos, 2 corretoras e 2 contas.
+**Fica:** o usuário `id 8` (`validacao-visual-1788306885@aloca.test`) e as **17
+categorias padrão**, que a API recusa excluir com 409 por serem semeadas no
+cadastro da conta. A sessão foi revogada.
+
+### INVESTIMENTOS — o `answers` real decidiu a compressão
+
+Medido na produção em 02/09/2026, com três posições (ACAO, BDR, CRIPTO) e uma
+aplicação indexada:
+
+> "Quanto meu patrimônio vale hoje, com 1 posição entrando a CUSTO por falta
+> de cotação, e renda fixa a modelo"
+
+**Ele cobre DOIS dos três itens** que o `<ul class="parts">` repetia logo
+abaixo dele — a posição a custo e a renda fixa a modelo. **Não cobre** quantas
+entraram a preço nem, sobretudo, a IDADE da cotação mais velha
+(`oldestPriceAsOf`), que é o que qualifica o total. A lista virou **uma linha
+só**, com exatamente o que a API não diz. O fixture do spec passou a usar o
+`answers` REAL: com um texto inventado, o teste pelo negativo passaria a vazio.
+
+**Os quatro movimentos, medidos depois:** o card tem **389px com QUATRO
+classes** — contra os 403px que tinha com UMA e os 585px com duas. Duas colunas
+de 625px a 1680px, prosa e vãos zerados.
+
+**A legenda de valuation virou UMA linha que enumera as bases.** ⚠️ E os
+rótulos dela não podem ter vírgula interna: com os longos, a linha saía
+_"a mercado, a custo, sem cotação e a modelo, com os juros contratados"_ e o
+leitor conta CINCO bases onde há três. Numa lista, o separador não pode
+aparecer dentro do item. Hoje: _"a mercado, a custo e a modelo."_ Os quatro
+valores continuam distintos — MISTA inclusive.
+
+⚠️ **AS CORES DAS CLASSES ERAM HEX LITERAIS, E DE DUAS RODADAS ATRÁS.**
+`CLASS_COLORS` no `patrimony-total.component.ts` trazia
+`#1d4ed8 · #7c3aed · #b45309 · #047857` — a paleta ANTERIOR à rodada de
+identidade, que o próprio `_tokens.scss` registra ter trocado (`#047857` virou
+`#0f6c4a` ali). Congelados num literal de TS, ficavam fora de qualquer
+varredura de `.scss` **e não trocavam com o tema**: a barra pintava cores
+claras no escuro. Achado ao aquecer a paleta — o aquecimento não chegaria lá.
+Hoje saem de `var(--class-*)`, e o mutante que devolve um hex derruba teste.
+
+**As quatro classes aquecidas, conferidas no navegador:** as faixas resolvem
+`#7fa6f0 · #c79bea · #f0a35a · #69c9a0`, piso ΔE 25,86.
+
+**A varredura achou três prosas e um vão, todos FORA do card do patrimônio** —
+nas superfícies que o protótipo não desenha: a nota de posições (99 cpl), o
+aviso de posição sem cotação (176 cpl), o vazio da série (153 cpl) e a barra de
+controles de posições com **1006px** entre os extremos. Sem referência visual,
+o teto vem do conteúdo. Todos zerados depois.
+
+**Estreito (386px):** as duas colunas colapsam para 304px, zero rolagem
+horizontal, nada estoura, abas 49px e barra 56px.
+
+**A massa foi apagada por inteiro** — 1 aplicação, 3 operações, 3 ativos, 1
+corretora. **Fica** o usuário `id 11` (`invest-1788341544@aloca.test`) e as 17
+categorias padrão. Com os anteriores, **quatro usuários órfãos**.
+
+⚠️ **NÃO EXISTE CLASSE `FII`.** As quatro são `ACAO`, `BDR`, `CRIPTO`,
+`RENDA_FIXA` — o protótipo desenha "Ações, Renda fixa, FIIs, Cripto" e a
+terceira não existe no modelo. Quem for portar a legenda dele vai tentar criar.
+
 ## Marca e cor
 
 Duas paletas, e a separação é regra: **marca e semântica não se misturam**.
@@ -674,6 +1064,68 @@ força como sinal.
 
 Ao mexer em qualquer cor, refazer a conta de contraste antes — é o que está
 escrito em `shared/styles/_tokens.scss`, e vale para as duas paletas.
+
+### A LAVAGEM DE FUNDO É PRESA AO ORÇAMENTO DE SEPARAÇÃO DO CARTÃO
+
+O protótipo (`design/`) pinta a página com uma lavagem de gradientes. Medindo a
+captura renderizada, a página dele vai de **L\* 19,78 no topo a 6,38 na base —
+amplitude 13,40**, mais que o dobro do degrau página→cartão inteiro deste app
+(+6,07).
+
+⚠️ **Ela só funciona lá porque o cartão do protótipo é TRANSLÚCIDO** e flutua
+junto com o fundo (medido: L\* 21,39 no topo, 11,24 no meio). Ele não separa
+por cor própria. **Com cartão OPACO, que é o que este app usa, a mesma lavagem
+faz a separação CRUZAR O ZERO:**
+
+| lavagem do protótipo sob cartão opaco `#18233b` | ΔL\*      |                                        |
+| ----------------------------------------------- | --------- | -------------------------------------- |
+| topo `#182d61`                                  | **−5,88** | o cartão fica mais ESCURO que a página |
+| meio `#132142`                                  | **+0,55** | **1,014:1 — o cartão desaparece**      |
+| base `#0c1424`                                  | +7,52     |                                        |
+
+É a falha das superfícies neutras antigas de novo, com a borda carregando a
+separação sozinha. Por isso **a amplitude daqui é derivada, não escolhida**: a
+página só passeia dentro da faixa que mantém o cartão separado dela. Medido no
+navegador depois de aplicada: **2,79 L\* no escuro** (previsto 3,05, teto 3,54)
+e **2,11 no claro**, com a separação em +7,01 e +4,51.
+
+⚠️ **UM RADIAL, NÃO TRÊS.** O linear já consome parte do orçamento e sobra ~1,1
+L\* para o brilho; qualquer par de radiais do protótipo se SOMA onde eles se
+cruzam e estoura o teto — o par mais fraco testado (0,05 + 0,04) leva o pico a
+L\* 10,29. **O composto é o que conta**, e medir linear e radial em separado é o
+erro que os alfas baixos existem para impedir.
+
+⚠️ **NO CLARO NÃO HÁ RADIAL NENHUM, e não é esquecimento.** O cartão é
+`#ffffff`, **L\* 100 — teto absoluto, sem headroom acima**, então a lavagem só
+pode ESCURECER e o risco nunca é contraste: é a página deixar de ler como papel.
+Um radial marinho a 5% derruba `--text-muted` para exatamente **4,50:1**, o fio
+da navalha do AA. E o radial ÂMBAR do protótipo sai por medição: âmbar a 14%
+**clareia +8,03 L\*** sobre a base escura (lê como luz) e **escurece −4,87**
+sobre o papel, chegando em `#eee5d5` — mancha, não iluminação. Mesma tinta,
+gesto oposto; papel não emite.
+
+A lavagem é **fixa à JANELA** (`body::before` com `position: fixed`), não ao
+documento: rolando junto, o gradiente esticaria numa página longa e a queda por
+tela deixaria de ser a medida — e o orçamento é por tela, porque é ali que o
+olho compara o cartão com o fundo atrás dele. Não é
+`background-attachment: fixed`, que repinta a cada quadro no WebKit.
+
+### TRÊS DEFEITOS DO PROTÓTIPO NO ESTREITO — vistos e RECUSADOS
+
+Estão nas capturas de `design/telas` e **não devem ser portados achando que é
+fidelidade**:
+
+1. **Lançamentos**: o trio Entrou/Saiu/Sobrando quebra `R$` e `7.850,00` em
+   duas linhas — o valor parte no meio.
+2. **Ajustes**: o subtítulo do cartão ("Cartão de crédito · fecha dia 3")
+   quebra em duas linhas e desalinha o saldo da direita.
+3. **Lançamentos**: a régua de filtros corta "Pendentes" fora da tela, sem
+   rolagem que o anuncie.
+
+Da mesma família, e igualmente recusados: a **barra inferior de SEIS colunas**
+com Ajustes (o app mantém cinco — a sexta leva o rótulo a 9,5px e o alvo a
+~40px) e a **barra de status falsa do iOS** (9:41, sinal, bateria), que é
+moldura de maquete.
 
 ### As superfícies escuras são MARINHAS desde a rodada de sistema
 
@@ -742,6 +1194,88 @@ fixa" e um valor positivo têm exatamente a mesma cor, e num bloco de renda fixa
 os dois convivem. Não foi mexido: separar os dois é decisão de paleta, e a
 informação sobrevive sem cor (o selo escreve o nome da classe, e o
 `app-signed-value` escreve a palavra).
+
+## Ícones — vendorizados, decorativos, e o ladrilho sem cor
+
+**OS DESENHOS SÃO VENDORIZADOS, pelo mesmo critério da fonte:** nada que
+dependa de rede de terceiro em tempo de render. São 13 `path` do **Phosphor
+Icons 2.1.1, peso `regular`, MIT**, copiados de `@phosphor-icons/core` para
+`shared/components/icon.component.ts`. **Não há dependência em
+`package.json`** — 13 formas fixas não justificam um pacote, e um pacote de
+1.500 ícones para usar 13 é peso que o tree-shaking de um mapa de strings não
+tira.
+
+⚠️ **NÃO É FONTE DE ÍCONE, e a analogia com a Plex aponta para o outro lado.**
+A Plex é fonte porque TEXTO precisa de fonte; ícone não. Medido: **4.341 bytes
+de path contra os 6.700 do subset da Plex** — menor, sem requisição, sem FOIT,
+e sem o modo de falha do ícone-fonte, que é renderizar tofu ou o glifo errado e
+ser lido por leitor de tela como caractere de área de uso privado.
+
+**A ESCALA `--icon-*` BASTA PARA O ÍCONE, e ganhou consumidor.** Ela existia
+desde a rodada de sistema com **zero** usos. O protótipo desenha 19px e
+`--icon-md` é 20 — 1px não justifica um quarto degrau numa escala criada
+justamente para dissolver a faixa de 19 a 24px. **O ladrilho não é ícone, é
+superfície**, e não ganhou token global: ele é componente, e os 36px
+(`--icon-md` + `--space-2` dos dois lados, na grade de 4, contra os 34 do
+protótipo) vivem no `:host` dele. Raio `--radius-lg` (12), não os 11 do
+protótipo — um pixel não vale um quinto degrau numa escala reduzida de 12 para 4.
+
+### O LADRILHO NÃO PINTA POR CARD
+
+As quatro cores do protótipo parecem sistema e não são. Mapeadas contra os
+cards: âmbar em Patrimônio, DARF e avatar; azul em Agosto, Compras, Posições e
+Mês a mês; cinza em Fatura, Nubank, projeção e Contas; vermelho em "Precisa de
+você". Nenhuma regra sobrevive — projeção é cinza e patrimônio é âmbar, fatura
+é cinza e DARF é âmbar. É VARIEDADE, com uma exceção: o vermelho da atenção.
+
+⚠️ **UM SLOT QUE ÀS VEZES É SEMÂNTICO E ÀS VEZES É DECORATIVO NÃO É NEM UM NEM
+OUTRO.** Se três cores não querem dizer nada, a quarta não consegue dizer. E a
+medição fecha:
+
+| cor do ladrilho    | colide com     | ΔE76                             |
+| ------------------ | -------------- | -------------------------------- |
+| âmbar `#e0a94f`    | `--brand-apex` | **4,47**                         |
+| cinza `#8e9bb8`    | `--brand-mid`  | **0,00 — o MESMO hex**           |
+| vermelho `#ef6b5b` | `--negative`   | **22,5**, abaixo do piso de 25,6 |
+| azul `#5b8def`     | `--primary`    | **17,7**, abaixo do piso         |
+
+Duas colidem com a marca e duas com a semântica abaixo do piso — escolha
+decorativa e sinal de verdade vestindo a mesma cor. Some-se o contraste: o
+protótipo põe ícone quase-branco sobre os quatro, dando **1,93:1 a 2,96:1**, os
+quatro reprovando o 3:1 de objeto gráfico.
+
+O ladrilho é NEUTRO (`--surface-sunken`, ícone em `--text-muted`) e só toma cor
+do `tone` do `<app-card>`, que já existe e é fechado. Cor por assunto exigiria
+um eixo semântico com regra, e o app não tipa card.
+
+### ÍCONE É DECORAÇÃO, SEMPRE — nunca conteúdo
+
+É a única regra que sobrevive aos dois casos. Ao lado de texto, o ícone repete
+o rótulo. Sozinho num controle, ele PARECE ser o rótulo — e o protótipo nomeia
+esses botões com `title`, que é dica de mouse: some no toque e é nome acessível
+de última instância. Nos dois casos o ícone leva `aria-hidden`; quem precisa de
+nome é o CONTROLE.
+
+`shared/testing/icon-guard.ts` cobra as duas metades, e a segunda é a que pega
+defeito: **controle cujo conteúdo visível é só ícone e que não tem nome
+próprio**. ⚠️ **`title` não conta ali, de propósito** — aceitá-lo faria a guarda
+passar exatamente no caso que ela existe para pegar. Os dois mutantes foram
+rodados contra os componentes REAIS e matam: tirar o `aria-hidden` derruba 6
+testes; pintar o ladrilho de `--brand-apex` derruba a leitura de fonte.
+
+⚠️ **O JSDOM NÃO APLICA `:host` — medido, e um teste meu já passou por isso.**
+A primeira versão do teste do ladrilho lia
+`getComputedStyle(tile).background` e afirmava que ele não continha `--brand`:
+o jsdom devolve `rgba(0, 0, 0, 0)` para o fundo e **vazio** para `width` e
+`borderRadius`. A asserção passava por não estar olhando — oitava ocorrência da
+forma. (Não contradiz o registro de que o jsdom aplica estilo de componente:
+aquilo vale para seletor de CLASSE dentro da view; `:host` vem da view do PAI.)
+Hoje a asserção é leitura de FONTE, como nas duas guardas de `.scss`.
+
+⚠️ **E é por isso que estes dois componentes usam `.scss` separado, não `styles`
+inline.** Inline no `.ts` eles ficam invisíveis para `lerScss`, e portanto para
+`figure-face` e `spacing-grid` também. O `money.component` ainda é inline e está
+nesse ponto cego.
 
 ## Navegação e toque
 
@@ -1162,6 +1696,24 @@ arquivo. Duas propriedades desse arranjo:
   dizia que não existia nenhuma. Quem achou foi o CSS PUBLICADO, lido por
   `curl` — de novo as duas medições, e de novo foi a de fora do navegador que
   desempatou.
+
+### ESTILO DE COMPONENTE MORA EM `.scss`, e agora há guarda
+
+As duas varreduras de estilo — `figure-face` e `spacing-grid` — leem `.scss` do
+disco. A consequência não estava escrita em lugar nenhum: **estilo declarado
+inline no `.ts` é invisível para as duas**. Um componente com `styles:` não é
+acusado por nada — não porque esteja certo, mas porque ninguém olha.
+
+O caso era o pior possível: **`money.component`, que renderiza TODO dinheiro do
+app**, ficou inline enquanto os outros 49 usavam `styleUrl`. Movido, as guardas
+**não acusaram nada** — as regras dele estavam limpas (`display: inline` e a
+moeda rebaixada, sem `tabular-nums` à mão e sem espaçamento fora da grade). O
+defeito nunca foi o conteúdo; era o app ter um lugar onde a regra podia ser
+escrita sem ser vista.
+
+`estilo-em-scss.spec.ts` fecha a classe cobrando a FORMA: nenhum componente
+declara `styles:`. Enquanto isso valer, as outras duas cobrem o app inteiro. O
+mutante que devolve o `money` ao inline derruba dois testes.
 
 ### VARREDURA QUE NÃO FOI TESTADA CONTRA UM CASO QUE ELA DEVERIA PEGAR NÃO PROVA NADA
 
@@ -1936,8 +2488,19 @@ projetado carrega o atributo de encapsulamento de QUEM abriu o diálogo.
 navegação e a URL diziam "Lançamentos" — segundo nome para o mesmo lugar, e a
 tela de destino não pode contradizer o menu que levou até ela. É a mesma regra
 que recusou "Carteira" no lugar de "Investimentos" no rótulo da barra. Há teste.
-(Ajustes › Perfil continua com nome próprio de propósito: é sub-página, não o
-destino.)
+⚠️ **E a mesma regra cobrou Ajustes depois.** A parentética que ficava aqui
+dizia que "Ajustes › Perfil continua com nome próprio de propósito: é
+sub-página, não o destino" — leitura errada do roteamento. `/ajustes` é o
+ÍNDICE do destino, e a tela dele tem perfil, contas, sessão e sobre dentro:
+chamá-la de "Perfil" dava um segundo nome ao destino e prometia uma tela que
+ela não é. Hoje o `<h1>` diz **Ajustes** e a primeira aba da subnav diz
+**Geral**. As outras quatro (Contas, Categorias, Corretoras, Ativos) seguem com
+nome próprio — essas são sub-páginas de verdade, e cada uma continua tendo
+exatamente um `<h1>`.
+
+A subnav também ganhou `ariaCurrentWhenActive="page"`, que era a metade que
+faltava: `routerLinkActive` põe CLASSE, que é cor, e quem navega por leitor de
+tela não recebia nada dizendo qual seção está aberta.
 
 **A TABELA DE MAPEAMENTO MAPEIA POR TAMANHO; O POSTO CERTO DEPENDE DO PAPEL.**
 Primeira tela em que a tabela foi de fato aplicada — Faturas já estava migrada
