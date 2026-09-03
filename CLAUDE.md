@@ -366,6 +366,119 @@ exato — e uma porcentagem esconde o viés pior que um valor absoluto, porque R
 compara com os dividendos recebidos e "1,9%" não. Há teste pelo negativo que falha se uma
 porcentagem aparecer ali.
 
+## A PASSADA DE 03/09/2026 — as seis telas com massa, e o que ela devolveu
+
+Massa espelhando `design/telas/`: 4 contas mais cartão com limite, 18 lançamentos em
+agosto e setembro, compras parceladas no cartão, 4 posições, CDB indexado, uma venda em
+julho e série a mercado de 8 meses. **Rodou contra Postgres em container** — nenhum
+usuário órfão em produção, ao contrário das passadas de 01 e 02/09.
+
+### ⚠️ REGRESSÃO: eu desequilibrei a Início, contra número medido
+
+| quando                                 | esquerda | direita | razão |
+| -------------------------------------- | -------- | ------- | ----- |
+| 02/09, sem "Para onde foi"              | 567      | 457     | 1,24  |
+| 03/09, com ele e com a barra de limite  | **1286** | **432** | 2,98  |
+| só o card de fatura em duas colunas     | 1146     | 432     | 2,65  |
+| + "Para onde foi" para a direita        | **718**  | **860** | 1,20  |
+
+**As duas mudanças foram necessárias, e a medição é o que mostra isso**: o card de fatura
+em duas colunas tirou 140px (527 → 387) e deixou a razão em 2,65 — melhor e ainda longe.
+Só com o "Para onde foi" na outra coluna ela voltou a 1,20, que é melhor que a de 02/09.
+
+⚠️ **A decisão de 02/09 NÃO foi desfeita.** A fatura continua na coluna do saldo, pela
+razão medida na época. O que mudou de coluna foi o bloco que **não existia** quando ela
+foi tomada — e a vizinhança nova é semântica antes de ser de layout: "Este mês" dá
+receitas, despesas e saldo, e "Para onde foi" DECOMPÕE a despesa dele. Eram o total e a
+sua abertura em colunas opostas.
+
+Há teste de ordem de DOM e de composição das colunas. O mutante que devolve o
+"Para onde foi" para a esquerda derruba dois.
+
+### O card de fatura: seis blocos empilhados, e o problema era de COMPOSIÇÃO
+
+Ele tinha fatura → dívida → comparação → o que a dívida não contou → barra → estouro →
+"a barra conta também N compras". Cada frase foi decidida com razão própria; o efeito
+somado não foi — 527px, o card mais alto da Início, mais alto que o do saldo, que é a
+tese da tela.
+
+**NENHUMA frase saiu.** A estrutura passou a ser a mesma do `.duas` do patrimônio total:
+**números à esquerda, prosa à direita**. Mesmo ponto de quebra (52rem), mesmo
+`align-items: start`.
+
+⚠️ **Uma palavra mudou, e mudar era obrigatório**: a nota da barra dizia "que a dívida
+ACIMA deixa de fora". Com as duas colunas ela deixou de estar acima, e referência de
+posição que mente é defeito novo. O advérbio saiu; a frase continua inteira. Há teste.
+
+### ⚠️ "Ver o cartãoVer faturas" — defeito PRÉ-EXISTENTE que a coluna estreita revelou
+
+Os dois links saíam colados, sem espaço. **A mesma aninhagem está em produção** (conferido
+em `git show HEAD`): o Angular compila com `preserveWhitespaces: false` e come o espaço
+entre o `}` que fecha o `@switch` e o `<a>` seguinte. Em coluna larga eles caíam em linhas
+diferentes e ninguém via.
+
+O conserto é de ESPAÇAMENTO, não de texto — acrescentar um "·" mudaria a frase. E é
+`last-of-type`, não `last-child`: o Angular deixa nós de comentário entre os blocos de
+controle, e o último `<a>` quase nunca é o último filho. O teste lê o SCSS, que é o
+precedente da casa (`figure-face.spec.ts`) para regra que nenhum DOM de teste exercita.
+
+### A contradição de Investimentos, e por que o default NÃO mudou
+
+O bloco do patrimônio mostrava "Ganho em agosto" — que só existe na série a MERCADO — e o
+bloco de evolução, logo abaixo, abria a CUSTO dizendo "Nenhum mês gravado ainda". As duas
+frases verdadeiras, lidas como conflito.
+
+⚠️ **A saída NÃO foi abrir a série na base que o topo usa.** A série a custo é a que
+SEMPRE existe — é reconstruível do ledger —, enquanto a de mercado depende do provedor e
+pode ser curta ou vazia. Abrir na de mercado esconderia a série completa de quem tem
+cotação e mostraria gráfico vazio para quem não reconstruiu. **O que faltava não era o
+default: era a frase dizer de que base ela fala.**
+
+As duas pontas foram corrigidas, e nenhuma move um default:
+
+- o vazio **nomeia a própria base** e aponta a outra quando ela tem meses, usando o
+  `monthsByBasis` que já estava carregado (as duas séries são pedidas a cada `load()`
+  justamente para que uma explique a outra);
+- o carimbo do ganho diz **"· a mercado"**.
+
+Medido na tela: *"Nenhum mês gravado ainda **na série a custo**. […] A série **a mercado**
+já tem 8 meses — é dela que sai o ganho do mês mostrado acima."*
+
+### Ajustes em duas colunas: a pilha não era decisão, era o default
+
+Numa página de 1680px os cinco cards ficavam numa pilha de 672px, com **1008px vazios à
+direita**. Não havia nada registrado escolhendo isso — o `.stack` era `flex-direction:
+column` com `max-width: 42rem`, e o teto ficou onde sempre quis estar: na COLUNA, limitando
+comprimento de linha, não a largura da página.
+
+**A divisão é SEMÂNTICA, e é a do protótipo**: à esquerda quem você é e o que você
+catalogou (Dados da conta, Cadastros); à direita onde está o dinheiro e o que encerra a
+sessão (Contas e cartões, Sessão, Sobre). Dividir por altura daria colunas mais parelhas e
+agrupamento sem sentido. Medido: **520 × 709**, duas colunas de 646px.
+
+### ⚠️ RECUSADA POR EXTENSÃO: a variação por posição ("+9,2%")
+
+O protótipo mostra a variação percentual em cada linha de Posições, ao lado do valor. Ela
+**não entra**, e a razão é a mesma que recusou o "+1,9%" ao lado do patrimônio total: é
+RENTABILIDADE, e rentabilidade é cálculo financeiro.
+
+Registrado aqui com nome próprio para **não voltar como omissão** — alguém portando a
+tabela do protótipo vai encontrar a coluna vazia e supor esquecimento. Os três motivos, os
+mesmos do ganho mensal:
+
+1. **Os vazamentos contaminam a razão do mesmo jeito.** Provento não é modelado como saída;
+   numa posição que pagou dividendo, `valor / custo − 1` sai menor exatamente pelo valor do
+   provento. Numa carteira brasileira isso é quase toda linha.
+2. **A porcentagem esconde o viés pior que o valor absoluto.** "R$ 927,90" se compara com
+   os dividendos recebidos; "+8,4%" não se compara com nada — parece exato e não é.
+3. **O denominador não é um só.** A posição pode ter entrado a preço num mês e a custo em
+   outro; "variação" sobre base que mudou é a mesma valorização fabricada que as quatro
+   recusas do ganho mensal existem para impedir.
+
+**O que a coluna mostra hoje é o que dá para afirmar**: "Valor hoje" com a DATA da cotação
+usada. Se a pergunta apertar, o passo barato é o mesmo do ganho acumulado — um valor
+absoluto por posição, recusando quando a base mudou —, nunca uma porcentagem solta.
+
 ## Cartão de crédito
 
 Cartão é um **tipo de conta** (`CREDIT_CARD`), com `closingDay` e `dueDay`

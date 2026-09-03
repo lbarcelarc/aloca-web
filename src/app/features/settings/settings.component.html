@@ -10,176 +10,196 @@
 -->
 <header class="ui-page-header"><h1>Ajustes</h1></header>
 
+<!--
+  DUAS COLUNAS, e a razão é medida: numa página de 1680px os cinco cards
+  ficavam numa pilha de 672px de largura, com 1008px vazios à direita. O
+  protótipo é de duas colunas, e não havia decisão registrando a pilha — ela
+  era o default do `.stack`, não uma escolha.
+
+  A DIVISÃO É SEMÂNTICA, e é a do protótipo: à esquerda QUEM VOCÊ É e o que
+  você catalogou; à direita ONDE ESTÁ O DINHEIRO e o que encerra a sessão.
+  Dividir por altura daria colunas mais parelhas e agrupamento sem sentido.
+
+  A ordem do DOM continua sendo a de leitura, e é ela que vale quando as
+  colunas empilham no estreito.
+-->
 <div class="stack">
+
+  <div class="col">
   <app-card title="Dados da conta">
-    @if (profileError()) {
-      <p class="muted">
-        Não foi possível carregar o perfil.
-        <button type="button" appButton="ghost" size="sm" (click)="loadProfile()">
-          Tentar de novo
-        </button>
-      </p>
-    } @else if (state.user(); as user) {
-      <!--
-        A IDENTIDADE VEM ANTES DA TABELA, e o disco é derivado do nome.
-        Antes, quem abria Ajustes encontrava um `<dl>` de cinco linhas em que
-        "Nome" e "E-mail" tinham o mesmo peso de "Fuso horário" — a tela não
-        dizia de quem era a conta, listava propriedades dela.
+      @if (profileError()) {
+        <p class="muted">
+          Não foi possível carregar o perfil.
+          <button type="button" appButton="ghost" size="sm" (click)="loadProfile()">
+            Tentar de novo
+          </button>
+        </p>
+      } @else if (state.user(); as user) {
+        <!--
+          A IDENTIDADE VEM ANTES DA TABELA, e o disco é derivado do nome.
+          Antes, quem abria Ajustes encontrava um `<dl>` de cinco linhas em que
+          "Nome" e "E-mail" tinham o mesmo peso de "Fuso horário" — a tela não
+          dizia de quem era a conta, listava propriedades dela.
 
-        O disco NÃO é avatar: não há imagem de usuário na API. Ver
-        `iniciaisDe`. Sem nome ele não renderiza, porque círculo vazio parece
-        imagem que falhou.
-      -->
-      <div class="identidade">
-        @if (iniciais(); as sigla) {
-          <span class="disco" aria-hidden="true">{{ sigla }}</span>
-        }
-        <span class="quem">
-          <strong>{{ user.name }}</strong>
-          <span class="muted">{{ user.email }}</span>
-        </span>
-      </div>
+          O disco NÃO é avatar: não há imagem de usuário na API. Ver
+          `iniciaisDe`. Sem nome ele não renderiza, porque círculo vazio parece
+          imagem que falhou.
+        -->
+        <div class="identidade">
+          @if (iniciais(); as sigla) {
+            <span class="disco" aria-hidden="true">{{ sigla }}</span>
+          }
+          <span class="quem">
+            <strong>{{ user.name }}</strong>
+            <span class="muted">{{ user.email }}</span>
+          </span>
+        </div>
 
-      <dl>
-        @if (user.baseCurrency) {
-          <div>
-            <dt>Moeda base</dt>
-            <dd>{{ user.baseCurrency }}</dd>
-          </div>
-        }
-        @if (user.timezone) {
-          <div>
-            <dt>Fuso horário</dt>
-            <dd>{{ user.timezone }}</dd>
-          </div>
-        }
-        @if (memberSince(user); as since) {
-          <div>
-            <dt>Conta criada em</dt>
-            <dd>{{ since }}</dd>
-          </div>
-        }
-      </dl>
+        <dl>
+          @if (user.baseCurrency) {
+            <div>
+              <dt>Moeda base</dt>
+              <dd>{{ user.baseCurrency }}</dd>
+            </div>
+          }
+          @if (user.timezone) {
+            <div>
+              <dt>Fuso horário</dt>
+              <dd>{{ user.timezone }}</dd>
+            </div>
+          }
+          @if (memberSince(user); as since) {
+            <div>
+              <dt>Conta criada em</dt>
+              <dd>{{ since }}</dd>
+            </div>
+          }
+        </dl>
 
-      <p class="note muted">
-        Editar o perfil e trocar a senha ainda não estão nesta tela. Está na lista do que falta —
-        quando chegar, os campos passam a ser editáveis aqui mesmo.
-      </p>
-    } @else {
-      <p class="muted">Carregando…</p>
-    }
-  </app-card>
+        <p class="note muted">
+          Editar o perfil e trocar a senha ainda não estão nesta tela. Está na lista do que falta —
+          quando chegar, os campos passam a ser editáveis aqui mesmo.
+        </p>
+      } @else {
+        <p class="muted">Carregando…</p>
+      }
+    </app-card>
 
-  <!--
-    CONTAS E CARTÕES — o índice do que está cadastrado.
-    Sem total nenhum: ver o docblock de `cadastradas`. Somar dívida a saldo
-    responderia "quanto eu tenho" com a conta errada, e essa pergunta é da
-    Início, não daqui.
-  -->
-  <app-card title="Contas e cartões">
-    <a card-actions routerLink="/ajustes/contas">Gerenciar</a>
+    <!--
+      CONTAS E CARTÕES — o índice do que está cadastrado.
+      Sem total nenhum: ver o docblock de `cadastradas`. Somar dívida a saldo
+      responderia "quanto eu tenho" com a conta errada, e essa pergunta é da
+      Início, não daqui.
+    -->
 
-    @if (!accounts.ready()) {
-      <p class="muted">Carregando…</p>
-    } @else if (!temCadastro()) {
-      <p class="muted">
-        Nenhuma conta cadastrada ainda. Sem conta não dá para lançar receita nem despesa.
-        <a routerLink="/ajustes/contas">Cadastrar a primeira</a>
-      </p>
-    } @else {
-      <ul class="cadastro">
-        @for (conta of cadastradas(); track conta.id) {
+  <app-card title="Cadastros">
+      <ul class="cadastros">
+        @for (item of cadastros(); track item.rota) {
           <li>
-            <span class="nome">
-              <strong>{{ conta.name }}</strong>
-              <span class="muted">
-                {{ tipoLabel(conta.type) }}
-                @if (ehCartao(conta) && conta.closingDay) {
-                  · fecha dia {{ conta.closingDay }}
-                }
-              </span>
-            </span>
-            <!--
-              O saldo do cartão vem NEGATIVO da API, porque é dívida, e é
-              exibido como veio. Reescrevê-lo em positivo aqui obrigaria a
-              tela a explicar o sinal, e o sinal já explica.
-            -->
-            <strong class="valor ui-figure-inline"
-              ><app-money [value]="conta.currentBalance"
-            /></strong>
+            <app-icon-tile [name]="item.icone" tone="blue" />
+            <a [routerLink]="item.rota">{{ item.nome }}</a>
+            @if (item.detalhe; as detalhe) {
+              <span class="muted">{{ detalhe }}</span>
+            }
           </li>
         }
       </ul>
-    }
-  </app-card>
+    </app-card>
+  </div>
 
-  <!--
-    OS CADASTROS DE APOIO, como no protótipo: um índice com a contagem de cada
-    um. Eles já estão na subnav acima, e isto não é repetição — a subnav diz
-    para onde dá para ir, e a contagem diz o que tem lá dentro, que é a
-    pergunta de quem está decidindo se precisa entrar.
-  -->
-  <app-card title="Cadastros">
-    <ul class="cadastros">
-      @for (item of cadastros(); track item.rota) {
-        <li>
-          <app-icon-tile [name]="item.icone" tone="blue" />
-          <a [routerLink]="item.rota">{{ item.nome }}</a>
-          @if (item.detalhe; as detalhe) {
-            <span class="muted">{{ detalhe }}</span>
+  <div class="col">
+  <app-card title="Contas e cartões">
+      <a card-actions routerLink="/ajustes/contas">Gerenciar</a>
+
+      @if (!accounts.ready()) {
+        <p class="muted">Carregando…</p>
+      } @else if (!temCadastro()) {
+        <p class="muted">
+          Nenhuma conta cadastrada ainda. Sem conta não dá para lançar receita nem despesa.
+          <a routerLink="/ajustes/contas">Cadastrar a primeira</a>
+        </p>
+      } @else {
+        <ul class="cadastro">
+          @for (conta of cadastradas(); track conta.id) {
+            <li>
+              <span class="nome">
+                <strong>{{ conta.name }}</strong>
+                <span class="muted">
+                  {{ tipoLabel(conta.type) }}
+                  @if (ehCartao(conta) && conta.closingDay) {
+                    · fecha dia {{ conta.closingDay }}
+                  }
+                </span>
+              </span>
+              <!--
+                O saldo do cartão vem NEGATIVO da API, porque é dívida, e é
+                exibido como veio. Reescrevê-lo em positivo aqui obrigaria a
+                tela a explicar o sinal, e o sinal já explica.
+              -->
+              <strong class="valor ui-figure-inline"
+                ><app-money [value]="conta.currentBalance"
+              /></strong>
+            </li>
           }
-        </li>
+        </ul>
       }
-    </ul>
-  </app-card>
+    </app-card>
+
+    <!--
+      OS CADASTROS DE APOIO, como no protótipo: um índice com a contagem de cada
+      um. Eles já estão na subnav acima, e isto não é repetição — a subnav diz
+      para onde dá para ir, e a contagem diz o que tem lá dentro, que é a
+      pergunta de quem está decidindo se precisa entrar.
+    -->
 
   <app-card title="Sessão">
-    <!-- O que o botão faz de fato: revoga o refresh token DESTA sessão.
-         O access token de outros dispositivos segue válido até expirar,
-         e não há endpoint para encerrar todas as sessões. -->
-    <p class="note">
-      Sair encerra <strong>esta</strong> sessão neste navegador. Se você entrou em outro
-      dispositivo, ele continua conectado até o acesso dele expirar — ainda não dá para encerrar
-      todas as sessões de uma vez.
-    </p>
-    <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
-  </app-card>
+      <!-- O que o botão faz de fato: revoga o refresh token DESTA sessão.
+           O access token de outros dispositivos segue válido até expirar,
+           e não há endpoint para encerrar todas as sessões. -->
+      <p class="note">
+        Sair encerra <strong>esta</strong> sessão neste navegador. Se você entrou em outro
+        dispositivo, ele continua conectado até o acesso dele expirar — ainda não dá para encerrar
+        todas as sessões de uma vez.
+      </p>
+      <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
+    </app-card>
 
   <app-card title="Sobre">
-    <dl>
-      <div>
-        <dt>Servidor</dt>
-        <dd>
-          <code>{{ apiUrl }}</code>
-        </dd>
-      </div>
-      <div>
-        <dt>Disponibilidade</dt>
-        <dd>
-          @switch (health()) {
-            @case ('checking') {
-              <span class="muted">verificando…</span>
-            }
-            @case ('up') {
-              <span class="up">no ar</span>
-              @if (uptime(); as time) {
-                <span class="uptime muted">· de pé há {{ time }}</span>
+      <dl>
+        <div>
+          <dt>Servidor</dt>
+          <dd>
+            <code>{{ apiUrl }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Disponibilidade</dt>
+          <dd>
+            @switch (health()) {
+              @case ('checking') {
+                <span class="muted">verificando…</span>
+              }
+              @case ('up') {
+                <span class="up">no ar</span>
+                @if (uptime(); as time) {
+                  <span class="uptime muted">· de pé há {{ time }}</span>
+                }
+              }
+              @case ('down') {
+                <span class="down">sem resposta</span>
               }
             }
-            @case ('down') {
-              <span class="down">sem resposta</span>
-            }
-          }
-          <button type="button" appButton="ghost" size="sm" (click)="checkHealth()">
-            Verificar
-          </button>
-        </dd>
-      </div>
-    </dl>
-    <p class="note muted">
-      O servidor roda em plano gratuito e hiberna depois de alguns minutos parado. Uma primeira
-      resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir uma
-      coisa da outra.
-    </p>
-  </app-card>
+            <button type="button" appButton="ghost" size="sm" (click)="checkHealth()">
+              Verificar
+            </button>
+          </dd>
+        </div>
+      </dl>
+      <p class="note muted">
+        O servidor roda em plano gratuito e hiberna depois de alguns minutos parado. Uma primeira
+        resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir uma
+        coisa da outra.
+      </p>
+    </app-card>
+  </div>
 </div>

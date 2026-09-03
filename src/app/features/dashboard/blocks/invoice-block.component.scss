@@ -6,9 +6,43 @@
   margin-bottom: var(--space-2);
 }
 
-/* Fatura corrente por cartão, com a dívida total logo abaixo. */
-.cards {
+/*
+  DUAS COLUNAS, e a razão é medida.
+  
+  Empilhado, este card chegou a 527px na Início e virou o mais alto da tela —
+  mais alto que o do saldo, que é a tese. A causa não era prosa demais: era
+  prosa e número na mesma coluna, cada frase somando altura à pilha inteira.
+  Mesma estrutura do `.duas` do patrimônio total, que resolveu o mesmo
+  problema pelo mesmo caminho.
+
+  `align-items: start` porque as duas colunas têm alturas diferentes por
+  natureza e esticar a menor abriria vazio no rodapé dela.
+*/
+.duas {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  align-items: start;
   margin-top: var(--space-3);
+}
+
+/* O ponto de quebra é o mesmo do patrimônio: abaixo dele as duas colunas
+   empilham na ordem do DOM, que é a de leitura. */
+@media (min-width: 52rem) {
+  .duas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.duas .prosa > *:first-child {
+  margin-top: 0;
+}
+
+.prosa p {
+  margin: var(--space-3) 0 0;
+  max-width: 70ch;
+  font-size: var(--text-sm);
+  line-height: var(--leading);
 }
 
 .invoice {
@@ -36,8 +70,8 @@
   max-width: 70ch;
 }
 
-/* A dívida fica ABAIXO do saldo e menor: são respostas diferentes, e a do
-   caixa é a que se pergunta todo dia. */
+/* A dívida fica ABAIXO da fatura e menor: são respostas diferentes, e a
+   fatura é a que se paga agora. O fio continua separando as duas. */
 .debt {
   display: flex;
   flex-direction: column;
@@ -55,3 +89,25 @@
 
 /* As contas que somam o total. Lista, não tabela: são duas colunas e
    poucas linhas. */
+
+/*
+  ⚠️ OS DOIS LINKS SAÍAM COLADOS: "Ver o cartãoVer faturas".
+
+  Defeito PRÉ-EXISTENTE, não da mudança de colunas — a mesma aninhagem já
+  estava em produção. O Angular compila com `preserveWhitespaces: false`, e o
+  espaço entre o `}` que fecha o `@switch` e o `<a>` seguinte é justamente o
+  que ele descarta. Em coluna larga os dois links caíam em linhas diferentes e
+  ninguém via; na coluna estreita eles se encontraram na mesma linha.
+
+  O conserto é de ESPAÇAMENTO e não de texto: acrescentar um separador
+  literal ("·") mudaria a frase, e ela não é minha para mudar. `last-of-type`
+  conta só `<a>` e ignora os nós de comentário que o Angular deixa entre os
+  blocos de controle — `last-child` não serviria.
+*/
+.prosa a {
+  margin-right: var(--space-3);
+}
+
+.prosa a:last-of-type {
+  margin-right: 0;
+}

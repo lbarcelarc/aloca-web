@@ -9,6 +9,7 @@ import { InvoiceBlockComponent } from './invoice-block.component';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
+import { lerScss } from '../../../shared/testing/scss-sources';
 
 /**
  * A COMPARAÇÃO DÍVIDA × FATURA, LIDA NA TELA.
@@ -180,7 +181,10 @@ describe('InvoiceBlockComponent', () => {
       [invoice({ total: '100.00' }), invoice({ accountId: 2, total: '80.00' })],
     );
 
-    expect(text).toContain('em 2 cartões');
+    // A CONTAGEM continua dita; o que mudou foi a redação, quando o número
+    // saiu para a coluna dos números e "em 2 cartões" ficou sem o valor na
+    // frente. O que este teste guarda é o FATO, não a grafia.
+    expect(text).toContain('2 cartões');
     // Com dois cartões nenhuma comparação é afirmada — nem a regra geral,
     // que agora vive dentro do caso que ela explica.
     expect(text).not.toContain('maior que a fatura');
@@ -284,5 +288,87 @@ describe('InvoiceBlockComponent', () => {
       );
       expect(text).not.toContain('A barra conta também');
     });
+  });
+
+  /**
+   * ⚠️ A COMPOSIÇÃO DO CARD É REGRESSÃO CONHECIDA, e por isso tem teste.
+   *
+   * Empilhado, ele chegou a 527px na Início e virou o card mais alto da tela
+   * — mais alto que o do saldo, que é a tese. Este teste guarda a ESTRUTURA
+   * que resolveu isso: número e prosa em colunas irmãs, não numa pilha só.
+   *
+   * Ele não mede altura (o TestBed não carrega a folha global, então o
+   * layout não é observável aqui). Mede o que dá: que as duas colunas
+   * existem e que os números NÃO estão na coluna da prosa.
+   */
+  describe('composição em duas colunas', () => {
+    it('números e prosa vivem em colunas irmãs', () => {
+      render(summary(), [card()], [invoice()]);
+      const host = fixture.nativeElement as HTMLElement;
+
+      expect(host.querySelector('.duas .numeros')).not.toBeNull();
+      expect(host.querySelector('.duas .prosa')).not.toBeNull();
+      // O valor da fatura e o da dívida moram na coluna dos números.
+      expect(host.querySelectorAll('.numeros .ui-figure-inline').length).toBeGreaterThanOrEqual(2);
+      // E a barra de limite fecha essa mesma coluna, que é onde ela mede algo.
+      expect(host.querySelector('.prosa app-limit-bar')).toBeNull();
+    });
+
+    /**
+     * ⚠️ A frase dizia "a dívida ACIMA". Com as duas colunas ela deixou de
+     * estar acima, e referência de posição que mente é defeito novo — o
+     * advérbio saiu e o resto do texto ficou inteiro.
+     */
+    it('a nota da barra não afirma posição que deixou de valer', () => {
+      const limite = {
+        creditLimit: '2800.00',
+        committed: '3828.30',
+        available: '-1028.30',
+        usedPercent: 100,
+        usedPercentRaw: 137,
+        overLimit: true,
+        answers: 'x',
+        doesNotAnswer: 'y',
+      };
+      const text = render(
+        summary({ creditCardDebt: '628.30' }),
+        [
+          card({
+            currentBalance: '-628.30',
+            disregardedBeforeInitialDate: { count: 12, net: '-3200.00' },
+            creditLimit: '2800.00',
+            limit: limite,
+          }),
+        ],
+        [invoice()],
+      );
+
+      expect(text).toContain('que a dívida deixa de fora');
+      expect(text).not.toContain('a dívida acima');
+    });
+  });
+
+  /**
+   * ⚠️ OS DOIS LINKS SAÍAM COLADOS — "Ver o cartãoVer faturas".
+   *
+   * Defeito PRÉ-EXISTENTE (a mesma aninhagem está em produção), visto só
+   * quando as duas colunas estreitaram a prosa e os links se encontraram na
+   * mesma linha. O Angular compila com `preserveWhitespaces: false` e come o
+   * espaço entre o `}` do `@switch` e o `<a>` seguinte.
+   *
+   * O teste lê o SCSS porque o layout não é observável no TestBed — mesma
+   * saída de `figure-face.spec.ts`, que é o precedente da casa para regra de
+   * estilo que nenhum DOM de teste exercita.
+   */
+  it('os links da prosa não podem sair colados', async () => {
+    const fontes = await lerScss();
+    const css = fontes['app/features/dashboard/blocks/invoice-block.component.scss'];
+
+    expect(css).toBeDefined();
+    expect(css).toMatch(/\.prosa a\s*\{[^}]*margin-right/);
+    // `last-of-type`, e não `last-child`: o Angular deixa nós de comentário
+    // entre os blocos de controle, e o último `<a>` quase nunca é o último
+    // filho.
+    expect(css).toMatch(/\.prosa a:last-of-type/);
   });
 });

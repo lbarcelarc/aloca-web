@@ -155,9 +155,27 @@
         </button>
       </p>
     } @else {
+      <!--
+        ⚠️ O VAZIO NOMEIA A SUA BASE, e diz quando a OUTRA tem meses.
+
+        Sem isso, a tela se contradizia: o bloco do patrimônio, logo acima,
+        mostrava "ganho em agosto" — que só existe na série a MERCADO — e aqui
+        embaixo o vazio dizia "nenhum mês gravado ainda", com a série a custo
+        selecionada. As duas frases eram verdadeiras e liam como conflito.
+
+        A contagem da outra base já estava carregada (`monthsByBasis`): as duas
+        séries são pedidas a cada `load()` justamente para que uma explique a
+        outra.
+      -->
       <p class="muted">
-        Nenhum mês gravado ainda. A série é reconstruível a partir do seu histórico — não há disparo
-        automático configurado, então ela começa quando você mandar.
+        Nenhum mês gravado ainda <strong>{{ basisLabel() }}</strong
+        >. A série é reconstruível a partir do seu histórico — não há disparo automático
+        configurado, então ela começa quando você mandar.
+        @if (outraBaseComMeses(); as outra) {
+          A série <strong>{{ outra.label }}</strong> já tem
+          {{ outra.meses }} {{ outra.meses === 1 ? 'mês' : 'meses' }} — é dela que sai o ganho do
+          mês mostrado acima.
+        }
         <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
           Reconstruir série
         </button>

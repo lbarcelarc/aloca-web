@@ -135,6 +135,26 @@ describe('PatrimonyTotalComponent', () => {
       },
     });
 
+    /**
+     * ⚠️ O GANHO NOMEIA A SÉRIE DE ONDE VEM.
+     *
+     * Sem isso, "Ganho em julho" convivia com "Nenhum mês gravado ainda" do
+     * bloco de evolução logo abaixo, que abre a CUSTO — as duas frases
+     * verdadeiras e lidas como conflito. Visto na passada visual de
+     * 03/09/2026.
+     */
+    it('diz que o ganho é da série a mercado', () => {
+      // ⚠️ A asserção é sobre o RÓTULO DO GANHO, não sobre a página: o
+      // carimbo do patrimônio já diz "a mercado" logo acima, e casar a
+      // string solta fazia o teste passar com a palavra removida daqui —
+      // medido por mutação.
+      const host = load(null, ganho());
+      const carimbo = [...host.querySelectorAll('.gain .ui-stamp')].map((e) =>
+        (e.textContent ?? '').trim(),
+      );
+      expect(carimbo).toEqual(['Ganho em julho de 2026 · a mercado']);
+    });
+
     it('mostra o ganho e o MÊS a que ele se refere', () => {
       // A série é reconstruída sob demanda: o último ponto pode não ser o mês
       // passado, e "ganho do mês" sem dizer qual seria o número certo com a

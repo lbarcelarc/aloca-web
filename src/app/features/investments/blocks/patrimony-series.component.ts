@@ -87,6 +87,35 @@ export class PatrimonySeriesComponent {
     COST: 0,
     MARKET: 0,
   });
+  /**
+   * O RÓTULO CURTO DA BASE SELECIONADA, para as frases que precisam nomeá-la.
+   *
+   * Existe porque o vazio da série se contradizia com o bloco do patrimônio
+   * acima: ele mostra o ganho do mês, que só existe a MERCADO, e aqui embaixo
+   * "nenhum mês gravado ainda" saía com a série a CUSTO selecionada. As duas
+   * frases eram verdadeiras, e lidas juntas pareciam conflito.
+   */
+  protected readonly basisLabel = computed(() =>
+    this.basis() === 'COST' ? 'na série a custo' : 'na série a mercado',
+  );
+
+  /**
+   * A OUTRA base, quando ela tem meses — `null` quando não tem.
+   *
+   * `null` é resposta: sem meses do outro lado não há o que apontar, e a
+   * frase extra viraria ruído. A contagem já vem carregada; as duas séries
+   * são pedidas a cada `load()` justamente para que uma explique a outra.
+   */
+  protected readonly outraBaseComMeses = computed(() => {
+    const outra: PatrimonyBasis = this.basis() === 'COST' ? 'MARKET' : 'COST';
+    const meses = this.monthsByBasis()[outra];
+    if (meses === 0) return null;
+    return {
+      meses,
+      label: outra === 'COST' ? 'a custo' : 'a mercado',
+    };
+  });
+
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly busy = signal(false);

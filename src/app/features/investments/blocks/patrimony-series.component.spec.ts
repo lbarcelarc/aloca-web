@@ -178,6 +178,43 @@ describe('PatrimonySeriesComponent', () => {
       expect(capture?.querySelector('input[type="month"]')).toBeNull();
     });
   });
+
+  /**
+   * ⚠️ O VAZIO DA SÉRIE CONTRADIZIA O BLOCO DE CIMA.
+   *
+   * O patrimônio total mostra o ganho do mês, que só existe a MERCADO; a
+   * série abre a CUSTO, e o vazio dizia "nenhum mês gravado ainda" sem dizer
+   * de qual base falava. As duas frases eram verdadeiras e liam como
+   * conflito — achado na passada visual de 03/09/2026 contra `design/telas/`.
+   *
+   * A correção NÃO foi trocar o default para MARKET: a série a custo é a que
+   * SEMPRE existe (reconstruível do ledger), enquanto a de mercado depende do
+   * provedor e pode ser curta ou vazia. Abrir na de mercado esconderia a
+   * série completa de quem tem cotação e mostraria gráfico vazio para quem
+   * não reconstruiu. O que faltava era a frase dizer de que base ela fala.
+   */
+  describe('o vazio nomeia a própria base', () => {
+    it('diz de qual base fala, e aponta a outra quando ela tem meses', () => {
+      const text = render(
+        [],
+        [snapshot('2026-01', '10000.00', '10000.00'), snapshot('2026-02', '11000.00', '11000.00')],
+      );
+
+      expect(text).toContain('na série a custo');
+      expect(text).toContain('2 meses');
+      expect(text).toContain('é dela que sai o ganho do mês');
+    });
+
+    it('TESTE PELO NEGATIVO: sem meses na outra base, não aponta nada', () => {
+      // Frase que aparece sempre deixa de ser lida — e aqui ela não teria o
+      // que apontar.
+      const text = render([], []);
+
+      expect(text).toContain('na série a custo');
+      expect(text).not.toContain('é dela que sai o ganho do mês');
+    });
+  });
+
 });
 
 /**

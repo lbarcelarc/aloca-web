@@ -28,8 +28,13 @@
          porque tem causa e quase sempre tem saída. -->
     @switch (gainState()) {
       @case ('value') {
+        <!-- ⚠️ O GANHO DIZ DE QUAL SÉRIE VEM. Ele sai SEMPRE da série a
+             mercado, e o bloco de evolução logo abaixo abre a custo — sem
+             esta palavra, "ganho em agosto" convivia com "nenhum mês gravado
+             ainda" a uma rolagem de distância, as duas verdadeiras e lidas
+             como conflito. -->
         <p class="gain">
-          <span class="ui-stamp">Ganho em {{ gainMonth() }}</span>
+          <span class="ui-stamp">Ganho em {{ gainMonth() }} · a mercado</span>
           <app-signed-value
             [value]="monthlyGain()!.gain.value!"
             positiveLabel="de ganho"
@@ -48,8 +53,13 @@
         <p class="gain-note muted">{{ monthlyGain()!.gain.doesNotAnswer }}</p>
       }
       @case ('refused') {
+        <!-- ⚠️ O GANHO DIZ DE QUAL SÉRIE VEM. Ele sai SEMPRE da série a
+             mercado, e o bloco de evolução logo abaixo abre a custo — sem
+             esta palavra, "ganho em agosto" convivia com "nenhum mês gravado
+             ainda" a uma rolagem de distância, as duas verdadeiras e lidas
+             como conflito. -->
         <p class="gain">
-          <span class="ui-stamp">Ganho em {{ gainMonth() }}</span>
+          <span class="ui-stamp">Ganho em {{ gainMonth() }} · a mercado</span>
           <span class="muted">não apurado</span>
         </p>
         <!-- A razão vem da API e é renderizada como veio. Um traço mudo aqui
