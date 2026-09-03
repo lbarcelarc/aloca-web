@@ -4,7 +4,8 @@
       routerLink="/lancamentos"
       [queryParams]="{ month: month() }"
       routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="opcoesExatas"
     >
       Lançamentos
     </a>
@@ -16,6 +17,8 @@
       routerLink="/lancamentos/faturas"
       [queryParams]="{ month: month() }"
       routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="opcoesDeRamo"
     >
       Faturas
     </a>
@@ -23,6 +26,8 @@
       routerLink="/lancamentos/orcamento"
       [queryParams]="{ month: month() }"
       routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="opcoesDeRamo"
     >
       Orçamento
     </a>

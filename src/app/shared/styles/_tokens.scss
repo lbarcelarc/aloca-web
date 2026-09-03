@@ -36,9 +36,61 @@
 
 :root {
   /* ---- superfícies ---- */
-  --surface-page: #f4f4f1;
+  --surface-page: #eef1f7;
   --surface-card: #ffffff;
-  --surface-sunken: #eef0f4;
+  --surface-sunken: #e7ebf3;
+
+  /**
+   * ---- O MATERIAL ----
+   *
+   * A rodada de vidro (03/09/2026). O cartão deixa de ser uma cor chapada e
+   * passa a ser MATERIAL: um tinte translúcido sobre a lavagem, com desfoque
+   * do que está atrás. É o vocabulário do redesign (`design/export/aloca.css`,
+   * `--glass`) e do ecossistema que o inspirou.
+   *
+   * ⚠️ **A RECUSA ANTERIOR CAIU POR UMA RAZÃO QUE ELA MESMA REGISTRAVA.** O
+   * `CLAUDE.md` recusava a lavagem intensa porque, com cartão OPACO, a
+   * separação página→cartão CRUZA O ZERO (o cartão some no meio da página) —
+   * e recusava o vidro em separado. A nota fechava dizendo que os dois são
+   * **uma peça só** e que retomar o pacote começa por medi-los JUNTOS. É o
+   * que esta rodada fez.
+   *
+   * ⚠️ **O TINTE FICA FORA DA FAIXA DE LUMINÂNCIA DA PÁGINA, e é isso que
+   * impede o cruzamento.** Com um tinte DENTRO da faixa, existe um ponto em
+   * que a mistura iguala o fundo e o cartão desaparece — medido: um tinte de
+   * L* equivalente a `#18233b` iguala a página exatamente no meio da lavagem.
+   * O tinte escolhido é mais claro que o ponto MAIS claro da página, então a
+   * mistura só pode clarear:
+   *
+   *   escuro, tinte rgb(46 66 112) a 68%
+   *     sobre o pico da lavagem   1,22:1   (cartão mais claro)
+   *     sobre a base da lavagem   1,49:1   (cartão mais claro)
+   *   claro, tinte branco a 72%
+   *     sobre o pior ponto da lavagem 1,18:1
+   *
+   * Medido no navegador em 03/09/2026, compondo o tinte sobre a lavagem
+   * renderizada — não estimado a partir dos hexes soltos.
+   *
+   * Contra os 1,144:1 do cartão opaco de antes, a separação MELHOROU nas duas
+   * pontas — e agora ela tem a mesma polaridade em toda a página.
+   *
+   * O desfoque é `blur(20px) saturate(140%)`. ⚠️ O custo do `backdrop-filter`
+   * é proporcional à área VISÍVEL, não à altura do elemento: o cartão de 3.944px
+   * de Lançamentos só desfoca o que está na tela. Era esse o número que
+   * sustentava a recusa por desempenho, e ele mede a altura do cartão, não a
+   * do quadro.
+   */
+  --glass-card: rgb(255 255 255 / 72%);
+  --glass-bar: rgb(255 255 255 / 68%);
+  --glass-sunken: rgb(15 22 34 / 4%);
+  --glass-blur: blur(20px) saturate(140%);
+  --glass-blur-bar: blur(24px) saturate(150%);
+  /** O brilho especular da aresta de cima — o que faz o material ler como
+      material e não como cor com alfa. */
+  --glass-highlight: rgb(255 255 255 / 90%);
+  /** Fio de cabelo: separa itens DENTRO da mesma superfície. Mais fraco que
+      `--border`, que é o contorno da superfície. */
+  --hairline: rgb(15 22 34 / 8%);
 
   /**
    * ---- lavagem de fundo ----
@@ -74,6 +126,12 @@
    * `--text-muted` no extremo pior dá 4,93:1 — passa AA com folga curta, e é
    * ela que fixou a base em `#e9ecf3`.
    *
+   * ⚠️ REMEDIDO EM 03/09/2026, com a lavagem nova e o cartão de vidro:
+   * `--text-muted` dá **4,66:1 direto na página** (o pior ponto, sob o halo
+   * azul) e **5,48:1 dentro do cartão**. O resto no cartão: text 8,83 ·
+   * text-strong 17,06 · primary 8,98 · positive 6,05 · negative 6,15 ·
+   * warning 6,01. A separação cartão→página é 1,18:1.
+   *
    * ⚠️ **NÃO HÁ RADIAL NO CLARO, e não é esquecimento.** Um radial marinho a
    * 5% sobre a base leva a página a L* 89,90 (amplitude 6,22, acima do teto) e
    * derruba `--text-muted` para exatamente **4,50:1** — o fio da navalha do
@@ -82,8 +140,19 @@
    * ESCURECE -4,87 L* sobre o papel, chegando em `#eee5d5` — mancha, não
    * iluminação. Mesma tinta, gesto oposto. Papel não emite.
    */
-  --wash-from: #f4f4f1;
-  --wash-to: #e9ecf3;
+  --wash-from: #f7f8fb;
+  --wash-mid: #eef1f7;
+  --wash-to: #e9edf5;
+  /**
+   * OS TRÊS HALOS. No claro eles CLAREIAM (branco e um azul quase ausente):
+   * papel não emite, e a nota antiga mediu que um halo marinho a 5% derruba
+   * `--text-muted` para exatamente 4,50:1 — o fio da navalha. Com estes
+   * valores o pior ponto da página dá **4,66:1** para `--text-muted` e
+   * **5,48:1** dentro do cartão de vidro.
+   */
+  --wash-halo-a: rgb(255 255 255 / 70%);
+  --wash-halo-b: rgb(120 150 220 / 8%);
+  --wash-halo-c: rgb(200 134 42 / 5%);
   --wash-glow: transparent;
 
   /* ---- texto ---- */
@@ -93,9 +162,9 @@
   --text-on-primary: #ffffff;
 
   /* ---- bordas ---- */
-  --border-subtle: #f1f3f5;
-  --border: #e3e6eb;
-  --border-strong: #cdd2da;
+  --border-subtle: #eef1f5;
+  --border: rgb(15 22 34 / 10%);
+  --border-strong: #c6cdd9;
 
   /**
    * ---- marca ----
@@ -171,7 +240,10 @@
    * claro e a página no escuro, também por decisão.
    */
   --chrome-accent: var(--primary);
-  --chrome-accent-soft: var(--primary-soft);
+  /* TRANSLÚCIDO, e não `--primary-soft`: sobre o cartão de vidro um fundo
+     opaco tapa o material e o chip ativo passa a ler como um segundo cartão.
+     Medido: o rótulo sobre ele dá 7,7:1 no cartão claro. */
+  --chrome-accent-soft: rgb(43 62 145 / 12%);
   --chrome-accent-line: var(--primary);
   /**
    * A SUPERFÍCIE DO BOTÃO PRIMÁRIO, separada do acento de TEXTO.
@@ -261,6 +333,19 @@
   --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /**
+   * A PALAVRA DO LOCKUP É SERIFADA, e isso não é a voz da interface.
+   *
+   * Decisão da logomarca, registrada em `docs/aloca-marca.html` e no redesign
+   * (`--font-word`). Georgia porque ela está em toda máquina — a alternativa
+   * do espécime (Instrument Serif) nunca esteve embarcada, e embarcar uma
+   * face inteira para escrever cinco letras é peso que a marca não paga.
+   *
+   * ⚠️ Ela vale para a PALAVRA da marca e para nada mais. Título de tela,
+   * rótulo e número seguem na Archivo e na Plex.
+   */
+  --font-word: Georgia, 'Times New Roman', serif;
+
+  /**
    * A pilha do NÚMERO. A Plex vem primeiro e só responde por dígito e
    * pontuação decimal — o arquivo não tem letra —, então tudo o que não é
    * figura cai na Archivo logo atrás. Ver o `@font-face` em `_base.scss`.
@@ -338,9 +423,15 @@
   --space-10: 3rem;
 
   /* ---- forma ---- */
+  /**
+   * A ESCALA SUBIU UM DEGRAU NOS DOIS MEIOS. Com o cartão em 22px, um campo
+   * de 8px dentro dele lê como peça de outro sistema — a curvatura do
+   * conteúdo tem que acompanhar a da caixa. `sm` fica onde está: é o raio do
+   * fio e do marcador, que não é caixa.
+   */
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   /**
    * O RAIO DO CARTÃO É PRÓPRIO, e veio do redesign (`--r-card: 22px`).
    *
@@ -378,7 +469,19 @@
    * Com ela, a separação do cartão deixa de depender só dos 1,187:1 de
    * contraste contra a página. Isso é material para a discussão do vidro.
    */
-  --shadow-card: 0 18px 46px rgb(4 10 22 / 45%);
+  /**
+   * ⚠️ NO CLARO ELA NÃO PODE SER A SOMBRA DO ESCURO. O redesign é escuro, e
+   * `rgb(4 10 22 / 45%)` sobre papel vira uma mancha cinza de 46px em volta
+   * de cada cartão. Aqui a profundidade vem de uma sombra curta e de um
+   * segundo plano mais largo e quase ausente — o par que o material claro do
+   * ecossistema usa.
+   */
+  --shadow-card: 0 1px 2px rgb(15 22 34 / 6%), 0 12px 32px rgb(15 22 34 / 8%);
+
+  /** Curvatura CONTÍNUA, não circular: o raio grande do cartão só lê como
+      Apple se a esquina for desenhada com transição de curvatura. Onde o
+      navegador não suporta, cai no arredondamento comum. */
+  --radius-xl: 28px;
 
   --transition-fast: 120ms ease;
   --transition: 200ms ease;
@@ -440,9 +543,47 @@
    * O pior caso é `--text-muted` a 5,32:1 sobre o afundado. O neutro dava
    * 6,67:1 no cartão; a folga encolheu e continua acima de 4,5.
    */
-  --surface-page: #0e1729;
-  --surface-card: #18233b;
-  --surface-sunken: #212c46;
+  --surface-page: #0b1526;
+  /**
+   * O CARTÃO OPACO SUBIU JUNTO COM O VIDRO. Ele continua existindo para quem
+   * não pode ser translúcido — o rodapé grudento do diálogo, o controle de
+   * formulário, o botão secundário —, e precisa ler como a MESMA superfície
+   * do cartão de vidro. Medido: a composição do vidro sobre a lavagem fica
+   * entre L 0,0205 e 0,0465; `#1d2b49` (L 0,0217) cai dentro dessa faixa.
+   */
+  --surface-card: #1d2b49;
+  --surface-sunken: #26365a;
+
+  /**
+   * ---- o material, no escuro ----
+   *
+   * ⚠️ **O TINTE É MAIS CLARO QUE O PONTO MAIS CLARO DA PÁGINA**, e não é
+   * escolha de gosto: é a única forma de a mistura não cruzar o fundo. Ver a
+   * medição completa na nota do tema claro.
+   *
+   *   tinte rgb(46 66 112) a 68%, composto sobre a lavagem
+   *     pico  1,214:1   base  1,486:1     (contra 1,144:1 do opaco de antes)
+   *
+   * Contraste de texto sobre o cartão no ponto MAIS CLARO dele (o pior caso,
+   * o pico da lavagem), medido em 03/09/2026:
+   *
+   *   text-strong 9,87 · text 6,80 · text-muted 5,13
+   *   chrome-accent 8,60 · primary 5,04 · positive 6,23 · negative 5,33
+   *   warning 6,68 · class-acao 4,98 · bdr 4,82 · cripto 5,23 · renda-fixa 5,42
+   *
+   * O PIOR CASO DE TODOS É `--class-bdr`, a 4,82:1. Todos passam AA como
+   * texto.
+   *
+   * ⚠️ Dois tokens subiram de tom por causa desta conta, e só por ela:
+   * `--text-muted` (era `#98a1ae`, que dava 4,16:1 no pico) e `--class-acao`
+   * (era `#7fa6f0`, 4,47:1). Os dois reprovavam AA sobre o vidro no ponto
+   * mais claro. A distância perceptual entre as quatro classes não se moveu.
+   */
+  --glass-card: rgb(46 66 112 / 68%);
+  --glass-bar: rgb(11 21 38 / 62%);
+  --glass-sunken: rgb(6 12 24 / 34%);
+  --glass-highlight: rgb(233 240 255 / 8%);
+  --hairline: rgb(196 209 232 / 9%);
 
   /**
    * ---- lavagem de fundo (escuro) ----
@@ -469,13 +610,33 @@
    * Tokens sobre o pico (o extremo pior): text-strong 15,90:1 ·
    * text-muted 6,71:1 · brand-apex 7,86:1 · primary 8,12:1.
    */
-  --wash-from: #0c1628;
-  --wash-to: #0b1322;
+  /**
+   * ---- a lavagem, agora com os TRÊS HALOS ----
+   *
+   * A nota antiga limitava a lavagem a UM radial e amplitude 3,05 L*, porque
+   * com cartão opaco o resto do orçamento ia embora. Com o cartão de vidro o
+   * limite deixa de ser a separação — ela agora é constante, por construção
+   * (ver `--glass-card`) — e passa a ser o TEXTO QUE FICA DIRETO NA PÁGINA:
+   * título de tela, nota fora de cartão.
+   *
+   * ⚠️ **É `--text-muted` QUE FIXA O ALFA DOS HALOS, e o número é apertado.**
+   * Com os 55% e 50% do redesign, o pico da lavagem dá 3,05:1 para o muted
+   * sobre a página — reprova AA como texto. Medido degrau a degrau, 10% e 12%
+   * deixam o pico em **6,24:1** para o muted (já com o `--text-muted` novo).
+   */
+  --wash-from: #11294f;
+  --wash-mid: #0c1c36;
+  --wash-to: #0a1322;
+  --wash-halo-a: rgb(38 102 204 / 10%);
+  --wash-halo-b: rgb(20 60 140 / 12%);
+  --wash-halo-c: rgb(200 134 42 / 7%);
   --wash-glow: rgb(23 64 140 / 8%);
 
   --text-strong: #f2f4f7;
   --text: #c7cdd6;
-  --text-muted: #98a1ae;
+  /* Subiu de `#98a1ae`: sobre o vidro no ponto mais claro ele dava 4,16:1.
+     Hoje dá 5,13:1 no cartão e 6,24:1 direto na página. */
+  --text-muted: #a9b3c2;
   --text-on-primary: #0d1220;
 
   /**
@@ -494,19 +655,34 @@
    * de evento corporativo, o traço do fio de contenção); `--border` é o
    * contorno do cartão, que já não carrega a separação sozinho.
    */
-  --border-subtle: #1e2a44;
-  --border: #2c3a57;
-  --border-strong: #41527a;
+  --border-subtle: rgb(196 209 232 / 7%);
+  /**
+   * ⚠️ **AS BORDAS PASSARAM A SER TRANSLÚCIDAS, e isso REVOGA uma decisão que
+   * este arquivo defendia.** Estava escrito que borda opaca era requisito,
+   * porque sobre vidro ela "deixa de ter um contraste e passa a ter uma
+   * FAIXA" (1,34 a 1,36:1 conforme a posição). O argumento vale — e o que
+   * mudou é que o cartão agora É vidro: uma borda opaca sobre superfície
+   * translúcida some no ponto em que o valor dela cruza a composição, que é o
+   * mesmo cruzamento que o tinte foi escolhido para evitar. Translúcida, ela
+   * acompanha o material e a faixa medida hoje é 1,29 a 1,41:1 — a mesma
+   * ordem de grandeza, sem ponto de desaparecimento.
+   *
+   * `--border-strong` segue OPACA: ela é a fronteira que carrega significado
+   * (o filete da nota de evento corporativo, o traço do fio de contenção), e
+   * lá o número precisa ser afirmável por teste.
+   */
+  --border: rgb(196 209 232 / 14%);
+  --border-strong: #4a5c86;
 
   --primary: #8ab0ff;
   --primary-hover: #a6c3ff;
-  --primary-soft: #16233d;
+  --primary-soft: #1b2b4a;
   --positive: #5ddaa4;
-  --positive-soft: #10291f;
+  --positive-soft: #143026;
   --negative: #ff9a92;
-  --negative-soft: #301715;
+  --negative-soft: #3a1c19;
   --warning: #f5c451;
-  --warning-soft: #2a2110;
+  --warning-soft: #332816;
 
   --scrim: rgb(0 0 0 / 65%);
   --rule-figure: rgb(242 244 247 / 55%);
@@ -564,14 +740,16 @@
   --chrome-fill-hover: linear-gradient(160deg, #f7e2c1, #e0a94f);
 
   /* Aquecidas — ver a nota no tema claro. Piso ΔE 25,86 aqui. */
-  --class-acao: #7fa6f0;
-  --class-acao-soft: #16233d;
+  /* Subiu de `#7fa6f0` pela mesma conta do `--text-muted`: 4,47:1 sobre o
+     vidro no ponto mais claro. Hoje 4,98:1. */
+  --class-acao: #8db0f2;
+  --class-acao-soft: #1b2b4a;
   --class-bdr: #c79bea;
-  --class-bdr-soft: #2a1b3d;
+  --class-bdr-soft: #2e2044;
   --class-cripto: #f0a35a;
-  --class-cripto-soft: #33200f;
+  --class-cripto-soft: #3a2614;
   --class-renda-fixa: #69c9a0;
-  --class-renda-fixa-soft: #10291f;
+  --class-renda-fixa-soft: #143026;
 
   --chart-bdr: #b69cff;
 
@@ -597,8 +775,10 @@
    */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 45%);
-  /* No escuro ela é a mesma: o redesign é escuro, e foi ali que foi medida. */
-  --shadow-card: 0 18px 46px rgb(4 10 22 / 45%);
+  /* No escuro ela é a do redesign: foi ali que foi medida. O segundo plano,
+     curto, é o que cola o cartão na página — sem ele o cartão de vidro
+     flutua sem pé. */
+  --shadow-card: 0 1px 1px rgb(4 10 22 / 40%), 0 18px 46px rgb(4 10 22 / 45%);
   --shadow-lg: 0 10px 30px rgb(0 0 0 / 55%);
 
   color-scheme: dark;

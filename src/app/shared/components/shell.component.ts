@@ -10,6 +10,7 @@ import { ButtonDirective } from '../directives/button.directive';
 import { ToastHostComponent } from './toast-host.component';
 import { UpdateBannerComponent } from './update-banner.component';
 import { BrandLogoComponent } from './brand-logo.component';
+import { IconComponent, type IconName } from './icon.component';
 
 /**
  * O lançamento rápido só faz sentido onde lançar é a ação óbvia. Fora daqui,
@@ -20,10 +21,22 @@ function quickAddApplies(url: string): boolean {
   return path === '/inicio' || path === '/lancamentos';
 }
 
-/** Um destino da navegação, na lateral e na barra inferior. */
+/** Um destino da navegação, na barra do cabeçalho e na inferior. */
 interface NavItem {
   path: string;
   label: string;
+  /**
+   * O GLIFO DA BARRA INFERIOR — e só dela.
+   *
+   * ⚠️ ELE É DECORAÇÃO, como todo ícone deste app: o rótulo continua escrito
+   * embaixo, e o `aria-label` do link continua carregando o nome inteiro. O
+   * ícone entra porque, num alvo de 56px com rótulo de 9,5px, a forma é o que
+   * se reconhece de relance — não porque o texto não bastasse.
+   *
+   * A barra do CABEÇALHO não leva ícone: lá o rótulo tem a largura que
+   * precisa, e um glifo ao lado repetiria a palavra a 2px dela.
+   */
+  icon: IconName;
   /**
    * Rótulo da BARRA INFERIOR, quando o inteiro não cabe em cinco colunas.
    *
@@ -70,7 +83,16 @@ interface NavItem {
  * destino por conta própria. É por isso que `outros` entra — sem ele,
  * "Lançamentos" acenderia dentro de Faturas.
  */
-export function navAtivo(item: NavItem, url: string, outros: readonly NavItem[]): boolean {
+/**
+ * ⚠️ A ASSINATURA PEDE MENOS QUE `NavItem`, e é de propósito: o predicado lê
+ * `path` e `exact`, e mais nada. Tipá-lo com o item inteiro obrigaria toda
+ * fixture de teste a inventar rótulo e GLIFO para exercitar uma regra de
+ * ROTA — e fixture que carrega campo irrelevante é fixture que envelhece a
+ * cada campo novo do item.
+ */
+type Rota = Pick<NavItem, 'path'> & Partial<Pick<NavItem, 'exact'>>;
+
+export function navAtivo(item: Rota, url: string, outros: readonly Rota[]): boolean {
   const path = url.split('?')[0].split('#')[0];
   if (item.exact) return path === item.path;
   if (path !== item.path && !path.startsWith(`${item.path}/`)) return false;
@@ -113,6 +135,7 @@ export function navAtivo(item: NavItem, url: string, outros: readonly NavItem[])
     ToastHostComponent,
     UpdateBannerComponent,
     BrandLogoComponent,
+    IconComponent,
   ],
 })
 export class ShellComponent {
@@ -150,12 +173,37 @@ export class ShellComponent {
    * ficariam marcados ao mesmo tempo.
    */
   protected readonly items: NavItem[] = [
-    { path: '/inicio', label: 'Início', exact: true },
-    { path: '/lancamentos', label: 'Lançamentos', short: 'Lanç.' },
-    { path: '/lancamentos/faturas', label: 'Faturas', exact: true },
-    { path: '/investimentos', label: 'Investimentos', short: 'Invest.' },
-    { path: '/fiscal', label: 'Fiscal' },
+    { path: '/inicio', label: 'Início', icon: 'house', exact: true },
+    { path: '/lancamentos', label: 'Lançamentos', short: 'Lanç.', icon: 'list-dashes' },
+    { path: '/lancamentos/faturas', label: 'Faturas', icon: 'credit-card', exact: true },
+    { path: '/investimentos', label: 'Investimentos', short: 'Invest.', icon: 'trend-up' },
+    { path: '/fiscal', label: 'Fiscal', icon: 'receipt' },
   ];
+
+  /**
+   * AS INICIAIS DO AVATAR, no canto do cabeçalho.
+   *
+   * ⚠️ ELAS SÃO DECORAÇÃO, e o nome por extenso continua ao lado (ver
+   * `.user`, que só some abaixo de 480px). Um avatar que fosse a ÚNICA
+   * identificação obrigaria a decorar duas letras para saber em qual conta se
+   * está — e no vazio ele não desenha nada em vez de desenhar um círculo com
+   * uma letra inventada.
+   *
+   * Duas letras no máximo, e elas saem de PALAVRAS: "Lucas Barcelar" dá LB,
+   * "Lucas" dá L. É o mesmo predicado da sigla de categoria, e pela mesma
+   * razão — iniciais tiradas de caracteres cortariam "13º" em dois.
+   */
+  protected readonly initials = computed(() => {
+    const palavras = this.state
+      .displayName()
+      .trim()
+      .split(/\s+/)
+      .filter((p) => p.length > 1);
+    if (palavras.length === 0) return '';
+    const primeira = palavras[0][0];
+    const ultima = palavras.length > 1 ? palavras[palavras.length - 1][0] : '';
+    return (primeira + ultima).toUpperCase();
+  });
 
   /**
    * Onde o botão flutuante de lançamento rápido aparece: só na Início e em

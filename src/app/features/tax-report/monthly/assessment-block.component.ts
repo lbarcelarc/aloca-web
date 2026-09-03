@@ -12,6 +12,7 @@ import {
   lossNote,
 } from '../utils/tax-notes';
 import { TermComponent } from '../../../shared/components/term.component';
+import { CardComponent } from '../../../shared/components/card.component';
 
 /**
  * Uma apuração — swing, day trade ou cripto — como bloco legível.
@@ -23,7 +24,7 @@ import { TermComponent } from '../../../shared/components/term.component';
 @Component({
   selector: 'app-assessment-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TermComponent, MoneyPipe, SignedValueComponent, BadgeDirective],
+  imports: [TermComponent, MoneyPipe, SignedValueComponent, BadgeDirective, CardComponent],
   templateUrl: './assessment-block.component.html',
   styleUrl: './assessment-block.component.scss',
 })

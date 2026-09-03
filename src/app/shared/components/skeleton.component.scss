@@ -9,9 +9,9 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(
     90deg,
-    var(--surface-sunken) 25%,
+    var(--glass-sunken) 25%,
     var(--border-subtle) 37%,
-    var(--surface-sunken) 63%
+    var(--glass-sunken) 63%
   );
   background-size: 400% 100%;
   animation: ui-skeleton-shimmer 1.4s ease infinite;
@@ -34,6 +34,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ui-skeleton {
     animation: none;
-    background: var(--surface-sunken);
+    background: var(--glass-sunken);
   }
 }

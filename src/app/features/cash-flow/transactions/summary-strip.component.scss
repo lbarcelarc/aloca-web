@@ -13,7 +13,15 @@
 .figures {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.figures app-card {
+  display: block;
+}
+
+.figures dl {
   margin: 0;
 }
 
@@ -27,7 +35,7 @@
   }
 }
 
-.figures div {
+.figures dl > div {
   display: grid;
   gap: var(--space-1);
   align-content: start;

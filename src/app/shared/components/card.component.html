@@ -9,7 +9,17 @@
       @if (icon(); as nome) {
         <app-icon-tile [name]="nome" [tone]="iconTone()" />
       }
-      <h2>{{ title() }}</h2>
+      <!--
+        O título e a `sub` viajam juntos numa coluna: sem o embrulho, a `sub`
+        vira o terceiro filho do cabeçalho e o `margin-left: auto` da ação
+        passa a empurrar a ação para longe dela em vez de para a direita.
+      -->
+      <span class="ui-card-titles">
+        <h2>{{ title() }}</h2>
+        @if (sub()) {
+          <span class="ui-card-sub">{{ sub() }}</span>
+        }
+      </span>
       <ng-content select="[card-actions]" />
     </header>
   }

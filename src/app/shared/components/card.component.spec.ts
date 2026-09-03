@@ -18,10 +18,11 @@ import { CardComponent } from './card.component';
 @Component({
   standalone: true,
   imports: [CardComponent],
-  template: `<app-card [title]="t" [tone]="tone" [flush]="flush">corpo</app-card>`,
+  template: `<app-card [title]="t" [sub]="sub" [tone]="tone" [flush]="flush">corpo</app-card>`,
 })
 class Host {
   t = '';
+  sub = '';
   tone: 'default' | 'primary' | 'empty' = 'default';
   flush = false;
 }
@@ -44,6 +45,32 @@ describe('CardComponent', () => {
     expect(card(render({ t: 'Título' })).querySelector('.ui-card-header h2')?.textContent).toBe(
       'Título',
     );
+  });
+
+  /**
+   * A SEGUNDA LINHA DO CABEÇALHO É OPCIONAL, e o teste pelo negativo é o que
+   * importa: sem `sub`, o cartão não pode nascer com um nó vazio embaixo do
+   * título — um `<span>` sem texto ainda ocupa a caixa e abre o cabeçalho,
+   * mudando o ritmo de TODO cartão do app por causa de um campo que ninguém
+   * preencheu.
+   */
+  it('a `sub` só existe quando alguém escreve uma', () => {
+    expect(render({ t: 'Fatura aberta' }).querySelector('.ui-card-sub')).toBeNull();
+    expect(
+      render({ t: 'Fatura aberta', sub: 'Nubank · vence 10 set' }).querySelector('.ui-card-sub')
+        ?.textContent,
+    ).toBe('Nubank · vence 10 set');
+  });
+
+  /**
+   * ⚠️ SEM TÍTULO NÃO HÁ CABEÇALHO, e portanto não há onde a `sub` morar. Ela
+   * é a segunda linha de um título, não um subtítulo solto: renderizá-la
+   * sozinha daria ao cartão um rótulo em tinta muda sem nada acima dele.
+   */
+  it('sem título, a `sub` sozinha não desenha cabeçalho', () => {
+    const el = render({ sub: 'órfã' });
+    expect(el.querySelector('.ui-card-header')).toBeNull();
+    expect(el.textContent).not.toContain('órfã');
   });
 
   it('OS TRÊS TONS SÃO EXCLUDENTES: um cartão não é primário E vazio', () => {

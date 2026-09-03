@@ -1,4 +1,11 @@
-<div class="assessment">
+<!--
+  ⚠️ O BLOCO PASSOU A SER `<app-card>` EM VEZ DE DESENHAR A PRÓPRIA CAIXA.
+  Ele desenhava borda, raio e `--surface-card` à mão — o segundo cartão que a
+  guarda existe para impedir, e que aqui passava porque o elemento mora em
+  OUTRO componente do ponto de vista da tela que o hospeda. Ele fica DIRETO na
+  página (não dentro de outro cartão), então a superfície certa é a do app.
+-->
+<app-card class="assessment">
   <header>
     <h4>{{ title() }}</h4>
     @if (assessment().isExempt) {
@@ -46,4 +53,4 @@
   @if (lossForward()) {
     <p class="note muted">{{ lossForward() }}</p>
   }
-</div>
+</app-card>

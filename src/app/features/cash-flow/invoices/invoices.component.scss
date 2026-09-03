@@ -102,7 +102,7 @@
   /* AFUNDADO, NÃO CARTÃO. As pílulas passaram a viver DENTRO do cartão, e
      `--surface-card` as deixava da cor exata do fundo atrás delas — só a
      borda as separava. O afundado é o token que existe para isto. */
-  background: var(--surface-sunken);
+  background: var(--glass-sunken);
   color: var(--text);
   font-family: inherit;
   font-size: var(--text-sm);
@@ -187,7 +187,7 @@
 
 .pay select {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-card);
   color: var(--text-strong);

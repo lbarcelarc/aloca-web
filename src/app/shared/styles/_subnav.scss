@@ -1,0 +1,72 @@
+@use 'breakpoints' as bp;
+
+/**
+ * A SUBNAV, EM UM LUGAR SÓ.
+ *
+ * ⚠️ Ela existia TRÊS VEZES — Lançamentos, Investimentos e Ajustes —, com o
+ * mesmo comentário de alvo de toque copiado nas três. Três cópias da mesma
+ * regra divergem na primeira mudança, e a que fica errada é a que ninguém
+ * está olhando; foi por isso que o `figure-face` e o `_material` viraram
+ * mixin, e vale igual aqui.
+ *
+ * ⚠️ **O DESENHO MUDOU DE SUBLINHADO PARA CÁPSULA**, e a razão é de sistema,
+ * não de gosto: depois desta rodada TODO estado escolhido do app é uma
+ * cápsula — o destino ativo no cabeçalho, o chip de filtro ligado, o
+ * alternador Mês/Ano do Fiscal, o mês selecionado no seletor. A aba
+ * sublinhada era o único sobrevivente de outro vocabulário, e um app com
+ * dois jeitos de dizer "é esta que está aberta" obriga quem lê a aprender os
+ * dois.
+ *
+ * O que NÃO mudou: o alvo de 44px no dedo e no estreito (medido em
+ * 02/09/2026 dando 41px, que era o defeito), e o `aria-current="page"`, que
+ * é o que diz a seção aberta a quem não vê a cor.
+ */
+@mixin subnav {
+  .subnav {
+    display: inline-flex;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-6);
+    padding: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--glass-sunken);
+  }
+
+  .subnav a {
+    display: inline-flex;
+    align-items: center;
+
+    /* AS DUAS METADES DA REGRA DE ALVO — capacidade do ponteiro E largura.
+       A segunda é a que dá para conferir redimensionando a janela. */
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+
+    @include bp.below(bp.$bp-md) {
+      min-height: 2.75rem;
+    }
+
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background var(--transition-fast),
+      color var(--transition-fast);
+
+    &:hover {
+      color: var(--text-strong);
+    }
+
+    &.active {
+      background: var(--chrome-fill);
+      color: var(--text-on-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+  }
+}

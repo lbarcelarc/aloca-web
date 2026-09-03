@@ -22,7 +22,7 @@
 
 .filters select {
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface-card);
   color: var(--text-strong);
@@ -52,9 +52,11 @@
   gap: var(--space-2);
   margin-bottom: var(--space-5);
   padding: var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  /* AFUNDADO, não cartão: dentro de um cartão de vidro, um `--surface-card`
+     opaco desenha uma segunda superfície por cima do material. */
+  background: var(--glass-sunken);
 }
 
 .result .head {

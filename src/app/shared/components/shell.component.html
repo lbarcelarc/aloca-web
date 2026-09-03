@@ -3,7 +3,7 @@
 <header class="shell-header">
   <a class="brand" routerLink="/inicio" aria-label="Aloca — ir para a Início">
     <app-brand-logo [height]="26" label="" />
-    <span>Aloca</span>
+    <span class="brand-word">Aloca</span>
   </a>
 
   <!--
@@ -58,15 +58,26 @@
       title="Ajustes"
       aria-label="Ajustes"
     >
-      <span aria-hidden="true">⚙</span>
+      <!-- ⚠️ O GLIFO É VENDORIZADO (Phosphor `gear`); o alternador de tema ao
+           lado segue em caractere, porque não há sol/lua no conjunto e
+           inventar um desenho aqui criaria o segundo vocabulário de ícone —
+           a recusa que este projeto já registrou. Os dois controles têm nome
+           próprio, que é o que a guarda cobra. -->
+      <app-icon name="gear" />
     </a>
+    <!-- O avatar é DECORAÇÃO: o nome por extenso continua ao lado, e some
+         só abaixo de 480px, onde a largura é do conteúdo. Sem nome não há
+         iniciais e o círculo não é desenhado — melhor nada do que uma letra
+         inventada. -->
+    @if (initials(); as iniciais) {
+      <span class="avatar" aria-hidden="true">{{ iniciais }}</span>
+    }
     <span class="user">{{ state.displayName() }}</span>
     <button type="button" appButton="secondary" size="sm" (click)="logout()">Sair</button>
   </div>
 </header>
 
 <div class="shell-body">
-
   <main id="conteudo" class="shell-content" [class.has-quick-add]="showQuickAdd()">
     <router-outlet />
   </main>
@@ -98,7 +109,8 @@
       [attr.aria-current]="ativo(item) ? 'page' : null"
       [attr.aria-label]="item.label"
     >
-      {{ item.short ?? item.label }}
+      <app-icon [name]="item.icon" />
+      <span class="bottom-label">{{ item.short ?? item.label }}</span>
     </a>
   }
 </nav>

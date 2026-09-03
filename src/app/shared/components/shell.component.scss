@@ -1,4 +1,5 @@
 @use '../styles/breakpoints' as bp;
+@use '../styles/material' as mat;
 
 :host {
   display: flex;
@@ -22,6 +23,18 @@
   }
 }
 
+/**
+ * A BARRA DO CABEÇALHO É MATERIAL, não uma faixa de cor.
+ *
+ * ⚠️ Ela é o único lugar do app onde o desfoque tem função ÓBVIA: o conteúdo
+ * passa por baixo dela ao rolar, e sem o desfoque a barra opaca corta a
+ * página em duas. Aqui o `backdrop-filter` desfoca uma faixa de 56px de
+ * altura — o custo é de outra ordem que o do cartão, e a nota de desempenho
+ * do `_material.scss` nem se aplica.
+ *
+ * O contorno é fio de cabelo, não `--border`: `--border` é o contorno de uma
+ * SUPERFÍCIE e aqui o que se separa são duas camadas da mesma página.
+ */
 .shell-header {
   position: sticky;
   top: 0;
@@ -31,25 +44,34 @@
   gap: var(--space-4);
   height: var(--header-height);
   padding: 0 var(--space-5);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-card);
+  @include mat.barra(bottom);
 }
 
-/*
- * A marca fala na mesma voz do número: largura expandida. É o mesmo eixo
- * tipográfico que o app usa para valor apurado — o nome se parece com o que o
- * produto entrega.
+/**
+ * ⚠️ A PALAVRA DA MARCA PASSOU A SER SERIFADA, e isso REVOGA a nota abaixo.
+ *
+ * Estava escrito que "a marca fala na mesma voz do número: largura
+ * expandida", porque o nome se pareceria com o que o produto entrega. O
+ * lockup, porém, já tinha decisão própria e mais antiga — `docs/aloca-marca`
+ * e o redesign escrevem a palavra em serifa —, e duas decisões sobre o mesmo
+ * elemento não convivem. Vale a da MARCA: a voz do número é do número.
+ *
+ * O eixo de largura sai junto: `font-stretch` é da Archivo, e a Georgia não
+ * tem esse eixo — declará-lo aqui não faria nada além de mentir.
  */
 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   color: var(--text-strong);
-  font-stretch: var(--width-figure);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: 0.01em;
   text-decoration: none;
+}
+
+.brand-word {
+  font-family: var(--font-word);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  letter-spacing: -0.015em;
 }
 
 /**
@@ -84,9 +106,15 @@
 }
 
 /**
- * Ícone de 24px precisa de 44px de ÁREA — o excedente vai em volta, não no
- * desenho. É o mínimo de alvo de toque que a WCAG 2.5.5 pede, e o motivo de
- * o botão não ter o tamanho do glifo.
+ * ⚠️ O ALVO CONTINUA EM 44px; o que encolheu foi o DESENHO.
+ *
+ * O botão perdeu a caixa (borda e fundo próprios) e ficou só com o glifo,
+ * como no cabeçalho do redesign. Isso é o que impede o canto da conta de ler
+ * como uma fileira de três cartõezinhos ao lado da cápsula da navegação — e
+ * o alvo, que é o que a WCAG 2.5.5 cobra, não mudou: os 44px seguem em
+ * `width`/`height`, com o excedente em volta do glifo.
+ *
+ * O realce de repouso volta no hover, em fundo de vidro afundado.
  */
 .icon-button {
   display: inline-flex;
@@ -94,25 +122,55 @@
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  color: var(--text-strong);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-muted);
   font-size: var(--text-md);
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+
+  app-icon {
+    width: var(--icon-md);
+    height: var(--icon-md);
+  }
 
   &:hover {
-    background: var(--surface-sunken);
+    background: var(--glass-sunken);
+    color: var(--text-strong);
   }
+}
+
+/**
+ * O AVATAR É A ÚNICA CÁPSULA CHEIA DO CANTO, e o único lugar do cabeçalho
+ * onde o acento aparece como superfície fora da navegação ativa.
+ *
+ * ⚠️ Ele é `aria-hidden`: as iniciais são redundância do nome ao lado. O que
+ * ele acrescenta é reconhecimento de relance, não informação.
+ */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--chrome-fill);
+  color: var(--text-on-primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 /* Ajustes saiu do menu lateral e virou canto do cabeçalho: é destino de
    manutenção, não de uso diário. O estado ativo existe para que, estando
    lá dentro, a origem não fique invisível. */
 .settings-link.active {
-  border-color: var(--primary);
-  color: var(--primary);
+  background: var(--chrome-accent-soft);
+  color: var(--chrome-accent);
 }
 
 .shell-body {
@@ -120,11 +178,6 @@
   align-items: flex-start;
 }
 
-/**
- * A lateral só existe a partir de 900px. Abaixo disso quem navega é a barra
- * inferior — e `display: none` aqui é o que garante que só um dos dois marcos
- * de navegação exista na árvore de acessibilidade por vez.
- */
 /**
  * A BARRA DE DESTINOS, no cabeçalho e em pílulas — como o redesign.
  *
@@ -152,7 +205,10 @@
     padding: var(--space-1);
     border-radius: var(--radius-pill);
     border: 1px solid var(--border);
-    background: var(--surface-sunken);
+    /* O trilho é AFUNDADO no material, não uma superfície nova: a cápsula
+       ativa é que avança. Com `--surface-sunken` opaco, o trilho tapava o
+       vidro da barra e lia como um segundo objeto colado nela. */
+    background: var(--glass-sunken);
   }
 }
 
@@ -192,6 +248,10 @@
 .shell-content {
   flex: 1;
   min-width: 0;
+  /* O conteúdo passa POR BAIXO da barra de vidro ao rolar, e é isso que faz
+     o desfoque dela ter o que desfocar. O respiro é o que impede o primeiro
+     cartão de nascer colado nela. */
+  padding-top: var(--space-2);
 
   /**
    * A barra inferior NÃO sobrepõe mais o conteúdo — ela é uma linha do
@@ -246,6 +306,13 @@
  * `env(safe-area-inset-bottom)` é obrigatório: sem ele a barra fica embaixo
  * do indicador do iPhone, e o último item vira intocável.
  */
+/**
+ * ⚠️ A BARRA INFERIOR TAMBÉM É MATERIAL, e ela é `static` — as duas coisas
+ * não se contradizem. O desfoque aqui não serve para deixar conteúdo passar
+ * por baixo (não passa, por construção); serve para a barra pertencer à
+ * mesma família visual da do cabeçalho. Se ela fosse a única superfície opaca
+ * da tela, leria como um rodapé colado, não como a moldura do app.
+ */
 .bottom-bar {
   /**
    * `static`, não `fixed`: a barra é uma LINHA do layout, e é isso que
@@ -260,33 +327,55 @@
   flex: 0 0 auto;
   z-index: 16;
   display: flex;
-  border-top: 1px solid var(--border);
-  background: var(--surface-nav);
   padding-bottom: env(safe-area-inset-bottom);
+  @include mat.barra(top);
 
   @include bp.up(bp.$bp-md) {
     display: none;
   }
 }
 
+/**
+ * O ITEM GANHOU GLIFO E VIROU COLUNA.
+ *
+ * ⚠️ O ALVO NÃO ENCOLHEU: os 56px de `min-height` são os mesmos de antes, e
+ * o rótulo é que baixou de corpo para caber embaixo do desenho. Medido no
+ * redesign, o rótulo da barra sai a 9,5px; aqui ele fica em `--text-xs`
+ * (12px), que é o menor degrau da escala — abaixo dela o texto deixaria de
+ * ser lido e o ícone passaria a ser o rótulo, que é justamente o que a regra
+ * de "ícone é decoração" recusa.
+ */
 .bottom-item {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-1);
   min-height: 3.5rem;
   padding: var(--space-2);
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
   text-align: center;
   text-decoration: none;
 
-  /* A barra âmbar fica no TOPO do item aqui, e não à esquerda: é a borda que
-     encosta no conteúdo, do mesmo jeito que a da lateral. */
+  app-icon {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+
+  /**
+   * ⚠️ A MARCA DE ATIVO DEIXOU DE SER A FAIXA NO TOPO.
+   *
+   * A faixa era herança da lateral, onde ela encostava no conteúdo. Numa
+   * barra inferior ela fica na borda de CIMA, longe do dedo e do rótulo, e
+   * competia com o fio de cabelo a 1px dela. Hoje quem marca é a cor e o
+   * peso — os mesmos dispositivos da cápsula do cabeçalho —, e o
+   * `aria-current` continua sendo o que diz isso a quem não vê a cor.
+   */
   &.active {
-    box-shadow: inset 0 3px 0 var(--brand-apex);
-    background: var(--primary-soft);
-    color: var(--primary);
+    color: var(--chrome-accent);
     font-weight: 600;
   }
 }
@@ -308,7 +397,7 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: var(--radius-pill);
-  background: var(--primary);
+  background: var(--chrome-fill);
   color: var(--text-on-primary);
   font-size: var(--text-2xl);
   line-height: 1;
@@ -316,7 +405,7 @@
   box-shadow: var(--shadow-lg);
 
   &:hover {
-    background: var(--primary-hover);
+    background: var(--chrome-fill-hover);
   }
 
   @include bp.up(bp.$bp-md) {

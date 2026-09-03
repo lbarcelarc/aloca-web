@@ -2,6 +2,7 @@
 @use 'app/shared/styles/base';
 @use 'app/shared/styles/breakpoints' as bp;
 @use 'app/shared/styles/figure' as fig;
+@use 'app/shared/styles/material' as mat;
 
 /**
  * Folha global.
@@ -27,7 +28,16 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  /**
+   * ⚠️ O BOTÃO VIROU CÁPSULA, e isso alinha três coisas que já eram cápsula
+   * e discordavam entre si: a navegação ativa, o chip de filtro e o botão
+   * flutuante. O redesign desenha os três assim; o app desenhava dois.
+   *
+   * A distinção entre AÇÃO e FILTRO ATIVO — que a nota de `--chrome-fill`
+   * defende, e que continua valendo — nunca foi de FORMA: é de superfície.
+   * O botão é cheio (ΔE 70,0 do chip), o chip é contorno com fundo a 12%.
+   */
+  border-radius: var(--radius-pill);
   /* CROMO: a superfície de acento marca ESCOLHA. Ver `--chrome-fill`, que é
      o carimbo chapado no claro e o gradiente âmbar no escuro. */
   background: var(--chrome-fill);
@@ -77,33 +87,46 @@
     min-height: 2.75rem;
   }
 
+  /**
+   * O SECUNDÁRIO É VIDRO AFUNDADO, não um cartão pequeno.
+   *
+   * Com `--surface-card` opaco ele desenhava a mesma superfície do cartão em
+   * que estava, e dentro de um cartão isso lê como recorte, não como botão.
+   * O contorno passou a ser `--border` (fio do material) em vez de
+   * `--border-strong`, que é fronteira com significado.
+   */
   &.is-secondary {
-    background: var(--surface-card);
-    border-color: var(--border-strong);
+    background: var(--glass-sunken);
+    border-color: var(--border);
     color: var(--text-strong);
 
     &:hover:not(:disabled) {
-      background: var(--surface-sunken);
+      background: var(--chrome-accent-soft);
+      border-color: var(--chrome-accent-line);
+      color: var(--chrome-accent);
     }
   }
 
   &.is-ghost {
     background: none;
-    color: var(--primary);
+    color: var(--chrome-accent);
     padding-inline: var(--space-2);
 
     &:hover:not(:disabled) {
-      background: var(--primary-soft);
+      background: var(--chrome-accent-soft);
     }
   }
 
   &.is-danger {
-    background: var(--surface-card);
+    background: var(--negative-soft);
     border-color: var(--negative);
     color: var(--negative);
 
+    /* No repouso ele é contorno; no hover é que vira superfície cheia — a
+       ação destrutiva só se anuncia quando o ponteiro já está nela. */
     &:hover:not(:disabled) {
-      background: var(--negative-soft);
+      background: var(--negative);
+      color: var(--text-on-primary);
     }
   }
 }
@@ -111,9 +134,10 @@
 .ui-badge {
   display: inline-flex;
   align-items: center;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  background: var(--glass-sunken);
   color: var(--text);
   font-stretch: var(--width-stamp);
   font-size: var(--text-xs);
@@ -139,6 +163,17 @@
   &.is-warning {
     background: var(--warning-soft);
     color: var(--warning);
+  }
+
+  /**
+   * ⚠️ SELO VAZIO NÃO DESENHA. Com o contorno e o fundo que o material trouxe,
+   * um selo sem texto passou a desenhar uma pílula de 26px do lado do ticker
+   * — uma marca visível afirmando alguma coisa que ninguém escreveu. Antes
+   * ele era invisível por não ter fundo, o que escondia o caso em vez de
+   * tratá-lo.
+   */
+  &:empty {
+    display: none;
   }
 
   /* Categóricos: separam classes de ativo, não qualificam nada. */
@@ -172,13 +207,16 @@
   td {
     padding: var(--space-3) var(--space-4);
     text-align: left;
-    border-bottom: 1px solid var(--border-subtle);
+    /* Fio de cabelo, não `--border`: o que separa duas linhas da MESMA
+       superfície é mais fraco que o contorno da superfície. Com `--border`
+       cada linha lia como um cartão empilhado. */
+    @include mat.fio-de-cabelo(bottom);
   }
 
   /* Cabeçalho é rótulo, não frase: voz do carimbo. */
   th {
     color: var(--text-muted);
-    background: var(--surface-sunken);
+    background: var(--glass-sunken);
     font-stretch: var(--width-stamp);
     font-size: var(--text-xs);
     font-weight: 600;
@@ -228,7 +266,7 @@
 
     tr {
       padding: var(--space-3) var(--space-4);
-      border-bottom: 1px solid var(--border-subtle);
+      @include mat.fio-de-cabelo(bottom);
     }
 
     tbody tr:last-child {
@@ -282,8 +320,8 @@
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
+  border-radius: var(--radius-lg);
+  background: var(--glass-sunken);
   color: var(--text);
   font-size: var(--text-sm);
   line-height: var(--leading);
@@ -316,16 +354,30 @@
  */
 .ui-control,
 .ui-field :is(input, select, textarea) {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-strong);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  /**
+   * ⚠️ O CAMPO CONTINUA OPACO, e isto é decisão, não esquecimento. Ele é a
+   * superfície em que se ESCREVE: com o vidro, o texto digitado dividiria o
+   * fundo com o que estiver atrás do cartão, e o contraste do que a pessoa
+   * acabou de digitar passaria a depender de onde o cartão está na página.
+   * Ver a ressalva no `_material.scss`.
+   */
   background: var(--surface-card);
   color: var(--text-strong);
   font-family: inherit;
   font-size: var(--text-base);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  &:focus {
+    border-color: var(--chrome-accent-line);
+  }
 
   &:disabled {
-    background: var(--surface-sunken);
+    background: var(--glass-sunken);
     color: var(--text-muted);
   }
 }
@@ -408,6 +460,8 @@ app-modal .ui-form-actions {
   margin: var(--space-6) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
   padding: var(--space-4) var(--space-6) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
+  /* ⚠️ OPACO DE PROPÓSITO: esta faixa passa POR CIMA do formulário que rola.
+     Translúcida, os campos de baixo atravessariam os botões. */
   background: var(--surface-card);
 }
 
@@ -475,9 +529,20 @@ app-modal .ui-form-actions {
   flex-wrap: wrap;
   margin-bottom: var(--space-5);
 
+  /**
+   * ⚠️ O TÍTULO DE TELA SUBIU DE CORPO, e o argumento é de hierarquia, não de
+   * gosto: com o cartão em 22px e o cabeçalho do cartão em `--text-md`, um
+   * `<h1>` a `--text-xl` (22px) ficava a um degrau do título de um cartão
+   * qualquer. O redesign desenha 26px no desktop e 30px no telefone; aqui ele
+   * fica em `--text-2xl` (28px), que é o degrau que a escala já tem.
+   *
+   * O aperto de `letter-spacing` acompanha o corpo: sem ele, um título grande
+   * na Archivo abre demais entre as letras.
+   */
   h1 {
     margin: 0;
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
+    letter-spacing: -0.025em;
   }
 }
 
@@ -501,10 +566,10 @@ app-modal .ui-form-actions {
   display: flex;
   flex-direction: column;
   padding: var(--space-8);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-card);
+  /* A tela de entrada é a primeira coisa que se vê do produto: ela usa o
+     mesmo material do resto, e não uma caixa branca sobre a lavagem. */
+  @include mat.vidro;
 
   /* O lockup abre o cartão; o h1 abaixo dele fica menor, porque a marca já
      ocupa o posto de título visual. */
@@ -525,8 +590,8 @@ app-modal .ui-form-actions {
   }
 
   input {
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-strong);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-card);
     color: var(--text-strong);
@@ -541,8 +606,8 @@ app-modal .ui-form-actions {
     margin-top: var(--space-6);
     padding: var(--space-3) var(--space-4);
     border: 0;
-    border-radius: var(--radius-md);
-    background: var(--primary);
+    border-radius: var(--radius-pill);
+    background: var(--chrome-fill);
     color: var(--text-on-primary);
     font-size: var(--text-md);
     font-weight: 600;

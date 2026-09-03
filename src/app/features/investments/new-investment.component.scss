@@ -27,9 +27,11 @@ li app-card {
   display: block;
   transition: border-color var(--transition-fast);
 }
+/* ⚠️ O HOVER PINTAVA O HOST, e o host está ATRÁS do `.ui-card` — a regra não
+   tinha efeito visível nenhum. Hoje ele empurra o realce por variável, que
+   ATRAVESSA o encapsulamento (é o mesmo mecanismo do `--signed-color`). */
 li app-card:hover {
-  border-color: var(--primary);
-  background: var(--surface-sunken);
+  --border: var(--chrome-accent-line);
 }
 .option strong {
   display: block;

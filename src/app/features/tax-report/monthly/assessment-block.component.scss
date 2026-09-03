@@ -1,9 +1,6 @@
 .assessment {
+  display: block;
   flex: 1 1 16rem;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-card);
 }
 header {
   display: flex;

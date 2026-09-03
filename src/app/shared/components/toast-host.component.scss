@@ -1,3 +1,5 @@
+@use '../styles/material' as mat;
+
 :host {
   position: fixed;
   right: var(--space-4);
@@ -14,11 +16,11 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  @include mat.vidro;
+  /* O filete de cor à esquerda é o que classifica o recado, e ele tem que
+     sobreviver ao contorno do material: por isso vem DEPOIS do mixin. */
   border-left: 3px solid var(--text-muted);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-md);
   color: var(--text);
   font-size: var(--text-sm);
 

@@ -30,7 +30,7 @@
 
   &:hover {
     border-color: var(--border);
-    background: var(--surface-sunken);
+    background: var(--glass-sunken);
   }
 }
 
@@ -49,6 +49,12 @@
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  /**
+   * ⚠️ OPACO DE PROPÓSITO, ao contrário do diálogo. Este painel abre POR CIMA
+   * da tela sem véu nenhum: translúcido, os doze meses ficariam por cima da
+   * lista de lançamentos e as duas grades de texto se sobreporiam. Vidro só
+   * onde há véu ou onde nada legível passa atrás.
+   */
   background: var(--surface-card);
   box-shadow: var(--shadow-lg);
 }
@@ -88,18 +94,18 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-sunken);
+    background: var(--glass-sunken);
   }
 }
 
 /* Mês corrente: contorno. Selecionado: preenchido. Os dois podem coincidir. */
 .cell.is-today {
-  border-color: var(--primary);
+  border-color: var(--chrome-accent-line);
 }
 
 .cell.is-selected {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--chrome-fill);
+  border-color: transparent;
   color: var(--text-on-primary);
   font-weight: 600;
 }

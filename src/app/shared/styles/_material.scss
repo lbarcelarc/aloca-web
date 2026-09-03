@@ -1,0 +1,62 @@
+/**
+ * O MATERIAL, EM UM LUGAR SÓ.
+ *
+ * O vidro tem cinco declarações que precisam andar juntas — tinte, desfoque,
+ * contorno, brilho da aresta e sombra — e são consumidas por quatro
+ * superfícies diferentes (cartão, barra do cabeçalho, barra inferior,
+ * diálogo). Escritas quatro vezes, elas divergem na primeira mudança de
+ * alfa, e a que fica errada é a que ninguém está olhando: é a mesma razão
+ * pela qual a face do número virou `@include fig.figura`.
+ *
+ * ⚠️ **O BRILHO DA ARESTA É `inset`, e é ele que faz o material ler como
+ * material.** Sem a linha especular no topo, um tinte com alfa lê como "cor
+ * transparente", não como superfície com espessura. Ele entra por
+ * `box-shadow`, e não por `border-top`, porque borda muda a caixa e
+ * desalinharia o conteúdo em 1px.
+ *
+ * ⚠️ **NÃO USE ISTO EM SUPERFÍCIE QUE PRECISA ESCONDER O QUE ESTÁ ATRÁS.**
+ * O rodapé grudento do diálogo e os controles de formulário continuam
+ * OPACOS (`--surface-card`): eles passam por cima de conteúdo que rola, e
+ * translúcidos deixariam o texto de baixo atravessar o de cima.
+ */
+@mixin vidro($tinte: var(--glass-card), $desfoque: var(--glass-blur)) {
+  background: $tinte;
+  /**
+   * ⚠️ `backdrop-filter` custa pela área VISÍVEL, não pela altura do
+   * elemento — o compositor rasteriza os ladrilhos que estão na tela. O
+   * cartão de 3.944px de Lançamentos, que era o número da recusa por
+   * desempenho, só desfoca o que couber no quadro.
+   */
+  backdrop-filter: $desfoque;
+  -webkit-backdrop-filter: $desfoque;
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-card);
+}
+
+/**
+ * O FIO DE CABELO que separa itens DENTRO da mesma superfície.
+ *
+ * É mais fraco que `--border`, de propósito: `--border` é o CONTORNO de uma
+ * superfície, e usá-lo entre duas linhas de uma lista faria cada linha ler
+ * como cartão próprio.
+ */
+@mixin fio-de-cabelo($lado: top) {
+  border-#{$lado}: 1px solid var(--hairline);
+}
+
+/**
+ * A BARRA — cabeçalho e barra inferior.
+ *
+ * Mesmo material do cartão, com tinte próprio e desfoque mais forte: a barra
+ * é a camada que o conteúdo atravessa ao rolar, e ali o desfoque tem função
+ * de leitura, não de acabamento. O contorno é fio de cabelo porque o que se
+ * separa são duas camadas da MESMA página, e não uma superfície da outra.
+ */
+@mixin barra($lado: bottom) {
+  background: var(--glass-bar);
+  backdrop-filter: var(--glass-blur-bar);
+  -webkit-backdrop-filter: var(--glass-blur-bar);
+  @include fio-de-cabelo($lado);
+}

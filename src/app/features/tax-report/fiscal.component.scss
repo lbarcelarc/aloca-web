@@ -29,17 +29,22 @@
 
 /* Mês e ano são o MESMO recorte visto de longe ou de perto, não duas telas:
    por isso alternador colado no seletor, e não aba. */
+/* O alternador é uma CÁPSULA, como a navegação e os chips: o trilho é
+   afundado e só a opção escolhida avança em superfície cheia. */
 .mode {
   display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--glass-sunken);
 }
 
 .mode-option {
   padding: var(--space-2) var(--space-4);
   border: 0;
-  background: var(--surface-card);
+  border-radius: var(--radius-pill);
+  background: none;
   color: var(--text-muted);
   font-size: var(--text-sm);
   cursor: pointer;
@@ -55,11 +60,11 @@
   }
 
   &:hover {
-    background: var(--surface-sunken);
+    color: var(--text-strong);
   }
 
   &.active {
-    background: var(--primary);
+    background: var(--chrome-fill);
     color: var(--text-on-primary);
     font-weight: 600;
   }

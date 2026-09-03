@@ -13,6 +13,18 @@ import type { IconName } from './icon.component';
 export class CardComponent {
   readonly title = input('');
   /**
+   * A SEGUNDA LINHA DO CABEÇALHO, opcional — a `sub` do redesign.
+   *
+   * Ela existe para tirar o número do vácuo: "Fatura aberta / Nubank · vence
+   * 10 set" diz de que fatura se fala antes de o valor aparecer. Cartão sem
+   * `sub` renderiza exatamente como antes: o `@if` não deixa nó nenhum.
+   *
+   * ⚠️ É RÓTULO, NÃO FRASE. Quem precisar de explicação escreve um parágrafo
+   * no corpo do cartão — aqui a linha é curta por construção, e um texto
+   * longo empurraria a ação do cabeçalho para fora.
+   */
+  readonly sub = input('');
+  /**
    * O LADRILHO DO CABEÇALHO, opcional.
    *
    * Ele vive AQUI e não em cada tela porque o cabeçalho do cartão é interno:

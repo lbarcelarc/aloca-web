@@ -159,6 +159,28 @@ describe('ShellComponent · a casca', () => {
   });
 
   /**
+   * O GLIFO DA BARRA INFERIOR É DECORAÇÃO, e este teste guarda as duas
+   * metades disso.
+   *
+   * ⚠️ A metade que pega defeito é a segunda: o ícone não pode VIRAR o
+   * rótulo. Se alguém trocar o texto por um glifo para "ganhar espaço", o
+   * item passa a ser reconhecível só por desenho — e num alvo de 56px com
+   * cinco destinos, é exatamente a economia que alguém tenta fazer.
+   */
+  it('cada destino da barra inferior tem glifo E rótulo escrito', () => {
+    const raiz = render();
+    const itens = [...raiz.querySelectorAll('.bottom-item')];
+
+    expect(itens).toHaveLength(5);
+    for (const item of itens) {
+      expect(item.querySelector('app-icon')).not.toBeNull();
+      // O SVG é decoração: quem tem nome é o link.
+      expect(item.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+      expect(item.querySelector('.bottom-label')?.textContent?.trim()).toBeTruthy();
+    }
+  });
+
+  /**
    * TESTE PELO NEGATIVO: a lateral não pode voltar por engano.
    *
    * Ela não foi renomeada — foi removida, e o conteúdo deixou de recuar. Se

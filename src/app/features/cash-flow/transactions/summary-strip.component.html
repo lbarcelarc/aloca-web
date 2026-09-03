@@ -2,32 +2,60 @@
   @if (error()) {
     <p class="muted">Não foi possível somar o recorte.</p>
   } @else if (data(); as data) {
-    <dl class="figures">
-      <div>
-        <dt class="ui-stamp">Receitas</dt>
-        <dd><app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" /></dd>
-        <dd class="counts muted ui-figure-inline">
-          {{ data.income.count.pending }} pend · {{ data.income.count.paid }} pag
-        </dd>
-      </div>
-      <div>
-        <dt class="ui-stamp">Despesas</dt>
-        <dd><app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" /></dd>
-        <dd class="counts muted ui-figure-inline">
-          {{ data.expense.count.pending }} pend · {{ data.expense.count.paid }} pag
-        </dd>
-      </div>
-      <div class="balance">
-        <dt class="ui-stamp">Saldo</dt>
-        <dd class="ui-figure is-closing">
-          <app-signed-value
-            [value]="data.balance.total"
-            positiveLabel="sobrando"
-            negativeLabel="faltando"
-          />
-        </dd>
-      </div>
-    </dl>
+    <!--
+      OS TRÊS VIRARAM CARTÃO, e a caixa é a MESMA do resto do app.
+
+      ⚠️ Cada um leva o próprio `<dl>` em vez de os três dividirem um: a
+      alternativa seria dar aparência de cartão a um `<div>` dentro de uma
+      lista de definição, que é literalmente construir a segunda superfície
+      que o `<app-card>` existe para impedir. Três listas de um par cada são
+      HTML válido; um `<section>` no meio de um `<dl>` não é.
+
+      A HIERARQUIA NÃO MUDOU: só "Sobrando" leva `ui-figure is-closing`. Três
+      pesos iguais seriam três teses e nenhuma.
+    -->
+    <div class="figures">
+      <app-card>
+        <dl>
+          <div>
+            <dt class="ui-stamp">Receitas</dt>
+            <dd>
+              <app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" />
+            </dd>
+            <dd class="counts muted ui-figure-inline">
+              {{ data.income.count.pending }} pend · {{ data.income.count.paid }} pag
+            </dd>
+          </div>
+        </dl>
+      </app-card>
+      <app-card>
+        <dl>
+          <div>
+            <dt class="ui-stamp">Despesas</dt>
+            <dd>
+              <app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" />
+            </dd>
+            <dd class="counts muted ui-figure-inline">
+              {{ data.expense.count.pending }} pend · {{ data.expense.count.paid }} pag
+            </dd>
+          </div>
+        </dl>
+      </app-card>
+      <app-card class="balance">
+        <dl>
+          <div>
+            <dt class="ui-stamp">Saldo</dt>
+            <dd class="ui-figure is-closing">
+              <app-signed-value
+                [value]="data.balance.total"
+                positiveLabel="sobrando"
+                negativeLabel="faltando"
+              />
+            </dd>
+          </div>
+        </dl>
+      </app-card>
+    </div>
 
     <p class="note muted">
       @if (narrowed()) {
@@ -44,7 +72,8 @@
       @if (transfers(); as moved) {
         Fora do resultado: {{ moved.count.pending + moved.count.paid }}
         {{ moved.count.pending + moved.count.paid === 1 ? 'transferência' : 'transferências' }}
-        somando <span class="ui-figure-inline">{{ moved.total | money }}</span>.
+        somando <span class="ui-figure-inline">{{ moved.total | money }}</span
+        >.
       }
       <!-- SEM ESTA FRASE OS CARDS MENTIRIAM. Com um chip ligado, a lista
            abaixo está mais recortada do que os números aqui em cima, e nada

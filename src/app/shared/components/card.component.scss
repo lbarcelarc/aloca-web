@@ -1,3 +1,5 @@
+@use '../styles/material' as mat;
+
 .ui-card {
   /**
    * Contêiner de consulta: quem está dentro (a tabela, hoje) se adapta ao
@@ -6,16 +8,38 @@
    * ~660px por causa da lateral fixa — e ficava cortada.
    */
   container-type: inline-size;
+  position: relative;
   padding: var(--space-5);
-  border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-card);
+  /* O material — tinte, desfoque, contorno, brilho da aresta e sombra —
+     vem de um lugar só. Ver `_material.scss`. */
+  @include mat.vidro;
 }
 
+/**
+ * ⚠️ O REALCE PRECISOU DEIXAR DE SER FUNDO CHAPADO.
+ *
+ * `tone="primary"` pintava o cartão inteiro de `--primary-soft`, que é opaco
+ * — e um cartão opaco no meio de cartões de vidro lê como outra coisa, não
+ * como o mesmo cartão realçado. Hoje o realce é uma LAVAGEM sobreposta ao
+ * material: o vidro continua vidro, e o que muda é a tinta que passa por
+ * cima dele.
+ *
+ * O pseudo-elemento é o que permite isso sem uma segunda cor de fundo: o
+ * `background` do `.ui-card` já é o tinte do material.
+ */
 .ui-card.is-primary {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+  border-color: var(--chrome-accent-line);
+}
+
+.ui-card.is-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(150deg, var(--chrome-accent-soft), transparent 72%);
 }
 
 /**
@@ -35,6 +59,8 @@
   padding: var(--space-10) var(--space-6);
   border-style: dashed;
   border-color: var(--border-strong);
+  /* Sem sombra E sem o brilho da aresta: o vazio não é uma superfície que
+     carrega conteúdo, é a marca de onde ele caberia. */
   box-shadow: none;
   text-align: center;
   color: var(--text-muted);
@@ -45,6 +71,25 @@
   /* Rede de segurança: entre um corte e outro, conteúdo largo rola em vez
      de ficar inalcançável. O recorte do raio continua vindo do border-radius. */
   overflow-x: auto;
+}
+
+/**
+ * O CABEÇALHO GANHOU SEGUNDA LINHA — a `sub` do redesign.
+ *
+ * Ela é o que tira o número do vácuo: "R$ 1.284,90" contra "R$ 1.284,90 ·
+ * Nubank · vence 10 set". É opcional, e cartão sem ela fica exatamente como
+ * antes.
+ */
+.ui-card-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ui-card-sub {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
 }
 
 .ui-card-header {
@@ -59,7 +104,8 @@
 
   h2 {
     margin: 0;
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
+    letter-spacing: -0.01em;
   }
 
   /*

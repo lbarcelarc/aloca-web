@@ -89,9 +89,23 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /**
+   * TRÊS HALOS E UM LINEAR — a lavagem do redesign, com os alfas medidos.
+   *
+   * ⚠️ Eram UM halo e amplitude 3,05 L*, e o limite era a separação do cartão
+   * OPACO. Com o cartão de vidro essa separação passou a ser constante por
+   * construção (ver `--glass-card`), e o limite virou o texto que fica DIRETO
+   * na página: os alfas de `--wash-halo-*` foram escolhidos contra
+   * `--text-muted` no pico, que dá 5,05:1.
+   *
+   * ⚠️ O composto é o que conta. Medir cada halo em separado é o erro que
+   * esta nota existe para impedir — dois deles se somam onde se cruzam.
+   */
   background:
-    radial-gradient(120% 80% at 12% -10%, var(--wash-glow), transparent 62%),
-    linear-gradient(170deg, var(--wash-from) 0%, var(--wash-to) 100%);
+    radial-gradient(110% 70% at 12% -8%, var(--wash-halo-a), transparent 62%),
+    radial-gradient(90% 62% at 96% 6%, var(--wash-halo-b), transparent 60%),
+    radial-gradient(76% 70% at 40% 108%, var(--wash-halo-c), transparent 62%),
+    linear-gradient(165deg, var(--wash-from) 0%, var(--wash-mid) 45%, var(--wash-to) 100%);
 }
 
 h1,
@@ -104,6 +118,10 @@ h4 {
 
 a {
   color: var(--chrome-accent);
+}
+
+::selection {
+  background: var(--chrome-accent-soft);
 }
 
 :focus-visible {

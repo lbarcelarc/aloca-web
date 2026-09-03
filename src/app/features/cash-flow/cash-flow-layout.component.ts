@@ -24,4 +24,39 @@ import { safeMonth } from '../../shared/format/month';
 export class CashFlowLayoutComponent {
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
   protected readonly month = computed(() => safeMonth(this.params()?.get('month')));
+
+  /**
+   * ⚠️ **`{ exact: true }` COMPARA A QUERY STRING TAMBÉM, e era isso que
+   * deixava a primeira aba sem marcação.**
+   *
+   * O link carrega `?month=` de propósito (ver o comentário do template), e
+   * `exact: true` é açúcar para comparar caminho E query string de forma
+   * exata. Ao cair em `/lancamentos` sem `?month` — que é o caminho normal,
+   * vindo da barra do cabeçalho —, o link não casava e NENHUMA das três abas
+   * ficava marcada. Achado em 03/09/2026, ao trocar o sublinhado pela
+   * cápsula: com o sublinhado a ausência passava por discrição.
+   *
+   * O que se quer é caminho exato (senão "Lançamentos" acenderia dentro de
+   * Faturas e de Orçamento, que são filhos dela) com a query IGNORADA — o mês
+   * escolhido não muda em que aba se está.
+   */
+  protected readonly opcoesExatas = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  } as const;
+
+  /**
+   * As outras duas abas têm o MESMO problema por outra porta: o padrão de
+   * `queryParams` é `'subset'`, e o `?month` do link não é subconjunto de uma
+   * URL que não tem query nenhuma. O caminho segue em `subset` porque elas
+   * podem ganhar sub-rotas; só a query sai da conta.
+   */
+  protected readonly opcoesDeRamo = {
+    paths: 'subset',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  } as const;
 }

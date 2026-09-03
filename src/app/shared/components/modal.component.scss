@@ -1,3 +1,5 @@
+@use '../styles/material' as mat;
+
 :host {
   position: fixed;
   inset: 0;
@@ -19,9 +21,15 @@
   max-height: 90dvh;
   overflow-y: auto;
   padding: var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
+  border-radius: var(--radius-xl);
+  /**
+   * O DIÁLOGO É A FOLHA DE VIDRO MAIS PRONUNCIADA DO APP, e pode ser: atrás
+   * dele há um véu (`--scrim`), então o que o desfoque revela é a página
+   * escurecida, não texto legível competindo com o do diálogo. É a única
+   * superfície sobreposta em que isso vale — ver a ressalva do
+   * `_material.scss` sobre o que precisa continuar opaco.
+   */
+  @include mat.vidro;
   box-shadow: var(--shadow-lg);
   color: var(--text);
 }
@@ -40,6 +48,7 @@ header {
   h2 {
     margin: 0;
     font-size: var(--text-lg);
+    letter-spacing: -0.015em;
   }
 
   button {
