@@ -9,6 +9,7 @@ import {
   SnapshotMonthlyGain,
   SnapshotPriceSource,
 } from '../../../core/models/patrimony.models';
+import { gainStateOf, type GainState } from '../../../shared/format/gain-state';
 import { CaptureFailure, backfillFailure, captureFailure } from './patrimony-capture-failure';
 import { PatrimonyService } from '../../../core/services/patrimony.service';
 import {
@@ -320,17 +321,14 @@ export class PatrimonySeriesComponent {
   });
 
   /**
-   * O estado da célula de ganho, e os TRÊS são diferentes.
+   * O estado da célula de ganho — a regra mora em `gain-state.ts`.
    *
-   * `absent` é o primeiro ponto da série: não há mês anterior, ganho precisa
-   * de dois, e não existe conserto — tratá-lo como recusa poria um alerta
-   * sobre o estado normal de toda série que começa. `refused` é troca de
-   * base ou mês faltando, que tem causa e (quase sempre) saída.
+   * Foi extraída quando a Início passou a receber o mesmo bloco em
+   * `dashboard/summary`: duas classificações do mesmo dado divergiriam na
+   * primeira mudança, e a que fica errada é sempre a que ninguém olha.
    */
-  protected gainState(gain: SnapshotMonthlyGain | undefined): 'value' | 'absent' | 'refused' {
-    if (!gain) return 'absent';
-    if (gain.value !== null) return 'value';
-    return gain.previousMonth === null ? 'absent' : 'refused';
+  protected gainState(gain: SnapshotMonthlyGain | undefined): GainState {
+    return gainStateOf(gain);
   }
 
   /**

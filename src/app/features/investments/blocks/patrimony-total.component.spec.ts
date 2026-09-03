@@ -43,7 +43,10 @@ describe('PatrimonyTotalComponent', () => {
     fixture = TestBed.createComponent(PatrimonyTotalComponent);
   });
 
-  function load(fixedIncomeCoverageWarning: string | null): HTMLElement {
+  function load(
+    fixedIncomeCoverageWarning: string | null,
+    monthlyGain: Record<string, unknown> | null = null,
+  ): HTMLElement {
     fixture.detectChanges();
     http.expectOne(`${environment.apiUrl}/dashboard/summary`).flush({
       totalPatrimony: '19163.46',
@@ -66,6 +69,7 @@ describe('PatrimonyTotalComponent', () => {
       ],
       taxLastMonth: null,
       fixedIncomeCoverageWarning,
+      monthlyGain,
       generatedAt: '2026-08-26T12:00:00.000Z',
     });
     fixture.detectChanges();
@@ -106,6 +110,93 @@ describe('PatrimonyTotalComponent', () => {
 
     expect(text(element)).toContain('R$ 19.163,46');
     expect(element.querySelector('.coverage')).toBeNull();
+  });
+
+  /**
+   * O GANHO DO MÊS, colado no total que ele qualifica.
+   *
+   * Ele vem PRONTO da API — o mesmo bloco que a série mostra mês a mês, na
+   * mesma chamada que este componente já fazia. Derivá-lo do último ponto da
+   * série criaria uma segunda fonte de verdade para o mesmo número.
+   */
+  describe('ganho do mês', () => {
+    const ganho = (over: Record<string, unknown> = {}) => ({
+      referenceMonth: '2026-07-01',
+      gain: {
+        previousMonth: '2026-06-01',
+        startValue: '10000.00',
+        endValue: '11500.00',
+        netFlow: '1000.00',
+        value: '500.00',
+        refusedBecause: null,
+        doesNotAnswer:
+          'O ganho NÃO inclui dividendos e JCP: na data-ex o preço cai e a posição não muda.',
+        ...over,
+      },
+    });
+
+    it('mostra o ganho e o MÊS a que ele se refere', () => {
+      // A série é reconstruída sob demanda: o último ponto pode não ser o mês
+      // passado, e "ganho do mês" sem dizer qual seria o número certo com a
+      // frase errada.
+      const t = text(load(null, ganho()));
+
+      expect(t).toContain('R$ 500,00');
+      expect(t).toContain('julho de 2026');
+    });
+
+    it('a ressalva do provento sai COM o ganho, não no lugar dele', () => {
+      const t = text(load(null, ganho()));
+
+      expect(t).toContain('R$ 500,00');
+      expect(t).toContain('dividendos');
+    });
+
+    it('recusa: mostra a razão da API, nunca um traço mudo', () => {
+      const t = text(
+        load(null, ganho({ value: null, refusedBecause: 'A composição mudou entre os pontos.' })),
+      );
+
+      expect(t).toContain('não apurado');
+      expect(t).toContain('A composição mudou entre os pontos.');
+    });
+
+    /**
+     * ⚠️ NÃO haver mês anterior é o estado NORMAL de toda série que começa.
+     * Uma linha dizendo isso seria ruído permanente para quem acabou de
+     * montar a carteira — e é o erro fácil, porque `value` é nulo nos dois.
+     */
+    it('primeiro mês da série: NÃO diz nada sobre ganho', () => {
+      const t = text(
+        load(
+          null,
+          ganho({
+            previousMonth: null,
+            startValue: null,
+            value: null,
+            refusedBecause: 'Este é o primeiro mês da série a mercado.',
+          }),
+        ),
+      );
+
+      expect(t).not.toContain('Ganho em');
+      expect(t).not.toContain('primeiro mês');
+    });
+
+    it('sem série a mercado, a tela segue igual ao que era', () => {
+      const t = text(load(null, null));
+
+      expect(t).toContain('R$ 19.163,46');
+      expect(t).not.toContain('Ganho em');
+    });
+
+    it('NÃO mostra porcentagem: rentabilidade é outra conta', () => {
+      // A razão entre início e fim tem os mesmos vazamentos do ganho,
+      // escondidos atrás de um número que parece exato.
+      const t = text(load(null, ganho()));
+
+      expect(t).not.toMatch(/[+-]?\d+,\d%/);
+    });
   });
 });
 
@@ -421,4 +512,5 @@ describe('PatrimonyTotalComponent · recarga depois de escrever', () => {
 
     expect(texto()).toContain('R$ 4.355,00');
   });
+
 });

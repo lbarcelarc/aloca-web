@@ -140,6 +140,19 @@ export interface SnapshotMonthlyGain {
   doesNotAnswer: string;
 }
 
+/**
+ * O ganho do ÚLTIMO mês da série a mercado, como a Início o recebe.
+ *
+ * O mês vem JUNTO e a tela PRECISA mostrá-lo: a série é reconstruída sob
+ * demanda, então o último ponto pode não ser o mês passado. Quem não
+ * reconstruiu há três meses tem o último ponto três meses atrás, e uma tela
+ * que dissesse "seu mês rendeu X" estaria com o número certo e a frase errada.
+ */
+export interface LatestMarketGain {
+  referenceMonth: string;
+  gain: SnapshotMonthlyGain;
+}
+
 export interface PatrimonySnapshot {
   referenceMonth: string;
   basis: PatrimonyBasis;

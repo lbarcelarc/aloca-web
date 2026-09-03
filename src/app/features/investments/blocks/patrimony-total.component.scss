@@ -118,3 +118,22 @@ ul.legend li {
   font-size: var(--text-sm);
   line-height: var(--leading);
 }
+
+/* O ganho vem logo abaixo do total, com respiro que o separa dele sem o
+   soltar: é qualificador do número acima, não um segundo número. */
+.gain {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.gain .flow {
+  font-size: 0.875rem;
+}
+
+.gain-note {
+  margin: var(--space-1) 0 0;
+  font-size: 0.8125rem;
+}

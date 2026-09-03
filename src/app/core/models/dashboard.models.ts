@@ -1,5 +1,5 @@
 import { AssetClass } from './portfolio.models';
-import { PatrimonyBasis } from './patrimony.models';
+import { LatestMarketGain, PatrimonyBasis } from './patrimony.models';
 
 /**
  * Resposta do `GET /dashboard/summary` — a fonte única dos números da tela
@@ -107,5 +107,22 @@ export interface DashboardSummary {
    * frase da API nomeia a data até onde foi.
    */
   fixedIncomeCoverageWarning: string | null;
+  /**
+   * O ganho do último mês da série a mercado, ou `null` quando não existe
+   * série nenhuma — estado de quem ainda não reconstruiu o histórico.
+   *
+   * ⚠️ **NÃO derivar isto da série no front.** O mesmo número aparece no
+   * gráfico de patrimônio; puxá-lo do último ponto por conta própria criaria
+   * uma segunda fonte de verdade, e a regra de "qual é o último" passaria a
+   * existir em dois lugares.
+   *
+   * ⚠️ **`gain.value` nulo COM o bloco presente é RECUSA, não vazio.** As
+   * quatro razões: a composição mudou entre os pontos, o contador de posições
+   * sem cotação saiu do zero, um mês é captura contra reconstrução, e o mês
+   * anterior falta. Sem elas o número seria valorização FABRICADA pela
+   * chegada da cotação — e a tela deve mostrar `refusedBecause`, nunca um
+   * traço mudo.
+   */
+  monthlyGain: LatestMarketGain | null;
   generatedAt: string;
 }

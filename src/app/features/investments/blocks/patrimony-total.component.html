@@ -17,6 +17,47 @@
       ><app-money [value]="summary.totalPatrimony"
     /></strong>
 
+    <!-- O GANHO FICA COLADO NO TOTAL que ele qualifica, antes da composição:
+         "o patrimônio é X, e no último mês fechado ele rendeu Y". A ordem
+         importa — depois da composição ele viraria rodapé de um bloco que
+         fala de outra coisa.
+
+         ⚠️ `absent` não aparece: não haver mês anterior é o estado normal de
+         toda série que começa, e uma linha dizendo isso seria ruído
+         permanente para quem acabou de montar a carteira. `refused` aparece,
+         porque tem causa e quase sempre tem saída. -->
+    @switch (gainState()) {
+      @case ('value') {
+        <p class="gain">
+          <span class="ui-stamp">Ganho em {{ gainMonth() }}</span>
+          <app-signed-value
+            [value]="monthlyGain()!.gain.value!"
+            positiveLabel="de ganho"
+            negativeLabel="de perda"
+          />
+          <span class="muted flow"
+            >· fluxo do mês
+            <span class="ui-figure-inline">{{ monthlyGain()!.gain.netFlow | money }}</span></span
+          >
+        </p>
+        <!-- A RESSALVA SAI COM O GANHO, sempre. O provento não é modelado
+             como saída de caixa: na data-ex o preço cai, a posição não muda e
+             o ganho sai menor exatamente pelo valor do dividendo. No Brasil
+             isso é quase toda carteira, e o silêncio faria a carteira de
+             dividendos parecer a que menos rende. -->
+        <p class="gain-note muted">{{ monthlyGain()!.gain.doesNotAnswer }}</p>
+      }
+      @case ('refused') {
+        <p class="gain">
+          <span class="ui-stamp">Ganho em {{ gainMonth() }}</span>
+          <span class="muted">não apurado</span>
+        </p>
+        <!-- A razão vem da API e é renderizada como veio. Um traço mudo aqui
+             faria a pessoa procurar um defeito que não existe. -->
+        <p class="gain-note muted">{{ monthlyGain()!.gain.refusedBecause }}</p>
+      }
+    }
+
     <div class="duas">
       <div class="valor">
         @if (composition().length > 0) {

@@ -9,10 +9,13 @@ import {
 import { CacheRegistry, ServerCache } from '../../../core/cache/server-cache';
 import { DashboardService } from '../../dashboard/services/dashboard.service';
 import { DashboardSummary } from '../../../core/models/dashboard.models';
+import { gainStateOf } from '../../../shared/format/gain-state';
+import { monthLabel } from '../../../shared/format/month';
 import { AssetClass } from '../../../core/models/portfolio.models';
 import { ClassValuation } from '../../../core/models/dashboard.models';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { quoteAgeLabel } from '../../../shared/format/quote-age';
 import { MoneyComponent } from '../../../shared/components/money.component';
@@ -80,6 +83,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
   imports: [
     MoneyComponent,
     MoneyPipe,
+    SignedValueComponent,
     ButtonDirective,
     RouterLink,
     CardComponent,
@@ -218,6 +222,42 @@ export class PatrimonyTotalComponent implements ServerCache {
    * respostas — quando vem, o patrimônio acima está apurado só até onde a
    * série do CDI alcança.
    */
+  /**
+   * O GANHO DO ÚLTIMO MÊS, colado no total que ele qualifica.
+   *
+   * Vem PRONTO de `dashboard/summary` — o mesmo bloco que a série mostra mês
+   * a mês, e a mesma chamada que este componente já fazia. Derivá-lo do
+   * último ponto da série seria uma segunda fonte de verdade para o mesmo
+   * número.
+   *
+   * Fica em Investimentos, e não na Início, porque é aqui que o patrimônio
+   * total mora: o ganho qualifica ESTE número, e sozinho numa tela de caixa
+   * ele não teria o que qualificar.
+   */
+  protected readonly monthlyGain = computed(() => this.state().data?.monthlyGain ?? null);
+
+  /**
+   * ⚠️ Três estados, e o do meio é o que se erra: `absent` é "não há mês
+   * anterior", que é o estado normal de toda série que começa e NÃO pede
+   * alerta. A regra mora em `gain-state.ts`, compartilhada com a série.
+   */
+  protected readonly gainState = computed(() =>
+    gainStateOf(this.monthlyGain()?.gain),
+  );
+
+  /**
+   * O MÊS A QUE O GANHO SE REFERE, sempre visível.
+   *
+   * A série a mercado é reconstruída sob demanda, então o último ponto pode
+   * não ser o mês passado: quem não reconstrói há três meses tem o último
+   * ponto três meses atrás. "Ganho do mês" sem dizer QUAL mês seria o número
+   * certo com a frase errada.
+   */
+  protected readonly gainMonth = computed(() => {
+    const mes = this.monthlyGain()?.referenceMonth;
+    return mes ? monthLabel(mes).toLowerCase() : '';
+  });
+
   protected readonly coverageWarning = computed(
     () => this.state().data?.fixedIncomeCoverageWarning ?? '',
   );

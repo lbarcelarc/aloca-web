@@ -314,6 +314,58 @@ nome de garantia e faz quem lê parar de verificar. Agora ele afirma o contrato:
 aritmética exata de centavos, sinal, escala de saída, e que o resultado volta a
 ser entrada válida.
 
+## O ganho do mês, colado no patrimônio total (02/09/2026)
+
+`GET /dashboard/summary` passou a devolver `monthlyGain`, e o bloco do patrimônio total —
+que já fazia essa chamada — passou a mostrá-lo. **Nenhuma chamada nova.**
+
+⚠️ **NÃO derivar isto da série.** O mesmo número aparece no gráfico de patrimônio, mês a
+mês; puxá-lo do último ponto por conta própria criaria uma segunda fonte de verdade, e a
+regra de "qual é o último" passaria a existir em dois lugares — enquanto as quatro recusas
+continuariam vivendo só do lado da API.
+
+**Fica em INVESTIMENTOS, não na Início.** É aqui que o patrimônio total mora, e o ganho
+qualifica ESSE número; sozinho numa tela de caixa ele não teria o que qualificar. Vem colado
+no total e ANTES da composição — depois dela viraria rodapé de um bloco que fala de outra
+coisa.
+
+**O MÊS aparece sempre, junto do valor.** A série a mercado é reconstruída sob demanda,
+então o último ponto pode não ser o mês passado: quem não reconstrói há três meses tem o
+último ponto três meses atrás. "Ganho do mês" sem dizer qual seria o número certo com a
+frase errada.
+
+### ⚠️ Os três estados, e o do meio é o que se erra
+
+`gainStateOf` (em `shared/format/gain-state.ts`) classifica em `value`, `absent` e
+`refused`. **`absent` e `refused` têm os dois `value: null`** — o que os separa é
+`previousMonth`.
+
+- **`absent`** é "não há mês anterior": estado NORMAL de toda série que começa, sem conserto
+  possível. **Não aparece na tela.** Uma linha dizendo isso seria ruído permanente para quem
+  acabou de montar a carteira.
+- **`refused`** é troca de base ou mês faltando: tem causa, tem frase e quase sempre tem
+  saída. **Aparece, com o `refusedBecause` da API renderizado como veio** — um traço mudo
+  faria a pessoa procurar um defeito que não existe.
+
+A regra foi EXTRAÍDA do `patrimony-series.component` quando a Início passou a receber o
+mesmo bloco: duas classificações do mesmo dado divergiriam na primeira mudança, e a que fica
+errada é sempre a que ninguém está olhando.
+
+### A ressalva do provento sai COM o ganho, não no lugar dele
+
+Provento não é modelado como saída de caixa: na data-ex o preço cai, a posição não muda e o
+ganho sai menor exatamente pelo valor do dividendo. No Brasil isso é quase toda carteira, e
+o silêncio faria a carteira de dividendos parecer a que menos rende. Por isso o
+`doesNotAnswer` acompanha o número calculado, e não só as recusas.
+
+### SEM porcentagem, e isso é decisão, não esquecimento
+
+O protótipo mostra "+1,9%" ao lado. A razão entre início e fim é RENTABILIDADE: cálculo
+financeiro, com os mesmos vazamentos do ganho escondidos atrás de um número que parece
+exato — e uma porcentagem esconde o viés pior que um valor absoluto, porque R$ 500,00 se
+compara com os dividendos recebidos e "1,9%" não. Há teste pelo negativo que falha se uma
+porcentagem aparecer ali.
+
 ## Cartão de crédito
 
 Cartão é um **tipo de conta** (`CREDIT_CARD`), com `closingDay` e `dueDay`
@@ -509,8 +561,8 @@ dele que estes apareceram. **Nenhum foi introduzido nesta rodada.**
    nova**: é exatamente a exceção que `maskDecimalBR` já documentava e aplicava; faltava só
    na ponta de ESCRITA, e por isso o defeito só aparecia ao salvar. Há teste de ida e volta
    sobre escala de dinheiro, e o mutante que remove a regra derruba cinco testes.
-3. **NÃO CORRIGIDOS, caracterizados em teste — a máscara descarta o sinal e erra abaixo do
-   centavo.** `maskDecimalBR` reduz a parte inteira a dígitos, e o menos não é dígito:
+3. **NÃO CORRIGIDOS — agora com seção própria: ver "DÍVIDA NOMEADA: `maskDecimalBR` não
+   sabe sinal nem escala fina". A máscara descarta o sinal e erra abaixo do centavo.** `maskDecimalBR` reduz a parte inteira a dígitos, e o menos não é dígito:
    `toDisplayDecimal("-80.00")` dá `"80"`. Consequência real: abrir a edição de uma conta
    corrente em cheque especial de −R$ 80,00 mostra "80", e salvar grava +80 — a conta salta
    160 reais em silêncio. E abaixo de um centavo `decimalDot` só reconhece uma ou duas casas,
@@ -2658,6 +2710,58 @@ recarrega TODOS os caches registrados no `CacheRegistry`. Consequências:
   motivou a remoção.
 - **Relatório fiscal é apoio, não declaração.** Deixe claro na tela que o cálculo é
   uma estimativa para conferência, não substitui a apuração oficial.
+
+## DÍVIDA NOMEADA: `maskDecimalBR` não sabe sinal nem escala fina
+
+**Esta é dívida do FRONT, não da API**, e por isso não está na lista abaixo. Ela fica aqui
+com nome próprio porque tem duas propriedades que a tornam perigosa: os defeitos são
+SILENCIOSOS, e a função roda **a cada tecla em todo campo de valor do app** — conta,
+orçamento, transação, operação, renda fixa, importação.
+
+Achada em 02/09/2026 ao medir o round trip do campo "Dívida inicial" do cartão. Há testes de
+CARACTERIZAÇÃO em `decimal-input.spec.ts` que afirmam o comportamento errado: a correção
+futura vai derrubá-los, que é o objetivo.
+
+### O que quebra hoje
+
+**1. O sinal negativo é DESCARTADO.** `maskDecimalBR` reduz a parte inteira a dígitos
+(`replace(/\D/g, '')`), e o menos não é dígito. `toDisplayDecimal("-80.00")` devolve `"80"`.
+
+> **Atinge CHEQUE ESPECIAL.** Abrir a edição de uma conta corrente com saldo inicial de
+> −R$ 80,00 mostra "80" no campo, e salvar sem tocar nele grava +80: a conta salta 160 reais
+> e nada acusa. O caminho é estreito (o saldo inicial só é editável enquanto a conta não tem
+> lançamento), mas é exatamente o momento em que a pessoa está corrigindo o cadastro.
+
+**2. Abaixo de um centavo, o valor muda de grandeza.** `decimalDot` só reconhece como
+decimal um ponto com UMA ou DUAS casas depois; `"0.0035"` não passa no teste, os pontos são
+removidos como se fossem milhar e o resultado é `"00.035"` — dez vezes o valor.
+
+> **Atinge CRIPTO**, que é a única escala 8 do sistema (`quantity` de operação). Uma
+> quantidade de 0,0035 BTC exibida como 00.035 e salva assim multiplica a posição por dez,
+> e daí em diante o preço médio, a custódia e a apuração de IR saem do número errado.
+
+### Por que não foi corrigido de carona
+
+As duas exigem dar ao `maskDecimalBR` um conceito de SINAL e um de ESCALA, e ele é chamado
+em toda digitação de todo campo de valor. Um erro ali não fica contido no campo que motivou
+a mudança: ele vaza para importação da B3, para renda fixa e para operação, que são os três
+caminhos onde o número errado vira dado gravado.
+
+**O cartão NÃO é atingido pelo (1)**, e a razão não é sorte: ali o campo é "Dívida inicial",
+e a inversão de sinal acontece numa fronteira explícita (`toApiBalance`/`toFormBalance`), com
+o positivo na tela sendo o significado certo.
+
+**O que JÁ foi corrigido e não faz parte desta dívida**: `toApiDecimal` não reconhecia ponto
+em posição de milhar e devolvia `"2.000"` como dois — editar uma conta de R$ 2.000,00 e
+salvar sem tocar no campo gravava R$ 2,00. Aquilo era ponta de ESCRITA e a regra já existia
+no `maskDecimalBR`; estas duas são o miolo da máscara.
+
+### O que fazer quando for a hora
+
+Uma rodada própria, com o `decimal-input.spec.ts` inteiro como rede: ele já cobre máscara,
+cursor, ida e volta e os dois casos quebrados. A ordem que faz sentido é sinal primeiro (é
+menor e tem caso real de uso), escala depois. E medir contra a API real com cripto, porque
+escala 8 é onde o `trimDecimalZeros` e a máscara se encontram.
 
 ## Pendências de backend
 
