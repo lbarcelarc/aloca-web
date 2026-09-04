@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+# Vercel CLI: o link do projeto e o `.env.local` com o token OIDC que ele
+# baixa. Acrescentado pelo `vercel link` como `.env*`; estreitado para não
+# engolir um `.env.example` futuro, que é o único `.env` que se comita.
+.vercel
+.env.local
+.env.*.local
