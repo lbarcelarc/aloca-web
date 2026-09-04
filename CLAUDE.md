@@ -1504,6 +1504,48 @@ pegou antes de a guarda entrar verde no repositório.
 - `--radius-md` foi de 8 para 10 e `--radius-lg` de 12 para 14: com o cartão em 22px, um
   campo de 8px dentro dele lê como peça de outro sistema.
 
+### A varredura do protótipo (04/09/2026) — o que faltava, e o que não entra
+
+Depois da rodada, as doze telas de `design/export/` foram comparadas com o código,
+uma a uma. **Duas lacunas de verdade** apareceram, e as duas foram fechadas:
+
+- **A Início do desktop não tinha a ação mais frequente.** O protótipo põe "Novo
+  lançamento" no card de saldo; o app só tinha o botão FLUTUANTE, que é mobile.
+  Quem abria o app num monitor para registrar um gasto precisava ir a Lançamentos
+  primeiro. ⚠️ **O botão é só desktop, espelhando a regra do flutuante** — os dois
+  entregam a mesma ação pelo mesmo `?novo=1`, e juntos seriam duas affordances
+  para uma coisa só. Medido: a 1680px o botão é `block` e o flutuante `none`; a
+  390px o inverso. É o mesmo arranjo das duas barras de navegação.
+
+  ⚠️ **Ele vem DEPOIS da lista de contas, e o protótipo o põe colado no número.**
+  A divergência é a regra da casa: o parágrafo diz de que o total é feito e a
+  lista diz QUAIS contas o formam — os três são uma cadeia, e um botão no meio
+  dela parte a explicação do número. **E ele não aparece no estado vazio**, porque
+  sem conta cadastrada a API recusa qualquer lançamento; ali o card já oferece a
+  ação que destrava as outras.
+
+- **"Importar da B3" não estava em Ajustes › Cadastros.** A feature existe inteira
+  em `/investimentos/importar`; faltava o atalho. ⚠️ Ela é a única linha do card
+  que é AÇÃO e não cadastro, e o que a justifica ali é o que ela faz com os
+  cadastros: a importação cria corretora e ativo em lote. **Sem `detalhe`** — o
+  protótipo escreve "Último arquivo: 12 jul 2026" e a API não devolve data de
+  importação nenhuma. Há teste pelo negativo que recusa data na linha.
+
+#### ⚠️ DUAS DO PROTÓTIPO QUE NÃO ENTRAM, com nome próprio
+
+Registradas aqui para não voltarem como omissão, do mesmo jeito que a variação por
+posição e o "3 sem uso":
+
+1. **"pagamento não agendado", no card de Faturas.** É TEXTO DE MAQUETE.
+   Agendamento de pagamento de fatura não existe em tela nenhuma **nem na API** —
+   conferido. A frase promete um recurso que o app não tem, e escrevê-la faria a
+   tela afirmar um estado ("não agendado") de uma coisa que não é agendável.
+2. **O círculo de "a fazer" no card de atenção** (`.tick`, quatro no export). É
+   ENFEITE. Não existe estado de "dispensado" na API, e inventá-lo criaria uma
+   resolução FALSA competindo com a real — pagar o lançamento, rever o orçamento.
+   Marcar como resolvido sem resolver é exatamente o que este bloco existe para
+   evitar: o valor dele é todo item ser acionável.
+
 ### O que foi conferido, e o que NÃO foi
 
 Conferido no navegador, nas seis telas, nos dois temas, com massa: Início, Lançamentos,

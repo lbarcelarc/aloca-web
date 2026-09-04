@@ -328,7 +328,7 @@ describe('SettingsComponent · contas e cartões', () => {
     const itens = Array.from(element.querySelectorAll('.cadastros li')).map((li) =>
       (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
-    expect(itens).toHaveLength(3);
+    expect(itens).toHaveLength(4);
     // duas categorias, uma arquivada — e "arquivada" é FATO, ao contrário de
     // "sem uso", que a API não sabe responder
     expect(itens[0]).toContain('2 categorias');
@@ -336,6 +336,35 @@ describe('SettingsComponent · contas e cartões', () => {
     // com três ou menos, os nomes dizem mais que o número
     expect(itens[1]).toContain('Clear, Rico');
     expect(itens[2]).toContain('1 cadastrado');
+    // A quarta é AÇÃO, não cadastro: leva para fora de Ajustes.
+    expect(itens[3]).toBe('Importar da B3');
+  });
+
+  /**
+   * O ATALHO DA IMPORTAÇÃO — a linha que faltava do protótipo.
+   *
+   * Ela leva para `/investimentos/importar`, que é onde a feature mora: o
+   * atalho é o que estava faltando, não a feature.
+   *
+   * ⚠️ **E ELE NÃO ESCREVE DATA NENHUMA.** O protótipo põe "Último arquivo:
+   * 12 jul 2026"; a API não devolve data de importação, e escrevê-la seria a
+   * mesma ficção do "3 sem uso". O teste pelo negativo é o que impede alguém
+   * de "completar a paridade" depois.
+   */
+  it('o atalho da importação aponta para a tela dela, e não inventa data', () => {
+    render(CONTAS);
+    const link = Array.from(element.querySelectorAll('.cadastros a')).find(
+      (a) => a.textContent?.trim() === 'Importar da B3',
+    );
+
+    expect(link?.getAttribute('href')).toBe('/investimentos/importar');
+    const linha = link?.closest('li')?.textContent ?? '';
+    expect(linha).not.toMatch(/último arquivo/i);
+    /* ⚠️ NÃO É "sem dígito nenhum": o "3" de "B3" é dígito, e a primeira
+       versão desta asserção reprovou o próprio nome da linha. O que não pode
+       existir é DATA — que é o que o protótipo inventa ali. */
+    expect(linha).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}/);
+    expect(linha).not.toMatch(/jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez/i);
   });
 
   /**

@@ -102,6 +102,27 @@ export class SettingsComponent {
         icone: 'chart-bar',
         detalhe: ativos.length ? plural(ativos.length, 'cadastrado', 'cadastrados') : null,
       },
+      /**
+       * ⚠️ **A QUARTA LINHA NÃO É CADASTRO, É AÇÃO — e é assim no protótipo.**
+       *
+       * Ela leva para fora de Ajustes (`/investimentos/importar`), enquanto as
+       * três acima abrem sub-páginas daqui. O que a justifica no mesmo card é
+       * o que ela FAZ com os cadastros: a importação da B3 cria corretora e
+       * ativo em lote, que são justamente duas das três listas de cima. Quem
+       * vem cadastrar ativo à mão é quem devia saber que existe o atalho.
+       *
+       * ⚠️ **SEM `detalhe`, e a ausência é a regra da casa.** O protótipo
+       * escreve "Último arquivo: 12 jul 2026"; a API não devolve data de
+       * importação nenhuma, e inventá-la seria a mesma ficção do "3 sem uso" e
+       * do "Aloca+ desde março de 2026". Linha sem contagem é honesta; linha
+       * com contagem inventada não.
+       */
+      {
+        nome: 'Importar da B3',
+        rota: '/investimentos/importar',
+        icone: 'arrow-up-right',
+        detalhe: null,
+      },
     ];
   });
   private readonly auth = inject(AuthService);

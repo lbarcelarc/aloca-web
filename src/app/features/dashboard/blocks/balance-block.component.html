@@ -61,6 +61,35 @@
           }
         </ul>
       }
+
+      <!--
+        A AÇÃO MAIS FREQUENTE, NA TELA MAIS VISITADA.
+
+        No desktop a Início não tinha por onde lançar: o botão flutuante é
+        mobile (`display: none` acima de 900px) e este card não oferecia
+        nada — quem abria o app para registrar um gasto precisava ir a
+        Lançamentos primeiro e achar o botão lá.
+
+        ⚠️ **SÓ NO DESKTOP, e isso é o espelho da regra do flutuante.** Os
+        dois entregam a MESMA ação pelo MESMO caminho (`?novo=1`); mostrados
+        juntos, seriam duas affordances para uma coisa só a 40px de
+        distância. Cada largura tem uma — é o mesmo arranjo das duas barras
+        de navegação, e o `display: none` é o que garante que só uma exista
+        na árvore de acessibilidade por vez.
+
+        ⚠️ **VEM DEPOIS DA LISTA, e o protótipo o põe colado no número.** A
+        divergência é a regra da casa: o parágrafo diz de que o total é
+        feito e a lista diz QUAIS contas o formam — os três são uma cadeia
+        só, e um botão no meio dela corta a explicação do número ao meio. O
+        card mede ~283px, então o fim dele continua acima da dobra.
+
+        ⚠️ **NÃO APARECE NO ESTADO VAZIO**, e não é esquecimento: sem conta
+        cadastrada a API recusa qualquer lançamento. Ali o card já oferece a
+        ação que destrava as outras, que é cadastrar a conta.
+      -->
+      <p class="acao">
+        <a appButton routerLink="/lancamentos" [queryParams]="{ novo: 1 }">Novo lançamento</a>
+      </p>
     }
   }
 </app-card>

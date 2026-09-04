@@ -1,3 +1,5 @@
+@use '../../../shared/styles/breakpoints' as bp;
+
 /* O ladrilho e o carimbo lêem como uma linha só. */
 .topo {
   display: flex;
@@ -66,4 +68,22 @@
 .accounts strong {
   color: var(--text);
   font-weight: 500;
+}
+
+/**
+ * A AÇÃO SÓ EXISTE NO DESKTOP — ver o comentário do template.
+ *
+ * O corte é a imagem espelhada do `.quick-add` da casca, que some ACIMA de
+ * 900px. Aqui ele some ABAIXO. Juntos, os dois cobrem toda largura com
+ * exatamente uma affordance de "novo lançamento" por vez.
+ */
+.acao {
+  display: none;
+}
+
+@include bp.up(bp.$bp-md) {
+  .acao {
+    display: block;
+    margin: var(--space-4) 0 0;
+  }
 }
