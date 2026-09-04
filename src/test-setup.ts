@@ -64,3 +64,18 @@ vi.setSystemTime(AGORA_DO_TESTE);
  * O processo de teste não tem nada a restaurar para: ele termina. Congelar
  * uma vez, em tempo de avaliação, e não desfazer.
  */
+
+/**
+ * ⚠️ **O TETO DE TEMPO NÃO MORA AQUI, E TENTAR PÔ-LO AQUI NÃO FUNCIONA.**
+ *
+ * O caminho óbvio é `vi.setConfig({ testTimeout })` neste arquivo, ao lado do
+ * relógio. **Medido em 04/09/2026: não tem efeito nenhum.** Duas sondas de 6s,
+ * em arquivos diferentes, continuaram estourando com "Test timed out in
+ * 5000ms" — o topo do setup é avaliado FORA do contexto de um teste (e, com
+ * `isolate: false`, uma vez por worker), então não há configuração de arquivo
+ * para alterar ainda.
+ *
+ * Quem carrega o teto é `vitest-base.config.ts`, apontado pelo
+ * `runnerConfig` em `angular.json`. As mesmas duas sondas passam com ele.
+ * Ver a guarda em `test-setup.spec.ts`.
+ */

@@ -3285,6 +3285,49 @@ consultar o elemento renderizado — como já fazem `transactions.component.spec
 Testar o componente só pela classe cobre a lógica e deixa passar a tela em
 branco.
 
+### O TETO DE TEMPO DA SUÍTE — 20s, e o intermitente que ele fecha (04/09/2026)
+
+Em 03/09 `monthly-report.component.spec > separa o que é para pagar` caiu **uma
+vez** e passou nas três execuções seguintes, sem nenhuma mudança de código.
+Investigado com **50 execuções completas da suíte**: não reproduziu, todas
+verdes. O que reproduziu foi a CAUSA, por sonda:
+
+| medição                         | valor      |
+| ------------------------------- | ---------- |
+| teto padrão do vitest           | **5000ms** |
+| o teste, com a máquina ociosa   | **1997ms** |
+| o teste, na execução que falhou | **6132ms** |
+
+⚠️ **NÃO ERA LÓGICA, NEM RELÓGIO, NEM ESTADO ENTRE SPECS.** Era um ORÇAMENTO DE
+RELÓGIO DE PAREDE aplicado a um teste cujo custo é dominado por COMPILAÇÃO — ele
+é o primeiro `it` de um arquivo pesado, então paga o JIT do componente. Tempo de
+máquina não é a propriedade que aquele teste afirma.
+
+⚠️ **O número aparece ACIMA de 5000 em vez de fixado nele porque o teste é
+SÍNCRONO.** O vitest não tem como abortá-lo no meio: ele mede o tempo real e
+reprova depois. Foi esse detalhe que me fez descartar o timeout na primeira
+leitura — 6132ms não parece um teto de 5000ms, e é.
+
+⚠️ **`--isolate` É `false` POR PADRÃO no runner do Angular** ("to align with the
+Karma/Jasmine experience"). Os arquivos dividem worker, a distribuição muda a
+cada rodada, e é isso que torna o cruzamento do teto INTERMITENTE em vez de
+constante. Vale como contexto para qualquer outro flake desta suíte.
+
+**O conserto é da causa:** `testTimeout: 20_000` em `vitest-base.config.ts`,
+apontado pelo `runnerConfig` do `angular.json`.
+
+⚠️ **`vi.setConfig({ testTimeout })` NO `test-setup.ts` NÃO FUNCIONA — medido.**
+É o caminho óbvio (o relógio mora lá), e duas sondas de 6s em arquivos
+diferentes continuaram estourando com "Test timed out in 5000ms": o topo do
+setup é avaliado FORA do contexto de um teste, e com `isolate: false` uma vez
+por worker. A nota está no próprio `test-setup.ts` para o próximo não repetir a
+tentativa.
+
+Há guarda em `test-setup.spec.ts`, irmã da do relógio e pelo mesmo motivo — a
+regra mora em CONFIGURAÇÃO, e configuração some sem deixar rastro em código. Os
+dois mutantes foram rodados e matam: tirar o `runnerConfig` do `angular.json`
+derruba um teste, e devolver o teto a 5000 derruba o outro.
+
 ### O RELÓGIO DA SUÍTE É FIXO — 15/08/2026 ao meio-dia local
 
 Em 01/09/2026 quatro testes de `transactions.component.spec` amanheceram

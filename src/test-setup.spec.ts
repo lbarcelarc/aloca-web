@@ -47,3 +47,79 @@ describe('o relógio da suíte', () => {
     expect(performance.now() - antes).toBeGreaterThan(0);
   });
 });
+
+/**
+ * A GUARDA DO TETO DE TEMPO — e ela existe pelo mesmo motivo da guarda do
+ * relógio, uma linha acima: a regra mora em CONFIGURAÇÃO, e configuração some
+ * sem deixar rastro em código.
+ *
+ * ---- O DEFEITO QUE ELA FECHA ----
+ *
+ * Em 03/09/2026 `monthly-report.component.spec` caiu uma vez e passou nas três
+ * execuções seguintes, sem nenhuma mudança. Investigado em 04/09 com 50
+ * execuções completas da suíte: **não reproduziu**. O que reproduziu foi a
+ * CAUSA, por sonda:
+ *
+ *   - o teto padrão do vitest é 5000ms (sonda: "Test timed out in 5000ms");
+ *   - o teste que caiu é o PRIMEIRO `it` de um arquivo pesado, então ele paga
+ *     a compilação do componente — medido, 1997ms com a máquina ociosa;
+ *   - na execução que falhou ele mediu **6132ms**, três vezes mais;
+ *   - ele é SÍNCRONO, então o vitest não pode abortá-lo no meio: ele mede o
+ *     tempo real e reprova depois. É por isso que o número aparece acima de
+ *     5000 em vez de fixado nele.
+ *
+ * Ou seja: não era lógica, nem relógio, nem estado entre specs. Era um
+ * ORÇAMENTO DE RELÓGIO DE PAREDE aplicado a um teste cujo custo é dominado por
+ * compilação — e tempo de máquina não é a propriedade que aquele teste afirma.
+ *
+ * ⚠️ **`--isolate` é `false` por padrão no runner do Angular**, então os
+ * arquivos dividem worker e a distribuição muda a cada rodada. É isso que
+ * torna o cruzamento do teto intermitente em vez de constante.
+ */
+describe('o teto de tempo da suíte', () => {
+  async function lerDoRepo(caminho: string): Promise<string> {
+    const especificador = 'node:fs';
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fs: any = await import(/* @vite-ignore */ especificador);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let dir = (globalThis as any).process.cwd() as string;
+    for (let i = 0; i < 10; i++) {
+      if (fs.existsSync(`${dir}/angular.json`)) break;
+      const pai = dir.slice(0, dir.lastIndexOf('/'));
+      if (!pai || pai === dir) break;
+      dir = pai;
+    }
+    return fs.readFileSync(`${dir}/${caminho}`, 'utf8');
+  }
+
+  /** O teto declarado no arquivo de runner, em ms. `null` se não houver. */
+  function tetoDeclarado(fonte: string): number | null {
+    const m = /testTimeout:\s*([\d_]+)/.exec(fonte);
+    return m ? Number(m[1].replace(/_/g, '')) : null;
+  }
+
+  it('o `angular.json` continua apontando para o arquivo de runner', async () => {
+    const angular = JSON.parse(await lerDoRepo('angular.json'));
+    const options = angular.projects['aloca-web'].architect.test.options;
+
+    expect(options.runnerConfig).toBe('vitest-base.config.ts');
+    // O relógio e o teto são configurações irmãs: as duas somem calado.
+    expect(options.setupFiles).toContain('src/test-setup.ts');
+  });
+
+  it('o teto está acima do padrão de 5s, que é onde a compilação encosta', async () => {
+    const teto = tetoDeclarado(await lerDoRepo('vitest-base.config.ts'));
+
+    expect(teto).not.toBeNull();
+    // 5000 é o padrão; o primeiro teste de um arquivo pesado mediu 6132ms sob
+    // carga. A folga precisa ser de outra ordem, não de mais alguns
+    // milissegundos.
+    expect(teto).toBeGreaterThanOrEqual(15_000);
+  });
+
+  it('a própria leitura reprova um arquivo sem teto — senão ela não prova nada', () => {
+    expect(tetoDeclarado('export default defineConfig({ test: {} });')).toBeNull();
+    expect(tetoDeclarado('testTimeout: 20_000')).toBe(20000);
+    expect(tetoDeclarado('testTimeout: 5000')).toBe(5000);
+  });
+});
