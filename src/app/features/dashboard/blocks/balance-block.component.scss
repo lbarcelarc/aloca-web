@@ -1,89 +1,184 @@
-@use '../../../shared/styles/breakpoints' as bp;
+@use '../../../shared/styles/figure' as fig;
 
-/* O ladrilho e o carimbo lêem como uma linha só. */
-.topo {
+.card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.card-lit {
+  background: linear-gradient(150deg, rgb(200 134 42 / 20%), rgb(200 134 42 / 2%) 72%);
+}
+
+.card-head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  padding: 0;
 }
 
-.label {
+.card-head .titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
+}
+
+.card-head .sub {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+/* O número herói */
+.hero-figure {
   display: block;
-  margin-bottom: var(--space-2);
+  margin-top: var(--space-3);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+
+  ::ng-deep .ui-money-sign {
+    font-size: 0.7em;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-right: 2px;
+  }
+
+  ::ng-deep .ui-money-cur {
+    font-size: 0.62em;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-right: var(--space-1);
+  }
+
+  ::ng-deep .ui-money-val {
+    color: var(--text-strong);
+  }
 }
 
-/* O corpo vem do posto `is-apurado`; aqui não sobra nada a declarar. */
-
-/**
- * ⚠️ **A PROSA TEM TETO DE LARGURA, e o número que o justifica é medido.**
- *
- * Sem ele, num monitor de 1680px o cartão da Início tem 1312px e este
- * parágrafo corre a **171 caracteres por linha** — 2,3× o teto tipográfico de
- * ~75. O olho perde a linha na volta, e é justamente o parágrafo que explica
- * de que o saldo é feito.
- *
- * O protótipo resolve com DUAS COLUNAS no desktop, e medido isso NÃO resolve:
- * metade da largura ainda dá ~80 caracteres. Quem resolve é o teto, que é o
- * que Faturas já faz (`max-width: 42ch`). Duas colunas seguem sendo uma
- * decisão de layout possível; o que elas não são é o conserto DESTE defeito.
- */
-.basis,
 .empty {
   margin: var(--space-3) 0 0;
   max-width: 70ch;
   font-size: var(--text-sm);
   line-height: var(--leading);
 }
-/**
- * ⚠️ **A LISTA TEM TETO, e foi a TELA que mostrou — a medição não pegou.**
- *
- * Com o teto só na prosa, num monitor de 1680px a lista esticava os 1312px do
- * cartão e o nome da conta ficava a ~1000px do saldo dela. Ler o par exigia
- * atravessar a tela, e o `justify-content: space-between` — que é o certo numa
- * largura razoável — vira o defeito na largura grande.
- *
- * A medição anterior contou caracteres por linha da PROSA e voltou 70, correto
- * e irrelevante para a lista: linha de duas colunas não tem "caracteres por
- * linha". Foi a captura de tela que mostrou. Fica como nota: número certo
- * sobre a coisa errada continua sendo o número errado.
- */
-.accounts {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  max-width: 34rem;
-  font-size: var(--text-sm);
-}
 
-.accounts li {
+/* Botões do card */
+.btns {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-1) 0;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--glass-sunken);
   color: var(--text-muted);
-}
-
-.accounts strong {
-  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-xs);
   font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background: var(--chrome-accent-soft);
+    border-color: var(--chrome-accent-line);
+    color: var(--chrome-accent);
+  }
 }
 
-/**
- * A AÇÃO SÓ EXISTE NO DESKTOP — ver o comentário do template.
- *
- * O corte é a imagem espelhada do `.quick-add` da casca, que some ACIMA de
- * 900px. Aqui ele some ABAIXO. Juntos, os dois cobrem toda largura com
- * exatamente uma affordance de "novo lançamento" por vez.
- */
-.acao {
-  display: none;
+.btn--accent {
+  border-color: var(--chrome-accent-line);
+  background: var(--chrome-accent-soft);
+  color: var(--chrome-accent);
+  font-weight: 600;
+
+  &:hover {
+    background: rgb(200 134 42 / 28%);
+    border-color: var(--chrome-accent);
+    color: var(--text-strong);
+  }
 }
 
-@include bp.up(bp.$bp-md) {
-  .acao {
-    display: block;
-    margin: var(--space-4) 0 0;
+.btn--keep {
+  background: var(--glass-sunken);
+  border-color: var(--border);
+  color: var(--text);
+
+  &:hover {
+    background: var(--border);
+    color: var(--text-strong);
+  }
+}
+
+/* Lista de contas (filé) */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  color: inherit;
+}
+
+.row .dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.row .desc {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+
+  strong {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-strong);
+  }
+}
+
+.row .val {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+
+  strong {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--text-strong);
   }
 }

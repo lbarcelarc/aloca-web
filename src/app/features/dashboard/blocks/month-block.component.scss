@@ -1,54 +1,123 @@
-/* O link vive no slot de ações do cartão, e não num header local. */
-a[card-actions] {
-  color: var(--primary);
-  font-size: var(--text-sm);
-}
-.figures {
+@use '../../../shared/styles/figure' as fig;
+
+.card-head {
   display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-  margin: 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
 }
-.figures > div {
+
+.card-head .titles {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 1px;
+  min-width: 0;
 }
 
-/* `:not(.ui-figure)` NÃO É DETALHE: sem ele esta regra alcança o `<dd>` que
-   carrega o posto e o corpo do número volta a sair do lugar, não do
-   significado. Hoje o `!important` do posto ganha de qualquer forma, mas
-   regra morta é armadilha — quem subir a especificidade amanhã reabre o
-   defeito sem perceber. A guarda recusa. */
-/**
- * ⚠️ ERA `1.125rem` (18px), E A TABELA DE MAPEAMENTO NÃO DIZ NADA SOBRE ELE.
- *
- * A tabela traduz os valores do PROTÓTIPO, e 18px não existe lá — então não
- * há linha para consultar. Este é o outro jeito de a tabela não bastar: além
- * do valor que cai entre dois postos (14px, ver Lançamentos), há o valor que
- * ela simplesmente não menciona, porque o app o tem e o protótipo não.
- *
- * A escala tem 17px (`--text-lg`) e 22px (`--text-xl`) em volta. Estes são os
- * dois valores que ladeiam o FECHAMENTO do mês — receitas e despesas ao lado
- * do saldo — então eles são maiores que texto corrente e menores que o número
- * que fecha. `--text-lg` é o vizinho, a −1px; `--text-xl` os igualaria ao
- * posto de fechamento e apagaria a hierarquia que este bloco tem.
- */
-dd:not(.ui-figure) {
+.card-head h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-strong);
 }
-dd.ui-figure {
-  margin: 0;
-}
-.note {
-  margin: var(--space-3) 0 0;
+
+.card-head .sub {
+  color: var(--text-muted);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-tight);
 }
 
-/* Mesmo teto de linha do bloco do saldo: sem ele, num monitor largo estas
-   frases correm a mais de 170 caracteres. Ver `balance-block.component.scss`. */
+.card-head .act {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+
+  &:hover {
+    color: var(--text-strong);
+  }
+}
+
+.card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.card-body + .card-body {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Números lado a lado: Entrou e Saiu */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat .k {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.stat .v {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* Linha de Fechamento / Total */
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.total .k {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.total .v {
+  margin: 0;
+  color: var(--chrome-accent);
+
+  ::ng-deep .ui-signed {
+    color: inherit;
+  }
+
+  ::ng-deep .ui-signed-sign {
+    color: inherit;
+    margin-right: 2px;
+  }
+}
+
+.notes {
+  padding-top: var(--space-3);
+}
+
 .note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading);
   max-width: 70ch;
 }
+
+.note + .note {
+  margin-top: var(--space-2);
+}
+

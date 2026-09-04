@@ -8,6 +8,9 @@ import { SignedValueComponent } from '../../../shared/components/signed-value.co
 import { AccountsService } from '../../../core/services/accounts.service';
 import { CardComponent } from '../../../shared/components/card.component';
 
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+
 /**
  * Receitas, despesas e saldo do mês.
  *
@@ -22,7 +25,15 @@ import { CardComponent } from '../../../shared/components/card.component';
 @Component({
   selector: 'app-month-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective, SignedValueComponent, MoneyPipe, CardComponent],
+  imports: [
+    RouterLink,
+    ButtonDirective,
+    SignedValueComponent,
+    MoneyPipe,
+    CardComponent,
+    IconTileComponent,
+    IconComponent,
+  ],
   templateUrl: './month-block.component.html',
   styleUrl: './month-block.component.scss',
 })
@@ -31,6 +42,24 @@ export class MonthBlockComponent {
 
   protected readonly state = this.store.monthSummary;
   protected readonly label = computed(() => monthLabel(this.store.month).toLowerCase());
+  /** Nome do mês isolado (ex: "Agosto"), conforme exibido no cabeçalho do protótipo */
+  protected readonly monthName = computed(() => {
+    const full = monthLabel(this.store.month);
+    const index = full.indexOf(' de ');
+    return index > 0 ? full.slice(0, index) : full;
+  });
+
+  /** Identifica se houve despesa para exibir o traço (−) antes do valor */
+  protected readonly hasExpense = computed(() => {
+    const total = this.state().data?.expense.total;
+    return !!total && /[1-9]/.test(total);
+  });
+
+  /** Identifica se o saldo é negativo para rotular como Faltando ou Sobrando */
+  protected readonly isNegative = computed(() => {
+    const total = this.state().data?.balance.total;
+    return !!total && total.trim().startsWith('-');
+  });
 
   /** Nada lançado no mês: nem receita, nem despesa, nem cancelado. */
   protected readonly empty = computed(() => {

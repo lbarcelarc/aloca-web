@@ -63,6 +63,22 @@ export class BalanceBlockComponent {
 
   private readonly accounts = inject(AccountsService);
 
+  /** Cores determinísticas para as contas de caixa, consistentes com a paleta do redesign. */
+  private static readonly ACCOUNT_DOT_COLORS = [
+    '#e0a94f', // amber
+    '#5888e7', // blue
+    '#5b8def', // light blue
+    '#828ea9', // slate
+    '#2fa36b', // green
+    '#6366f1', // indigo
+  ];
+
+  protected accountColor(conta: { id: number; type?: string }): string {
+    const palette = BalanceBlockComponent.ACCOUNT_DOT_COLORS;
+    const index = Math.abs(conta.id) % palette.length;
+    return palette[index];
+  }
+
   /**
    * A FATURA CORRENTE DE CADA CARTÃO — o número que se paga agora.
    *

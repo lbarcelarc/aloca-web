@@ -1,95 +1,76 @@
-<app-card>
+<app-card [flush]="true">
   @if (state().loading) {
-    <p class="muted">Somando suas contas…</p>
+    <div class="card-body">
+      <p class="muted">Somando suas contas…</p>
+    </div>
   } @else if (state().error) {
-    <p class="muted">
-      Não foi possível carregar o saldo.
-      <button type="button" appButton="ghost" size="sm" (click)="store.loadBalance()">
-        Tentar de novo
-      </button>
-    </p>
+    <div class="card-body">
+      <p class="muted">
+        Não foi possível carregar o saldo.
+        <button type="button" appButton="ghost" size="sm" (click)="store.loadBalance()">
+          Tentar de novo
+        </button>
+      </p>
+    </div>
   } @else if (state().data; as balance) {
     @if (balance.accountCount === 0) {
-      <span class="topo">
-        <app-icon-tile name="house" tone="amber" />
-        <span class="ui-stamp label">Em conta</span>
-      </span>
-      <p class="empty muted">
-        Nenhuma conta cadastrada ainda. Sem conta não dá para lançar receita nem despesa — é ela que
-        transforma "quanto entrou e saiu" em "quanto eu tenho".
-        <a routerLink="/ajustes/contas">Cadastrar conta</a>
-      </p>
+      <div class="card-body card-lit">
+        <div class="card-head">
+          <app-icon-tile name="house" tone="amber" />
+          <span class="titles">
+            <h2>Em conta</h2>
+            <span class="sub">Nenhuma conta cadastrada ainda</span>
+          </span>
+        </div>
+        <p class="empty muted">
+          Sem conta não dá para lançar receita nem despesa — é ela que
+          transforma "quanto entrou e saiu" em "quanto eu tenho".
+        </p>
+        <div class="btns">
+          <a class="btn btn--accent" routerLink="/ajustes/contas">Cadastrar conta</a>
+        </div>
+      </div>
     } @else {
-      <span class="topo">
-        <app-icon-tile name="house" tone="amber" />
-        <span class="ui-stamp label">Em conta · saldo disponível</span>
-      </span>
-      <strong class="ui-figure is-closing is-apurado total"
-        ><app-money [value]="balance.totalBalance"
-      /></strong>
-      <!-- ENCOSTADA NO NÚMERO QUE EXPLICA. Ela ficava depois do bloco do cartão,
-           a ~290px do saldo, e ligar as duas exigia rolar de volta. Diz de que
-           o número é feito, como o carimbo do patrimônio: sem isso
-           a pessoa não sabe se o pendente do mês já está aqui dentro. -->
-      <p class="basis muted">
-        Soma de {{ balance.accountCount }}
-        {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já foi
-        pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
-      </p>
+      <div class="card-body card-lit">
+        <div class="card-head">
+          <app-icon-tile name="house" tone="amber" />
+          <span class="titles">
+            <h2>Em conta</h2>
+            <span class="sub">
+              {{ balance.accountCount }}
+              {{ balance.accountCount === 1 ? 'conta' : 'contas' }} · disponível agora
+            </span>
+          </span>
+        </div>
+        <strong class="ui-figure is-apurado hero-figure">
+          <app-money [value]="balance.totalBalance" />
+        </strong>
+        <p class="basis muted visually-hidden">
+          Soma de {{ balance.accountCount }}
+          {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já foi
+          pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
+        </p>
+        <div class="btns">
+          <a class="btn btn--accent" routerLink="/lancamentos" [queryParams]="{ novo: 1 }">Novo lançamento</a>
+          <a class="btn btn--keep" routerLink="/investimentos">Patrimônio</a>
+        </div>
+      </div>
 
-      <!--
-        DE QUE O TOTAL É FEITO — as contas que ele soma, com o saldo de cada
-        uma. A frase acima diz QUANTAS são; esta lista diz QUAIS, e é a
-        pergunta seguinte de quem não reconhece o total.
-
-        ⚠️ **SÓ CONTA DE CAIXA.** O cartão NÃO entra aqui, e a recusa é a mesma
-        de `GET /accounts/summary`, que mantém `totalBalance` e
-        `creditCardDebt` em campos separados: acima destas linhas há um TOTAL,
-        e uma linha de dívida sob um total de saldo seria lida como parcela
-        dele. O cartão tem a seção logo abaixo, com fatura e dívida — o que a
-        tela mostra é o mesmo conjunto do protótipo, sem a soma que ele fazia.
-
-        Some com uma conta só: a lista repetiria o número que está logo acima.
-      -->
       @if (contasDeCaixa().length > 1) {
-        <ul class="accounts">
+        <ul class="rows accounts">
           @for (conta of contasDeCaixa(); track conta.id) {
-            <li>
-              <span>{{ conta.name }}</span>
-              <strong class="ui-figure-inline">{{ conta.currentBalance | money }}</strong>
+            <li class="row">
+              <i class="dot" [style.background]="accountColor(conta)"></i>
+              <span class="desc">
+                <strong>{{ conta.name }}</strong>
+              </span>
+              <span class="val">
+                <strong class="ui-figure-inline">{{ conta.currentBalance | money }}</strong>
+              </span>
             </li>
           }
         </ul>
       }
-
-      <!--
-        A AÇÃO MAIS FREQUENTE, NA TELA MAIS VISITADA.
-
-        No desktop a Início não tinha por onde lançar: o botão flutuante é
-        mobile (`display: none` acima de 900px) e este card não oferecia
-        nada — quem abria o app para registrar um gasto precisava ir a
-        Lançamentos primeiro e achar o botão lá.
-
-        ⚠️ **SÓ NO DESKTOP, e isso é o espelho da regra do flutuante.** Os
-        dois entregam a MESMA ação pelo MESMO caminho (`?novo=1`); mostrados
-        juntos, seriam duas affordances para uma coisa só a 40px de
-        distância. Cada largura tem uma — é o mesmo arranjo das duas barras
-        de navegação, e o `display: none` é o que garante que só uma exista
-        na árvore de acessibilidade por vez.
-
-        ⚠️ **VEM DEPOIS DA LISTA, e o protótipo o põe colado no número.** A
-        divergência é a regra da casa: o parágrafo diz de que o total é
-        feito e a lista diz QUAIS contas o formam — os três são uma cadeia
-        só, e um botão no meio dela corta a explicação do número ao meio. O
-        card mede ~283px, então o fim dele continua acima da dobra.
-
-        ⚠️ **NÃO APARECE NO ESTADO VAZIO**, e não é esquecimento: sem conta
-        cadastrada a API recusa qualquer lançamento. Ali o card já oferece a
-        ação que destrava as outras, que é cadastrar a conta.
-      -->
-      <p class="acao">
-        <a appButton routerLink="/lancamentos" [queryParams]="{ novo: 1 }">Novo lançamento</a>
-      </p>
     }
   }
 </app-card>

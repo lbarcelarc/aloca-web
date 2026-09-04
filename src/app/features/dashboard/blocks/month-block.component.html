@@ -1,95 +1,110 @@
-<app-card title="Este mês" icon="chart-bar" iconTone="blue">
-  <a card-actions routerLink="/lancamentos" [queryParams]="{ month: store.month }"
-    >Ver lançamentos</a
-  >
+<app-card [flush]="true">
+  <div class="card-head">
+    <app-icon-tile name="chart-bar" tone="blue" />
+    <span class="titles">
+      <h2>{{ monthName() }}</h2>
+      <span class="sub">entradas e saídas do mês</span>
+    </span>
+    <a
+      class="act"
+      routerLink="/lancamentos"
+      [queryParams]="{ month: store.month }"
+      aria-label="Ver lançamentos"
+    >
+      <app-icon name="caret-right" />
+    </a>
+  </div>
 
   @if (state().loading) {
-    <p class="muted">Somando o mês…</p>
+    <div class="card-body">
+      <p class="muted">Somando o mês…</p>
+    </div>
   } @else if (state().error) {
-    <p class="muted">
-      Não foi possível carregar o resumo do mês.
-      <button type="button" appButton="ghost" size="sm" (click)="store.loadMonthSummary()">
-        Tentar de novo
-      </button>
-    </p>
+    <div class="card-body">
+      <p class="muted">
+        Não foi possível carregar o resumo do mês.
+        <button type="button" appButton="ghost" size="sm" (click)="store.loadMonthSummary()">
+          Tentar de novo
+        </button>
+      </p>
+    </div>
   } @else if (empty()) {
-    <!-- "NADA LANÇADO" NÃO PODE SER DITO SOZINHO QUANDO HÁ CARTÃO. O resumo
-         é por competência, e no cartão competência é o mês da FATURA: as
-         compras do mês em curso costumam estar no mês seguinte. Afirmar vazio
-         aqui é a mesma classe de erro do "por isso é maior que a fatura" —
-         a frase certa para um caso, dita como se valesse para todos. -->
-    @if (hasCard()) {
-      <p class="muted">
-        Nenhum lançamento em conta em {{ label() }}.
-        <strong>Compra no cartão não aparece aqui</strong> — ela entra pelo mês da fatura, que
-        costuma ser o seguinte.
-        <a routerLink="/lancamentos/faturas">Ver faturas</a>
-      </p>
-    } @else {
-      <p class="muted">
-        Nada lançado em {{ label() }}.
-        <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Lance o primeiro</a>
-        para acompanhar receitas e despesas por aqui.
-      </p>
-    }
-  } @else if (state().data; as data) {
-    <dl class="figures">
-      <div>
-        <dt class="ui-stamp">Receitas</dt>
-        <dd>
-          <app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" />
-        </dd>
-      </div>
-      <div>
-        <dt class="ui-stamp">Despesas</dt>
-        <dd>
-          <app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" />
-        </dd>
-      </div>
-      <div class="balance">
-        <dt class="ui-stamp">Saldo</dt>
-        <!-- O saldo fecha o mês: é ele que leva o fio duplo, não as parcelas
-             que o compõem. -->
-        <dd class="ui-figure is-closing">
-          <app-signed-value
-            [value]="data.balance.total"
-            positiveLabel="sobrando"
-            negativeLabel="faltando"
-          />
-        </dd>
-      </div>
-    </dl>
-
-    <!-- A transferência do mês aparece AQUI, fora das três figuras: é onde a
-         pessoa vai procurá-la ao não achar no gasto. Dizer que ela existe e
-         que não entra no resultado é o que evita a conclusão de que o app
-         perdeu um lançamento. -->
-    @if (transfers(); as moved) {
-      <p class="note muted">
-        Fora do resultado: {{ moved.count.pending + moved.count.paid }}
-        {{ moved.count.pending + moved.count.paid === 1 ? 'transferência' : 'transferências' }}
-        somando <span class="ui-figure-inline">{{ moved.total | money }}</span> — dinheiro que mudou
-        de conta, não que entrou ou saiu.
-      </p>
-    }
-
-    <!-- Sem isto o número parece caixa realizado, e não é. -->
-    <p class="note muted">
-      @if (hasPending()) {
-        Conta o que está lançado no mês, pago ou não — há pendências aí dentro.
-      } @else {
-        Conta o que está lançado no mês.
-      }
-      @if (hasCanceled()) {
-        Cancelados ficam de fora.
-      }
-      <!-- Com números na tela o vazio não engana, mas o total continua
-           INCOMPLETO para quem usa cartão: a compra deste mês está na fatura
-           do mês que vem. Dizer isso aqui é o mesmo motivo da linha de
-           transferência logo acima. -->
+    <div class="card-body">
       @if (hasCard()) {
-        Compra no cartão entra pelo mês da <strong>fatura</strong>, não pelo da compra.
+        <p class="muted">
+          Nenhum lançamento em conta em {{ label() }}.
+          <strong>Compra no cartão não aparece aqui</strong> — ela entra pelo mês da fatura, que
+          costuma ser o seguinte.
+          <a routerLink="/lancamentos/faturas">Ver faturas</a>
+        </p>
+      } @else {
+        <p class="muted">
+          Nada lançado em {{ label() }}.
+          <a routerLink="/lancamentos" [queryParams]="{ month: store.month }">Lance o primeiro</a>
+          para acompanhar receitas e despesas por aqui.
+        </p>
       }
-    </p>
+    </div>
+  } @else if (state().data; as data) {
+    <div class="card-body">
+      <div class="stats">
+        <span class="stat">
+          <span class="k">Entrou</span>
+          <strong class="v ui-figure-inline">{{ data.income.total | money }}</strong>
+        </span>
+        <span class="stat">
+          <span class="k">Saiu</span>
+          <strong class="v ui-figure-inline">
+            @if (hasExpense()) {
+              −
+            }
+            {{ data.expense.total | money }}</strong
+          >
+        </span>
+      </div>
+      <span class="visually-hidden">
+        Receitas {{ data.income.total | money }} · Despesas {{ data.expense.total | money }}
+      </span>
+    </div>
+
+    <div class="card-body total">
+      <span class="k">{{ isNegative() ? 'Faltando' : 'Sobrando' }}</span>
+      <strong class="v ui-figure">
+        <app-signed-value
+          [value]="data.balance.total"
+          [showLabel]="false"
+          positiveLabel="sobrando"
+          negativeLabel="faltando"
+        />
+      </strong>
+      <span class="visually-hidden">
+        {{ isNegative() ? 'faltando' : 'sobrando' }}
+      </span>
+    </div>
+
+    <!-- <div class="card-body notes">
+      @if (transfers(); as moved) {
+        <p class="note muted">
+          Fora do resultado: {{ moved.count.pending + moved.count.paid }}
+          {{ moved.count.pending + moved.count.paid === 1 ? 'transferência' : 'transferências' }}
+          somando <span class="ui-figure-inline">{{ moved.total | money }}</span> — dinheiro que mudou
+          de conta, não que entrou ou saiu.
+        </p>
+      }
+
+      <p class="note muted">
+        @if (hasPending()) {
+          Conta o que está lançado no mês, pago ou não — há pendências aí dentro.
+        } @else {
+          Conta o que está lançado no mês.
+        }
+        @if (hasCanceled()) {
+          Cancelados ficam de fora.
+        }
+        @if (hasCard()) {
+          Compra no cartão entra pelo mês da <strong>fatura</strong>, não pelo da compra.
+        }
+      </p>
+    </div> -->
   }
 </app-card>
