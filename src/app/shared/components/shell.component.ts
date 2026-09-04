@@ -190,8 +190,19 @@ export class ShellComponent {
    * uma letra inventada.
    *
    * Duas letras no máximo, e elas saem de PALAVRAS: "Lucas Barcelar" dá LB,
-   * "Lucas" dá L. É o mesmo predicado da sigla de categoria, e pela mesma
-   * razão — iniciais tiradas de caracteres cortariam "13º" em dois.
+   * "Lucas" dá L — iniciais tiradas de CARACTERES cortariam "13º" em dois.
+   *
+   * ⚠️ NÃO É O MESMO PREDICADO DA SIGLA DE CATEGORIA, embora a razão seja a
+   * mesma. Este filtra só por `palavra.length > 1`; o de
+   * `transactions.component.ts` filtra também por começar com
+   * `\p{Alphabetic}` e por NÃO começar com `º°ª` — as duas condições que
+   * nasceram do "13º e férias" saindo como "ºE" na passada de 02/09/2026.
+   * Aqui elas não foram portadas, e nome de pessoa quase nunca traz ordinal,
+   * mas quem ler isto não deve concluir que o caso está coberto.
+   *
+   * ⚠️ E existe uma TERCEIRA implementação da mesma regra: `iniciaisDe`, em
+   * `features/settings/settings.component.ts`, que não filtra por tamanho de
+   * palavra nem guarda ordinal. Três predicados, já divergentes entre si.
    */
   protected readonly initials = computed(() => {
     const palavras = this.state

@@ -2,6 +2,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  /* MEDIDO em 02/09/2026 num viewport de 386px: sem `wrap`, o título e o
+     seletor de mês somavam 406px e o seletor ficava CORTADO — o controle que
+     troca o mês, ilegível pela borda. Não aparecia como rolagem horizontal
+     porque um ancestral contém o estouro, então só a medição de largura por
+     elemento pega. */
+  flex-wrap: wrap;
 }
 .month-nav h1 {
   margin: 0;
