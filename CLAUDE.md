@@ -1293,6 +1293,211 @@ Ajustes era uma das **44 telas de 54 sem guarda nenhuma** do levantamento de
 
 ## A Início — a tese, os blocos e o que mora nela
 
+### A PASSADA DE APROXIMAÇÃO DOS CINCO CARDS (04/09/2026)
+
+Os cinco cards da Início foram comparados card a card com `design/export/` e
+com as capturas de `design/telas/`. **Nenhuma rota, chamada de API, payload ou
+regra de produto mudou.** O que mudou foi composição, e o que não pôde mudar
+está nomeado abaixo.
+
+#### O VOCABULÁRIO DE CARTÃO PASSOU A MORAR EM DOIS LUGARES SÓ
+
+`shared/styles/_card-head.scss` (`cabeca`, `corpos`) e
+`shared/styles/_rows.scss` (`linhas`). A cabeça — ladrilho, título, segunda
+linha, divisa — estava COPIADA em `balance-block` e `month-block`, e a
+aproximação a levaria para `invoice-block` como terceira cópia; a lista de
+filete estava escrita à mão só no `balance-block`, e "Precisa da sua atenção"
+seria a segunda. É a mesma história da `.subnav`, que esta base pagou em três.
+
+`vocabulario.spec.ts` recusa `.row`/`.rows` e `.card-head`/`.card-body`
+estilizados fora dos mixins, com autoteste. ⚠️ **A primeira versão ancorava o
+seletor no início da linha e deixava passar o SELETOR DESCENDENTE**
+(`.accounts .row {`), que é justamente como a regra volta a ser escrita dentro
+do bloco que a usa — achado ao rodar o mutante, mesma forma que derrubou a
+primeira versão da guarda do material.
+
+⚠️ **Estes três cartões NÃO usam o cabeçalho do `<app-card>`, e o motivo é
+estrutural**: no saldo a cabeça mora DENTRO do corpo lavado de âmbar (o
+`<app-card>` a poria como irmã, e a lavagem não cobriria as duas); no mês e na
+fatura o cartão é `flush`, e `.is-flush .ui-card-header` desenha um fio que o
+protótipo não tem entre a cabeça e o primeiro corpo.
+
+⚠️ **`.row` TINHA HOMÔNIMO**, em `redemption.component`: um `<div class="row">`
+que era input e botão lado a lado dentro de um `ui-field`. Renomeado para
+`.controls` — o mesmo nome dizendo duas coisas é o que a guarda existe para
+impedir, e isentá-lo teria sido a isenção nominal que esta base já matou uma vez.
+
+#### Os centavos do herói, e por que a regra não mora no `<app-money>`
+
+`formatMoneyParts` ganhou uma quarta fatia (`cents`), e `<app-money>` a emite
+em `span` próprio. **A partição é do componente; rebaixar é decisão do SLOT** —
+só `.hero-figure` pinta os centavos em `--text-muted`.
+
+⚠️ Num valor de 44px os centavos pesam o mesmo que os milhares e disputam a
+leitura; numa COLUNA de tabela é o oposto — o que se compara linha a linha é a
+vírgula alinhada. Rebaixar por padrão faria a face do número depender do LUGAR,
+que é o defeito que os três postos existem para tirar. Há teste pelo negativo
+sobre isso, e outro exigindo que o SEPARADOR viaje com os centavos: ligar a
+chave no primeiro dígito da fração deixaria a vírgula no corpo cheio.
+
+#### "Para onde foi": o total subiu para a `sub`, e a barra virou segmentos
+
+- **O total saiu do corpo e virou a segunda linha do cabeçalho** ("R$ 5.238,45
+  em 7 categorias"). Este cartão existe para responder PARA ONDE; o quanto
+  qualifica a decomposição e não é a tese dela. `<app-card>` ganhou `subFigure`
+  para a linha declarar que carrega um valor — **opt-in**, senão "3 contas ·
+  disponível agora" sairia em Plex e a face voltaria a ser do lugar. Quem
+  exigiu a entrada existir foi a `figure-guard`.
+  No ramo `!closes()` o total CONTINUA no corpo, em `ui-figure`: ali ele é a
+  única coisa que o cartão tem a dar, e sobe de posto por isso.
+- ⚠️ **A PROPORÇÃO DOS SEGMENTOS É `flex-grow`, NÃO `width`.** Eles passaram a
+  ser separados por um vão de 2px, e vão é largura: com `width: %` a soma das
+  fatias mais os vãos passa de 100% e a última é cortada, sem nada denunciando
+  — a barra deixaria de somar o total, que é o defeito que a cauda contada duas
+  vezes já custou uma vez aqui. O teste daquela vez continua sendo o que
+  garante isto, agora na unidade certa.
+- ⚠️ **A PORCENTAGEM POR LINHA SAIU, e é decisão.** Com a legenda em duas
+  colunas não há largura para nome, valor e porcentagem sem o nome truncar, e o
+  que ela dizia já está desenhado: a largura do segmento É a proporção, na
+  mesma ordem e com a mesma cor. Há teste pelo negativo.
+- ⚠️ **O piso da legenda é 16rem, e foi MEDIDO.** Com os 10rem que a tradução
+  direta do protótipo daria, ela abriu QUATRO colunas na coluna larga da Início
+  (754px medidos) — quatro pares nome/valor de 163px lêem como tabela. O
+  protótipo chega a duas porque o cartão dele tem ~430px.
+
+#### "Precisa da sua atenção": filete no lugar da caixa
+
+Os itens eram caixas com `border-left` colorido e fundo afundado — DUAS
+geometrias de lista na mesma tela, com a das contas dois cartões acima. Hoje
+são `.rows`, e **a linha inteira é o link**: o alvo de toque era o rótulo "Ver"
+(21px medidos) e passou a ser a linha (76px no estreito).
+
+- ⚠️ **O EIXO DO ITEM SOBREVIVEU COMO PONTO DE COR.** O filete morava na
+  lateral de uma caixa que deixou de existir; a distinção entre imposto,
+  orçamento e pendência não é do protótipo, é informação que este app
+  acrescentou e continua verdadeira. Uma geometria a menos, a informação
+  intacta.
+- ⚠️ **SÓ O DARF TEM COLUNA DE VALOR, e isso NÃO é lacuna a preencher.** O
+  número do orçamento seria o ESTOURO (`gasto − limite`), aritmética de
+  dinheiro que este front não faz; o dos pendentes seria a soma dos
+  lançamentos, agregado que a API não devolve. A coluna SOME na linha sem
+  valor, em vez de mostrar traço — traço afirma que há um número e ele está
+  faltando. Há teste pelo negativo, e o mutante que põe `spent` no orçamento
+  o derruba.
+- ⚠️ **O `.tick` do protótipo continua RECUSADO** — ver "Duas do protótipo que
+  não entram".
+- ⚠️ **A DESCRIÇÃO PRECISOU CRESCER (`flex: 1`), e só a tela pegou.** Quem
+  empurrava a divisa para a borda era o `margin-left: auto` do `.val`; na linha
+  SEM valor ela ficava a meio caminho. Nenhum teste de DOM viu — o jsdom não faz
+  layout.
+
+#### A fatura: reduzida ao card do protótipo
+
+O cartão abria com um ladrilho ao lado de um `ui-stamp` — carimbo de NÚMERO
+fazendo papel de título —, e era o único da Início sem `<h2>`. Hoje ele é
+exatamente o do protótipo: **estado da fatura, conta, vencimento, valor, barra
+e uma linha com a porcentagem e o limite.** Nada mais.
+
+⚠️ **TRÊS COISAS SAÍRAM, e a decisão é de ARQUITETURA DE INFORMAÇÃO**: a dívida
+total, a comparação dívida × fatura (`debtVsInvoice`) e a convenção
+(`identifiedBy`). O que a torna barata é que **as três já viviam em
+`/lancamentos/faturas`, com os testes delas** — o describe `dívida × fatura`
+com os três casos, `o que a dívida não contou` com o teste pelo negativo, a
+convenção renderizada como veio e a dívida em positivo. Nenhum teste precisou
+ser movido, e a divisa do cabeçalho leva exatamente para lá.
+
+⚠️ **A DÍVIDA SAIU INTEIRA, e não podia sair pela metade.** O par
+fatura + dívida é o que evita "parece erro de conta"; o que FAZ parecer erro é
+os dois números juntos SEM a explicação da diferença. Manter a dívida e cortar
+só o `@switch` produziria exatamente esse estado. Há teste pelo negativo que
+recusa a volta de qualquer uma das duas.
+
+**A Início dá o INDICADOR; Faturas dá a conta.**
+
+⚠️ **`.duas` MORREU COM O OBJETO DELE.** As duas colunas existiam porque número
+e prosa na mesma pilha levaram o card a 527px; sem prosa não há segunda coluna,
+e um grid de uma coluna só mente sobre o que faz. A medição de então continua
+valendo como registro — foi ela que mostrou que o problema era composição, não
+conteúdo. O que mudou é que desta vez o conteúdo mudou de TELA.
+
+⚠️ **`"Fatura aberta"` DEIXOU DE SER PALAVRA DO TÍTULO e virou o ESTADO.** O
+protótipo escreve isso porque a maquete dele tem uma fatura aberta; portada
+literalmente, a palavra virou afirmação permanente e o card seguia dizendo
+"aberta" depois do fechamento. `closed` vem no payload. Medido: com
+`closed: true` o título é "Fatura fechada", e há teste.
+
+⚠️ **A `app-limit-bar` trocou `dense` por `detail: 'full' | 'compact'`.** O
+`dense` de antes tirava só a ressalva do piso e mantinha duas linhas de
+números — três blocos de texto onde o protótipo tem um. `compact` é a barra
+mais uma linha: **"89% do limite de R$ 2.800,00 usado"**. O que sai — o valor
+comprometido, o que ainda cabe e a ressalva do piso — está declarado e continua
+inteiro em Faturas, que usa `full`.
+
+⚠️ **A PORCENTAGEM DO TEXTO É A CRUA (`usedPercentRaw`).** `usedPercent` vem
+travado em 100 porque é LARGURA de barra; usá-lo na frase faria um cartão a
+125% dizer "100% do limite usado" — o tamanho do estouro sumindo junto com a
+barra que o travou. Há teste, e o mutante que troca um pelo outro o derruba.
+
+**As duas ausências continuam ausências**, e por elas mesmas: sem limite
+cadastrado a barra NÃO é desenhada (nem vazia, nem em zero — as duas leriam
+como afirmação sobre um número que não existe), e com dois cartões também não
+(um "limite total" somaria denominadores diferentes). Medido: sem limite o card
+cai a 115px, com a cabeça e o valor.
+
+**Altura medida:** 387px (rodada do `.duas`) → 211px → **161px**, e 169px no
+estreito.
+
+⚠️ **O CARD ENCOLHER DESEQUILIBROU AS COLUNAS, e a composição do protótipo é
+o que reequilibrou.** Com a composição de 03/09 (saldo + fatura à esquerda), a
+razão foi de 1,38 para **1,70** (489 × 829) — o card perdeu 226px em duas
+rodadas e a coluna esquerda perdeu junto.
+
+A saída foi adotar a composição do protótipo: **saldo + "Para onde foi" à
+esquerda; mês + fatura + atenção à direita.** Medido depois: **628 × 628,
+razão 1,00** — a melhor já registrada nesta tela.
+
+| quando                                 | esquerda | direita | razão    |
+| -------------------------------------- | -------- | ------- | -------- |
+| 02/09, sem "Para onde foi"             | 567      | 457     | 1,24     |
+| 03/09, com ele e com a barra de limite | 1286     | 432     | 2,98     |
+| 03/09, "Para onde foi" para a direita  | 718      | 860     | 1,20     |
+| 04/09, com a fatura reduzida           | 489      | 829     | 1,70     |
+| **04/09, composição do protótipo**     | **628**  | **628** | **1,00** |
+
+⚠️ **ISSO REVOGA A DECISÃO DE 03/09 de pôr "Para onde foi" à direita**, e a
+revogação é pela mesma régua que a criou: aquela medição foi feita com um card
+de fatura de 387px, e o argumento semântico dela — "o bloco do mês dá o total e
+este DECOMPÕE a despesa dele" — continua verdadeiro, mas custava 1,70 contra
+1,00. Os dois testes de ordem de DOM e de composição das colunas foram
+ATUALIZADOS, não apagados: a estrutura segue guardada, agora na composição
+nova.
+
+#### O que a passada mediu
+
+Massa servida por um servidor de fixtures local na porta da API — **nenhum
+usuário órfão nesta rodada**. O preço é o mesmo já declarado em 04/09: o que
+ela prova é forma, contraste e layout, não contrato.
+
+| medição, 1680px                    | valor                |
+| ---------------------------------- | -------------------- |
+| razão entre as colunas             | **1,38** (601 × 829) |
+| prosa acima de 78 caracteres/linha | **0**                |
+| vão acima de 450px                 | **0**                |
+| herói · fatura · dívida            | 44px · 22px · 17px   |
+| rolagem horizontal                 | 0                    |
+
+No estreito (iframe de 388px, que é o método confiável desta base): grid em uma
+coluna, legenda em `1fr 1fr`, barra inferior 60px, linhas de atenção 76px,
+divisas 44×44, botões do saldo 184×46 e 98×46 — o arranjo do protótipo, em que
+a ação principal cresce e a secundária fica do tamanho do rótulo. Zero rolagem
+horizontal e nada mais largo que a viewport. Os dois temas conferidos.
+
+⚠️ **`month-block.component.spec` ESTAVA VERMELHO NO `HEAD`** — 6 testes. O
+bloco `.notes` tinha sido comentado no template sem que o spec fosse tocado. A
+prosa voltou como TERCEIRO `card-body` (é o idioma do protótipo, e a regra da
+casa é a do card de fatura: quando a composição incomoda, ela muda — a prosa
+com razão registrada não sai).
+
 ### A TESE DA INÍCIO É O SALDO, e o patrimônio NÃO é candidato
 
 A Início é a única tela sem título visível, de propósito: as outras quatro
@@ -1641,7 +1846,6 @@ bloco de renda fixa os dois convivem. Não foi mexido: separar os dois é decis�
 de paleta, e a informação sobrevive sem cor (o selo escreve o nome da classe, e
 o `app-signed-value` escreve a palavra).
 
-
 ## O vidro — o material, e onde ele NÃO entra
 
 ⚠️ **NÃO ESCREVA `backdrop-filter` FORA DE `shared/styles/_material.scss`, E NÃO
@@ -1718,7 +1922,6 @@ Registradas para não voltarem como omissão, como a variação por posição e 
   a importação cria corretora e ativo em lote. **Sem `detalhe`** — o protótipo
   escreve "Último arquivo: 12 jul 2026" e a API não devolve data de importação
   nenhuma. Há teste pelo negativo que recusa data na linha.
-
 
 ## Duas vozes: a interface e o número
 
@@ -2361,7 +2564,7 @@ tem. **Decisão em aberto, não recusada.**
 ### Dívidas declaradas
 
 - **DECISÃO EM ABERTO — dinheiro dentro de FRASE.** `1/12 · plano de
-  R$ 1.200,00` sai em Archivo ao lado da célula de valor em Plex. Aplicar a face
+R$ 1.200,00` sai em Archivo ao lado da célula de valor em Plex. Aplicar a face
   ali renderiza só os dígitos em Plex, que é o comportamento desejado da pilha,
   mas muda uma dúzia de frases pelo app. É decisão de escala, não conserto.
 - **DECISÃO EM ABERTO — data.** A coluna `Venc.` de Lançamentos está em Archivo
@@ -2372,7 +2575,6 @@ tem. **Decisão em aberto, não recusada.**
   letra e guarda ordinal `º°ª`); `shell.component.ts` filtra só por tamanho; e
   `iniciaisDe`, em `settings.component.ts`, não filtra nada. Só a primeira foi
   medida contra dado real. Não unificadas.
-
 
 ## As passadas de validação com dado real
 
@@ -2451,7 +2653,6 @@ passada contra a produção deixa um usuário órfão com as 17 categorias padr�
 que a API recusa excluir com 409: **quatro órfãos até 02/09/2026** (`id` 8, 9,
 10 e 11). A massa de cada passada foi apagada; o detalhe do que saiu em cada uma
 está no arquivo.
-
 
 ## A PASSADA DE 03/09/2026 — as seis telas com massa, e o que ela devolveu
 
@@ -2845,4 +3046,3 @@ timezone)"`. Devolve o usuário inteiro.
   conserto** — está prevista para o **Bloco 2 do plano de mudanças**. A tela
   hoje é só leitura, e isso deixou de ser contorno de limitação da API: é
   trabalho ainda não feito.
-
