@@ -367,6 +367,103 @@ existe para quem não lê layout.
 recorte anterior sob os filtros novos, que parece atual e não é. Durante o
 recarregamento ele fica esmaecido, sem piscar para vazio.
 
+### A APROXIMAÇÃO AO PROTÓTIPO (05/09/2026) — o cabeçalho, a cápsula do mês e o carimbo
+
+Comparação card a card com `design/export/desktop-lancamentos.html` e
+`mobile-lancamentos.html`. **A fonte é o HTML EXPORTADO, não a captura de
+`design/telas`** — as duas divergem na banda de números do telefone (a captura
+põe os três dentro de UM cartão lado a lado; o export manda
+`.mobile .band { grid-template-columns: 1fr }`), e quem vale é o export.
+**Nenhuma rota, chamada, payload ou regra de produto mudou.**
+
+⚠️ **O CABEÇALHO TINHA CINCO CONTROLES ONDE O PROTÓTIPO TEM DOIS** — 880px
+medidos, e no estreito (386px) quatro linhas empilhadas, **199px de cromo antes
+do primeiro dado**. Duas coisas saíram, e as duas por arquitetura de informação:
+
+- **O recorte por conta desceu para a régua de chips.** A nota antiga dizia que
+  separá-lo do mês "faria um parecer filtro e o outro navegação" — e é
+  exatamente isso que eles são: o mês NAVEGA (troca o período da tela inteira),
+  a conta FILTRA (recorta dentro do período). Vestidos igual, no mesmo posto, a
+  tela dizia que eram o mesmo eixo. A fronteira que os três cards desenham não
+  mudou: mês, conta e categoria continuam entrando no resumo, e é o rodapé do
+  card que declara o que os chips não expressam.
+- **"Transferir entre contas" virou `ghost`.** Dois botões cheios lado a lado
+  davam duas ações primárias; a primária desta tela é lançar. E
+  "Novo lançamento" virou **"Novo"**, que é o rótulo do protótipo — legível
+  porque o `<h1>` a centímetros dele diz de que a tela trata. Medido depois:
+  fileira de **880px → 531px**, cabeçalho no estreito de **199px → 157px**.
+
+⚠️ **O SELETOR DE MÊS ERA UM SEGUNDO TÍTULO, e isso valia para QUATRO telas.**
+`app-month-picker` é compartilhado com Fiscal, Orçamento e a série de
+patrimônio. O gatilho saía em **22px/700** a um degrau do `<h1>` de 28px, e as
+duas setas eram `appButton="secondary"` — três controles soltos sobre o fundo
+da página onde o protótipo tem UM objeto. Hoje é a cápsula do `.stepper`:
+afundada, raio de pílula, setas nuas que só acendem no hover, gatilho em
+`--text-base`/500.
+
+- **O afundado NÃO é superfície nova.** `--glass-sunken` já é o chão de
+  controle desta base — o `.chip`, as pílulas de mês de Faturas, e o `:hover`
+  que este mesmo gatilho já usava. O que mudou é que ele passou a valer sempre.
+  Nenhum hex foi tocado; as contas seguem em `docs/decisoes/cor.md`.
+- **A cápsula é a geometria do estado escolhido**, como o chip ligado e a aba
+  da subnav — um jeito só de dizer qual recorte está aberto.
+- ⚠️ **`padding: 3px` do protótipo NÃO entrou**: está fora da grade de 4, e
+  `spacing-grid.spec` o acusou nominalmente. Virou `--space-1`, o mesmo
+  deslocamento de ±1px que a tabela de mapeamento já registra. O `gap: 2px`
+  ficou — é espessura de junta, e a varredura o isenta.
+
+⚠️ **`.figures .stat.is-lit .ui-stamp` ERA CÓDIGO MORTO, e o defeito era o que
+ela não fazia.** `.ui-stamp` já é `--chrome-accent` no global (`_base.scss`),
+então pintar o carimbo do "Sobrando" de âmbar não mudava nada: os TRÊS saíam
+âmbar, medido na tela. E o `.stat--lit` do protótipo existe justamente para
+singularizar o terceiro — apagada a distinção, o único separador entre os cards
+era o corpo do número, e a metade que o protótipo põe na COR não estava lá. Os
+dois que não fecham voltaram ao carimbo apagado.
+
+**A terceira variante da sigla entrou** (`.sigla--mute` do protótipo, aqui
+`is-muted`), e ela é **cromo a menos, não informação a mais**: quem diz a
+situação continua sendo a palavra na coluna da direita. O que ela faz é tirar o
+âmbar de uma linha que ainda não aconteceu — sem ela, numa lista só de
+pendentes (o estado medido em setembro) as 19 linhas saíam todas em âmbar
+cheio. O raio caiu de `--radius-lg` (14px) para `--radius-md` (10px, o do
+protótipo): numa forma de 32px, 14px já lê como cápsula e não como ladrilho.
+
+#### O que a passada mediu, e os dois falsos positivos novos
+
+| medição (1680px, tema escuro)              | valor                                              |
+| ------------------------------------------ | -------------------------------------------------- |
+| fileira do cabeçalho                       | 880px → **531px**                                  |
+| cabeçalho no estreito (386px)              | 199px → **157px**                                  |
+| prosa acima de 78 caracteres/linha         | **0**                                              |
+| rolagem horizontal / elemento largo demais | **0 / 0**                                          |
+| sigla apagada, contraste                   | 4,66:1 escuro · 5,20:1 claro                       |
+| gatilho do mês sobre a cápsula             | 17,02:1 escuro · 14,77:1 claro                     |
+| seta do mês sobre a cápsula                | 8,85:1 escuro · **4,75:1 claro** (o mais apertado) |
+| carimbo Entrou / Sobrando                  | 5,82 e 9,75 escuro · 5,63 e 9,22 claro             |
+
+⚠️ **O `.day` ACUSA ~1090px DE VÃO NA VARREDURA, E NÃO É DEFEITO.** O rótulo do
+dia e o total dele são as duas pontas de um cartão de 1312px, e o total é
+CABEÇALHO DA COLUNA de valores — pôr teto nele o traria para o meio do cartão,
+longe da coluna que ele encima. **É o quarto falso positivo conhecido do
+instrumento**, ao lado do cabeçalho de página, do cabeçalho de `<app-card>` e da
+linha já limitada em 34rem.
+
+⚠️ **E o total do dia fica 32px À DIREITA da coluna de valores** — ele alinha com
+a DIVISA (1475px medidos), não com o `.val` (1443px), porque a divisa vem depois
+do valor na linha. **O protótipo tem exatamente o mesmo deslocamento**, e por
+isso não foi mexido: seria a tela divergindo do desenho para consertar o
+desenho. Fica anotado para não ser "consertado" numa passada futura, como quase
+aconteceu com `orderedMonths`.
+
+⚠️ **A SUÍTE ESTAVA COM 28 TESTES VERMELHOS NO `HEAD`** (commit `0ae2f9f`), em
+`invoices`, `month-block`, `spending-block`, `limit-bar` e nas guardas
+`spacing-grid` e `vocabulario` — as duas últimas por violações em
+`invoices.component.scss:146-147`. **Esta rodada não mudou esse número**: o
+conjunto de falhas antes e depois é IDÊNTICO, conferido por `comm` sobre as duas
+listas. Fica registrado porque guarda vermelha não guarda nada — enquanto
+`spacing-grid` estiver assim, ela não avisa sobre espaçamento novo de ninguém, e
+foi preciso ler a saída dela à mão para achar o `3px` desta rodada.
+
 ## "Para onde foi" — o gasto do mês por categoria (02/09/2026)
 
 `SpendingBlockComponent`, na coluna esquerda da Início, abaixo do saldo e da
