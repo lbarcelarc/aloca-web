@@ -17,7 +17,7 @@
       <span class="ui-card-titles">
         <h2>{{ title() }}</h2>
         @if (sub()) {
-          <span class="ui-card-sub">{{ sub() }}</span>
+          <span class="ui-card-sub" [class.ui-figure-inline]="subFigure()">{{ sub() }}</span>
         }
       </span>
       <ng-content select="[card-actions]" />

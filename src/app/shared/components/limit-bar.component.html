@@ -6,30 +6,43 @@
     <span class="fill" [style.width.%]="usage().usedPercent"></span>
   </div>
 
-  <p class="figures">
-    <span class="used ui-figure-inline">{{ usage().committed | money }}</span>
-    de
-    <span class="ui-figure-inline">{{ usage().creditLimit | money }}</span>
-    @if (usage().overLimit) {
-      <!-- A PORCENTAGEM CRUA aparece só aqui: a barra travou em 100 e o
+  @if (detail() === 'compact') {
+    <!--
+      A LINHA ÚNICA DO PROTÓTIPO.
+
+      ⚠️ **A PORCENTAGEM É A CRUA (`usedPercentRaw`), não a da barra.**
+      `usedPercent` vem TRAVADO em 100 para ser largura; usá-lo no texto faria
+      um cartão a 125% dizer "100% do limite usado", que é justamente o
+      tamanho do estouro sumindo com a barra que o travou.
+    -->
+    <p class="compact" [class.over]="usage().overLimit">
+      <strong class="ui-figure-inline">{{ usage().usedPercentRaw }}%</strong> do limite de
+      <span class="ui-figure-inline">{{ usage().creditLimit | money }}</span> usado
+    </p>
+  } @else {
+    <p class="figures">
+      <span class="used ui-figure-inline">{{ usage().committed | money }}</span>
+      de
+      <span class="ui-figure-inline">{{ usage().creditLimit | money }}</span>
+      @if (usage().overLimit) {
+        <!-- A PORCENTAGEM CRUA aparece só aqui: a barra travou em 100 e o
            tamanho do estouro sumiria com ela. -->
-      <strong class="over">· {{ usage().usedPercentRaw }}% do limite</strong>
-    } @else {
-      <span class="muted">· {{ usage().usedPercent }}%</span>
-    }
-  </p>
+        <strong class="over">· {{ usage().usedPercentRaw }}% do limite</strong>
+      } @else {
+        <span class="muted">· {{ usage().usedPercent }}%</span>
+      }
+    </p>
 
-  <p class="remaining">
-    @if (usage().overLimit) {
-      Passou <span class="ui-figure-inline">{{ abs(usage().available) | money }}</span> do que
-      você cadastrou.
-    } @else {
-      Ainda cabem <span class="ui-figure-inline">{{ usage().available | money }}</span
-      >.
-    }
-  </p>
+    <p class="remaining">
+      @if (usage().overLimit) {
+        Passou <span class="ui-figure-inline">{{ abs(usage().available) | money }}</span> do que
+        você cadastrou.
+      } @else {
+        Ainda cabem <span class="ui-figure-inline">{{ usage().available | money }}</span
+        >.
+      }
+    </p>
 
-  @if (!dense()) {
     <!-- A ressalva vem da API e é renderizada como veio: ela diz que o número
          é um PISO e, havendo estouro, oferece as três leituras. -->
     <p class="note muted">{{ usage().doesNotAnswer }}</p>

@@ -25,6 +25,21 @@ export class CardComponent {
    */
   readonly sub = input('');
   /**
+   * A `sub` CARREGA UM VALOR — e por isso ganha a face do número.
+   *
+   * ⚠️ É OPT-IN, e tem que ser. A face é propriedade do SLOT QUE CARREGA UM
+   * VALOR, nunca do lugar: ligá-la em toda `sub` faria "3 contas · disponível
+   * agora" e "2 itens abertos" saírem em Plex, e a face voltaria a decorrer de
+   * onde o texto calha de estar — o defeito que os três postos existem para
+   * tirar.
+   *
+   * Quem liga é o cartão cuja segunda linha é dinheiro: hoje, "Para onde foi
+   * agosto", que escreve ali o total do mês. A guarda do posto
+   * (`figure-guard`) acusa dinheiro renderizado fora de um slot de figura, e
+   * foi ela que exigiu esta entrada existir em vez de a face ser presumida.
+   */
+  readonly subFigure = input(false);
+  /**
    * O LADRILHO DO CABEÇALHO, opcional.
    *
    * Ele vive AQUI e não em cada tela porque o cabeçalho do cartão é interno:

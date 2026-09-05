@@ -55,3 +55,26 @@
   margin: var(--space-2) 0 0;
   font-size: 0.8125rem;
 }
+
+/*
+ * A LINHA ÚNICA DO MODO COMPACTO — "89% do limite de R$ 2.800,00 usado".
+ *
+ * O tom de estouro vem para o TEXTO aqui porque no compacto ele é o único
+ * lugar onde o número real aparece: a barra travou em 100 e a diferença entre
+ * 100% e 125% só existe nesta linha.
+ */
+.compact {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.compact strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.compact.over,
+.compact.over strong {
+  color: var(--warning-text, var(--warning, #b45309));
+}

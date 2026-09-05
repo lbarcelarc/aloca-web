@@ -12,7 +12,7 @@ import { formatMoneyParts } from '../format/decimal-format';
  * só no herói: tirar a moeda da disputa com o valor.
  *
  * ---
- * TRÊS `span`, E NENHUM `innerHTML`
+ * QUATRO `span`, E NENHUM `innerHTML`
  *
  * A partição vem de `formatMoneyParts`, que sai de `formatToParts` sobre a
  * MESMA string da API. Nada aqui converte dinheiro para `number` — a regra
@@ -25,13 +25,28 @@ import { formatMoneyParts } from '../format/decimal-format';
  *
  * `tabular-nums` continua valendo: quem o aplica é `.ui-figure`, no elemento
  * que hospeda este componente, e a herança atravessa os `span`.
+ *
+ * ---
+ * OS CENTAVOS SAEM EM `span` PRÓPRIO, E NÃO NASCEM REBAIXADOS
+ *
+ * O protótipo escreve o herói como `R$ 8.412<span class="cents">,35</span>`,
+ * com as casas em tinta muda. A PARTIÇÃO é do componente; a decisão de
+ * rebaixar é do SLOT, e por isso não há estilo para `.ui-money-cents` aqui.
+ *
+ * ⚠️ A razão é medida em outro lugar desta base: num valor de 44px os
+ * centavos pesam o mesmo que os milhares e disputam a leitura; numa COLUNA de
+ * tabela é o oposto — o que se compara linha a linha é a vírgula alinhada, e
+ * apagar as casas ali tiraria justamente a marca que o `tabular-nums` existe
+ * para alinhar. Rebaixar por padrão faria a face do número depender do LUGAR,
+ * que é o defeito que os três postos existiram para tirar.
  */
 @Component({
   selector: 'app-money',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="ui-money-sign">{{ parts().sign }}</span
     ><span class="ui-money-cur">{{ parts().currency }}</span
-    ><span class="ui-money-val">{{ parts().number }}</span>`,
+    ><span class="ui-money-val">{{ parts().number }}</span
+    ><span class="ui-money-cents">{{ parts().cents }}</span>`,
   styleUrl: './money.component.scss',
 })
 export class MoneyComponent {

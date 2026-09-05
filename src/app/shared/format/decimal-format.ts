@@ -34,18 +34,29 @@ export function formatMoney(
   }).format(asNumeric(value));
 }
 
-/** As três partes de um valor, na ordem em que a locale as escreve. */
+/** As quatro partes de um valor, na ordem em que a locale as escreve. */
 export interface MoneyParts {
   /** `-` ou `−`, ou vazio. Fica FORA da moeda: o sinal é do valor. */
   sign: string;
   /** `R$` com o espaço que a locale põe depois. Vazio quando não há valor. */
   currency: string;
-  /** Só os dígitos e a pontuação: `1.234,56`. É `—` quando não há valor. */
+  /** A parte INTEIRA com os separadores de milhar: `1.234`. É `—` sem valor. */
   number: string;
+  /**
+   * O SEPARADOR DECIMAL E AS CASAS: `,56`. Vazio quando não há casas — e ele
+   * existe para o herói poder rebaixá-las, do jeito que o protótipo faz.
+   *
+   * ⚠️ **VEM COM O SEPARADOR DENTRO, de propósito.** Separado dele, quem
+   * renderiza teria que decidir de que lado a vírgula fica — e a resposta é da
+   * LOCALE, não de quem desenha. Junto, o pedaço é sempre colável ao anterior
+   * sem regra nenhuma.
+   */
+  cents: string;
 }
 
 /**
- * O mesmo dinheiro de `formatMoney`, partido em sinal, moeda e número.
+ * O mesmo dinheiro de `formatMoney`, partido em sinal, moeda, parte inteira e
+ * centavos.
  *
  * Existe para o herói poder rebaixar a moeda sem que ela dispute a linha com
  * o valor. Fora do herói o pipe `money` continua sendo o caminho — na coluna
@@ -73,7 +84,7 @@ export function formatMoneyParts(
   currency = 'BRL',
 ): MoneyParts {
   if (value === null || value === undefined || value === '') {
-    return { sign: '', currency: '', number: '—' };
+    return { sign: '', currency: '', number: '—', cents: '' };
   }
 
   const parts = new Intl.NumberFormat('pt-BR', {
@@ -83,8 +94,18 @@ export function formatMoneyParts(
     maximumFractionDigits: Math.max(2, maxFractionDigits),
   }).formatToParts(asNumeric(value));
 
-  const resultado: MoneyParts = { sign: '', currency: '', number: '' };
+  const resultado: MoneyParts = { sign: '', currency: '', number: '', cents: '' };
   let comecouONumero = false;
+  /*
+   * ⚠️ A FRAÇÃO COMEÇA NO SEPARADOR, não no primeiro dígito depois dele.
+   *
+   * `formatToParts` devolve o separador como `decimal` e as casas como
+   * `fraction`, em pedaços distintos. Ligar a chave só no `fraction` deixaria
+   * a vírgula no bloco da parte inteira, e ela sairia no corpo cheio ao lado
+   * de centavos rebaixados — a única marca que separa reais de centavos
+   * ficaria do lado errado.
+   */
+  let comecouAFracao = false;
 
   for (const part of parts) {
     if (part.type === 'minusSign' && !comecouONumero) {
@@ -99,7 +120,9 @@ export function formatMoneyParts(
       continue;
     }
     comecouONumero = true;
-    resultado.number += part.value;
+    if (part.type === 'decimal') comecouAFracao = true;
+    if (comecouAFracao) resultado.cents += part.value;
+    else resultado.number += part.value;
   }
 
   return resultado;

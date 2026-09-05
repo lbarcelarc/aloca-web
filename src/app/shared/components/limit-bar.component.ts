@@ -28,8 +28,21 @@ import type { CardLimitUsage } from '../../core/models/account.models';
 })
 export class LimitBarComponent {
   readonly usage = input.required<CardLimitUsage>();
-  /** A tela compacta (Início) esconde a ressalva longa; Faturas a mostra. */
-  readonly dense = input(false);
+  /**
+   * QUANTO DA BARRA É PROSA — e os dois modos servem a perguntas diferentes.
+   *
+   * - **`full`** (Faturas): o valor comprometido, o limite, a porcentagem, o
+   *   que ainda cabe e a ressalva de que o número é um PISO. É a tela de quem
+   *   foi olhar o cartão, e ali cada uma dessas linhas tem consumidor.
+   * - **`compact`** (Início): a barra e UMA linha — "89% do limite de
+   *   R$ 2.800,00 usado". É o card do protótipo.
+   *
+   * ⚠️ **O QUE `compact` DEIXA DE FORA É REAL, e está declarado**: o valor
+   * comprometido, o que ainda cabe e a ressalva do piso. O card da Início tem
+   * a divisa para Faturas no cabeçalho, e é lá que os três continuam — a
+   * decisão é que a Início dá o indicador e a outra tela dá a conta.
+   */
+  readonly detail = input<'full' | 'compact'>('full');
 
   /**
    * O TOM DA BARRA, e ele tem três estados, não dois.

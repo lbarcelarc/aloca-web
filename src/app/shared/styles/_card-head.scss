@@ -1,0 +1,146 @@
+@use 'breakpoints' as bp;
+@use 'material' as mat;
+
+/**
+ * A CABEÇA DE CARTÃO, EM UM LUGAR SÓ.
+ *
+ * Ladrilho, título, segunda linha e a ação à direita — o `card-head` do
+ * protótipo. Ela já existia COPIADA em `balance-block` e `month-block`, e a
+ * rodada de aproximação a levaria para `invoice-block` como terceira cópia:
+ * a mesma história da `.subnav`, que esta base pagou em três.
+ *
+ * ⚠️ **POR QUE ESTES CARTÕES NÃO USAM O CABEÇALHO DO `<app-card>`.**
+ * Ele existe (`title` + `sub` + `icon` + `[card-actions]`) e é o caminho de
+ * quase todo cartão do app. Estes três não cabem nele, cada um por um motivo
+ * de estrutura, não de gosto:
+ *
+ *   - **saldo** — o protótipo põe a cabeça DENTRO do corpo lavado de âmbar,
+ *     junto do número herói e dos botões. No `<app-card>` o cabeçalho é irmão
+ *     do conteúdo, e a lavagem não teria como cobrir os dois;
+ *   - **mês** e **fatura** — o cartão é `flush` (a lista sangra até a borda),
+ *     e `.is-flush .ui-card-header` desenha um fio embaixo do cabeçalho. No
+ *     protótipo não há fio ali: a primeira junta com fio é entre os dois
+ *     corpos, não entre a cabeça e o primeiro.
+ *
+ * Enquanto isso valer, o que impede a divergência é este mixin — e
+ * `vocabulario.spec.ts`, que recusa `.card-head` estilizado fora dele.
+ *
+ * ⚠️ **AS MEDIDAS SÃO AS DO PROTÓTIPO, ARREDONDADAS PARA A GRADE DE 4**
+ * (`11px` de vão → `--space-3`; `16/20/14` de respiro → `--space-4`,
+ * `--space-5`, `--space-3`), com o título em `--text-md`, que é o mesmo corpo
+ * dos 16px de lá e o mesmo que o `<app-card>` já usa.
+ */
+@mixin cabeca {
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-3);
+  }
+
+  /**
+   * A CABEÇA QUE MORA DENTRO DE UM CORPO já acolchoado não traz respiro
+   * próprio — é o caso do saldo, onde o protótipo põe a cabeça, o número
+   * herói e os botões todos dentro do corpo lavado de âmbar. Sem isto o
+   * acolchoamento entraria duas vezes.
+   */
+  .card-head.is-inline {
+    padding: 0;
+  }
+
+  /* O título e a segunda linha viajam juntos numa coluna: soltos, a `sub`
+     vira o terceiro filho e o `margin-left: auto` da ação passa a empurrá-la
+     para longe do título em vez de para a direita. */
+  .card-head .titles {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .card-head h2 {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-strong);
+  }
+
+  /* A SEGUNDA LINHA É O QUE TIRA O NÚMERO DO VÁCUO: "R$ 1.284,90" contra
+     "R$ 1.284,90 · Nubank · vence 10 set". */
+  .card-head .sub {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-tight);
+  }
+
+  /**
+   * A AÇÃO VAI PARA A DIREITA POR `margin-left: auto`, e não por
+   * `space-between` no pai: com três filhos — ladrilho, títulos e ação — o
+   * `space-between` distribui os três e o título vai parar no meio. Medido em
+   * 02/09, quando o ladrilho entrou.
+   */
+  .card-head .act {
+    margin-left: auto;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+
+    &:hover {
+      color: var(--text-strong);
+    }
+
+    /* ⚠️ A REGRA DE ALVO TEM DUAS METADES — capacidade e LARGURA. Escrever só
+       a primeira foi o defeito medido nos chips em 02/09, que ficaram em 32px
+       num desktop estreito. A divisa sozinha mede ~20px. */
+    @media (pointer: coarse) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    @include bp.below(bp.$bp-md) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
+
+  /* O primeiro corpo encosta na cabeça: o respiro de baixo dela já é o de
+     cima dele, e somados abriam um vão que o protótipo não tem. */
+  .card-head + .card-body {
+    padding-top: 0;
+  }
+
+  @include bp.below(bp.$bp-sm) {
+    .card-head {
+      padding: var(--space-4) var(--space-4) var(--space-3);
+    }
+  }
+}
+
+/**
+ * O CORPO DO CARTÃO SEGMENTADO — o `card-body` do protótipo.
+ *
+ * Anda junto da cabeça porque é o par dela: um cartão `flush` é uma pilha de
+ * corpos separados por fio de cabelo, e o respiro dos dois precisa concordar.
+ * O fio nasce da ADJACÊNCIA (`+`), nunca de uma borda escrita em cada corpo —
+ * assim o primeiro não ganha fio no topo e o último não ganha no rodapé.
+ */
+@mixin corpos {
+  .card-body {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .card-body + .card-body {
+    @include mat.fio-de-cabelo(top);
+  }
+
+  @include bp.below(bp.$bp-sm) {
+    .card-body {
+      padding: var(--space-4);
+    }
+  }
+}

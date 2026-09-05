@@ -1,0 +1,163 @@
+@use 'material' as mat;
+@use 'figure' as fig;
+@use 'breakpoints' as bp;
+
+/**
+ * A LISTA DE FILETE, EM UM LUGAR SÓ.
+ *
+ * É o vocabulário que o protótipo usa em toda lista dentro de cartão — a das
+ * contas na Início, a de "Precisa de você", a do ledger de Lançamentos: linha
+ * sangrando de ponta a ponta, separada por fio de cabelo, com descrição à
+ * esquerda e valor à direita.
+ *
+ * Ele já existia no app, ESCRITO À MÃO dentro de `balance-block.component.scss`
+ * — a única lista que tinha sido portada. Na rodada em que "Precisa da sua
+ * atenção" adotou o mesmo desenho isso viraria a segunda cópia, e sete
+ * declarações que precisam concordar (o vão, o fio, o corpo da descrição, o
+ * corpo do valor, o alinhamento, o ponto e a divisa) copiadas duas vezes
+ * divergem na primeira mudança — é literalmente a história da `.subnav`, que
+ * esta base já pagou em três cópias com o mesmo comentário colado nas três.
+ *
+ * O defeito é a AUSÊNCIA de `@include`, e ausência não deixa rastro em DOM de
+ * teste: quem cobra é `vocabulario.spec.ts`, que lê o código-fonte — o precedente da
+ * casa (`figure-face`, `spacing-grid`, `material`, `estilo-em-scss`).
+ *
+ * ⚠️ **O FIO VEM DE `mat.fio-de-cabelo`, NÃO DE `--border`.** `--border` é o
+ * CONTORNO de uma superfície; usá-lo entre duas linhas faz cada linha ler como
+ * cartão próprio. O `balance-block` usava `--border-subtle` à mão, que é um
+ * terceiro valor para a mesma junta.
+ *
+ * ⚠️ **AS MEDIDAS SÃO AS DO PROTÓTIPO, ARREDONDADAS PARA A GRADE DE 4.**
+ * `11px 20px` vira `--space-3 --space-5` (12/20) e `13.5px` vira `--text-sm`
+ * (13px) — os mesmos deslocamentos de ±2px que a tabela de mapeamento
+ * registra, e os mesmos que o `balance-block` já vinha usando.
+ */
+@mixin linhas {
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    @include mat.fio-de-cabelo(top);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /**
+   * A LINHA INTEIRA É O ALVO quando ela leva a algum lugar.
+   *
+   * ⚠️ A REGRA DE ALVO TEM DUAS METADES — capacidade (`pointer: coarse`) e
+   * LARGURA (`below($bp-md)`) —, e escrever só a primeira foi o defeito medido
+   * em 02/09 nos chips, que ficaram em 32px num desktop estreito. As duas
+   * ficam aqui, uma vez só, em vez de em cada lista.
+   *
+   * Com descrição e `meta` a linha já passa de 44px sozinha; o `min-height` é
+   * o que segura a linha de uma frase só.
+   */
+  .row--link {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--glass-sunken);
+    }
+
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+
+    @include bp.below(bp.$bp-md) {
+      min-height: 2.75rem;
+    }
+  }
+
+  /**
+   * ⚠️ **A DESCRIÇÃO CRESCE, e sem isso a divisa fica no MEIO da linha.**
+   *
+   * Medido na Início: quem empurrava o resto para a direita era o
+   * `margin-left: auto` do `.val` — então a linha SEM valor (orçamento e
+   * pendentes, que não têm número pronto da API) deixava a divisa colada na
+   * descrição, a meio caminho da borda. Com a descrição crescendo, a linha
+   * fica igual tendo valor ou não.
+   */
+  .row .desc {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+
+    strong {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--text-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* A segunda linha da descrição: o que qualifica sem repetir. */
+  .row .meta {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-tight);
+  }
+
+  /**
+   * O VALOR EMPURRA A SI MESMO para a direita (`margin-left: auto`), e não o
+   * pai com `space-between`: com três filhos — ponto, descrição e valor — o
+   * `space-between` distribui os três e a descrição vai parar no meio. É o
+   * mesmo defeito que o cabeçalho do `<app-card>` já registra.
+   */
+  .row .val {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    margin-left: auto;
+    text-align: right;
+    white-space: nowrap;
+
+    strong {
+      @include fig.figura;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--text-strong);
+    }
+  }
+
+  /* ⚠️ O CORPO DA DIVISA NÃO SE DECLARA AQUI. `<app-icon>` dimensiona a si
+     mesmo pela escala `--icon-*` no próprio `:host`, e um `font-size` daqui
+     não a alcança — quem quiser a divisa menor pede `is-sm` ao ícone. O que
+     resta ser dito é a cor. */
+  .row .chevron {
+    flex: 0 0 auto;
+    color: var(--text-muted);
+  }
+
+  /**
+   * O PONTO DE COR. Na lista de contas ele identifica a conta; em "Precisa da
+   * sua atenção" ele carrega o eixo do item (imposto, orçamento, pendência).
+   * Quem escolhe a cor é a lista — aqui mora só a geometria.
+   */
+  .row .dot {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  /* No estreito a linha aperta as laterais e o vão, como no protótipo. */
+  @include bp.below(bp.$bp-sm) {
+    .row {
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+    }
+  }
+}
