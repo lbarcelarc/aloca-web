@@ -1,98 +1,148 @@
-.month-nav {
+@use '../../../shared/styles/breakpoints' as bp;
+
+.right {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  /* MEDIDO em 02/09/2026 num viewport de 386px: sem `wrap`, o título e o
-     seletor de mês somavam 406px e o seletor ficava CORTADO — o controle que
-     troca o mês, ilegível pela borda. Não aparecia como rolagem horizontal
-     porque um ancestral contém o estouro, então só a medição de largura por
-     elemento pega. */
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
-.month-nav h1 {
-  margin: 0;
-  font-size: 1.375rem;
-}
+
 .intro {
-  margin: -0.5rem 0 1.25rem;
-  font-size: 0.875rem;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
   max-width: 46rem;
+  line-height: var(--leading);
 }
+
 ul.budgets {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
   grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
 }
-/* O `<li>` é só a célula da grade; a caixa é o `<app-card>` dentro dele. */
+
 ul.budgets li {
   display: flex;
 }
+
 ul.budgets app-card {
   flex: 1;
 }
-ul.budgets header {
+
+.budget-card-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  flex-wrap: wrap;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-3);
 }
-/* Três ações não cabem na linha do nome num cartão de 20rem: elas quebram
-   juntas, como um grupo, em vez de espremer o nome da categoria. */
+
 .actions {
   display: flex;
+  align-items: center;
   gap: var(--space-1);
-  flex-wrap: wrap;
   margin-left: auto;
 }
+
 .name {
   font-weight: 600;
+  font-size: var(--text-base);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
+
 .dot {
   display: inline-block;
   width: 0.625rem;
   height: 0.625rem;
-  margin-right: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  flex: 0 0 auto;
 }
+
 .amounts {
-  margin: 0 0 0.5rem;
-  font-size: 1.0625rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+
+  strong {
+    margin-right: var(--space-1);
+    color: var(--text-strong);
+  }
+
+  .muted {
+    font-size: var(--text-sm);
+  }
 }
-.amounts strong {
-  margin-right: var(--space-1);
-}
-.amounts .muted {
-  font-size: 0.875rem;
-}
+
 .track {
   height: 0.5rem;
-  border-radius: 999px;
-  background: var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--glass-sunken);
+  border: 1px solid var(--border-subtle);
   overflow: hidden;
 }
+
 .fill {
   height: 100%;
   background: var(--primary);
+  border-radius: inherit;
+
+  &.near {
+    background: var(--warning);
+  }
+
+  &.over {
+    background: var(--negative);
+  }
 }
-.fill.near {
-  background: var(--warning);
-}
-.fill.over {
-  background: var(--negative);
-}
+
 .percent {
-  margin: var(--space-1) 0 0;
-  font-size: 0.75rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
 }
-.remaining {
-  margin-top: 1.5rem;
-  font-size: 0.875rem;
+
+.remaining-section {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
-.remaining .ui-button.is-ghost + .ui-button.is-ghost {
-  margin-left: 0.5rem;
+
+.remaining-chips {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-sunken);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+
+  &:hover {
+    color: var(--text-strong);
+    border-color: var(--border-strong);
+    background: var(--glass-card);
+  }
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
 }

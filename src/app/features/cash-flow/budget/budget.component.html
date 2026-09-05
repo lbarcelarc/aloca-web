@@ -1,11 +1,13 @@
 <header class="ui-page-header">
-  <div class="month-nav">
-    <h1>Orçamento</h1>
+  <h1>Orçamento</h1>
+
+  <div class="right">
     <app-month-picker [month]="month()" (monthChange)="pick($event)" />
+
+    <button type="button" appButton [disabled]="candidates().length === 0" (click)="openCreate()">
+      Definir limite
+    </button>
   </div>
-  <button type="button" appButton [disabled]="candidates().length === 0" (click)="openCreate()">
-    Definir limite
-  </button>
 </header>
 
 <p class="muted intro">
@@ -38,20 +40,16 @@
     }
   </app-empty-state>
 } @else {
-  <!-- Cada limite é um CARTÃO, não uma caixa própria: o `<li>` desenhava
-       borda, raio e fundo em `1rem 1.25rem` — o dialeto anterior ao
-       `<app-card>`, o mesmo que a projeção e o relatório anual tinham. -->
   <ul class="budgets">
     @for (row of rows(); track row.budget.id) {
       <li>
         <app-card>
-          <header>
+          <header class="budget-card-head">
             <span class="name">
               <span class="dot" [style.background]="cor(row.budget.category)"></span>
               {{ row.budget.category.name }}
             </span>
-            <span class="actions">
-              <!-- Do limite para o que o consumiu: é a pergunta seguinte óbvia. -->
+            <div class="actions">
               <a
                 appButton="ghost"
                 size="sm"
@@ -61,21 +59,20 @@
                 Ver lançamentos
               </a>
               <button type="button" appButton="ghost" size="sm" (click)="openEdit(row.budget)">
-                Alterar limite
+                Editar
               </button>
               <button
                 type="button"
                 appButton="ghost"
                 size="sm"
+                class="is-danger-text"
                 (click)="confirming.set(row.budget)"
               >
                 Excluir
               </button>
-            </span>
+            </div>
           </header>
 
-          <!-- Os valores da API vêm primeiro e maiores: são a informação
-             financeira. A porcentagem é só o rótulo da barra. -->
           <p class="amounts ui-figure-inline">
             <strong>{{ row.budget.spent | money }}</strong>
             <span class="muted">de {{ row.budget.limitAmount | money }}</span>
@@ -92,14 +89,16 @@
 }
 
 @if (candidates().length > 0 && rows().length > 0) {
-  <p class="muted remaining">
-    Sem limite neste mês:
-    @for (category of candidates(); track category.id) {
-      <button type="button" appButton="ghost" size="sm" (click)="openCreate(category.id)">
-        {{ category.name }}
-      </button>
-    }
-  </p>
+  <div class="remaining-section">
+    <span class="ui-stamp">Sem limite neste mês</span>
+    <div class="remaining-chips">
+      @for (category of candidates(); track category.id) {
+        <button type="button" class="chip" (click)="openCreate(category.id)">
+          + {{ category.name }}
+        </button>
+      }
+    </div>
+  </div>
 }
 
 @if (editing() !== null) {
