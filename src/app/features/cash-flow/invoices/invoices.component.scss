@@ -143,8 +143,12 @@
   color: var(--chrome-accent);
 }
 
-.card-head .act .ui-badge {
-  padding: 4px 10px;
+/* O seletor NÃO desce de `.card-head`: o vocabulário do cartão mora em
+   `_card-head.scss` e estilizá-lo aqui é a segunda cópia que a guarda
+   impede. `.act` já é único desta tela. Padding de pílula pela tabela de
+   mapeamento: 10px → `--space-2` (−2px, dentro da folga). */
+.act .ui-badge {
+  padding: var(--space-1) var(--space-2);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: normal;
@@ -197,7 +201,10 @@
   font-size: var(--text-sm);
 }
 
-.pair .v {
+/* O posto do slot manda: quem carrega `.ui-figure` decide o próprio corpo, e
+   a regra de componente não pode alcançá-lo — era o que punha "Falta pagar"
+   em 14px, apagando o fechamento. */
+.pair .v:not(.ui-figure) {
   @include fig.figura;
   color: var(--text-strong);
   font-size: 14px;

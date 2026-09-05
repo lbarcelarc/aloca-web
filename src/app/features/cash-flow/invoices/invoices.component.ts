@@ -12,6 +12,7 @@ import { Account, CardInvoice, CardInvoiceItem } from '../../../core/models/acco
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { LimitBarComponent } from '../../../shared/components/limit-bar.component';
+import { ContainmentRuleComponent } from './containment-rule.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -63,6 +64,7 @@ import { MoneyComponent } from '../../../shared/components/money.component';
     RouterLink,
     IconTileComponent,
     LimitBarComponent,
+    ContainmentRuleComponent,
   ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',
