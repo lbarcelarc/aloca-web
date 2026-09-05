@@ -141,24 +141,25 @@ describe('InvoicesComponent', () => {
   it('A FATURA É A TESE e a dívida é o fechamento — não duas teses lado a lado', () => {
     render();
     const element = fixture.nativeElement as HTMLElement;
-    const figuras = Array.from(element.querySelectorAll('.bands .ui-figure'));
+    const figuras = Array.from(element.querySelectorAll('.col-main .ui-figure'));
 
     const apurado = figuras.filter((f) => f.classList.contains('is-apurado'));
     expect(apurado).toHaveLength(1);
-    expect(apurado[0].closest('.band')?.textContent).toContain('Fatura de');
+    expect(apurado[0].closest('.card-body')?.textContent).toContain('Fatura de');
 
     const fechamento = figuras.filter(
       (f) => f.classList.contains('is-closing') && !f.classList.contains('is-apurado'),
     );
     expect(fechamento).toHaveLength(1);
-    expect(fechamento[0].closest('.band')?.textContent).toContain('Dívida no cartão');
+    expect(fechamento[0].closest('.card-body')?.textContent).toContain('Dívida no cartão');
   });
 
   it('a fatura vem ANTES da dívida na ordem de leitura', () => {
     // Ordem de DOM, que é a ordem de quem navega por teclado e por leitor de
     // tela — e, no telefone, a ordem visual, porque a grade empilha.
     render();
-    const texto = (fixture.nativeElement as HTMLElement).querySelector('.bands')?.textContent ?? '';
+    const texto =
+      (fixture.nativeElement as HTMLElement).querySelector('.col-main')?.textContent ?? '';
     expect(texto.indexOf('Fatura de')).toBeLessThan(texto.indexOf('Dívida no cartão'));
   });
 
@@ -434,9 +435,9 @@ describe('InvoicesComponent', () => {
    */
   describe('figuras da fatura', () => {
     function rotulos(): string[] {
-      return Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('.figures .ui-stamp'),
-      ).map((el) => (el.textContent ?? '').trim());
+      return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.figures .k')).map(
+        (el) => (el.textContent ?? '').trim(),
+      );
     }
 
     it('sem estorno e sem pagamento, sobra a figura que responde a pergunta', () => {
@@ -607,13 +608,87 @@ describe('InvoicesComponent', () => {
 
     expect(raiz().querySelector('app-containment-rule .contencao')).toBeNull();
     // A explicação em TEXTO continua: quem some é só o traço.
-    expect(text).toContain('Está maior que a dívida');
+    // A frase ganhou sujeito explícito ("A fatura está maior…") quando as
+    // duas explicações viraram um parágrafo só: antes ela seguia "este
+    // número" e o sujeito vinha do contexto. O que ela AFIRMA é o mesmo.
+    expect(text).toContain('A fatura está maior que a dívida');
   });
 
   it('dívida zero: nenhum fio, porque não há do que ser parte', () => {
     renderComCartao({ ...CARTAO, currentBalance: '0.00' }, invoice({ total: '455.00' }));
 
     expect(raiz().querySelector('app-containment-rule .contencao')).toBeNull();
+  });
+
+  /**
+   * ---- A FORMA DO PROTÓTIPO ----
+   *
+   * A tela adotou a cabeça de cartão com ladrilho e o ledger em lista de
+   * filete. O que estes testes guardam não é a aparência: é o que a forma
+   * afirma — que o estado da fatura vem do PAYLOAD e não da maquete, e que a
+   * lista continua dizendo tudo o que as cinco colunas diziam.
+   */
+  describe('a forma do protótipo', () => {
+    function raizEl(): HTMLElement {
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    /** O item de compra do molde, para variar UM campo por vez. */
+    function primeiroItem() {
+      return invoice().items[0];
+    }
+
+    /**
+     * ⚠️ **"FATURA ABERTA" É O ESTADO, NÃO PALAVRA DO TÍTULO.** O protótipo
+     * escreve "aberta" porque a maquete dele tem uma fatura aberta; portada
+     * literal, a palavra viraria afirmação permanente e o cartão seguiria
+     * dizendo "aberta" depois do fechamento.
+     */
+    it('a segunda linha da cabeça sai do payload: fechada diz fechada', () => {
+      render(undefined, invoice({ closed: true }));
+      const sub = raizEl().querySelector('.col-main .card-head .sub');
+      expect((sub?.textContent ?? '').replace(/\s+/g, ' ')).toContain('Fatura fechada');
+    });
+
+    it('com a fatura aberta, a mesma linha diz aberta', () => {
+      render();
+      const sub = raizEl().querySelector('.col-main .card-head .sub');
+      expect((sub?.textContent ?? '').replace(/\s+/g, ' ')).toContain('Fatura aberta');
+    });
+
+    /**
+     * ⚠️ **AS TRÊS COLUNAS VIRARAM UMA FRASE, e nenhuma informação saiu.** A
+     * tabela tinha Data, Categoria e Parcela em colunas próprias; a lista as
+     * junta na `meta`. O separador NÃO pode aparecer dentro do item — com as
+     * partes interpoladas soltas, uma categoria nula deixaria "26/08 ·  ·
+     * parcela 1/12" e quem lê contaria três partes onde há duas.
+     */
+    it('a linha da compra carrega data, categoria e parcela numa frase só', () => {
+      render();
+      const meta = raizEl().querySelector('.rows .row .meta');
+      expect((meta?.textContent ?? '').trim()).toBe('26/08 · Casa · parcela 1/12');
+    });
+
+    it('sem data de compra, a frase começa pela categoria e não abre com um traço', () => {
+      render(undefined, invoice({ items: [{ ...primeiroItem(), purchaseDate: null }] }));
+      const meta = (raizEl().querySelector('.rows .row .meta')?.textContent ?? '').trim();
+      expect(meta.startsWith('Casa')).toBe(true);
+      expect(meta).not.toContain('—');
+    });
+
+    it('compra sem parcelamento não inventa "parcela 1/1"', () => {
+      render(
+        undefined,
+        invoice({ items: [{ ...primeiroItem(), installmentNumber: 1, installmentTotal: 1 }] }),
+      );
+      const meta = (raizEl().querySelector('.rows .row .meta')?.textContent ?? '').trim();
+      expect(meta).not.toContain('parcela');
+    });
+
+    it('o estorno continua marcado na própria linha', () => {
+      render(undefined, invoice({ items: [{ ...primeiroItem(), type: 'INCOME' as const }] }));
+      expect(raizEl().querySelector('.rows .row .sit')?.textContent?.trim()).toBe('estorno');
+    });
   });
 });
 

@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Account, CardInvoice } from '../../../core/models/account.models';
+import { Account, CardInvoice, CardInvoiceItem } from '../../../core/models/account.models';
 import { AccountsService } from '../../../core/services/accounts.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { LimitBarComponent } from '../../../shared/components/limit-bar.component';
@@ -17,9 +17,8 @@ import { IconTileComponent } from '../../../shared/components/icon-tile.componen
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
-import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { fullDate, monthLabel, shortMonthLabel } from '../../../shared/format/month';
+import { fullDate, monthLabel, shortDate, shortMonthLabel } from '../../../shared/format/month';
 import {
   absDecimalText,
   compareDecimalText,
@@ -61,10 +60,8 @@ import { ContainmentRuleComponent } from './containment-rule.component';
     EmptyStateComponent,
     ButtonDirective,
     BadgeDirective,
-    DataTableDirective,
     MoneyPipe,
     RouterLink,
-    ContainmentRuleComponent,
     IconTileComponent,
     LimitBarComponent,
   ],
@@ -323,6 +320,28 @@ export class InvoicesComponent {
       queryParams: { cartao: cardId },
       queryParamsHandling: 'merge',
     });
+  }
+
+  /**
+   * A SEGUNDA LINHA DA COMPRA: "31 ago · Transporte · parcela 3/6".
+   *
+   * Ela substitui três colunas da tabela que estava aqui. ⚠️ **O SEPARADOR NÃO
+   * PODE APARECER DENTRO DO ITEM** — é a regra que as passadas deixaram: com
+   * as partes interpoladas soltas no template, uma categoria nula deixaria
+   * "31 ago ·  · parcela 3/6" e quem lê contaria três partes onde há duas.
+   * Por isso a junção acontece aqui, sobre o que existe.
+   *
+   * `purchaseDate` PODE SER NULO, e o nulo não vira traço: a linha simplesmente
+   * começa pela categoria. Um traço afirmaria que há uma data e ela está
+   * faltando.
+   */
+  protected compra(item: CardInvoiceItem): string {
+    const partes = [
+      item.purchaseDate ? shortDate(item.purchaseDate) : '',
+      item.categoryName ?? '',
+      item.installmentTotal > 1 ? `parcela ${item.installmentNumber}/${item.installmentTotal}` : '',
+    ];
+    return partes.filter((parte) => parte.length > 0).join(' · ');
   }
 
   protected readonly label = (month: string) => monthLabel(month.slice(0, 7));

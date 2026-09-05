@@ -1,4 +1,23 @@
 @use '../../../shared/styles/breakpoints' as bp;
+@use '../../../shared/styles/card-head' as head;
+@use '../../../shared/styles/rows' as rows;
+@use '../../../shared/styles/figure' as fig;
+
+/* O VOCABULÁRIO DO CARTÃO VEM DE UM LUGAR SÓ — cabeça, corpos e lista de
+   filete. Escrevê-lo aqui à mão é o que `vocabulario.spec.ts` recusa: são as
+   declarações que precisam CONCORDAR entre os cartões, e a cópia que fica
+   errada é sempre a que ninguém está olhando. */
+@include head.cabeca;
+@include head.corpos;
+@include rows.linhas;
+
+.feature {
+  padding: var(--space-6) var(--space-5) var(--space-10);
+
+  @include bp.up(bp.$bp-md) {
+    padding: var(--space-6) var(--space-8) var(--space-10);
+  }
+}
 
 .card-picker,
 .pay label {
@@ -7,11 +26,23 @@
   gap: var(--space-2);
 }
 
+@include bp.below(bp.$bp-sm) {
+  .card-picker {
+    width: 100%;
+    justify-content: space-between;
+
+    select {
+      flex: 1 1 auto;
+      max-width: 12rem;
+    }
+  }
+}
+
 /*
- * DUAS COLUNAS: a tese à esquerda, o ledger à direita.
- * O `align-items: start` é o que impede o defeito visível no protótipo — lá o
- * grid estica os dois cartões à mesma altura e o da esquerda ganha ~200px de
- * vazio no rodapé. Aqui cada cartão tem a altura do próprio conteúdo.
+ * DUAS COLUNAS: a fatura e pagamento à esquerda, o ledger de compras à direita.
+ * Em tela estreita o fluxo empilha. Em desktop (>= 60rem), o grid alinha as
+ * colunas por `stretch` para que a coluna da direita tenha a mesma altura
+ * do conjunto de cards da esquerda, com barra de rolagem interna nas compras.
  */
 .invoice-grid {
   display: grid;
@@ -20,60 +51,167 @@
   align-items: start;
 }
 
-/* O ponto de quebra é o mesmo do `.two` que existia aqui: abaixo dele as duas
-   colunas empilham e a leitura continua sendo fatura → dívida → compras. */
-@media (min-width: 60rem) {
-  .invoice-grid {
-    /*
-     * 4fr/8fr, e não 5fr/7fr, porque a COLUNA DIREITA TEM UMA TABELA.
-     *
-     * O colapso de tabela em lista é `@container (max-width: 44rem)` — 704px,
-     * medido para tabela de seis a sete colunas. Com 5fr/7fr a direita ficava
-     * em ~570px e a tabela de compras colapsava em rótulos verticais mesmo
-     * num monitor largo, onde ela caberia inteira: cinco colunas, não sete.
-     *
-     * Baixar o limiar global resolveria aqui e quebraria lá, porque a regra
-     * não sabe quantas colunas a tabela tem. Dar largura à coluna resolve só
-     * onde o problema está.
-     */
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+.col-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+
+  ::ng-deep > app-card > .ui-card.is-flush {
+    overflow-x: hidden;
   }
 }
 
-/*
- * AS BANDAS DO CARTÃO DA FATURA.
- * O fio entre elas é `--border-subtle`, não `--border`: ele separa seções
- * DENTRO de uma superfície, e no peso do contorno do cartão as bandas
- * pareceriam três cartões encostados — que é o segundo cartão de novo, por
- * outro caminho.
- */
-.bands {
+.col-side {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
-.band + .band {
-  margin-top: var(--space-5);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border-subtle);
+@media (min-width: 60rem) {
+  .invoice-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .col-side {
+    display: flex;
+    flex-direction: column;
+    height: 0;
+    min-height: 100%;
+
+    .purchases-card {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      height: 100%;
+      min-height: 0;
+
+      ::ng-deep > .ui-card {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+      }
+    }
+  }
+
+  .purchases-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--border-subtle);
+      border-radius: var(--radius-pill);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+      background-color: var(--border-strong);
+    }
+  }
 }
 
-/* O corpo vem do posto `is-apurado`/`is-closing`: os dois números são o que
-   esta tela existe para dar, e o tamanho deles não é assunto de layout local. */
-.band .ui-figure {
+
+/**
+ * O CORPO LAVADO — o `card-lit` do protótipo, que marca o corpo que carrega o
+ * número herói.
+ *
+ * ⚠️ **É SUPERFÍCIE, NÃO DADO.** O tinte é `--chrome-accent-soft`, o mesmo do
+ * `tone="primary"` do `<app-card>`, e o número em cima dele continua na cor do
+ * texto. Pintar o VALOR de âmbar é que cairia na regra de que nenhum dado
+ * consome a cor da marca.
+ */
+.lavado {
+  background: linear-gradient(150deg, var(--chrome-accent-soft), transparent 72%);
+}
+
+.lavado .sub-lit {
+  color: var(--chrome-accent);
+}
+
+.card-head .act .ui-badge {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  font-stretch: normal;
+  background: transparent;
+  border-color: rgb(196 209 232 / 18%);
+  color: var(--text-muted);
+
+  &.is-primary {
+    border-color: rgb(224 169 79 / 50%);
+    color: var(--amber-100, #fff3d8);
+    background: rgb(200 134 42 / 10%);
+  }
+
+  &.is-neutral {
+    color: var(--text-muted);
+    border-color: var(--border-subtle);
+  }
+}
+
+/* O corpo do herói vem do posto `is-apurado`: é o número que esta tela existe
+   para dar, e o tamanho dele não é assunto de layout local. */
+.lavado .ui-figure {
   display: block;
-  margin: var(--space-1) 0 var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
 }
 
-.band p {
-  margin: 0;
-  max-width: 42ch;
+.lavado .note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/**
+ * O PAR — rótulo à esquerda, valor à direita, numa linha só. É o `.pair` do
+ * protótipo, e é o dispositivo que rebaixa a dívida sem tirá-la da tela: a
+ * fatura continua sendo a tese (herói, em corpo lavado) e a dívida o
+ * fechamento (linha de par, um corpo abaixo).
+ */
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pair .k {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pair .v {
+  @include fig.figura;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* A prosa que fecha o cartão. O teto em `ch` é o que resolve linha longa —
+   `ch` é a unidade do problema, porque o problema É contagem de caracteres. */
+.prosa p {
+  margin: 0 0 var(--space-3);
+  max-width: 60ch;
   font-size: var(--text-sm);
   line-height: var(--leading);
-}
-
-.band p + p {
-  margin-top: var(--space-2);
 }
 
 .months {
@@ -118,31 +256,6 @@
   font-weight: 600;
 }
 
-/* O ladrilho e o carimbo lêem como uma linha só. */
-.band-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.invoice-header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.invoice-header > div {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.invoice-header h2 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
-}
-
 /* A convenção é texto da API: cada frase numa linha, para nenhuma sumir. */
 .convention {
   display: flex;
@@ -157,25 +270,25 @@
   line-height: var(--leading);
 }
 
+/**
+ * A CASCATA DA FATURA — pares empilhados, não uma fileira de figuras.
+ *
+ * ⚠️ **`.tabular` NÃO É OPCIONAL NESTES `<dd>`.** O posto corrente é por
+ * CLASSE, e `<dd>` sem classe fica em Archivo: foi exatamente assim que a
+ * cascata do resgate saiu com os intermediários em Archivo e o fechamento em
+ * Plex, duas faces na mesma coluna. Aqui o `.v` do par já traz a face, e o
+ * `.tabular` do template a reforça no que não fecha.
+ */
 .figures {
   display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-  margin: 0 0 var(--space-3);
-}
-
-.figures div {
-  display: flex;
   flex-direction: column;
-}
-
-.figures dd {
+  gap: var(--space-2);
   margin: 0;
 }
 
-.dates {
-  margin: 0 0 var(--space-5);
-  font-size: var(--text-sm);
+.figures dd,
+.figures dt {
+  margin: 0;
 }
 
 .pay {
@@ -183,6 +296,38 @@
   align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
+
+  @include bp.below(bp.$bp-sm) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+
+    label {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+
+      select {
+        width: 100%;
+      }
+    }
+
+    .amount {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: var(--space-2) 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    button[appButton] {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 }
 
 .pay select {
@@ -200,11 +345,10 @@
   flex-direction: column;
 }
 
-/* O valor que vai ser lançado. Também não declarava nada. */
-
 /* A oferta de cadastrar o limite: mesma voz de nota, nunca de alerta. Ela não
    pede nada — diz o que se ganha. */
 .offer {
   margin: var(--space-2) 0 0;
   font-size: 0.875rem;
 }
+

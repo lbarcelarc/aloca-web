@@ -41,6 +41,23 @@
   font-weight: 600;
 }
 
+/**
+ * ⚠️ **O VÃO ANTES DO "·" É CSS, NÃO UM ESPAÇO NO TEMPLATE.**
+ *
+ * O Angular compila com `preserveWhitespaces: false` e come o espaço entre
+ * `</span>` e o bloco de controle seguinte: na tela saía
+ * "R$ 2.489,60 de R$ 2.800,00· 89%", com o separador colado no valor. Medido
+ * em 05/09/2026 na passada de Faturas.
+ *
+ * É a terceira ocorrência da mesma forma nesta base — as outras duas são
+ * "Ver o cartãoVer faturas" e o "31 ago· vencimento" do ledger —, e o
+ * conserto é sempre espaçamento: acrescentar um caractere mudaria a frase.
+ */
+.figures .over,
+.figures .muted {
+  margin-left: var(--space-1);
+}
+
 .over {
   color: var(--warning-text, var(--warning, #b45309));
 }

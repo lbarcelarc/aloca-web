@@ -3,7 +3,13 @@
     <p class="muted">Não foi possível somar o recorte.</p>
   } @else if (data(); as data) {
     <!--
-      OS TRÊS VIRARAM CARTÃO, e a caixa é a MESMA do resto do app.
+      OS TRÊS CARDS DO PROTÓTIPO: carimbo, valor grande e a contagem embaixo.
+
+      ⚠️ **O RÓTULO É "ENTROU / SAIU / SOBRANDO", não "Receitas / Despesas /
+      Saldo".** É a voz do protótipo, e ela é melhor pela mesma razão que o
+      resto desta tela usa: "Receitas" nomeia uma CLASSIFICAÇÃO contábil, e o
+      que estes cards respondem é o que aconteceu com o dinheiro no mês. A
+      classificação continua onde ela é dado — na categoria de cada linha.
 
       ⚠️ Cada um leva o próprio `<dl>` em vez de os três dividirem um: a
       alternativa seria dar aparência de cartão a um `<div>` dentro de uma
@@ -17,41 +23,46 @@
     <div class="figures">
       <app-card>
         <dl>
-          <div>
-            <dt class="ui-stamp">Receitas</dt>
-            <dd>
+          <div class="stat">
+            <dt class="ui-stamp">Entrou</dt>
+            <dd class="v">
               <app-signed-value [value]="data.income.total" sign="positive" [showLabel]="false" />
             </dd>
-            <dd class="counts muted ui-figure-inline">
-              {{ data.income.count.pending }} pend · {{ data.income.count.paid }} pag
-            </dd>
+            <dd class="note-2">{{ contagem(data.income.count, 'receita', 'receitas') }}</dd>
           </div>
         </dl>
       </app-card>
       <app-card>
         <dl>
-          <div>
-            <dt class="ui-stamp">Despesas</dt>
-            <dd>
+          <div class="stat">
+            <dt class="ui-stamp">Saiu</dt>
+            <dd class="v">
               <app-signed-value [value]="data.expense.total" sign="negative" [showLabel]="false" />
             </dd>
-            <dd class="counts muted ui-figure-inline">
-              {{ data.expense.count.pending }} pend · {{ data.expense.count.paid }} pag
-            </dd>
+            <dd class="note-2">{{ contagem(data.expense.count, 'despesa', 'despesas') }}</dd>
           </div>
         </dl>
       </app-card>
       <app-card class="balance">
         <dl>
-          <div>
-            <dt class="ui-stamp">Saldo</dt>
-            <dd class="ui-figure is-closing">
+          <div class="stat is-lit">
+            <dt class="ui-stamp">Sobrando</dt>
+            <dd class="v ui-figure is-closing">
               <app-signed-value
                 [value]="data.balance.total"
                 positiveLabel="sobrando"
                 negativeLabel="faltando"
               />
             </dd>
+            <!--
+              ⚠️ **AQUI NÃO VAI "33% DA RENDA", que é o que o protótipo
+              escreve.** Aquilo é uma RAZÃO entre dois valores monetários — o
+              mesmo cálculo financeiro que já foi recusado por extenso ao lado
+              do patrimônio total e em cada posição da carteira. A contagem de
+              lançamentos é fato inteiro, não razão, e responde a pergunta que
+              a linha ocupa: de quantas coisas este saldo é feito.
+            -->
+            <dd class="note-2">{{ quantosLancamentos(data) }}</dd>
           </div>
         </dl>
       </app-card>

@@ -175,7 +175,7 @@ export class ShellComponent {
   protected readonly items: NavItem[] = [
     { path: '/inicio', label: 'Início', icon: 'house', exact: true },
     { path: '/lancamentos', label: 'Lançamentos', short: 'Lanç.', icon: 'list-dashes' },
-    { path: '/lancamentos/faturas', label: 'Faturas', icon: 'credit-card', exact: true },
+    { path: '/faturas', label: 'Faturas', icon: 'credit-card', exact: true },
     { path: '/investimentos', label: 'Investimentos', short: 'Invest.', icon: 'trend-up' },
     { path: '/fiscal', label: 'Fiscal', icon: 'receipt' },
   ];

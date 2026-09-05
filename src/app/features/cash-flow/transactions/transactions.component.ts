@@ -36,6 +36,8 @@ import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { toId } from '../../../shared/format/id';
+import { sumCents } from '../../../shared/format/sum-cents';
+import { IconComponent } from '../../../shared/components/icon.component';
 
 const STATUS_LABEL: Record<TransactionStatus, string> = {
   PENDING: 'Pendente',
@@ -68,7 +70,7 @@ interface Confirmation {
     EmptyStateComponent,
     ButtonDirective,
     BadgeDirective,
-    DataTableDirective,
+    IconComponent,
     SignedValueComponent,
     TransferFormComponent,
     RouterLink,
@@ -367,6 +369,176 @@ export class TransactionsComponent {
   private reload(): void {
     this.load(this.month(), this.categoryId(), this.accountId());
   }
+
+  /**
+   * O NOME DA CONTA DA LINHA, para a segunda linha da descrição.
+   *
+   * ⚠️ `accountId` NULO NÃO É DADO FALTANDO — é o lado de fora do caixa: numa
+   * venda o dinheiro vem do investimento, que não é conta nenhuma. A tela
+   * escreve "Investimento", nunca um traço, que pareceria defeito.
+   */
+  protected nomeDaConta(item: Transaction): string {
+    if (item.accountId === null) return 'Investimento';
+    return this.accounts.accounts().find((account) => account.id === item.accountId)?.name ?? '';
+  }
+
+  /**
+   * A SEGUNDA LINHA DA LINHA: "Mercado · Conta Inter · 1/2".
+   *
+   * ⚠️ O SEPARADOR NÃO PODE APARECER DENTRO DO ITEM — é a regra que as
+   * passadas deixaram: um rótulo com "·" interno faz quem lê contar quatro
+   * partes onde há três. Por isso as partes são filtradas e juntadas aqui, e
+   * não interpoladas soltas no template com separadores fixos, que deixariam
+   * "· · Conta" quando a categoria fosse nula.
+   *
+   * Transferência não tem categoria (o campo é nulo por contrato) e leva a
+   * rota no lugar dela.
+   */
+  protected metaDaLinha(item: Transaction): string {
+    const partes =
+      item.type === 'TRANSFER'
+        ? [this.transferRoute(item)]
+        : [item.categoryNameSnapshot ?? '', this.nomeDaConta(item)];
+    if (item.installmentTotal > 1) {
+      partes.push(`${item.installmentNumber}/${item.installmentTotal}`);
+    }
+    return partes.filter((parte) => parte.length > 0).join(' · ');
+  }
+
+  /**
+   * A SITUAÇÃO, na voz do protótipo: "pago", "na fatura", "pendente".
+   *
+   * ⚠️ "NA FATURA" NÃO É UM STATUS DA API, e não podia virar um. Compra no
+   * cartão nasce PAID (a API responde o array inteiro assim), e escrever
+   * "pago" ali seria falso para quem ainda vai pagar a fatura — o dinheiro não
+   * saiu da conta, saiu do limite. Quem distingue é o TIPO DA CONTA, que é
+   * dado que a tela já tem; nenhuma regra de fechamento é recalculada aqui.
+   */
+  protected situacao(item: Transaction): string {
+    if (item.status === 'PAID' && item.accountId !== null && this.idsDeCartao().has(item.accountId))
+      return 'na fatura';
+    return { PENDING: 'pendente', PAID: 'pago', CANCELED: 'cancelado' }[item.status];
+  }
+
+  /**
+   * ---- O LEDGER AGRUPADO POR DIA ----
+   *
+   * ⚠️ **O AGRUPAMENTO É POR VENCIMENTO, E A TELA DIZ ISSO.** O protótipo
+   * desenha "Hoje · 31 ago" sem qualificar, porque na maquete só existe conta
+   * de caixa. Aqui não: `GET /transactions` recorta por COMPETÊNCIA, e a data
+   * da COMPRA não é recortável pela API — uma compra em 24x gera 24
+   * competências com o mesmo `paidAt`, e o `CLAUDE.md` registra por que
+   * qualquer varredura de meses vizinhos falharia em silêncio.
+   *
+   * O que existe e é honesto é o `dueDate`, que a coluna "Venc." já mostrava.
+   * Agrupar por ele é possível hoje e não inventa regra nenhuma — o preço é
+   * que o cabeçalho do grupo precisa NOMEAR o eixo, senão "31 ago" prometeria
+   * o dia da compra num regime em que ele não é isso.
+   *
+   * O TOTAL DO DIA É SOMA DE CENTAVOS INTEIROS (`sumCents`), pela regra do
+   * projeto: dinheiro não passa por `number` do JS. E ele soma só o que ENTRA
+   * no resultado — transferência fica de fora, pela mesma razão que a mantém
+   * fora do gasto do mês e do relatório por categoria: é o mesmo dinheiro
+   * mudando de lugar. Cancelado também sai: é ruído, não movimento.
+   */
+  protected readonly grupos = computed(() => {
+    const porDia = new Map<string, Transaction[]>();
+    for (const item of this.visiveis()) {
+      const dia = item.dueDate.slice(0, 10);
+      const atual = porDia.get(dia);
+      if (atual) atual.push(item);
+      else porDia.set(dia, [item]);
+    }
+    return [...porDia.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([dia, itens]) => {
+        const total = sumCents(
+          itens
+            .filter((item) => item.type !== 'TRANSFER' && item.status !== 'CANCELED')
+            .map((item) => (item.type === 'EXPENSE' ? `-${item.amount}` : item.amount)),
+        );
+        /*
+         * ⚠️ **O SINAL É PARTIDO DA STRING, e o valor exibido é o ABSOLUTO.**
+         *
+         * Medido na tela: com o total indo direto para o `money`, o cabeçalho
+         * do dia escrevia "-R$ 214,80" — hífen colado — a poucos pixels de
+         * "− R$ 186,40" na linha logo abaixo, que sai do `app-signed-value`
+         * com o sinal de menos tipográfico e espaço. Duas grafias do mesmo
+         * sinal na mesma tela, e a de cima era a errada.
+         *
+         * Não é `app-signed-value` porque este total NÃO leva cor semântica:
+         * ele é o rótulo do grupo, e pintar cada cabeçalho de verde ou
+         * vermelho poria semântica em cima do que é só uma soma de contexto —
+         * o protótipo o desenha em cinza pela mesma razão.
+         *
+         * Partir texto, e não converter: dinheiro não passa por `number`.
+         */
+        const negativo = total.startsWith('-');
+        return {
+          dia,
+          rotulo: this.rotuloDoDia(dia),
+          itens,
+          total,
+          sinal: negativo ? '−' : '+',
+          absoluto: negativo ? total.slice(1) : total,
+        };
+      });
+  });
+
+  /**
+   * "Hoje", "Ontem" ou "31 ago" — a cadência do protótipo.
+   *
+   * ⚠️ A COMPARAÇÃO É TEXTUAL sobre `YYYY-MM-DD`, e não por `Date`: a data da
+   * API não tem fuso, e reinterpretá-la como instante desloca o dia inteiro em
+   * UTC-3 — é a mesma classe de defeito que fixou o relógio da suíte ao
+   * MEIO-DIA e que `shortDate` já evita partindo a string.
+   */
+  private rotuloDoDia(dia: string): string {
+    const agora = new Date();
+    const local = (delta: number) => {
+      const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + delta);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    if (dia === local(0)) return 'Hoje';
+    if (dia === local(-1)) return 'Ontem';
+    return '';
+  }
+
+  protected readonly diaCurto = (dia: string) => {
+    const [, mes, d] = dia.split('-');
+    const nome = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(2000, Number(mes) - 1, 1)))
+      .replace('.', '');
+    return `${Number(d)} ${nome}`;
+  };
+
+  /**
+   * A LINHA INTEIRA LEVA AO DETALHE, e é lá que moram as ações.
+   *
+   * ⚠️ **A DIVISA DO PROTÓTIPO PROMETE ISSO.** As quatro ações da linha
+   * (pagar, editar, cancelar, excluir) viviam numa sexta coluna da tabela; na
+   * lista de duas alturas não há onde pô-las sem devolver a tabela por dentro.
+   * O detalhe é o que a divisa já anunciava — e ele ganha espaço para dizer o
+   * que a linha resume: conta, categoria, parcela e o estado de quem é
+   * imutável por vir de uma operação.
+   */
+  protected readonly detailOf = signal<Transaction | null>(null);
+
+  /**
+   * O DETALHE SEGUE A LISTA depois de uma escrita.
+   *
+   * Sem isto, pagar pelo detalhe deixava na tela o lançamento de ANTES da
+   * escrita — "Pendente" ao lado de um botão "Pagar" que já não faz nada —,
+   * porque `items()` é substituído por instâncias novas na recarga e o signal
+   * guardava a antiga. É o mesmo defeito de fonte de verdade duplicada, em
+   * miniatura: quem manda é a lista.
+   */
+  private readonly sincronizaDetalhe = effect(() => {
+    const aberto = this.detailOf();
+    if (!aberto) return;
+    const atual = this.items().find((item) => item.id === aberto.id) ?? null;
+    if (atual !== aberto) this.detailOf.set(atual);
+  });
 
   /**
    * O RECORTE DE "CARTÃO" MORA AQUI, depois da resposta. Os outros três já

@@ -1,23 +1,87 @@
 @use '../../../shared/styles/breakpoints' as bp;
+@use '../../../shared/styles/rows' as rows;
+@use '../../../shared/styles/figure' as fig;
 
-.month-nav {
+/* O VOCABULÁRIO DA LISTA VEM DE UM LUGAR SÓ. Escrever `.row` aqui à mão é
+   o que `vocabulario.spec.ts` recusa — sete declarações que precisam
+   concordar, copiadas, divergem na primeira mudança. */
+@include rows.linhas;
+
+/**
+ * A FILEIRA DA DIREITA DO CABEÇALHO — o `.page-head > .right` do protótipo.
+ *
+ * ⚠️ MEDIDO em 02/09/2026 num viewport de 386px: sem `wrap`, o título e o
+ * seletor de mês somavam 406px e o seletor ficava CORTADO — o controle que
+ * troca o mês, ilegível pela borda. Não aparecia como rolagem horizontal
+ * porque um ancestral contém o estouro, então só a medição de largura por
+ * elemento pega. O `wrap` continua sendo o que segura isso, agora na fileira.
+ */
+.right {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* MEDIDO em 02/09/2026 num viewport de 386px: sem `wrap`, o título e o
-     seletor de mês somavam 406px e o seletor ficava CORTADO — o controle que
-     troca o mês, ilegível pela borda. Não aparecia como rolagem horizontal
-     porque um ancestral contém o estouro, então só a medição de largura por
-     elemento pega. */
   flex-wrap: wrap;
 }
-.month-nav h1 {
-  margin: 0;
-  font-size: var(--text-xl);
+
+/**
+ * O RÓTULO DO DIA, acima do grupo — o `.day` do protótipo.
+ *
+ * Ele é irmão da lista dentro do mesmo cartão `flush`, e por isso NÃO usa o
+ * cabeçalho do `<app-card>`: ali o `.is-flush .ui-card-header` desenha um fio
+ * embaixo, e o protótipo não tem fio entre o rótulo e a primeira linha — a
+ * primeira junta com fio é entre duas linhas. É a mesma razão pela qual o
+ * saldo, o mês e a fatura da Início têm cabeça própria.
+ */
+.day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-3);
 }
-td .description {
-  margin-right: var(--space-2);
+
+.day strong {
+  color: var(--text-strong);
+  font-size: var(--text-base);
+  font-weight: 600;
 }
+
+.day > span {
+  @include fig.figura;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/**
+ * ⚠️ **O EIXO É DITO, e em peso de nota.** "31 ago" sozinho prometeria o dia
+ * da COMPRA, que é o recorte que a API não tem — a palavra "vencimento" é o
+ * que impede a tela de afirmar um regime que ela não consegue apurar. Ela
+ * fica apagada porque qualifica; a data é que é o rótulo.
+ *
+ * ⚠️ **O VÃO É CSS, NÃO UM ESPAÇO NO TEMPLATE.** O Angular compila com
+ * `preserveWhitespaces: false` e come o espaço entre `</span>` e o `<span>`
+ * seguinte: na tela saía "31 ago· vencimento", colado. É o mesmo defeito que
+ * produziu "Ver o cartãoVer faturas" em Faturas, e o conserto é o mesmo —
+ * espaçamento, porque acrescentar um caractere mudaria a frase.
+ */
+.day .eixo {
+  margin-left: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+@include bp.below(bp.$bp-sm) {
+  .day {
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+}
+
+/* Um cartão por dia: eles empilham com o mesmo vão dos outros blocos. */
+.day-card + .day-card {
+  margin-top: var(--space-4);
+}
+
 .ui-badge.installment {
   border: 0;
   cursor: pointer;
@@ -27,46 +91,6 @@ td .description {
   margin-left: var(--space-2);
   color: var(--text-muted);
   font-size: var(--text-sm);
-}
-tr.canceled td {
-  /* Cancelado é ruído: o valor esmaece junto com a linha, em vez de
-     continuar verde ou vermelho dentro dela. */
-  --signed-color: var(--text-muted);
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-tr.canceled td.actions {
-  text-decoration: none;
-}
-td.actions {
-  white-space: nowrap;
-}
-
-/**
- * NO CELULAR AS AÇÕES QUEBRAM LINHA.
- *
- * O `nowrap` acima serve à tabela de verdade, onde a coluna tem largura. Com
- * a tabela colapsada em cartão, ele mantinha as quatro ações numa linha só:
- * o cartão passava a rolar 508px dentro de 434, e "Excluir" — a ação
- * irreversível — ficava fora da tela, alcançável só por um arrasto lateral
- * que nada anunciava.
- */
-@container (max-width: 44rem) {
-  td.actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    white-space: normal;
-  }
-
-  td.actions .ui-button.is-ghost + .ui-button.is-ghost {
-    margin-left: 0;
-  }
-}
-td.actions .ui-button.is-ghost + .ui-button.is-ghost {
-  margin-left: var(--space-3);
-}
-.ui-button.is-danger-text {
-  color: var(--negative);
 }
 .status {
   font-size: var(--text-sm);
@@ -244,18 +268,11 @@ ul.series .numeric {
   font-weight: 600;
 }
 
-/*
- * A LINHA DE DUAS ALTURAS: a sigla à esquerda, a descrição ao lado.
- * A sigla é DECORATIVA (`aria-hidden`) — o nome da categoria está na coluna
- * seguinte, e anunciá-la faria o leitor de tela soletrar "ME" antes de cada
- * descrição.
+/**
+ * A SIGLA DA CATEGORIA no lugar do ícone — o `.sigla` do protótipo.
+ * DECORATIVA (`aria-hidden`): o nome da categoria está na `meta` logo abaixo,
+ * e anunciá-la faria o leitor de tela soletrar "ME" antes de cada descrição.
  */
-.linha {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .sigla {
   display: grid;
   place-items: center;
@@ -268,4 +285,41 @@ ul.series .numeric {
   font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+
+/**
+ * ⚠️ **A RECEITA TEM SIGLA CHEIA — e isso é CROMO, não dado.** O protótipo
+ * pinta `.sigla--in` de âmbar sólido, e ela é a única marca de entrada na
+ * linha depois que o sinal do valor já diz o mesmo em cor semântica. Ela não
+ * substitui nada: quem carrega o significado continua sendo o `+` e a palavra
+ * do `app-signed-value`. Por isso ela pode usar o âmbar do cromo sem cair na
+ * regra de "nenhum dado consome `--brand-*`".
+ */
+.sigla.is-in {
+  background: var(--chrome-accent);
+  color: var(--surface-card);
+}
+
+/**
+ * O DETALHE DA LINHA. Cascata de rótulo e valor — o mesmo desenho das outras
+ * cascatas do app, e por isso os `<dd>` de dinheiro carregam a face: `<dd>`
+ * sem classe fica em Archivo, e uma coluna com duas vozes foi exatamente o
+ * defeito que a cascata do resgate teve na primeira passada.
+ */
+.detalhe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+}
+
+.detalhe > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.detalhe dd {
+  margin: 0;
 }

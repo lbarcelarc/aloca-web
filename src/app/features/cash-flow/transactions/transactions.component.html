@@ -1,42 +1,50 @@
+<!--
+  O CABEÇALHO DO PROTÓTIPO: título à esquerda, e à direita, numa fileira só,
+  o que recorta e o que cria. Antes o `<h1>` viajava ABRAÇADO ao seletor de mês
+  num `.month-nav`, e a consequência era de hierarquia: para o par caber, o
+  título tinha sido baixado a `--text-xl` (22px) — um degrau do título de um
+  cartão qualquer, quando as outras quatro telas usam `--text-2xl`. Separados,
+  o título volta ao posto e o seletor vai para onde o protótipo o desenha.
+-->
 <header class="ui-page-header">
-  <div class="month-nav">
-    <!-- "Lançamentos", que é como o destino se chama na navegação e na URL.
-         Dizia "Transações": um segundo nome para o mesmo lugar, e a tela de
-         destino não pode contradizer o menu que levou até ela. É a mesma
-         regra que recusou "Carteira" no lugar de "Investimentos" na barra. -->
-    <h1>Lançamentos</h1>
-    <app-month-picker [month]="month()" (monthChange)="pick($event)" />
-  </div>
-  <!-- Recorte por conta: "o que passou nesta conta". Fica no cabeçalho, ao
-       lado do mês, porque é um recorte do mesmo período — não é filtro
-       avançado escondido. -->
-  @if (accounts.active().length > 1) {
-    <label class="account-filter">
-      <span class="ui-stamp">Conta</span>
-      <!-- `ui-control` é o que dá a este `select` a mesma aparência dos
-           demais: fora de um `.ui-field`, ele não recebia regra nenhuma e
-           renderizava como widget do navegador — Arial, borda cinza do
-           sistema e 19px de altura ao lado de botões de 39px. -->
-      <!-- ⚠️ A SELEÇÃO É DECLARADA NA OPÇÃO, não em `[value]` no `<select>`.
-           O `[value]` do select é aplicado na passada de atualização do
-           elemento, e as `<option>` do `@for` só existem depois: o navegador
-           recebia `select.value = "3"` sem nenhuma opção na mão, descartava, e
-           o controle ficava em "Todas as contas" com o recorte ativo. Defeito
-           mudo — a lista e a frase abaixo dela estavam certas, só o controle
-           mentia. Declarada na opção, a seleção não depende de quem renderiza
-           primeiro. -->
-      <select class="ui-control" (change)="pickAccount($any($event.target).value)">
-        <option value="" [selected]="accountId() === null">Todas as contas</option>
-        @for (account of accounts.active(); track account.id) {
-          <option [value]="account.id" [selected]="account.id === accountId()">
-            {{ account.name }}
-          </option>
-        }
-      </select>
-    </label>
-  }
+  <!-- "Lançamentos", que é como o destino se chama na navegação e na URL.
+       Dizia "Transações": um segundo nome para o mesmo lugar, e a tela de
+       destino não pode contradizer o menu que levou até ela. É a mesma
+       regra que recusou "Carteira" no lugar de "Investimentos" na barra. -->
+  <h1>Lançamentos</h1>
 
-  <div class="header-actions">
+  <div class="right">
+    <!-- Recorte por conta: "o que passou nesta conta". Fica no cabeçalho, ao
+         lado do mês, porque é um recorte do mesmo período — não é filtro
+         avançado escondido. -->
+    @if (accounts.active().length > 1) {
+      <label class="account-filter">
+        <span class="ui-stamp">Conta</span>
+        <!-- `ui-control` é o que dá a este `select` a mesma aparência dos
+             demais: fora de um `.ui-field`, ele não recebia regra nenhuma e
+             renderizava como widget do navegador — Arial, borda cinza do
+             sistema e 19px de altura ao lado de botões de 39px. -->
+        <!-- ⚠️ A SELEÇÃO É DECLARADA NA OPÇÃO, não em `[value]` no `<select>`.
+             O `[value]` do select é aplicado na passada de atualização do
+             elemento, e as `<option>` do `@for` só existem depois: o navegador
+             recebia `select.value = "3"` sem nenhuma opção na mão, descartava, e
+             o controle ficava em "Todas as contas" com o recorte ativo. Defeito
+             mudo — a lista e a frase abaixo dela estavam certas, só o controle
+             mentia. Declarada na opção, a seleção não depende de quem renderiza
+             primeiro. -->
+        <select class="ui-control" (change)="pickAccount($any($event.target).value)">
+          <option value="" [selected]="accountId() === null">Todas as contas</option>
+          @for (account of accounts.active(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === accountId()">
+              {{ account.name }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+
+    <app-month-picker [month]="month()" (monthChange)="pick($event)" />
+
     <button type="button" appButton="secondary" (click)="transferring.set(true)">
       Transferir entre contas
     </button>
@@ -179,180 +187,248 @@
     <button type="button" appButton (click)="openCreate()">Novo lançamento</button>
   </app-empty-state>
 } @else {
-  <app-card [flush]="true">
-    <table appDataTable>
-      <thead>
-        <tr>
-          <th>Venc.</th>
-          <th>Descrição</th>
-          <th>Categoria</th>
-          <th class="numeric">Valor</th>
-          <th>Situação</th>
-          <th class="numeric">Ações</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of visiveis(); track item.id) {
-          <tr [class.canceled]="item.status === 'CANCELED'">
-            <td class="ui-figure-inline">{{ due(item) }}</td>
-            <td>
-              <span class="linha">
-                <!-- A SIGLA VEM DA CATEGORIA, não da descrição: derivada do
-                     texto da linha ela mudaria a cada lançamento do mesmo
-                     tipo e viraria ruído. Decorativa — o nome da categoria
-                     está na coluna ao lado. -->
-                <span class="sigla" aria-hidden="true">{{ sigla(item) }}</span>
-                <span class="description">{{ item.description }}</span>
-              </span>
-              @if (item.installmentTotal > 1) {
-                <button
-                  type="button"
-                  appBadge="primary"
-                  class="installment"
-                  [attr.aria-label]="
-                    'Parcela ' +
-                    item.installmentNumber +
-                    ' de ' +
-                    item.installmentTotal +
-                    ' — ver série'
-                  "
-                  (click)="openSeries(item)"
-                >
-                  {{ item.installmentNumber }}/{{ item.installmentTotal }}
-                </button>
-                @if (item.installmentPlanAmount) {
-                  <span class="hint-inline">
-                    plano de
-                    <span class="ui-figure-inline">{{ item.installmentPlanAmount | money }}</span>
-                  </span>
-                }
-              }
-            </td>
-            <!-- `categoryNameSnapshot` é NULO em transferência, que não tem
-                 categoria para congelar. Interpolar direto deixaria a célula
-                 vazia e pareceria dado faltando — aqui a ausência é explicada. -->
-            <td>
-              @if (item.type === 'TRANSFER') {
-                @if (fromOperation(item)) {
-                  <!-- Aporte e resgate: a marcação diz que a linha nasceu de
-                       uma operação, e o link leva até ela, que é onde se
-                       altera. -->
-                  <span appBadge="primary">Investimento</span>
-                  <a
-                    class="hint-inline"
-                    [routerLink]="['/investimentos/operacoes']"
-                    [queryParams]="{ operationId: item.operationId }"
-                  >
-                    ver a operação
-                  </a>
-                } @else {
-                  <span appBadge="neutral">Transferência</span>
-                }
-                <span class="hint-inline">{{ transferRoute(item) }}</span>
-              } @else {
-                <!-- A cor é apoio, nunca a informação: o nome vem sempre
-                     junto, e quem não distingue os tons lê a mesma coisa. -->
-                @if (corDaCategoria(item.categoryId); as cor) {
-                  <span class="cat-dot" [style.background]="cor" aria-hidden="true"></span>
-                }
-                {{ item.categoryNameSnapshot }}
-              }
-            </td>
-            <td class="numeric">
-              <!-- O sinal não está no valor: a API manda "100.00" nos dois
-                   casos e quem classifica é o `type`. Não há coluna de tipo na
-                   tabela, então a palavra vem junto do número.
+  <!--
+    O LEDGER É UMA LISTA DE DUAS ALTURAS, AGRUPADA POR DIA — o desenho do
+    protótipo. Era uma tabela de seis colunas, e a diferença não é de gosto:
+    a tabela repetia o nome da conta e o da categoria em colunas próprias e
+    gastava uma sexta coluna com quatro botões por linha, que é o que a
+    empurrava para 508px de rolagem dentro de 434 no telefone.
 
-                   TRANSFERÊNCIA NÃO LEVA SINAL, e isso não é omissão: ela não
-                   é receita nem despesa. Pintá-la de vermelho com um menos
-                   diria que houve gasto, e não houve — o dinheiro continua
-                   todo com o dono, em outra conta. -->
-              @if (item.type === 'TRANSFER') {
-                <span class="tabular">{{ item.amount | money }}</span>
-              } @else {
-                <app-signed-value
-                  [value]="item.amount"
-                  [sign]="item.type === 'INCOME' ? 'positive' : 'negative'"
-                  positiveLabel="receita"
-                  negativeLabel="despesa"
-                />
-              }
-            </td>
-            <td>
-              <span class="status" [class]="item.status.toLowerCase()">
-                {{ statusLabel(item.status) }}
+    ⚠️ **O CABEÇALHO DO GRUPO NOMEIA O EIXO** ("31 ago · vencimento"). O
+    protótipo escreve só o dia porque a maquete dele não tem cartão; aqui
+    convivem dois regimes na mesma lista, e um dia sem qualificação prometeria
+    a data da COMPRA — que é justamente o recorte que a API não tem. Ver
+    `grupos` no componente.
+  -->
+  @for (grupo of grupos(); track grupo.dia) {
+    <app-card [flush]="true" class="day-card">
+      <div class="day">
+        <strong>
+          @if (grupo.rotulo) {
+            {{ grupo.rotulo }} ·
+          }
+          <span class="ui-figure-inline">{{ diaCurto(grupo.dia) }}</span>
+          <span class="eixo">&middot; vencimento</span>
+        </strong>
+        <!-- O total do dia soma só o que entra no resultado: transferência e
+             cancelado ficam de fora. Em centavos inteiros — ver `grupos`. O
+             sinal vem separado para sair na mesma grafia do resto da tela. -->
+        <span class="ui-figure-inline">{{ grupo.sinal }} {{ grupo.absoluto | money }}</span>
+      </div>
+      <ul class="rows">
+        @for (item of grupo.itens; track item.id) {
+          <li>
+            <!--
+              A LINHA INTEIRA É O ALVO, e é `<button>` porque ela ABRE algo em
+              vez de navegar: um `<a href>` prometeria endereço próprio, e o
+              detalhe não tem rota. O alvo saiu do rótulo para a linha —
+              mesmo ganho medido na lista de "Precisa da sua atenção".
+            -->
+            <button
+              type="button"
+              class="row row--link"
+              [class.is-void]="item.status === 'CANCELED'"
+              (click)="detailOf.set(item)"
+            >
+              <!-- A sigla é DECORATIVA: o nome da categoria está na `meta`
+                   logo abaixo, e anunciá-la faria o leitor de tela soletrar
+                   "ME" antes de cada descrição. -->
+              <span class="sigla" [class.is-in]="item.type === 'INCOME'" aria-hidden="true">
+                {{ sigla(item) }}
               </span>
-              @if (item.paidAt) {
-                <span class="hint-inline">em {{ paidOn(item) }}</span>
-              }
-            </td>
-            <td class="numeric actions">
-              <!-- Só aparecem as ações que a API aceita neste estado: paga
-                   não edita, não cancela e não exclui. -->
-              @if (item.status === 'PENDING') {
-                <button type="button" appButton="ghost" size="sm" (click)="pay(item)">Pagar</button>
-                <!-- Transferência não entra no formulário de lançamento: ele
-                     exige categoria, e a API recusa `categoryId` numa
-                     transferência com 400. Ela tem formulário próprio, que
-                     edita o que a API aceita — descrição, valor e vencimento
-                     (medido). -->
-                <button
-                  type="button"
-                  appButton="ghost"
-                  size="sm"
-                  (click)="item.type === 'TRANSFER' ? openTransferEdit(item) : openEdit(item)"
-                >
-                  Editar
-                </button>
-                @if (item.installmentTotal > 1) {
-                  <button type="button" appButton="ghost" size="sm" (click)="openSeriesEdit(item)">
-                    Editar série
-                  </button>
-                }
-                <button
-                  type="button"
-                  appButton="ghost"
-                  size="sm"
-                  (click)="confirming.set({ action: 'cancel', transaction: item })"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  appButton="ghost"
-                  size="sm"
-                  class="is-danger-text"
-                  (click)="confirming.set({ action: 'delete', transaction: item })"
-                >
-                  Excluir
-                </button>
-              } @else if (fromOperation(item)) {
-                <!-- Vinculada a operação: editar, desfazer e excluir
-                     respondem 409 apontando /operations/:id. Oferecer
-                     qualquer um seria oferecer caminho fechado. -->
-                <span class="muted">Alterada pela operação</span>
-              } @else if (item.status === 'PAID') {
-                <!-- Paga é imutável na API: editar, cancelar e excluir são
-                     recusados apontando o /unpay. Em vez de só informar isso,
-                     a tela oferece o caminho. -->
-                <button
-                  type="button"
-                  appButton="ghost"
-                  size="sm"
-                  [disabled]="busy()"
-                  (click)="confirming.set({ action: 'unpay', transaction: item })"
-                >
-                  Desfazer pagamento
-                </button>
-              } @else {
-                <span class="muted">—</span>
-              }
-            </td>
-          </tr>
+              <span class="desc">
+                <strong>{{ item.description }}</strong>
+                <span class="meta">{{ metaDaLinha(item) }}</span>
+              </span>
+              <span class="val">
+                <!-- ⚠️ `tabular` NÃO É DECORAÇÃO AQUI: é o idioma do posto
+                     corrente, e `figure-guard` acusa dinheiro renderizado fora
+                     de um slot de figura. O ramo da transferência não tem
+                     `app-signed-value` para trazê-lo, e sem a classe o valor
+                     sai em Archivo ao lado dos outros em Plex — duas faces na
+                     mesma coluna, que é o defeito que a guarda existe para
+                     pegar. -->
+                <strong class="tabular">
+                  <!-- TRANSFERÊNCIA NÃO LEVA SINAL: ela não é receita nem
+                       despesa, e um menos vermelho diria que houve gasto. -->
+                  @if (item.type === 'TRANSFER') {
+                    {{ item.amount | money }}
+                  } @else {
+                    <app-signed-value
+                      [value]="item.amount"
+                      [sign]="item.type === 'INCOME' ? 'positive' : 'negative'"
+                      [showLabel]="false"
+                    />
+                  }
+                </strong>
+                <span class="sit">{{ situacao(item) }}</span>
+              </span>
+              <app-icon name="caret-right" class="chevron" aria-hidden="true" />
+            </button>
+          </li>
         }
-      </tbody>
-    </table>
-  </app-card>
+      </ul>
+    </app-card>
+  }
+}
+
+<!--
+  O DETALHE DA LINHA — para onde as ações foram.
+  ⚠️ **NENHUMA REGRA MUDOU AQUI.** É a mesma sexta coluna da tabela, com os
+  mesmos guardas: transferência tem formulário próprio, linha vinda de operação
+  é imutável (a API responde 409 apontando `/operations/:id`), e cancelar,
+  excluir e desfazer pagamento continuam passando pela confirmação.
+-->
+@if (detailOf(); as item) {
+  <app-modal [title]="item.description" (dismiss)="detailOf.set(null)">
+    <dl class="detalhe">
+      <div>
+        <dt class="ui-stamp">Valor</dt>
+        <dd class="ui-figure is-closing">
+          @if (item.type === 'TRANSFER') {
+            <span class="tabular">{{ item.amount | money }}</span>
+          } @else {
+            <app-signed-value
+              [value]="item.amount"
+              [sign]="item.type === 'INCOME' ? 'positive' : 'negative'"
+              positiveLabel="receita"
+              negativeLabel="despesa"
+            />
+          }
+        </dd>
+      </div>
+      <div>
+        <dt class="ui-stamp">Vencimento</dt>
+        <dd class="ui-figure-inline">{{ due(item) }}</dd>
+      </div>
+      <div>
+        <dt class="ui-stamp">Situação</dt>
+        <dd>
+          <span class="status" [class]="item.status.toLowerCase()">
+            {{ statusLabel(item.status) }}
+          </span>
+          @if (item.paidAt) {
+            <span class="hint-inline">em {{ paidOn(item) }}</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt class="ui-stamp">Categoria</dt>
+        <dd>
+          @if (item.type === 'TRANSFER') {
+            @if (fromOperation(item)) {
+              <!-- A linha veio de uma operação, e o link leva até ela, que é
+                   onde se corrige. -->
+              <span appBadge="primary">Investimento</span>
+              <a
+                class="hint-inline"
+                [routerLink]="['/investimentos/operacoes']"
+                [queryParams]="{ operationId: item.operationId }"
+              >
+                ver a operação
+              </a>
+            } @else {
+              <span appBadge="neutral">Transferência</span>
+            }
+          } @else {
+            @if (corDaCategoria(item.categoryId); as cor) {
+              <span class="cat-dot" [style.background]="cor" aria-hidden="true"></span>
+            }
+            {{ item.categoryNameSnapshot }}
+          }
+        </dd>
+      </div>
+      <div>
+        <dt class="ui-stamp">Conta</dt>
+        <dd>
+          @if (item.type === 'TRANSFER') {
+            {{ transferRoute(item) }}
+          } @else {
+            {{ nomeDaConta(item) }}
+          }
+        </dd>
+      </div>
+      @if (item.installmentTotal > 1) {
+        <div>
+          <dt class="ui-stamp">Parcela</dt>
+          <dd>
+            <button
+              type="button"
+              appBadge="primary"
+              class="installment"
+              [attr.aria-label]="
+                'Parcela ' +
+                item.installmentNumber +
+                ' de ' +
+                item.installmentTotal +
+                ' — ver série'
+              "
+              (click)="openSeries(item)"
+            >
+              {{ item.installmentNumber }}/{{ item.installmentTotal }}
+            </button>
+            @if (item.installmentPlanAmount) {
+              <span class="hint-inline">
+                plano de
+                <span class="ui-figure-inline">{{ item.installmentPlanAmount | money }}</span>
+              </span>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+
+    <div class="ui-form-actions">
+      @if (item.status === 'PENDING') {
+        <button type="button" appButton (click)="pay(item)">Pagar</button>
+        <!-- Transferência não tem categoria e a API recusa `categoryId` nela
+             com 400. Ela tem formulário próprio, que edita o que a API
+             aceita — descrição, valor e vencimento (medido). -->
+        <button
+          type="button"
+          appButton="secondary"
+          (click)="item.type === 'TRANSFER' ? openTransferEdit(item) : openEdit(item)"
+        >
+          Editar
+        </button>
+        @if (item.installmentTotal > 1) {
+          <button type="button" appButton="ghost" (click)="openSeriesEdit(item)">
+            Editar série
+          </button>
+        }
+        <button
+          type="button"
+          appButton="ghost"
+          (click)="confirming.set({ action: 'cancel', transaction: item })"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          appButton="ghost"
+          class="is-danger-text"
+          (click)="confirming.set({ action: 'delete', transaction: item })"
+        >
+          Excluir
+        </button>
+      } @else if (fromOperation(item)) {
+        <!-- Editar, desfazer pagamento e excluir respondem 409 apontando
+             /operations/:id. A tela não oferece nenhum desses caminhos. -->
+        <p class="muted">Alterada pela operação de investimento que a gerou.</p>
+      } @else if (item.status === 'PAID') {
+        <button
+          type="button"
+          appButton="secondary"
+          [disabled]="busy()"
+          (click)="confirming.set({ action: 'unpay', transaction: item })"
+        >
+          Desfazer pagamento
+        </button>
+      } @else {
+        <p class="muted">Lançamento cancelado — não aceita mais alteração.</p>
+      }
+    </div>
+  </app-modal>
 }
 
 @if (formMode(); as mode) {

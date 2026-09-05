@@ -35,7 +35,16 @@
   }
 }
 
-.figures dl > div {
+/**
+ * O `.stat--big` do protótipo: carimbo, valor grande, contagem.
+ *
+ * ⚠️ **O CORPO DO VALOR É DO POSTO, não desta folha — em dois dos três.** O
+ * "Sobrando" leva `ui-figure is-closing`, que é o que FECHA o recorte, e os
+ * outros dois ficam um degrau abaixo. Escrever um `font-size` aqui para os
+ * três os igualaria e apagaria a hierarquia que o card existe para dar: três
+ * pesos iguais seriam três teses e nenhuma.
+ */
+.figures .stat {
   display: grid;
   gap: var(--space-1);
   align-content: start;
@@ -45,8 +54,57 @@
   margin: 0;
 }
 
-.counts {
-  font-size: 0.75rem;
+/**
+ * Os dois que NÃO fecham.
+ *
+ * ⚠️ **NÃO SÃO OS 23px DO PROTÓTIPO, e a divergência é a hierarquia.** Lá os
+ * três saem no mesmo corpo e só a cor distingue o terceiro. Aqui o "Sobrando"
+ * é `is-closing` (22px, e o posto manda com `!important`) — dar 23px aos
+ * outros dois os poria ACIMA dele, invertendo a decisão que o card carrega
+ * desde que nasceu. `--text-lg` é o degrau imediatamente abaixo, e é o que
+ * mantém a leitura do protótipo com a ordem do app: três números grandes, um
+ * deles maior.
+ */
+/**
+ * ⚠️ **O FIO DO FECHAMENTO TEM A LARGURA DO NÚMERO, e num `<dd>` de bloco ele
+ * não tinha.** `_base.scss` escreve isso no contrato do posto — "ele tem a
+ * largura do NÚMERO, nunca a do cartão" —, mas o `::after` é `left: 0;
+ * right: 0` sobre um elemento de bloco, que num cartão de coluna inteira
+ * estica de ponta a ponta. Medido na tela: o fio cruzava o card do "Sobrando"
+ * inteiro e o deixava mais alto que os dois vizinhos.
+ *
+ * `fit-content` devolve ao fio a largura que o contrato promete. A regra fica
+ * AQUI, e não no global, porque numa cascata de rótulo e valor o `<dd>` de
+ * bloco é quem sustenta o alinhamento à direita — mudar isso lá mexeria em
+ * telas que esta rodada não mediu.
+ */
+.figures .stat .v.ui-figure {
+  width: fit-content;
+}
+
+.figures .stat .v {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/**
+ * ⚠️ **O CARIMBO DO "SOBRANDO" É CROMO, e o número NÃO acompanha.** O
+ * protótipo pinta rótulo E valor de âmbar (`.stat--lit`). Aqui o valor é
+ * `app-signed-value`, e a cor dele é SEMÂNTICA: verde quando sobra, vermelho
+ * quando falta. Pintá-lo de âmbar poria cromo em cima de dado e apagaria a
+ * única coisa que o card diz sem palavras — a regra de que nenhum dado
+ * consome a cor da marca. O carimbo, esse sim, é rótulo, e pode.
+ */
+.figures .stat.is-lit .ui-stamp {
+  color: var(--chrome-accent);
+}
+
+/* A `note-2` do protótipo: a contagem, um degrau abaixo da nota comum. */
+.note-2 {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
 }
 
 .note {

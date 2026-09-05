@@ -23,6 +23,12 @@ export const routes: Routes = [
           import('./features/cash-flow/cash-flow.routes').then((m) => m.CASH_FLOW_ROUTES),
       },
       {
+        path: 'faturas',
+        title: 'Faturas · Aloca',
+        loadComponent: () =>
+          import('./features/cash-flow/invoices/invoices.component').then((m) => m.InvoicesComponent),
+      },
+      {
         path: 'investimentos',
         loadChildren: () =>
           import('./features/investments/investments.routes').then((m) => m.INVESTMENTS_ROUTES),
@@ -37,6 +43,9 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/settings/settings.routes').then((m) => m.SETTINGS_ROUTES),
       },
+
+      /** Redirecionamento de compatibilidade: faturas agora é destino raiz */
+      { path: 'lancamentos/faturas', redirectTo: 'faturas' },
 
       /**
        * Rotas antigas. Cada uma aponta para a SUCESSORA, não para a Início:

@@ -26,17 +26,17 @@ describe('CashFlowLayoutComponent', () => {
   });
 
   function abas(): { texto: string; href: string }[] {
-    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav.subnav a')].map(
-      (a) => ({
-        texto: (a.textContent ?? '').trim(),
-        href: a.getAttribute('href') ?? '',
-      }),
-    );
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('nav.subnav a'),
+    ).map((a) => ({
+      texto: (a.textContent ?? '').trim(),
+      href: a.getAttribute('href') ?? '',
+    }));
   }
 
-  it('as três abas carregam o mês na URL', () => {
+  it('as duas abas carregam o mês na URL', () => {
     const lista = abas();
-    expect(lista.length).toBe(3);
+    expect(lista.length).toBe(2);
     // Pelo negativo: nenhuma aba pode sair sem o mês. Basta uma para o
     // recorte se perder na primeira ida e volta.
     for (const aba of lista) {
@@ -44,9 +44,8 @@ describe('CashFlowLayoutComponent', () => {
     }
   });
 
-  it('Faturas leva o mês junto, mesmo não usando ele', () => {
-    const faturas = abas().find((a) => a.texto === 'Faturas')!;
-    expect(faturas.href).toContain('/lancamentos/faturas');
-    expect(faturas.href).toContain('month=');
+  it('Lançamentos e Orçamento dividem o mesmo mês', () => {
+    const nomes = abas().map((a) => a.texto);
+    expect(nomes).toEqual(['Lançamentos', 'Orçamento']);
   });
 });

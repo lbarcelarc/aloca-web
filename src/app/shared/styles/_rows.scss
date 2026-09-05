@@ -77,6 +77,51 @@
   }
 
   /**
+   * ⚠️ **A LINHA PODE SER UM `<button>`, e aí ela chega vestida.**
+   *
+   * O ledger de Lançamentos abre um DETALHE em vez de navegar — e o elemento
+   * certo para isso é `<button>`, não `<a href>`, que prometeria endereço
+   * próprio a uma coisa que não tem rota. O preço é a aparência de agente de
+   * usuário: fundo, borda, corpo de fonte e texto centralizado, que
+   * desmontam a linha inteira.
+   *
+   * A limpeza mora AQUI e não na tela porque ela é do vocabulário: a próxima
+   * lista que abrir um painel vai precisar exatamente disto, e escrita lá ela
+   * ficaria invisível para quem for escrever a segunda.
+   */
+  button.row {
+    width: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+  }
+
+  /**
+   * A SITUAÇÃO, sob o valor — o `.sit` do protótipo ("pago", "na fatura").
+   * Ela é a segunda linha da COLUNA DA DIREITA, e é o par da `meta` do outro
+   * lado: as duas qualificam sem repetir, e por isso têm o mesmo peso.
+   */
+  .row .sit {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  /**
+   * A LINHA ANULADA — cancelada, estornada, sem efeito.
+   *
+   * ⚠️ **O VALOR ESMAECE JUNTO, e é por isso que a regra zera
+   * `--signed-color`.** Sem ela, o `app-signed-value` da linha continuaria
+   * verde ou vermelho dentro de uma linha riscada: a cor semântica afirmando
+   * um movimento que foi desfeito, que é exatamente o que o risco nega.
+   */
+  .row.is-void {
+    --signed-color: var(--text-muted);
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+
+  /**
    * ⚠️ **A DESCRIÇÃO CRESCE, e sem isso a divisa fica no MEIO da linha.**
    *
    * Medido na Início: quem empurrava o resto para a direita era o

@@ -96,9 +96,28 @@ describe('TransactionsComponent', () => {
     return (element.textContent ?? '').replace(/\u00a0/g, ' ');
   }
 
+  /**
+   * ABRE O DETALHE DA PRIMEIRA LINHA.
+   *
+   * ⚠️ **AS AÇÕES SAÍRAM DA LINHA e foram para o detalhe** quando o ledger
+   * deixou de ser tabela: na lista de duas alturas do protótipo não há sexta
+   * coluna onde pô-las, e a divisa da linha já prometia que havia mais. Por
+   * isso todo teste de ação passa a CLICAR na linha antes de ler os botões —
+   * e é o mesmo caminho que a pessoa faz.
+   */
+  function abreDetalhe(element: HTMLElement, indice = 0): HTMLElement {
+    const linhas = element.querySelectorAll<HTMLButtonElement>('.row--link');
+    linhas[indice].click();
+    fixture.detectChanges();
+    const modal = element.querySelector('app-modal');
+    expect(modal).not.toBeNull();
+    return modal as HTMLElement;
+  }
+
+  /** Os rótulos das ações oferecidas no detalhe da primeira linha. */
   function actionsOf(element: HTMLElement): string[] {
-    const cell = element.querySelector('td.actions');
-    return [...(cell?.querySelectorAll('button') ?? [])].map((button) =>
+    const detalhe = abreDetalhe(element);
+    return [...detalhe.querySelectorAll('.ui-form-actions button')].map((button) =>
       (button.textContent ?? '').trim(),
     );
   }
@@ -116,22 +135,24 @@ describe('TransactionsComponent', () => {
   });
 
   it('identifica a parcela dentro da série em vez de parecer um lançamento solto', () => {
-    const element = render([parcel()]);
+    const detalhe = abreDetalhe(render([parcel()]));
     // O seletor mudou de `.badge.installment` para `.installment` na Fase 2:
     // o selo passou a ser a diretiva appBadge, que aplica `ui-badge`. A classe
     // `installment` é o gancho semântico e continua no elemento — o que este
     // teste verifica (o chip, seu texto e seu rótulo acessível) é o mesmo.
-    const chip = element.querySelector('.installment');
+    const chip = detalhe.querySelector('.installment');
 
     expect(chip?.textContent?.trim()).toBe('3/12');
     expect(chip?.getAttribute('aria-label')).toBe('Parcela 3 de 12 — ver série');
     // O total do plano só existe na primeira parcela; aqui não deve ser inventado.
-    expect(text(element)).not.toContain('plano de');
+    expect(text(detalhe)).not.toContain('plano de');
   });
 
   it('mostra o total do plano na primeira parcela, que é quem o carrega', () => {
-    const element = render([parcel({ installmentNumber: 1, installmentPlanAmount: '1200.00' })]);
-    expect(text(element)).toContain('plano de R$ 1.200,00');
+    const detalhe = abreDetalhe(
+      render([parcel({ installmentNumber: 1, installmentPlanAmount: '1200.00' })]),
+    );
+    expect(text(detalhe)).toContain('plano de R$ 1.200,00');
   });
 
   it('oferece pagar, editar, editar série, cancelar e excluir numa parcela pendente', () => {
@@ -146,7 +167,7 @@ describe('TransactionsComponent', () => {
     const element = render([parcel({ status: 'PAID', paidAt: '2026-08-10T14:30:00.000Z' })]);
 
     expect(actionsOf(element)).toEqual(['Desfazer pagamento']);
-    expect(text(element)).toContain('em 10/08/2026');
+    expect(text(abreDetalhe(element))).toContain('em 10/08/2026');
   });
 
   it('renderiza transferência sem categoria e sem sinal, e oferece a edição própria', () => {
@@ -165,10 +186,10 @@ describe('TransactionsComponent', () => {
       }),
     ]);
 
-    expect(text(element)).toContain('Transferência');
     // Nem "receita" nem "despesa": não é nenhuma das duas.
     expect(text(element)).not.toContain('despesa');
     expect(text(element)).not.toContain('receita');
+    expect(text(abreDetalhe(element))).toContain('Transferência');
     // Editar EXISTE, mas leva ao formulário de transferência, não ao de
     // lançamento: aquele exige categoria, e a API responde 400 a `categoryId`
     // numa transferência. Medido em 24/08/2026: o PATCH aceita descrição,
@@ -195,11 +216,12 @@ describe('TransactionsComponent', () => {
       }),
     ]);
 
-    expect(text(element)).toContain('Investimento');
+    const detalhe = abreDetalhe(element);
+    expect(text(detalhe)).toContain('Investimento');
     // Editar, desfazer pagamento e excluir respondem 409 apontando a
     // operação. Nenhum é oferecido.
-    expect(actionsOf(element)).toEqual([]);
-    expect(text(element)).toContain('Alterada pela operação');
+    expect(detalhe.querySelectorAll('.ui-form-actions button')).toHaveLength(0);
+    expect(text(detalhe)).toContain('Alterada pela operação');
   });
 
   it('numa venda, o lado sem conta é o investimento e não um traço', () => {
@@ -229,8 +251,218 @@ describe('TransactionsComponent', () => {
   it('esconde "editar série" num lançamento sem parcelamento', () => {
     const element = render([parcel({ installmentTotal: 1, installmentNumber: 1 })]);
 
-    expect(element.querySelector('.installment')).toBeNull();
+    expect(abreDetalhe(element).querySelector('.installment')).toBeNull();
     expect(actionsOf(element)).toEqual(['Pagar', 'Editar', 'Cancelar', 'Excluir']);
+  });
+
+  /**
+   * ---- O LEDGER AGRUPADO POR DIA ----
+   *
+   * A tabela de seis colunas virou a lista de duas alturas do protótipo. O que
+   * estes testes guardam não é a aparência: é que o agrupamento diz de que
+   * eixo ele fala, que o total do dia soma o que deve, e que a linha continua
+   * levando às ações que saíram dela.
+   */
+  describe('o ledger agrupado por dia', () => {
+    function grupos(element: HTMLElement): HTMLElement[] {
+      return [...element.querySelectorAll<HTMLElement>('.day-card')];
+    }
+
+    it('junta num cartão só as linhas do mesmo vencimento, e separa as de dias diferentes', () => {
+      const element = render([
+        parcel({ id: 1, dueDate: '2026-08-10', description: 'Aluguel' }),
+        parcel({ id: 2, dueDate: '2026-08-10', description: 'Energia' }),
+        parcel({ id: 3, dueDate: '2026-08-05', description: 'Mercado' }),
+      ]);
+
+      const cartoes = grupos(element);
+      expect(cartoes).toHaveLength(2);
+      expect(cartoes[0].querySelectorAll('.row')).toHaveLength(2);
+      expect(cartoes[1].querySelectorAll('.row')).toHaveLength(1);
+    });
+
+    /**
+     * ⚠️ **O MAIS RECENTE PRIMEIRO.** A ordem vem da comparação textual sobre
+     * `YYYY-MM-DD`, e não de `Date`: a data da API não tem fuso, e
+     * reinterpretá-la como instante desloca o dia inteiro em UTC-3 — a mesma
+     * classe de defeito que fixou o relógio da suíte ao MEIO-DIA.
+     */
+    it('o dia mais recente vem primeiro', () => {
+      const element = render([
+        parcel({ id: 1, dueDate: '2026-08-05' }),
+        parcel({ id: 2, dueDate: '2026-08-10' }),
+      ]);
+
+      const cabecas = grupos(element).map((g) => text(g.querySelector('.day') as HTMLElement));
+      expect(cabecas[0]).toContain('10 ago');
+      expect(cabecas[1]).toContain('5 ago');
+    });
+
+    /**
+     * ⚠️ **O EIXO É DITO, e este teste é o que impede a palavra de cair.**
+     * "10 ago" sozinho prometeria o dia da COMPRA — que é justamente o recorte
+     * que a API não tem. Sem a qualificação, a tela afirmaria um regime que
+     * ela não consegue apurar, e nada acusaria.
+     */
+    it('o cabeçalho do grupo NOMEIA o eixo: é vencimento, não data da compra', () => {
+      const element = render([parcel({ dueDate: '2026-08-10' })]);
+      expect(text(element.querySelector('.day') as HTMLElement)).toContain('vencimento');
+    });
+
+    /**
+     * O TOTAL DO DIA SOMA EM CENTAVOS INTEIROS (`sumCents`), pela regra do
+     * projeto: dinheiro não passa por `number` do JS.
+     */
+    it('soma o total do dia, com receita entrando positiva e despesa negativa', () => {
+      const element = render([
+        parcel({ id: 1, dueDate: '2026-08-10', type: 'EXPENSE', amount: '186.40' }),
+        parcel({ id: 2, dueDate: '2026-08-10', type: 'INCOME', amount: '400.00' }),
+      ]);
+
+      expect(text(element.querySelector('.day') as HTMLElement)).toContain('R$ 213,60');
+    });
+
+    /**
+     * ⚠️ **TESTE PELO NEGATIVO: transferência e cancelado NÃO entram no total
+     * do dia.** É a mesma regra que os mantém fora do gasto do mês e do
+     * relatório por categoria — transferência é o mesmo dinheiro mudando de
+     * lugar, e cancelado não é dinheiro. Somá-los aqui faria o rótulo do dia
+     * contradizer os três cards logo acima, sem nada acusar.
+     */
+    it('transferência e cancelado ficam fora do total do dia', () => {
+      const element = render([
+        parcel({ id: 1, dueDate: '2026-08-10', type: 'EXPENSE', amount: '100.00' }),
+        parcel({ id: 2, dueDate: '2026-08-10', type: 'TRANSFER', amount: '900.00' }),
+        parcel({ id: 3, dueDate: '2026-08-10', status: 'CANCELED', amount: '40.00' }),
+      ]);
+
+      /*
+       * ⚠️ **A ASSERÇÃO É SOBRE O TOTAL INTEIRO, e os valores foram escolhidos
+       * para NÃO se anularem.** A primeira versão deste teste usava 900 nos
+       * dois excluídos e afirmava `not.toContain('900')`: incluindo os dois, a
+       * transferência (+900) e o cancelado (−900) se cancelavam, o total
+       * continuava R$ 100,00 e o teste passava com o defeito dentro. O mutante
+       * que apaga o filtro sobreviveu — medido, não suposto.
+       *
+       * Com 900 e 40 o total mutante é R$ 760,00, e ler o ELEMENTO inteiro em
+       * vez de procurar um fragmento é o que torna a diferença visível.
+       */
+      const total = element.querySelector('.day > span')?.textContent ?? '';
+      // O sinal é o MENOS TIPOGRÁFICO com vão, e não o hífen colado do
+      // `money`: é a mesma grafia do `app-signed-value` das linhas logo
+      // abaixo. Ver `grupos` — o sinal viaja separado do valor por isso.
+      expect(total.replace(/\u00a0/g, ' ').trim()).toBe('− R$ 100,00');
+    });
+
+    it('a linha carrega categoria e conta na segunda altura, sem separador sobrando', () => {
+      const element = render([parcel({ installmentTotal: 1, installmentNumber: 1 })]);
+      expect(text(element.querySelector('.row .meta') as HTMLElement)).toBe('Casa · Nubank');
+    });
+
+    /**
+     * ⚠️ **TESTE PELO NEGATIVO: O SEPARADOR NÃO APARECE SOZINHO.**
+     *
+     * É a regra que as passadas com dado real deixaram: numa lista escrita em
+     * prosa, um separador ao lado de uma parte vazia faz quem lê contar três
+     * partes onde há duas. O caso é REAL e não hipotético — `nomeDaConta`
+     * devolve vazio quando a conta da linha não está entre as carregadas, que
+     * é o que acontece com conta arquivada.
+     *
+     * Ele existe porque o mutante que apaga o `filter` de `metaDaLinha`
+     * SOBREVIVEU aos outros testes deste describe: todos eles usam linhas em
+     * que as duas partes existem.
+     */
+    it('conta que não está na lista carregada não deixa separador solto', () => {
+      const element = render([
+        parcel({ accountId: 77, installmentTotal: 1, installmentNumber: 1 }),
+      ]);
+
+      expect(text(element.querySelector('.row .meta') as HTMLElement)).toBe('Casa');
+    });
+
+    it('a parcela entra na mesma linha, depois da conta', () => {
+      const element = render([parcel()]);
+      expect(text(element.querySelector('.row .meta') as HTMLElement)).toBe('Casa · Nubank · 3/12');
+    });
+
+    /**
+     * ⚠️ **`accountId` NULO NÃO É DADO FALTANDO.** Numa venda o dinheiro vem
+     * do investimento, que não é conta nenhuma. Um traço ali pareceria defeito
+     * de carregamento.
+     */
+    it('sem conta, a linha escreve "Investimento" e nunca um traço', () => {
+      const element = render([
+        parcel({
+          type: 'TRANSFER',
+          accountId: null,
+          destinationAccountId: 3,
+          categoryNameSnapshot: null,
+          installmentTotal: 1,
+          installmentNumber: 1,
+        }),
+      ]);
+
+      const meta = text(element.querySelector('.row .meta') as HTMLElement);
+      expect(meta).toContain('Investimento');
+      expect(meta).not.toContain('—');
+    });
+
+    /**
+     * ⚠️ **"NA FATURA" NÃO É UM STATUS DA API.** Compra no cartão nasce PAID —
+     * a API responde o array inteiro assim —, e escrever "pago" ali seria
+     * falso para quem ainda vai pagar a fatura: o dinheiro não saiu da conta,
+     * saiu do limite. Quem distingue é o TIPO DA CONTA, dado que a tela já
+     * tem; nenhuma regra de fechamento é recalculada.
+     */
+    it('compra paga no CARTÃO diz "na fatura"; na conta, diz "pago"', () => {
+      fixture.detectChanges();
+      http
+        .expectOne((request) => request.url === `${environment.apiUrl}/transactions`)
+        .flush([
+          parcel({ id: 1, status: 'PAID', accountId: 9, dueDate: '2026-08-10' }),
+          parcel({ id: 2, status: 'PAID', accountId: 3, dueDate: '2026-08-05' }),
+        ]);
+      http.match(`${environment.apiUrl}/categories`).forEach((r) => r.flush([]));
+      http
+        .match((request) => request.url === `${environment.apiUrl}/accounts`)
+        .forEach((r) =>
+          r.flush([
+            { id: 3, name: 'Nubank', archivedAt: null },
+            {
+              id: 9,
+              name: 'Cartão',
+              type: 'CREDIT_CARD',
+              closingDay: 3,
+              dueDay: 10,
+              archivedAt: null,
+            },
+          ]),
+        );
+      fixture.detectChanges();
+
+      const situacoes = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('.row .sit'),
+      ].map((s) => (s.textContent ?? '').trim());
+      expect(situacoes).toEqual(['na fatura', 'pago']);
+    });
+
+    /**
+     * ⚠️ **A DIVISA PROMETE O DETALHE, e é ele que carrega as ações.** Sem
+     * este teste, a linha poderia virar decoração sem alvo: o `<button>`
+     * existe no template e nada obrigaria o clique a abrir coisa alguma — o
+     * modo de falha que só o DOM renderizado pega.
+     */
+    it('a linha inteira é o alvo e abre o detalhe', () => {
+      const element = render([parcel()]);
+      expect(element.querySelector('app-modal')).toBeNull();
+
+      element.querySelector<HTMLButtonElement>('.row--link')?.click();
+      fixture.detectChanges();
+
+      const modal = element.querySelector('app-modal');
+      expect(modal).not.toBeNull();
+      expect(text(modal as HTMLElement)).toContain('Geladeira');
+    });
   });
 
   /**
@@ -256,7 +488,7 @@ describe('TransactionsComponent', () => {
       expect(quickAdd().isSuppressed()).toBe(false);
       // O do cabeçalho continua no DOM — some por largura, não por condição,
       // porque acima de 900px não há flutuante e ele é a ação da tela.
-      const header = element.querySelector('.header-actions .only-pointer');
+      const header = element.querySelector('.ui-page-header .right .only-pointer');
       expect(header?.textContent?.trim()).toBe('Novo lançamento');
     });
 

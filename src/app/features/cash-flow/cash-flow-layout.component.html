@@ -9,19 +9,6 @@
     >
       Lançamentos
     </a>
-    <!-- Faturas não USA o mês, e mesmo assim o carrega: sem isto a ida a
-         Faturas apagava o `?month`, e a volta caía no mês corrente. Quem
-         revisava julho voltava para agosto sem nada dizer — a tela é a mesma,
-         só os números são de outro mês. -->
-    <a
-      routerLink="/lancamentos/faturas"
-      [queryParams]="{ month: month() }"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      [routerLinkActiveOptions]="opcoesDeRamo"
-    >
-      Faturas
-    </a>
     <a
       routerLink="/lancamentos/orcamento"
       [queryParams]="{ month: month() }"

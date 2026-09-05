@@ -94,6 +94,39 @@ export class SummaryStripComponent {
     });
   }
 
+  /**
+   * "23 despesas · 4 pendentes" — a `note-2` do protótipo.
+   *
+   * ⚠️ **O PENDENTE SÓ APARECE QUANDO EXISTE.** "23 despesas · 0 pendentes" é
+   * ruído com cara de informação, e uma linha que aparece sempre deixa de ser
+   * lida — é a mesma razão pela qual o aviso de onde a compra caiu fica mudo
+   * quando tudo caiu no mês visível.
+   *
+   * CANCELADO NÃO ENTRA NA CONTAGEM porque não entra no total logo acima:
+   * contá-lo aqui faria a linha descrever um conjunto maior que o número que
+   * ela qualifica.
+   */
+  protected contagem(
+    count: { pending: number; paid: number },
+    singular: string,
+    plural: string,
+  ): string {
+    const total = count.pending + count.paid;
+    const base = `${total} ${total === 1 ? singular : plural}`;
+    if (count.pending === 0) return base;
+    return `${base} · ${count.pending} ${count.pending === 1 ? 'pendente' : 'pendentes'}`;
+  }
+
+  /** De quantos lançamentos este saldo é feito. Fato inteiro, nunca razão. */
+  protected quantosLancamentos(data: TransactionsSummary): string {
+    const total =
+      data.income.count.pending +
+      data.income.count.paid +
+      data.expense.count.pending +
+      data.expense.count.paid;
+    return `${total} ${total === 1 ? 'lançamento' : 'lançamentos'}`;
+  }
+
   /** Há pendência dentro dos números? A frase do rodapé depende disso. */
   protected readonly hasPending = computed(() => {
     const data = this.data();

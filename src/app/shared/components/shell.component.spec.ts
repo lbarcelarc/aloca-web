@@ -24,7 +24,7 @@ import { ShellComponent, navAtivo } from './shell.component';
 const ITENS = [
   { path: '/inicio', label: 'Início', exact: true },
   { path: '/lancamentos', label: 'Lançamentos', short: 'Lanç.' },
-  { path: '/lancamentos/faturas', label: 'Faturas', exact: true },
+  { path: '/faturas', label: 'Faturas', exact: true },
   { path: '/investimentos', label: 'Investimentos', short: 'Invest.' },
   { path: '/fiscal', label: 'Fiscal' },
 ];
@@ -38,7 +38,7 @@ describe('navAtivo', () => {
     for (const url of [
       '/inicio',
       '/lancamentos',
-      '/lancamentos/faturas',
+      '/faturas',
       '/lancamentos/orcamento',
       '/investimentos',
       '/investimentos/renda-fixa',
@@ -50,7 +50,7 @@ describe('navAtivo', () => {
   });
 
   it('dentro de Faturas, Lançamentos NÃO acende — era o defeito', () => {
-    expect(ativos('/lancamentos/faturas')).toEqual(['Faturas']);
+    expect(ativos('/faturas')).toEqual(['Faturas']);
   });
 
   it('nas outras abas de Lançamentos, quem acende é Lançamentos', () => {
@@ -70,7 +70,7 @@ describe('navAtivo', () => {
 
   it('query string e fragmento não contam', () => {
     expect(ativos('/lancamentos?month=2026-08')).toEqual(['Lançamentos']);
-    expect(ativos('/lancamentos/faturas?month=2026-08#topo')).toEqual(['Faturas']);
+    expect(ativos('/faturas?cartao=1#topo')).toEqual(['Faturas']);
   });
 
   it('TESTE PELO NEGATIVO: prefixo parcial não casa', () => {
@@ -148,8 +148,8 @@ describe('ShellComponent · a casca', () => {
   it('a lista de destinos alimenta as DUAS barras, e é a mesma', () => {
     const raiz = render();
 
-    const topo = [...raiz.querySelectorAll('.top-item')].map((a) => a.textContent?.trim());
-    const baixo = [...raiz.querySelectorAll('.bottom-item')].map((a) =>
+    const topo = Array.from(raiz.querySelectorAll('.top-item')).map((a) => a.textContent?.trim());
+    const baixo = Array.from(raiz.querySelectorAll('.bottom-item')).map((a) =>
       a.getAttribute('aria-label'),
     );
 
@@ -169,7 +169,7 @@ describe('ShellComponent · a casca', () => {
    */
   it('cada destino da barra inferior tem glifo E rótulo escrito', () => {
     const raiz = render();
-    const itens = [...raiz.querySelectorAll('.bottom-item')];
+    const itens = Array.from(raiz.querySelectorAll('.bottom-item'));
 
     expect(itens).toHaveLength(5);
     for (const item of itens) {
