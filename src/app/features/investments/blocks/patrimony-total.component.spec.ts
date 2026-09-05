@@ -102,7 +102,10 @@ describe('PatrimonyTotalComponent', () => {
     expect(figura.classList.contains('is-apurado')).toBe(true);
     // A moeda tem elemento próprio para poder ser rebaixada; o valor não.
     expect(figura.querySelector('.ui-money-cur')?.textContent?.trim()).toBe('R$');
-    expect(figura.querySelector('.ui-money-val')?.textContent).toBe('19.163,46');
+    expect(figura.querySelector('.ui-money-val')?.textContent).toBe('19.163');
+    // Os centavos saem em elemento próprio para o slot herói poder rebaixá-los;
+    // juntos, os dois continuam sendo o valor inteiro.
+    expect(figura.querySelector('.ui-money-cents')?.textContent).toBe(',46');
   });
 
   it('não inventa aviso quando não há nada a avisar', () => {
