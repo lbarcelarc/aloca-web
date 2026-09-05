@@ -79,13 +79,14 @@
                   } @else if (value.simulation; as simulation) {
                     {{ simulation.grossValue | money }}
                     <span class="sub"> líquido hoje: {{ simulation.netValue | money }} </span>
-                    <!-- Cobertura incompleta: o número é REAL, e é parcial. A
-                         nota da API vai junto do valor, não num rodapé — sem
-                         ela um valor apurado até anteontem se lê como o de
-                         hoje. -->
+                    <!-- Cobertura incompleta: o número é REAL, e é parcial.
+                         A MARCA fica colada no valor — é ela que impede ler
+                         um apurado até anteontem como o de hoje —, mas a
+                         FRASE desceu para uma linha própria: ver a nota de
+                         `.coverage-row` no `<tr>` seguinte. -->
                     @if (simulation.coverage; as coverage) {
                       @if (!coverage.complete) {
-                        <span class="partial">Parcial · {{ coverage.note }}</span>
+                        <span class="partial">Parcial</span>
                       }
                     }
                   } @else {
@@ -113,6 +114,29 @@
                 </button>
               </td>
             </tr>
+
+            <!--
+              ⚠️ A RESSALVA DE COBERTURA É LINHA, NÃO COLUNA.
+
+              Ela vinha dentro da célula de "Valor hoje": medido a 1680px, 173
+              caracteres da frase da API espremidos numa coluna de 126px
+              faziam a linha de UMA aplicação ter 282px de altura, com o texto
+              em dez linhas de duas palavras. A frase é a mesma e continua
+              vindo da API sem reescrita — o que muda é onde ela cabe.
+
+              É o mesmo desenho que a nota de evento corporativo já usa em
+              Posições (`.hint-row`): linha própria logo abaixo, porque a
+              ressalva é sobre a linha inteira e não sobre uma coluna.
+            -->
+            @if (current()[application.id]?.simulation?.coverage; as coverage) {
+              @if (!coverage.complete) {
+                <tr class="coverage-row">
+                  <td [attr.colspan]="7">
+                    <p class="coverage-note" role="note">{{ coverage.note }}</p>
+                  </td>
+                </tr>
+              }
+            }
           }
         </tbody>
       </table>

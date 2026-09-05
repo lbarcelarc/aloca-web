@@ -46,6 +46,9 @@ tr.is-highlighted {
  * número, não num rodapé: o valor é real e é parcial, e as duas coisas
  * precisam ser lidas juntas.
  */
+/* A MARCA, colada no valor: só a palavra, que é o que precisa estar ali para
+   o número não se ler como definitivo. A frase inteira desceu para a
+   `.coverage-row`. */
 .partial {
   display: block;
   margin-top: var(--space-1);
@@ -53,7 +56,30 @@ tr.is-highlighted {
   font-size: var(--text-sm);
   font-weight: 500;
   text-align: right;
-  white-space: normal;
+  white-space: nowrap;
+}
+
+/**
+ * A LINHA DA RESSALVA, no desenho da `.hint-row` de Posições.
+ *
+ * ⚠️ Sem cor semântica de erro: cobertura parcial é estado TEMPORÁRIO do
+ * mundo (a taxa de ontem sai amanhã), não erro de quem clicou — a regra da
+ * casa para os blocos de cobertura. O âmbar fica na marca ao lado do número,
+ * que é onde ele qualifica o valor; aqui o que agrupa é o filete de borda.
+ */
+.coverage-row td {
+  padding-top: 0;
+}
+
+.coverage-note {
+  max-width: 70ch;
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong, var(--border));
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+  text-align: left;
 }
 
 .no-edit {
