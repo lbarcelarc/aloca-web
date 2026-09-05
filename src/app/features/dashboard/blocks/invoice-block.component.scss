@@ -49,3 +49,9 @@ app-limit-bar {
   display: block;
   margin-top: var(--space-3);
 }
+
+.limit-note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}

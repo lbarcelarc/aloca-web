@@ -1,41 +1,104 @@
 @use '../styles/breakpoints' as bp;
 
+/**
+ * A CÁPSULA — o `.stepper` do protótipo.
+ *
+ * ⚠️ **O AFUNDADO NÃO É SUPERFÍCIE NOVA.** `--glass-sunken` já é o chão de
+ * controle desta base: é o fundo do `.chip` de Lançamentos, das pílulas de mês
+ * de Faturas e do `:hover` que este mesmo gatilho já usava. O par
+ * texto-sobre-afundado, portanto, já está medido — o que esta rodada muda é
+ * que ele passa a valer sempre, e não só no hover. Ver a conta em
+ * `docs/decisoes/cor.md`; nenhum hex foi tocado.
+ *
+ * ⚠️ **A CÁPSULA É A MESMA GEOMETRIA DO ESTADO ESCOLHIDO** — raio de pílula,
+ * como o chip ligado, o destino ativo e a aba da subnav. É a regra da casa:
+ * um jeito só de dizer "é este o recorte aberto".
+ */
 .ui-month {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.ui-month .ui-button {
-  padding: var(--space-2) var(--space-3);
-  font-size: var(--text-base);
-}
-
-/* O gatilho é o rótulo do mês: parece texto, responde como botão. */
-.ui-month-trigger {
   display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 11rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  align-items: center;
+  gap: 2px;
+  /* Os 3px do protótipo, na grade de 4 — o mesmo deslocamento de ±1px que a
+     tabela de mapeamento já registra. O `gap` de 2px fica: ele é espessura de
+     junta, e a varredura o isenta por isso. */
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-sunken);
+}
+
+/**
+ * As setas são as BORDAS do objeto, não botões próprios.
+ *
+ * ⚠️ **ERAM `appButton="secondary"`, e por isso desenhavam a própria pílula.**
+ * Dentro da cápsula isso dá pílula dentro de pílula — três superfícies onde o
+ * protótipo tem uma. Aqui elas ficam nuas e só acendem no hover, que é o que
+ * o `.stepper button` do protótipo faz.
+ */
+.ui-month .step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
   background: none;
-  color: var(--text-strong);
-  font-family: inherit;
-  font-size: 1.375rem;
-  font-weight: 700;
+  color: var(--text-muted);
+  font: inherit;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--border);
+    background: var(--glass-sunken);
+    color: var(--text-strong);
+  }
+
+  /* O alvo de toque vale as duas metades da regra — capacidade E largura. */
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
+}
+
+/**
+ * O gatilho é o rótulo do mês: parece texto, responde como botão.
+ *
+ * ⚠️ **ELE SAIU DE 22px/700 PARA O POSTO DE CONTROLE.** Medido em Lançamentos:
+ * o `<h1>` da página dá 28px/700 e o rótulo dava 22px/700 a poucos pixels dele
+ * — um degrau de diferença, e a tela passava a ter dois títulos. O mês não é o
+ * assunto da tela; é o recorte dela. O corpo agora é `--text-base`, que é o
+ * degrau de controle que os chips e os botões desta base já usam.
+ *
+ * ⚠️ **`min-width` MEDIDO, não arredondado.** "Setembro de 2026" é o rótulo
+ * mais longo do ano; sem piso, a cápsula muda de largura a cada troca de mês e
+ * as setas andam sob o dedo de quem está clicando repetido.
+ */
+.ui-month-trigger {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 9.5rem;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-strong);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
     background: var(--glass-sunken);
   }
 }
 
 .chevron {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 

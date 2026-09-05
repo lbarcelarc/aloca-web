@@ -73,9 +73,12 @@
           entrou no app. Medido na API — um cartão cadastrado hoje com compras
           anteriores dava dívida R$ 0,00 e R$ 1.800 em faturas abertas.
         -->
-        @if (soleCardLimit(); as limite) {
+        <!-- @if (soleCardLimit(); as limite) {
           <app-limit-bar [usage]="limite" detail="compact" />
-        }
+          <p class="limit-note muted">
+            Inclui o valor desta fatura e as parcelas dos próximos meses.
+          </p>
+        } -->
       </div>
     </app-card>
   }

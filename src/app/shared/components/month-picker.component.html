@@ -1,6 +1,14 @@
+<!--
+  A CÁPSULA DO PROTÓTIPO (`.stepper`): um só objeto afundado, com as duas
+  setas e o rótulo dentro. Eram três controles soltos sobre o fundo da página,
+  e o rótulo saía em 22px/700 — a um degrau do `<h1>` de 28px, lendo como um
+  SEGUNDO TÍTULO em vez de um controle. Agrupados, a tela volta a ter um
+  título só, e o par de setas passa a parecer o que é: as bordas de um mesmo
+  objeto, e não dois botões que calharam de estar ao lado de um texto grande.
+-->
 <div class="ui-month">
-  <button type="button" appButton="secondary" aria-label="Mês anterior" (click)="step(-1)">
-    ‹
+  <button type="button" class="step" aria-label="Mês anterior" (click)="step(-1)">
+    <app-icon name="caret-left" class="is-sm" aria-hidden="true" />
   </button>
 
   <button
@@ -14,7 +22,9 @@
     <span class="chevron" aria-hidden="true">▾</span>
   </button>
 
-  <button type="button" appButton="secondary" aria-label="Próximo mês" (click)="step(1)">›</button>
+  <button type="button" class="step" aria-label="Próximo mês" (click)="step(1)">
+    <app-icon name="caret-right" class="is-sm" aria-hidden="true" />
+  </button>
 
   @if (open()) {
     <div

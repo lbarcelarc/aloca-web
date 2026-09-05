@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { currentMonth, monthLabel, shiftMonth } from '../format/month';
 import { ButtonDirective } from '../directives/button.directive';
+import { IconComponent } from './icon.component';
 
 /** Um mês do painel, já com o rótulo curto que a grade mostra. */
 interface MonthCell {
@@ -41,7 +42,7 @@ const SHORT = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC'
  */
 @Component({
   selector: 'app-month-picker',
-  imports: [ButtonDirective],
+  imports: [ButtonDirective, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './month-picker.component.html',
   styleUrl: './month-picker.component.scss',

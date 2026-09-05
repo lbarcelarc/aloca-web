@@ -1,5 +1,9 @@
 @use '../styles/material' as mat;
 
+:host {
+  display: block;
+}
+
 .ui-card {
   /**
    * Contêiner de consulta: quem está dentro (a tabela, hoje) se adapta ao
