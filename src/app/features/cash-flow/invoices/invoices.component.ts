@@ -64,6 +64,7 @@ import { ContainmentRuleComponent } from './containment-rule.component';
     RouterLink,
     IconTileComponent,
     LimitBarComponent,
+    ContainmentRuleComponent,
   ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',

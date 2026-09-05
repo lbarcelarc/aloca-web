@@ -54,9 +54,23 @@
   font-size: var(--text-sm);
 }
 
+/**
+ * ⚠️ SEM `font-size` AQUI — o corpo é do POSTO, e não desta regra.
+ *
+ * Havia `font-size: 1.5rem`, e `figure-guard` acusava: qualquer regra de
+ * componente que dê corpo a um `.ui-figure` alcança o posto e o desfaz. É o
+ * mesmo defeito que o CLAUDE.md registra no relatório anual do Fiscal, onde
+ * `.tile strong` punha o herói do ano em 28px enquanto o mesmo papel saía a
+ * 36px na tela do mês — dois corpos para um significado, por acidente de qual
+ * `.scss` foi escrito primeiro.
+ *
+ * "Sobrando" é o FECHAMENTO da cascata do mês, e `ui-figure` já é esse posto.
+ * Os 1,5rem escritos à mão davam 24px onde o posto dá 22 — e o que decide
+ * isso é o significado, não este arquivo. As outras propriedades ficam:
+ * entrelinha, espaçamento e cor não são o posto.
+ */
 .total .v {
   margin: 0;
-  font-size: 1.5rem;
   letter-spacing: -0.025em;
   line-height: 1;
   color: var(--chrome-accent);

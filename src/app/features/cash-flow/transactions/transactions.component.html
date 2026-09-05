@@ -59,13 +59,13 @@
      FATURA. Sem esta linha, "Agosto de 2026" parece prometer as compras de
      agosto — e elas podem estar todas em setembro. Permanente, e não aviso:
      é o que a tela é, não um problema que apareceu. -->
-<!-- @if (accounts.cards().length > 0) {
+@if (accounts.cards().length > 0) {
   <p class="regime muted">
     Compra no cartão aparece no mês da <strong>fatura</strong>, não no mês em que foi feita — é o
     dia de fechamento que decide.
     <a routerLink="/lancamentos/faturas">Ver faturas</a>
   </p>
-} -->
+}
 
 <!-- OS TRÊS CARDS FICAM ACIMA DOS CHIPS, e a ordem não é estética.
      Eles seguem mês, conta e categoria — que são os recortes de cima — e NÃO
@@ -447,6 +447,29 @@
           }
         </div>
         <div class="actions-group is-secondary">
+          <!--
+            ⚠️ CANCELAR NÃO É EXCLUIR, e o botão tinha SUMIDO.
+
+            O refactor do modal de detalhes levou o botão junto, e o resto do
+            caminho ficou de pé sem nada que o alcançasse: `ConfirmTarget`
+            ainda aceita `'cancel'`, `service.cancel()` continua sendo
+            chamado, o diálogo de confirmação escreve "Cancelar lançamento" e
+            há mensagem de erro própria. Código vivo atrás de um botão que não
+            existia mais — e o spec, que exigia as cinco ações, ficou vermelho
+            sem que ninguém lesse.
+
+            As duas ações são diferentes de verdade: cancelar mantém a linha
+            com status CANCELED (ela sai dos totais e continua no histórico),
+            excluir apaga. Vem ANTES de Excluir porque é a menos destrutiva
+            das duas.
+          -->
+          <button
+            type="button"
+            appButton="ghost"
+            (click)="confirming.set({ action: 'cancel', transaction: item })"
+          >
+            Cancelar
+          </button>
           <button
             type="button"
             appButton="ghost"

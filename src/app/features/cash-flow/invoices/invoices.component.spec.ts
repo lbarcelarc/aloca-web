@@ -121,6 +121,12 @@ describe('InvoicesComponent', () => {
     expect(text).toContain('Dívida no cartão');
     expect(text).toContain('R$ 1.200,00');
     expect(text).toContain('Fatura de');
+    // ⚠️ E ele é SÓ para leitor de tela — asserção sobre o ELEMENTO, porque
+    // `textContent` casa com o rótulo visível e com o escondido do mesmo
+    // jeito. A versão anterior usava `sr-only`, classe que esta base não
+    // define: o rótulo saía VISÍVEL na tela e o teste continuava verde.
+    const rotulo = (fixture.nativeElement as HTMLElement).querySelector('.visually-hidden');
+    expect(rotulo?.textContent).toContain('Fatura de');
     expect(text).toContain('R$ 100,00');
     expect(text).toContain('compromete o limite');
     expect(text).toContain('apenas a parcela do mês');

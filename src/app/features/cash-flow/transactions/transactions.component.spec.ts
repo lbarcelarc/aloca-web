@@ -115,9 +115,18 @@ describe('TransactionsComponent', () => {
   }
 
   /** Os rótulos das ações oferecidas no detalhe da primeira linha. */
+  /**
+   * As ações OFERECIDAS no modal de detalhe, em ordem de leitura.
+   *
+   * ⚠️ O seletor mudou de `.ui-form-actions` para `.detalhe-actions` quando o
+   * modal foi reorganizado em dois grupos (primárias e secundárias). O que o
+   * teste prova é o mesmo — quais caminhos a tela oferece para aquele estado
+   * —, e foi ele que pegou o botão "Cancelar" que o refactor tinha levado
+   * junto sem que nada mais no fluxo fosse removido.
+   */
   function actionsOf(element: HTMLElement): string[] {
     const detalhe = abreDetalhe(element);
-    return [...detalhe.querySelectorAll('.ui-form-actions button')].map((button) =>
+    return [...detalhe.querySelectorAll('.detalhe-actions button')].map((button) =>
       (button.textContent ?? '').trim(),
     );
   }
