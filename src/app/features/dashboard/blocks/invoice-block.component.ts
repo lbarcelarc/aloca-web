@@ -10,7 +10,6 @@ import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { DashboardStore } from '../dashboard.store';
 import { AccountsService } from '../../../core/services/accounts.service';
-import { LimitBarComponent } from '../../../shared/components/limit-bar.component';
 import { CardInvoice } from '../../../core/models/account.models';
 import { currentInvoiceMonth } from '../../../shared/format/invoice-month';
 import { fullDate } from '../../../shared/format/month';
@@ -54,7 +53,6 @@ import { IconTileComponent } from '../../../shared/components/icon-tile.componen
     CardComponent,
     IconComponent,
     IconTileComponent,
-    LimitBarComponent,
   ],
   templateUrl: './invoice-block.component.html',
   styleUrl: './invoice-block.component.scss',

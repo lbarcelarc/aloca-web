@@ -27,7 +27,6 @@ import {
 import { describeTransactionError } from '../utils/transaction-errors';
 import { requireId, toId } from '../../../shared/format/id';
 import { MoneyComponent } from '../../../shared/components/money.component';
-import { ContainmentRuleComponent } from './containment-rule.component';
 
 /**
  * Faturas do cartão.
@@ -64,7 +63,6 @@ import { ContainmentRuleComponent } from './containment-rule.component';
     RouterLink,
     IconTileComponent,
     LimitBarComponent,
-    ContainmentRuleComponent,
   ],
   templateUrl: './invoices.component.html',
   styleUrl: './invoices.component.scss',

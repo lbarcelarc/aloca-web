@@ -8,7 +8,6 @@ import {
   signal,
 } from '@angular/core';
 import { TransactionsService } from '../../../core/services/transactions.service';
-import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import type { TransactionsSummary } from '../../../core/models/cash-flow.models';
@@ -34,7 +33,7 @@ import type { TransactionsSummary } from '../../../core/models/cash-flow.models'
 @Component({
   selector: 'app-summary-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, SignedValueComponent, CardComponent],
+  imports: [SignedValueComponent, CardComponent],
   templateUrl: './summary-strip.component.html',
   styleUrl: './summary-strip.component.scss',
 })
