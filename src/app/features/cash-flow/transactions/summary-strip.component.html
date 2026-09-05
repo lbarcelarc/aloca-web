@@ -46,13 +46,11 @@
       <app-card class="balance">
         <dl>
           <div class="stat is-lit">
-            <dt class="ui-stamp">Sobrando</dt>
-            <dd class="v ui-figure is-closing">
-              <app-signed-value
-                [value]="data.balance.total"
-                positiveLabel="sobrando"
-                negativeLabel="faltando"
-              />
+            <dt class="ui-stamp">
+              {{ data.balance.total.startsWith('-') ? 'Faltando' : 'Sobrando' }}
+            </dt>
+            <dd class="v">
+              <app-signed-value [value]="data.balance.total" [showLabel]="false" />
             </dd>
             <!--
               ⚠️ **AQUI NÃO VAI "33% DA RENDA", que é o que o protótipo
@@ -68,7 +66,7 @@
       </app-card>
     </div>
 
-    <p class="note muted">
+    <!-- <p class="note muted">
       @if (narrowed()) {
         Só o que está no recorte abaixo.
       } @else {
@@ -86,13 +84,14 @@
         somando <span class="ui-figure-inline">{{ moved.total | money }}</span
         >.
       }
-      <!-- SEM ESTA FRASE OS CARDS MENTIRIAM. Com um chip ligado, a lista
-           abaixo está mais recortada do que os números aqui em cima, e nada
-           na tela diria isso. -->
+      
       @if (chipIgnored()) {
         <strong>O filtro selecionado não entra nestes totais</strong> — eles são do mês, da conta e
         da categoria escolhidos.
       }
-    </p>
+    </p> -->
+    <!-- SEM ESTA FRASE OS CARDS MENTIRIAM. Com um chip ligado, a lista
+           abaixo está mais recortada do que os números aqui em cima, e nada
+           na tela diria isso. -->
   }
 </section>

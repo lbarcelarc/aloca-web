@@ -13,46 +13,43 @@
        regra que recusou "Carteira" no lugar de "Investimentos" na barra. -->
   <h1>Lançamentos</h1>
 
-  <div class="right">
-    <!-- Recorte por conta: "o que passou nesta conta". Fica no cabeçalho, ao
-         lado do mês, porque é um recorte do mesmo período — não é filtro
-         avançado escondido. -->
-    @if (accounts.active().length > 1) {
-      <label class="account-filter">
-        <span class="ui-stamp">Conta</span>
-        <!-- `ui-control` é o que dá a este `select` a mesma aparência dos
-             demais: fora de um `.ui-field`, ele não recebia regra nenhuma e
-             renderizava como widget do navegador — Arial, borda cinza do
-             sistema e 19px de altura ao lado de botões de 39px. -->
-        <!-- ⚠️ A SELEÇÃO É DECLARADA NA OPÇÃO, não em `[value]` no `<select>`.
-             O `[value]` do select é aplicado na passada de atualização do
-             elemento, e as `<option>` do `@for` só existem depois: o navegador
-             recebia `select.value = "3"` sem nenhuma opção na mão, descartava, e
-             o controle ficava em "Todas as contas" com o recorte ativo. Defeito
-             mudo — a lista e a frase abaixo dela estavam certas, só o controle
-             mentia. Declarada na opção, a seleção não depende de quem renderiza
-             primeiro. -->
-        <select class="ui-control" (change)="pickAccount($any($event.target).value)">
-          <option value="" [selected]="accountId() === null">Todas as contas</option>
-          @for (account of accounts.active(); track account.id) {
-            <option [value]="account.id" [selected]="account.id === accountId()">
-              {{ account.name }}
-            </option>
-          }
-        </select>
-      </label>
-    }
+  <!--
+    ⚠️ **DUAS COISAS SAÍRAM DAQUI, e as duas por ARQUITETURA DE INFORMAÇÃO.**
 
+    O protótipo desenha DOIS controles à direita do título — o seletor de mês
+    e a ação —, e o app tinha CINCO, ocupando 880px medidos. O custo não era
+    de estética: no estreito (386px) a fileira empilhava em QUATRO linhas e
+    gastava 199px de cromo antes do primeiro dado.
+
+    - **O recorte por conta desceu para a régua de chips.** Ele é um FILTRO, e
+      a régua logo abaixo é literalmente o lugar dos filtros desta tela. No
+      cabeçalho ele ficava ao lado do mês, que é NAVEGAÇÃO — dois eixos
+      diferentes vestidos igual. A fronteira que os três cards desenham
+      (o que está acima vale para eles) não muda: mês, conta e categoria
+      continuam entrando no resumo, e é a frase do rodapé do card que diz
+      quais chips não entram.
+    - **"Transferir entre contas" virou `ghost`.** Ela continua aqui — é ação
+      de tela, não de formulário —, mas dois botões preenchidos lado a lado
+      davam duas ações primárias, e a primária desta tela é lançar.
+  -->
+  <div class="right">
     <app-month-picker [month]="month()" (monthChange)="pick($event)" />
 
-    <button type="button" appButton="secondary" (click)="transferring.set(true)">
+    <button type="button" appButton="ghost" (click)="transferring.set(true)">
       Transferir entre contas
     </button>
     <!-- ESCONDIDO NO MOBILE, não removido: abaixo de 900px o botão flutuante
          é a forma móvel desta mesma ação, e os dois apareciam juntos na
-         mesma janela. Acima disso não há flutuante, e este é a ação. -->
+         mesma janela. Acima disso não há flutuante, e este é a ação.
+
+         ⚠️ **"Novo", e não "Novo lançamento".** É o rótulo do protótipo, e
+         ele só é legível porque o `<h1>` a centímetros dele diz de que a tela
+         trata. O glifo é DECORAÇÃO (`aria-hidden`) — quem carrega o nome é a
+         palavra ao lado, e o botão flutuante do mobile continua sendo o que
+         entrega a mesma ação sem ela. -->
     <button type="button" appButton class="only-pointer" (click)="openCreate()">
-      Novo lançamento
+      <app-icon name="plus" class="is-sm" aria-hidden="true" />
+      Novo
     </button>
   </div>
 </header>
@@ -62,13 +59,13 @@
      FATURA. Sem esta linha, "Agosto de 2026" parece prometer as compras de
      agosto — e elas podem estar todas em setembro. Permanente, e não aviso:
      é o que a tela é, não um problema que apareceu. -->
-@if (accounts.cards().length > 0) {
+<!-- @if (accounts.cards().length > 0) {
   <p class="regime muted">
     Compra no cartão aparece no mês da <strong>fatura</strong>, não no mês em que foi feita — é o
     dia de fechamento que decide.
     <a routerLink="/lancamentos/faturas">Ver faturas</a>
   </p>
-}
+} -->
 
 <!-- OS TRÊS CARDS FICAM ACIMA DOS CHIPS, e a ordem não é estética.
      Eles seguem mês, conta e categoria — que são os recortes de cima — e NÃO
@@ -87,6 +84,49 @@
      contrato e nunca tinham consumidor); "Cartão" é recortado no cliente e só
      aparece havendo cartão — ver `filtro` e `visiveis`. -->
 <div class="filtros" role="group" aria-label="Filtrar lançamentos">
+  <!-- Recorte por conta: "o que passou nesta conta". Ele abre a régua porque
+       é o filtro de MAIOR alcance — os chips recortam dentro do que ele
+       deixa passar —, e porque é o único que a rota do resumo expressa. -->
+  @if (accounts.active().length > 1) {
+    <label class="account-filter">
+      <span class="ui-stamp">Conta</span>
+      <!-- `ui-control` é o que dá a este `select` a mesma aparência dos
+           demais: fora de um `.ui-field`, ele não recebia regra nenhuma e
+           renderizava como widget do navegador — Arial, borda cinza do
+           sistema e 19px de altura ao lado de botões de 39px. -->
+      <!-- ⚠️ A SELEÇÃO É DECLARADA NA OPÇÃO, não em `[value]` no `<select>`.
+           O `[value]` do select é aplicado na passada de atualização do
+           elemento, e as `<option>` do `@for` só existem depois: o navegador
+           recebia `select.value = "3"` sem nenhuma opção na mão, descartava, e
+           o controle ficava em "Todas as contas" com o recorte ativo. Defeito
+           mudo — a lista e a frase abaixo dela estavam certas, só o controle
+           mentia. Declarada na opção, a seleção não depende de quem renderiza
+           primeiro. -->
+      <select class="ui-control" (change)="pickAccount($any($event.target).value)">
+        <option value="" [selected]="accountId() === null">Todas as contas</option>
+        @for (account of accounts.active(); track account.id) {
+          <option [value]="account.id" [selected]="account.id === accountId()">
+            {{ account.name }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+
+  @if (categories.categories().length > 0) {
+    <label class="category-filter">
+      <span class="ui-stamp">Categoria</span>
+      <select class="ui-control" (change)="pickCategory($any($event.target).value)">
+        <option value="" [selected]="categoryId() === null">Todas as categorias</option>
+        @for (category of categories.categories(); track category.id) {
+          <option [value]="category.id" [selected]="category.id === categoryId()">
+            {{ category.name }}
+          </option>
+        }
+      </select>
+    </label>
+  }
+
   @for (f of filtros(); track f.chave) {
     <button
       type="button"
@@ -233,7 +273,12 @@
               <!-- A sigla é DECORATIVA: o nome da categoria está na `meta`
                    logo abaixo, e anunciá-la faria o leitor de tela soletrar
                    "ME" antes de cada descrição. -->
-              <span class="sigla" [class.is-in]="item.type === 'INCOME'" aria-hidden="true">
+              <span
+                class="sigla"
+                [class.is-in]="item.type === 'INCOME'"
+                [class.is-muted]="item.status === 'PENDING'"
+                aria-hidden="true"
+              >
                 {{ sigla(item) }}
               </span>
               <span class="desc">
@@ -281,10 +326,10 @@
 -->
 @if (detailOf(); as item) {
   <app-modal [title]="item.description" (dismiss)="detailOf.set(null)">
-    <dl class="detalhe">
+    <div class="detalhe-hero">
       <div>
-        <dt class="ui-stamp">Valor</dt>
-        <dd class="ui-figure is-closing">
+        <span class="ui-stamp">Valor</span>
+        <div class="ui-figure">
           @if (item.type === 'TRANSFER') {
             <span class="tabular">{{ item.amount | money }}</span>
           } @else {
@@ -295,26 +340,29 @@
               negativeLabel="despesa"
             />
           }
-        </dd>
+        </div>
       </div>
-      <div>
-        <dt class="ui-stamp">Vencimento</dt>
-        <dd class="ui-figure-inline">{{ due(item) }}</dd>
-      </div>
-      <div>
-        <dt class="ui-stamp">Situação</dt>
-        <dd>
+      <div class="detalhe-hero-status">
+        <span class="ui-stamp">Situação</span>
+        <div>
           <span class="status" [class]="item.status.toLowerCase()">
             {{ statusLabel(item.status) }}
           </span>
           @if (item.paidAt) {
             <span class="hint-inline">em {{ paidOn(item) }}</span>
           }
-        </dd>
+        </div>
+      </div>
+    </div>
+
+    <dl class="detalhe-grid">
+      <div>
+        <dt class="ui-stamp">Vencimento</dt>
+        <dd class="ui-figure-inline">{{ due(item) }}</dd>
       </div>
       <div>
         <dt class="ui-stamp">Categoria</dt>
-        <dd>
+        <dd class="categoria-cell">
           @if (item.type === 'TRANSFER') {
             @if (fromOperation(item)) {
               <!-- A linha veio de uma operação, e o link leva até ela, que é
@@ -334,7 +382,7 @@
             @if (corDaCategoria(item.categoryId); as cor) {
               <span class="cat-dot" [style.background]="cor" aria-hidden="true"></span>
             }
-            {{ item.categoryNameSnapshot }}
+            <span>{{ item.categoryNameSnapshot }}</span>
           }
         </dd>
       </div>
@@ -378,39 +426,36 @@
       }
     </dl>
 
-    <div class="ui-form-actions">
+    <div class="detalhe-actions">
       @if (item.status === 'PENDING') {
-        <button type="button" appButton (click)="pay(item)">Pagar</button>
-        <!-- Transferência não tem categoria e a API recusa `categoryId` nela
-             com 400. Ela tem formulário próprio, que edita o que a API
-             aceita — descrição, valor e vencimento (medido). -->
-        <button
-          type="button"
-          appButton="secondary"
-          (click)="item.type === 'TRANSFER' ? openTransferEdit(item) : openEdit(item)"
-        >
-          Editar
-        </button>
-        @if (item.installmentTotal > 1) {
-          <button type="button" appButton="ghost" (click)="openSeriesEdit(item)">
-            Editar série
+        <div class="actions-group">
+          <button type="button" appButton (click)="pay(item)">Pagar</button>
+          <!-- Transferência não tem categoria e a API recusa `categoryId` nela
+               com 400. Ela tem formulário próprio, que edita o que a API
+               aceita — descrição, valor e vencimento (medido). -->
+          <button
+            type="button"
+            appButton="secondary"
+            (click)="item.type === 'TRANSFER' ? openTransferEdit(item) : openEdit(item)"
+          >
+            Editar
           </button>
-        }
-        <button
-          type="button"
-          appButton="ghost"
-          (click)="confirming.set({ action: 'cancel', transaction: item })"
-        >
-          Cancelar
-        </button>
-        <button
-          type="button"
-          appButton="ghost"
-          class="is-danger-text"
-          (click)="confirming.set({ action: 'delete', transaction: item })"
-        >
-          Excluir
-        </button>
+          @if (item.installmentTotal > 1) {
+            <button type="button" appButton="ghost" (click)="openSeriesEdit(item)">
+              Editar série
+            </button>
+          }
+        </div>
+        <div class="actions-group is-secondary">
+          <button
+            type="button"
+            appButton="ghost"
+            class="is-danger-text"
+            (click)="confirming.set({ action: 'delete', transaction: item })"
+          >
+            Excluir
+          </button>
+        </div>
       } @else if (fromOperation(item)) {
         <!-- Editar, desfazer pagamento e excluir respondem 409 apontando
              /operations/:id. A tela não oferece nenhum desses caminhos. -->

@@ -82,7 +82,7 @@ export class TransactionsComponent {
   private readonly service = inject(TransactionsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly categories = inject(CategoriesService);
+  protected readonly categories = inject(CategoriesService);
 
   /**
    * Cor da categoria da linha, resolvida pelo `categoryId`.
@@ -555,6 +555,14 @@ export class TransactionsComponent {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { accountId: accountId || null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected pickCategory(categoryId: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { categoryId: categoryId || null },
       queryParamsHandling: 'merge',
     });
   }

@@ -78,8 +78,12 @@
 }
 
 /* Um cartão por dia: eles empilham com o mesmo vão dos outros blocos. */
-.day-card + .day-card {
-  margin-top: var(--space-4);
+.day-card {
+  display: block;
+
+  & + & {
+    margin-top: var(--space-4);
+  }
 }
 
 .ui-badge.installment {
@@ -157,12 +161,38 @@ ul.series .numeric {
   color: var(--text-strong);
 }
 
-/* O recorte por conta acompanha o seletor de mês: os dois recortam a mesma
-   lista, e separá-los faria um parecer filtro e o outro navegação. */
-.account-filter {
+/**
+ * O RECORTE POR CONTA, na régua de chips.
+ *
+ * ⚠️ **ELE ACOMPANHAVA O SELETOR DE MÊS, e o argumento estava trocado.** A
+ * nota antiga dizia que separá-los "faria um parecer filtro e o outro
+ * navegação" — mas é exatamente isso que eles são: o mês NAVEGA (troca o
+ * período que a tela inteira mostra) e a conta FILTRA (recorta dentro do
+ * período). Juntos, o cabeçalho tinha cinco controles e 880px medidos; no
+ * estreito ele empilhava em quatro linhas, 199px antes do primeiro dado.
+ *
+ * Aqui ele abre a régua, e a régua é o lugar dos recortes desta tela.
+ */
+.account-filter,
+.category-filter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Eles dividem a linha com os chips, então dividem a altura de alvo deles —
+   senão a régua fica com dois pisos no dedo. */
+.account-filter .ui-control,
+.category-filter .ui-control {
+  font-size: var(--text-sm);
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    min-height: 2.75rem;
+  }
 }
 
 /* Ponto da categoria — mesmo desenho do de Ajustes e do Orçamento. */
@@ -229,6 +259,7 @@ ul.series .numeric {
  */
 .filtros {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
   margin: 0 0 var(--space-4);
@@ -279,7 +310,9 @@ ul.series .numeric {
   flex: 0 0 auto;
   width: 2rem;
   height: 2rem;
-  border-radius: var(--radius-lg);
+  /* 10px, o raio do protótipo. Estava em `--radius-lg` (14px), que numa
+     forma de 32px já lê como cápsula e não como ladrilho. */
+  border-radius: var(--radius-md);
   background: var(--chrome-accent-soft);
   color: var(--chrome-accent);
   font-size: var(--text-xs);
@@ -301,25 +334,97 @@ ul.series .numeric {
 }
 
 /**
- * O DETALHE DA LINHA. Cascata de rótulo e valor — o mesmo desenho das outras
- * cascatas do app, e por isso os `<dd>` de dinheiro carregam a face: `<dd>`
- * sem classe fica em Archivo, e uma coluna com duas vozes foi exatamente o
- * defeito que a cascata do resgate teve na primeira passada.
+ * A TERCEIRA VARIANTE DO PROTÓTIPO (`.sigla--mute`), que faltava.
+ *
+ * ⚠️ **ELA É CROMO A MENOS, NÃO INFORMAÇÃO A MAIS.** O protótipo a usa na
+ * linha pendente, e a tentação é lê-la como um marcador de status — não é: quem
+ * diz a situação é a palavra na coluna da direita ("pendente"), que continua
+ * onde estava. O que a variante faz é TIRAR o âmbar de uma linha que ainda não
+ * aconteceu, para que a régua de siglas não afirme, com a cor da marca, que
+ * tudo na lista já se moveu. Sem ela, numa lista só de pendentes — que é o
+ * estado medido em setembro — as 19 linhas saíam todas em âmbar cheio.
  */
-.detalhe {
+.sigla.is-muted {
+  background: var(--glass-sunken);
+  color: var(--text-muted);
+}
+
+/**
+ * O DETALHE DO LANÇAMENTO NO MODAL.
+ * 1. Hero com destaque do valor e status.
+ * 2. Grid balanceado para metadados (vencimento, categoria, conta, parcela).
+ * 3. Ações com hierarquia (principais à esquerda, destrutivas à direita).
+ */
+.detalhe-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  background: var(--glass-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .ui-figure {
+    font-size: var(--text-lg);
+  }
+}
+
+.detalhe-hero-status {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.detalhe-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-4);
   margin: 0 0 var(--space-5);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+  }
+
+  .categoria-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
 }
 
-.detalhe > div {
+.detalhe-actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
 
-.detalhe dd {
-  margin: 0;
+  .actions-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+
+    &.is-secondary {
+      margin-left: auto;
+    }
+  }
 }

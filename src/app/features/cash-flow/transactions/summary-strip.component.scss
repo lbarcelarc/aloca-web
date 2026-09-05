@@ -89,6 +89,23 @@
 }
 
 /**
+ * ⚠️ **A REGRA DE BAIXO ERA CÓDIGO MORTO, e o defeito era o que ela não fazia.**
+ *
+ * `.ui-stamp` já é `--chrome-accent` no global (`_base.scss`), então pintar o
+ * carimbo do "Sobrando" de âmbar não mudava nada: os TRÊS saíam âmbar, medido
+ * na tela. E o `.stat--lit` do protótipo existe exatamente para singularizar o
+ * terceiro — apagada a distinção, a única coisa que separava os cards era o
+ * corpo do número, e a metade que o protótipo põe na COR não estava lá.
+ *
+ * Os dois que não fecham voltam ao carimbo apagado, que é o `--text-4` do
+ * protótipo. O "Sobrando" fica com o âmbar, e agora ele quer dizer alguma
+ * coisa.
+ */
+.figures .stat .ui-stamp {
+  color: var(--text-muted);
+}
+
+/**
  * ⚠️ **O CARIMBO DO "SOBRANDO" É CROMO, e o número NÃO acompanha.** O
  * protótipo pinta rótulo E valor de âmbar (`.stat--lit`). Aqui o valor é
  * `app-signed-value`, e a cor dele é SEMÂNTICA: verde quando sobra, vermelho

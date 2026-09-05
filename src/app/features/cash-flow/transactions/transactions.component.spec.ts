@@ -488,8 +488,10 @@ describe('TransactionsComponent', () => {
       expect(quickAdd().isSuppressed()).toBe(false);
       // O do cabeçalho continua no DOM — some por largura, não por condição,
       // porque acima de 900px não há flutuante e ele é a ação da tela.
+      // "Novo", como o protótipo: o `<h1>` a centímetros dele já diz de que a
+      // tela trata, e o glifo ao lado é decoração.
       const header = element.querySelector('.ui-page-header .right .only-pointer');
-      expect(header?.textContent?.trim()).toBe('Novo lançamento');
+      expect(header?.textContent?.trim()).toBe('Novo');
     });
 
     it('lista vazia: o flutuante cede para o estado vazio', () => {
@@ -656,6 +658,24 @@ describe('TransactionsComponent', () => {
 
     expect(filtro).not.toBeNull();
     expect(filtro!.classList.contains('ui-control')).toBe(true);
+  });
+
+  /**
+   * O RECORTE POR CONTA MORA NA RÉGUA DE FILTROS, NÃO NO CABEÇALHO.
+   *
+   * Os dois eixos são diferentes e estavam vestidos igual: o mês NAVEGA (troca
+   * o período da tela inteira) e a conta FILTRA (recorta dentro do período).
+   * Juntos, o cabeçalho tinha cinco controles — 880px medidos —, e no estreito
+   * (386px) empilhava em quatro linhas, 199px antes do primeiro dado.
+   *
+   * Teste pelo NEGATIVO junto: o mutante que devolve o seletor ao cabeçalho
+   * derruba as duas asserções, e não só a primeira.
+   */
+  it('o recorte por conta abre a régua de chips, e não o cabeçalho', () => {
+    const element = renderComDuasContas();
+
+    expect(element.querySelector('.filtros .account-filter')).not.toBeNull();
+    expect(element.querySelector('.ui-page-header .account-filter')).toBeNull();
   });
 
   /**
