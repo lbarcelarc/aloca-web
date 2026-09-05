@@ -1,33 +1,43 @@
 <section class="feature">
-  <header class="ui-page-header">
-    <h1>Investimentos</h1>
-    <div class="header-actions">
-      <a appButton="secondary" routerLink="/investimentos/importar">Importar da B3</a>
-      <a appButton routerLink="/investimentos/novo">Adicionar investimento</a>
+  <header class="page-head ui-page-header">
+    <h1 class="page-title">Investimentos</h1>
+    <div class="right header-actions">
+      <a appButton="secondary" size="sm" routerLink="/investimentos/importar">Importar da B3</a>
+      <a class="btn btn--accent" routerLink="/investimentos/novo">
+        <app-icon name="plus" /> Adicionar
+      </a>
     </div>
   </header>
 
-  <!--
-    A TESE DA TELA, ACIMA DAS ABAS.
-    Esta é a tela do patrimônio e ela não tinha número de topo: medido na
-    produção, o primeiro número aparecia a 313px do cabeçalho e era a
-    QUANTIDADE de cotas de uma posição; o total não existia em lugar nenhum
-    da página. Quem o mostrava era a Início, que não é a tela do patrimônio.
-
-    Fica ACIMA das abas porque o total é de tudo — dentro de uma aba ele
-    diria respeito a metade do dinheiro, que é a mesma razão pela qual a
-    projeção e a série são blocos e não abas.
-  -->
-  <app-patrimony-total />
-
-  <nav class="subnav" aria-label="Tipos de investimento">
-    <a routerLink="/investimentos" [class.active]="onVariable()">Variável</a>
-    <a routerLink="/investimentos/renda-fixa" [class.active]="onFixedIncome()">Renda fixa</a>
-  </nav>
-
   <app-cold-start-notice />
 
-  <router-outlet />
+  <!-- A FAIXA DE CARTÕES SUPERIORES: grid de 2 colunas lado a lado no desktop -->
+  <div class="investments-grid band band--wide">
+    <app-patrimony-total />
+
+    <div class="positions-slot">
+      <!--
+        ⚠️ UM VOCABULÁRIO SÓ PARA A MESMA ESCOLHA.
+
+        A subnav ficava ESCONDIDA na aba Variável, onde dois `chip` dentro da
+        cabeça do cartão de Posições faziam o papel dela. Era a mesma escolha
+        vestida de duas formas, em dois lugares: chip dentro de um cabeçalho
+        de cartão lê como filtro DAQUELE cartão, e não como a navegação de
+        segundo nível da página — e quem passava de uma aba para a outra via o
+        controle mudar de forma e de lugar.
+
+        Ficou a subnav, que é o vocabulário que o app usa em Ajustes e em
+        Lançamentos. É a mesma história das três cópias da `.subnav` que esta
+        base já pagou uma vez.
+      -->
+      <nav class="subnav positions-subnav" aria-label="Tipos de investimento">
+        <a routerLink="/investimentos" [class.active]="onVariable()">Variável</a>
+        <a routerLink="/investimentos/renda-fixa" [class.active]="onFixedIncome()">Renda fixa</a>
+      </nav>
+
+      <router-outlet />
+    </div>
+  </div>
 
   <!-- A série vem ANTES da projeção: de onde o patrimônio veio antes de para
        onde ele vai. -->
@@ -36,8 +46,23 @@
   }
 
   @if (!onLedger()) {
+    <!--
+      ⚠️ A PROJEÇÃO NÃO VIRA CARTÃO, e a recusa é estrutural.
+
+      Ela PRODUZ cartões — gráfico, premissas, os três totais e a tabela —, e
+      um cartão em volta deles seria o segundo cartão que `card-guard` existe
+      para impedir. A série pôde virar cartão porque o conteúdo dela é
+      conteúdo; aqui o conteúdo é uma pilha de cartões.
+
+      O que a aproxima da série é o CABEÇALHO: mesmo par título + segunda
+      linha, para os dois blocos lerem como irmãos em vez de um ter tratamento
+      de cartão e o outro de texto solto.
+    -->
     <section class="projection">
-      <h2>Projeção</h2>
+      <header class="block-head">
+        <h2>Projeção</h2>
+        <span class="sub">Simulação por juros compostos, a partir da sua premissa</span>
+      </header>
 
       <div class="disclaimer" role="note">
         <strong>Simulação, não previsão.</strong>

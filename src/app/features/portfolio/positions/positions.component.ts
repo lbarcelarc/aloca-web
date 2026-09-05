@@ -4,6 +4,8 @@ import { Position } from '../../../core/models/portfolio.models';
 import { CardComponent } from '../../../shared/components/card.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
@@ -35,6 +37,8 @@ import { quoteAgeLabel } from '../../../shared/format/quote-age';
     CardComponent,
     EmptyStateComponent,
     SkeletonComponent,
+    IconTileComponent,
+    IconComponent,
     BadgeDirective,
     ButtonDirective,
     DataTableDirective,
@@ -51,6 +55,7 @@ export class PositionsComponent {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly includeZero = signal(false);
+  protected readonly viewMode = signal<'list' | 'table'>('list');
 
   /**
    * Quantas linhas caíram no custo por falta de cotação.

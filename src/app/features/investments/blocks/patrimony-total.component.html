@@ -1,151 +1,143 @@
-<app-card>
+<app-card [flush]="true">
   @if (state().loading) {
-    <p class="muted">Somando seu patrimônio…</p>
+    <div class="card-body">
+      <p class="muted">Somando seu patrimônio…</p>
+    </div>
   } @else if (state().error) {
-    <p class="muted">
-      Não foi possível carregar o patrimônio.
-      <button type="button" appButton="ghost" size="sm" (click)="load()">Tentar de novo</button>
-    </p>
+    <div class="card-body">
+      <p class="muted">
+        Não foi possível carregar o patrimônio.
+        <button type="button" appButton="ghost" size="sm" (click)="load()">Tentar de novo</button>
+      </p>
+    </div>
   } @else if (state().data; as summary) {
-    <!-- O carimbo sai do `patrimonyBasis` da API. Fixo em "a custo", ele
-         passou a mentir no dia em que a cotação existiu. -->
-    <span class="topo">
-      <app-icon-tile name="trend-up" tone="amber" />
-      <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
-    </span>
-    <strong class="ui-figure is-closing is-apurado total"
-      ><app-money [value]="summary.totalPatrimony"
-    /></strong>
+    <!-- O primeiro corpo lavado com a cabeça em linha e o valor herói -->
+    <div class="card-body card-lit">
+      <div class="card-head is-inline">
+        <app-icon-tile name="trend-up" tone="amber" />
+        <span class="titles">
+          <h2>Patrimônio investido</h2>
+          @if (gainState() === 'value' && monthlyGain()?.gain?.value) {
+            <span class="sub-lit">
+              <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
+              <span class="gain-badge">
+                <app-signed-value
+                  [value]="monthlyGain()!.gain.value!"
+                  positiveLabel="no mês"
+                  negativeLabel="no mês"
+                />
+                em {{ gainMonth() }}
+              </span>
+            </span>
+          } @else if (gainState() === 'refused') {
+            <span class="sub-lit">
+              <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
+              {{ basisLabel() }} · ganho não apurado
+            </span>
+          } @else {
+            <span class="sub-lit">
+              <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
+            </span>
+          }
+        </span>
+      </div>
 
-    <!-- O GANHO FICA COLADO NO TOTAL que ele qualifica, antes da composição:
-         "o patrimônio é X, e no último mês fechado ele rendeu Y". A ordem
-         importa — depois da composição ele viraria rodapé de um bloco que
-         fala de outra coisa.
+      <strong class="ui-figure is-closing is-apurado hero-figure total">
+        <app-money [value]="summary.totalPatrimony" />
+      </strong>
 
-         ⚠️ `absent` não aparece: não haver mês anterior é o estado normal de
-         toda série que começa, e uma linha dizendo isso seria ruído
-         permanente para quem acabou de montar a carteira. `refused` aparece,
-         porque tem causa e quase sempre tem saída. -->
-    @switch (gainState()) {
-      @case ('value') {
-        <!-- ⚠️ O GANHO DIZ DE QUAL SÉRIE VEM. Ele sai SEMPRE da série a
-             mercado, e o bloco de evolução logo abaixo abre a custo — sem
-             esta palavra, "ganho em agosto" convivia com "nenhum mês gravado
-             ainda" a uma rolagem de distância, as duas verdadeiras e lidas
-             como conflito. -->
-        <p class="gain">
-          <span class="ui-stamp">Ganho em {{ gainMonth() }} · a mercado</span>
-          <app-signed-value
-            [value]="monthlyGain()!.gain.value!"
-            positiveLabel="de ganho"
-            negativeLabel="de perda"
-          />
-          <span class="muted flow"
-            >· fluxo do mês
-            <span class="ui-figure-inline">{{ monthlyGain()!.gain.netFlow | money }}</span></span
-          >
-        </p>
-        <!-- A RESSALVA SAI COM O GANHO, sempre. O provento não é modelado
-             como saída de caixa: na data-ex o preço cai, a posição não muda e
-             o ganho sai menor exatamente pelo valor do dividendo. No Brasil
-             isso é quase toda carteira, e o silêncio faria a carteira de
-             dividendos parecer a que menos rende. -->
-        <p class="gain-note muted">{{ monthlyGain()!.gain.doesNotAnswer }}</p>
-      }
-      @case ('refused') {
-        <!-- ⚠️ O GANHO DIZ DE QUAL SÉRIE VEM. Ele sai SEMPRE da série a
-             mercado, e o bloco de evolução logo abaixo abre a custo — sem
-             esta palavra, "ganho em agosto" convivia com "nenhum mês gravado
-             ainda" a uma rolagem de distância, as duas verdadeiras e lidas
-             como conflito. -->
-        <p class="gain">
-          <span class="ui-stamp">Ganho em {{ gainMonth() }} · a mercado</span>
-          <span class="muted">não apurado</span>
-        </p>
-        <!-- A razão vem da API e é renderizada como veio. Um traço mudo aqui
-             faria a pessoa procurar um defeito que não existe. -->
+      <!-- Rótulo do ganho simplificado -->
+      @if (gainState() === 'value' && monthlyGain()?.gain?.value) {
+        <div class="gain gain-summary">
+          <span class="ui-stamp visually-hidden">Ganho em {{ gainMonth() }} · a mercado</span>
+          <span class="flow-pill">
+            Fluxo do mês:
+            <strong class="ui-figure-inline">{{ monthlyGain()!.gain.netFlow | money }}</strong>
+          </span>
+        </div>
+        <!-- ⚠️ A RESSALVA SAI COM O GANHO, e a frase é a da API.
+             Ela esteve num `title` e num `<p>` visually-hidden: o que só
+             aparece no hover está escondido, e provento não é modelado como
+             saída de caixa — numa carteira brasileira isso é quase toda
+             linha, então o silêncio faz a carteira de dividendos parecer a
+             que menos rende.
+
+             ⚠️ RECOLHÍVEL, e não escondida: é REGRA GERAL (vale todo mês, não
+             descreve o mês), nasce aberta e o resumo continua nomeando o
+             assunto quando fechada. Ver `CollapsibleNoteComponent` para a
+             distinção que decide o que pode entrar nela. -->
+        <app-collapsible-note key="ganho-provento" summary="O que este ganho não inclui">
+          <p>{{ monthlyGain()!.gain.doesNotAnswer }}</p>
+        </app-collapsible-note>
+      } @else if (gainState() === 'refused') {
+        <div class="gain gain-summary">
+          <span class="ui-stamp visually-hidden">Ganho em {{ gainMonth() }} · a mercado</span>
+        </div>
+        <!-- A recusa aparece UMA vez, por extenso: ela tem causa e quase
+             sempre tem saída, e um traço mudo faria procurar um defeito que
+             não existe. -->
         <p class="gain-note muted">{{ monthlyGain()!.gain.refusedBecause }}</p>
       }
-    }
+    </div>
 
-    <div class="duas">
-      <div class="valor">
-        @if (composition().length > 0) {
-          <!-- A largura vem do percentage que a API já calculou. -->
-          <div class="bar" role="presentation">
-            @for (item of composition(); track item.assetClass) {
-              <span
-                [style.width.%]="width(item.percentage)"
-                [style.background]="color(item.assetClass)"
-              ></span>
-            }
-          </div>
-          <ul class="legend">
-            @for (item of composition(); track item.assetClass) {
-              <li>
-                <span class="dot" [style.background]="color(item.assetClass)"></span>
-                {{ label(item.assetClass) }}
-                <strong class="ui-figure-inline">{{ item.value | money }}</strong>
-                <span class="muted">{{ item.percentage }}%</span>
-              </li>
-            }
-          </ul>
-          <!-- A LEGENDA DE VALUATION VIROU UMA LINHA SÓ. Ela repetia em cada
-           classe o mesmo vocabulário — com quatro classes, quatro repetições
-           de "a mercado / a custo / a modelo". Aqui ela nomeia só as bases
-           PRESENTES, o que diz o mesmo num quarto do espaço. Os quatro valores
-           continuam distintos: MISTA é a classe com papel cotado e papel sem
-           cotação, que um rótulo binário não conseguiria dizer. -->
-          <p class="valuations muted">{{ basesPresentes() }}</p>
-        } @else {
-          <p class="muted empty">
-            Nada registrado ainda. O patrimônio soma o que você registrou:
-            <a routerLink="/investimentos/operacoes/nova">uma compra de ativo</a> ou
-            <a routerLink="/investimentos/renda-fixa">uma aplicação de renda fixa</a>.
-          </p>
-        }
-      </div>
-      <div class="prosa">
-        <!-- O total é REAL e pode estar apurado só até onde a série do CDI
-         alcançou. O aviso vem da API e é renderizado como veio, colado no
-         número que ele qualifica — mesma regra do `staleMonthsWarning` da
-         série de patrimônio. -->
+    <!-- Segundo corpo com a barra segmentada de alocação e legenda em grade -->
+    <div class="card-body stack">
+      @if (composition().length > 0) {
+        <div class="alloc bar" role="presentation">
+          @for (item of composition(); track item.assetClass) {
+            <span
+              [style.flex]="width(item.percentage) || 1"
+              [style.background]="color(item.assetClass)"
+            ></span>
+          }
+        </div>
+        <ul class="alloc-key">
+          @for (item of composition(); track item.assetClass) {
+            <li>
+              <span class="mark" [style.background]="color(item.assetClass)"></span>
+              <span class="name">{{ label(item.assetClass) }}</span>
+              <span class="w">{{ item.percentage }}%</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted empty">
+          Nada registrado ainda. O patrimônio soma o que você registrou:
+          <a routerLink="/investimentos/operacoes/nova">uma compra de ativo</a> ou
+          <a routerLink="/investimentos/renda-fixa">uma aplicação de renda fixa</a>.
+        </p>
+      }
+    </div>
+
+    <!-- Terceiro corpo compacto com resumo simples e detalhes técnicos expansíveis -->
+    @if (coverageWarning() || patrimony()) {
+      <div class="card-body notes-body">
         @if (coverageWarning(); as warning) {
           <p class="ui-alert warning coverage" role="status">{{ warning }}</p>
         }
 
-        <!-- A MISTURA É DECLARADA, não escondida: o total soma ações a preço,
-         ações sem cotação a custo e renda fixa a modelo. As duas frases vêm
-         da API e mudam conforme a carteira; escrever aqui congelaria uma
-         delas. -->
-        @if (patrimony(); as parts) {
-          <p class="basis">{{ parts.answers }}</p>
-          <p class="basis muted">Não responde: {{ parts.doesNotAnswer }}</p>
-
-          <!--
-        A LISTA ENCOLHEU PARA UMA LINHA, e quem decidiu foi o `answers` REAL,
-        medido na produção em 02/09/2026 com três posições e uma aplicação:
-
-          "Quanto meu patrimônio vale hoje, com 1 posição entrando a CUSTO por
-           falta de cotação, e renda fixa a modelo"
-
-        Ele já diz a posição a custo E a renda fixa a modelo — dois dos três
-        itens que esta lista repetia logo abaixo dele. O que ele NÃO diz é
-        quantas posições entraram a PREÇO e, sobretudo, a IDADE da cotação
-        mais velha, que é o que qualifica o total.
-
-        ⚠️ `oldestPriceAsOf` é a cotação MAIS ANTIGA das que entraram, não a
-        mais nova: a mais nova diria que o número é fresco quando metade dele
-        não é.
-      -->
-          @if (parts.pricedPositions > 0 && priceAge()) {
-            <p class="parts muted">
-              {{ parts.pricedPositions }} posição(ões) a preço de mercado — cotação mais antiga:
-              {{ priceAge() }}
-            </p>
-          }
-        }
+        <details class="tech-notes">
+          <summary class="tech-summary">
+            <span>{{ basesPresentes() || 'Composição e apuração do patrimônio' }}</span>
+            <span class="toggle-hint">ver detalhes</span>
+          </summary>
+          <div class="tech-content">
+            @if (patrimony(); as parts) {
+              <p class="basis">{{ parts.answers }}</p>
+              <p class="basis muted">Não responde: {{ parts.doesNotAnswer }}</p>
+              @if (parts.pricedPositions > 0 && priceAge()) {
+                <p class="parts muted">
+                  {{ parts.pricedPositions }} posição(ões) a preço de mercado — cotação mais antiga:
+                  {{ priceAge() }}
+                </p>
+              }
+            }
+            @if (composition().length > 0) {
+              <p class="valuations muted">{{ basesPresentes() }}</p>
+            }
+          </div>
+        </details>
       </div>
-    </div>
+    }
   }
 </app-card>

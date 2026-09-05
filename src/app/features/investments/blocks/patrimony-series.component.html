@@ -1,6 +1,39 @@
-<section class="series">
-  <header>
-    <h2>Evolução do patrimônio</h2>
+<!--
+  ⚠️ O BLOCO GANHOU SUPERFÍCIE, e continua sendo BLOCO.
+
+  Ele segue fora das abas de propósito — a série é do patrimônio inteiro, e
+  pendurada numa aba diria respeito a metade do dinheiro. O que mudou é que
+  ele deixou de ser texto solto sobre o fundo da página: acima dele a tela é
+  toda cartão, e a metade de baixo lia como se fosse de outro app. `flush`
+  porque a tabela sangra de ponta a ponta, como em Faturas.
+
+  Efeito colateral que era o objetivo: `card-guard` e `figure-guard` passam a
+  enxergar esta metade da tela pelo spec do bloco.
+-->
+<app-card [flush]="true">
+  <div class="card-head">
+    <app-icon-tile name="calendar-blank" tone="blue" />
+    <span class="titles">
+      <h2>Evolução do patrimônio</h2>
+      <span class="sub">Histórico por classe e apuração mensal</span>
+    </span>
+  </div>
+
+  <!--
+    ⚠️ AS DUAS FILEIRAS DE CONTROLE NUMA FAIXA SÓ.
+
+    Antes o título ficava à esquerda, os controles de base e período a 846px
+    dele, e "Fechar o mês / Gravar / Descartar" voltava para a esquerda numa
+    segunda fileira mais abaixo — três alinhamentos para um comando só. Numa
+    faixa própria, com a mesma borda esquerda, elas leem como o painel de
+    controle da série, que é o que são.
+
+    A separação entre as duas continua real e é o que a ordem diz: em cima o
+    RECORTE (o que a curva mostra), embaixo a ESCRITA (gravar e descartar
+    ponto). Misturá-las numa fileira só poria um botão que grava ao lado de um
+    seletor que só filtra.
+  -->
+  <div class="card-body toolbar-body">
     <div class="controls">
       <!-- DUAS SÉRIES, uma por vez. Trocar aqui troca a série inteira; o que
            não existe é uma linha que muda de base no meio, porque o degrau
@@ -8,6 +41,7 @@
       <label>
         <span class="ui-stamp">Base</span>
         <select
+          class="ui-control"
           [value]="basis()"
           (change)="setBasis($any($event.target).value)"
           aria-label="Base do patrimônio"
@@ -19,6 +53,7 @@
       <label>
         <span class="ui-stamp">De</span>
         <input
+          class="ui-control"
           type="month"
           [value]="from()"
           (change)="setRange('from', $any($event.target).value)"
@@ -28,6 +63,7 @@
       <label>
         <span class="ui-stamp">Até</span>
         <input
+          class="ui-control"
           type="month"
           [value]="to()"
           (change)="setRange('to', $any($event.target).value)"
@@ -38,124 +74,133 @@
         {{ busy() ? 'Reconstruindo…' : 'Reconstruir série' }}
       </button>
     </div>
-  </header>
 
-  <!-- Fechar um mês específico serve a quem acabou de importar histórico: dá
-       para completar a série sem reconstruir tudo. -->
-  <p class="capture">
-    <!-- O `<input type="month">` nativo escreve "August 2026": o campo usa o
-         locale do NAVEGADOR, não o da página, e `lang="pt-BR"` no <html> não
-         o alcança. O projeto já tinha resolvido isso em `app-month-picker`,
-         usado em Lançamentos, Orçamento e Fiscal — aqui só não tinha sido
-         aplicado. Este campo sempre tem valor, então a troca é direta. -->
-    <span class="capture-month">
-      <span class="ui-stamp">Fechar o mês</span>
-      <app-month-picker [month]="captureMonth()" (monthChange)="captureMonth.set($event)" />
-    </span>
-    <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
-      Gravar este mês
-    </button>
-    <!-- DESCARTAR deixou de ser a saída de uma recusa: capturar de novo é
-         permitido e regrava avisando. O botão fica porque a regravação não
-         cobre o caso de querer o ponto FORA da série — ponto errado é pior
-         que ponto nenhum, porque o gráfico desenha normalmente. -->
-    <button
-      type="button"
-      appButton="ghost"
-      size="sm"
-      [disabled]="removing() || busy()"
-      (click)="removePoint()"
-    >
-      {{ removing() ? 'Descartando…' : 'Descartar este ponto' }}
-    </button>
-  </p>
+    <!-- Fechar um mês específico serve a quem acabou de importar histórico: dá
+         para completar a série sem reconstruir tudo. -->
+    <div class="capture-bar">
+      <p class="capture">
+        <!-- O `<input type="month">` nativo escreve "August 2026": o campo usa o
+           locale do NAVEGADOR, não o da página, e `lang="pt-BR"` no <html> não
+           o alcança. O projeto já tinha resolvido isso em `app-month-picker`,
+           usado em Lançamentos, Orçamento e Fiscal — aqui só não tinha sido
+           aplicado. Este campo sempre tem valor, então a troca é direta. -->
+        <span class="capture-month">
+          <span class="ui-stamp">Fechar o mês</span>
+          <app-month-picker [month]="captureMonth()" (monthChange)="captureMonth.set($event)" />
+        </span>
+        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="capture()">
+          Gravar este mês
+        </button>
+        <!-- DESCARTAR deixou de ser a saída de uma recusa: capturar de novo é
+           permitido e regrava avisando. O botão fica porque a regravação não
+           cobre o caso de querer o ponto FORA da série — ponto errado é pior
+           que ponto nenhum, porque o gráfico desenha normalmente. -->
+        <button
+          type="button"
+          appButton="ghost"
+          size="sm"
+          [disabled]="removing() || busy()"
+          (click)="removePoint()"
+        >
+          {{ removing() ? 'Descartando…' : 'Descartar este ponto' }}
+        </button>
+      </p>
+    </div>
+  </div>
 
-  @if (loadError()) {
-    <p class="ui-alert is-negative" role="alert">
-      {{ loadError() }}
-      <button type="button" appButton="ghost" size="sm" (click)="load()">Tentar de novo</button>
-    </p>
-  }
+  <div class="card-body series-body">
+    @if (loadError()) {
+      <p class="ui-alert is-negative" role="alert">
+        {{ loadError() }}
+        <button type="button" appButton="ghost" size="sm" (click)="load()">Tentar de novo</button>
+      </p>
+    }
 
-  <!-- O AVISO DE OBSOLESCÊNCIA. Sem ele o gráfico desenha um ponto que
+    <!-- O AVISO DE OBSOLESCÊNCIA. Sem ele o gráfico desenha um ponto que
        mente: uma operação retroativa entra na base de custo de todos os
        meses seguintes, não só do dela. -->
-  @if (stale(); as warning) {
-    <p class="ui-alert warning" role="alert">
-      {{ warning }}
-      <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
-        Reconstruir agora
-      </button>
-    </p>
-  }
+    @if (stale(); as warning) {
+      <p class="ui-alert warning" role="alert">
+        {{ warning }}
+        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
+          Reconstruir agora
+        </button>
+      </p>
+    }
 
-  @if (lastBackfill(); as done) {
-    <p class="ui-alert" role="status">{{ done }}</p>
-  }
+    @if (lastBackfill(); as done) {
+      <p class="ui-alert" role="status">{{ done }}</p>
+    }
 
-  <!-- A RECUSA QUE EXISTE HOJE é o evento corporativo faltando, e ela
+    <!-- A RECUSA QUE EXISTE HOJE é o evento corporativo faltando, e ela
        derruba a série INTEIRA: cada ponto é a soma de todos os papéis, então
        um papel defasado erraria todos. A frase da API nomeia ticker, data e
        razão de cada evento — é o que torna a recusa acionável, e é por isso
        que a tela a mostra inteira em vez de resumir. -->
-  @if (captureError(); as failure) {
-    <p class="ui-alert warning" role="alert">
-      {{ failure.message }}
-      @if (failure.action === 'register-events') {
-        <span class="muted">
-          Lance cada um deles em Operações (desdobramento ou grupamento, na data e na razão que a
-          mensagem diz) e reconstrua a série.
-        </span>
-      }
-      @if (failure.action === 'change-month') {
-        <span class="muted">Escolha outro mês acima e grave de novo.</span>
-      }
-    </p>
-  }
+    @if (captureError(); as failure) {
+      <p class="ui-alert warning" role="alert">
+        {{ failure.message }}
+        @if (failure.action === 'register-events') {
+          <span class="muted">
+            Lance cada um deles em Operações (desdobramento ou grupamento, na data e na razão que a
+            mensagem diz) e reconstrua a série.
+          </span>
+        }
+        @if (failure.action === 'change-month') {
+          <span class="muted">Escolha outro mês acima e grave de novo.</span>
+        }
+      </p>
+    }
 
-  <!-- OS PAPÉIS SEM PREÇO, com a razão de cada um. A posição está DENTRO do
+    <!-- OS PAPÉIS SEM PREÇO, com a razão de cada um. A posição está DENTRO do
        total, pelo custo — é isso que não pode ficar implícito num número
        apresentado como "a mercado". A nota vem pronta da API; a tela
        renderiza, não reescreve. -->
-  @if (historyGaps().length > 0) {
-    <div class="ui-alert" role="status">
-      <span class="ui-stamp">Papéis que entraram pelo custo</span>
-      <ul class="gaps">
-        @for (gap of historyGaps(); track gap.ticker + gap.reason) {
-          <li>
-            <strong>{{ gap.ticker }}</strong> — {{ gap.note }}
-          </li>
-        }
-      </ul>
-    </div>
-  }
+    @if (historyGaps().length > 0) {
+      <div class="ui-alert" role="status">
+        <span class="ui-stamp">Papéis que entraram pelo custo</span>
+        <ul class="gaps">
+          @for (gap of historyGaps(); track gap.ticker + gap.reason) {
+            <li>
+              <strong>{{ gap.ticker }}</strong> — {{ gap.note }}
+            </li>
+          }
+        </ul>
+      </div>
+    }
 
-  @if (rewritten(); as change) {
-    <p class="ui-alert" role="status">{{ change }}</p>
-  }
+    @if (rewritten(); as change) {
+      <p class="ui-alert" role="status">{{ change }}</p>
+    }
 
-  @if (removed(); as done) {
-    <p class="ui-alert" role="status">{{ done }}</p>
-  }
+    @if (removed(); as done) {
+      <p class="ui-alert" role="status">{{ done }}</p>
+    }
 
-  @if (loading()) {
-    <p class="muted">Carregando a série…</p>
-  } @else if (snapshots().length === 0) {
-    @if (basis() === 'MARKET') {
-      <!-- Vazia deixou de ser um caso à parte: a série a mercado é
+    @if (loading()) {
+      <p class="muted">Carregando a série…</p>
+    } @else if (snapshots().length === 0) {
+      @if (basis() === 'MARKET') {
+        <!-- Vazia deixou de ser um caso à parte: a série a mercado é
            reconstruída do FECHAMENTO de cada mês, então ela também sai do
            histórico inteiro de uma vez. O que ela tem e a de custo não é a
            dependência do provedor de preço. -->
-      <p class="muted">
-        A série a mercado ainda não tem nenhum ponto. Ela é reconstruída do fechamento de cada mês,
-        buscado num provedor de preço — papel que ele não tiver mais entra pelo custo, e a tela diz
-        quais.
-        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
-          Reconstruir série a mercado
-        </button>
-      </p>
-    } @else {
-      <!--
+        <p class="muted">
+          A série a mercado ainda não tem nenhum ponto. Ela é reconstruída do fechamento de cada
+          mês, buscado num provedor de preço — papel que ele não tiver mais entra pelo custo, e a
+          tela diz quais.
+          <button
+            type="button"
+            appButton="ghost"
+            size="sm"
+            [disabled]="busy()"
+            (click)="backfill()"
+          >
+            Reconstruir série a mercado
+          </button>
+        </p>
+      } @else {
+        <!--
         ⚠️ O VAZIO NOMEIA A SUA BASE, e diz quando a OUTRA tem meses.
 
         Sem isso, a tela se contradizia: o bloco do patrimônio, logo acima,
@@ -167,222 +212,271 @@
         séries são pedidas a cada `load()` justamente para que uma explique a
         outra.
       -->
-      <p class="muted">
-        Nenhum mês gravado ainda <strong>{{ basisLabel() }}</strong
-        >. A série é reconstruível a partir do seu histórico — não há disparo automático
-        configurado, então ela começa quando você mandar.
-        @if (outraBaseComMeses(); as outra) {
-          A série <strong>{{ outra.label }}</strong> já tem
-          {{ outra.meses }} {{ outra.meses === 1 ? 'mês' : 'meses' }} — é dela que sai o ganho do
-          mês mostrado acima.
-        }
-        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
-          Reconstruir série
-        </button>
-      </p>
-    }
-  } @else {
-    <!-- A PERGUNTA QUE O NÚMERO RESPONDE vem da API, ponto a ponto, e é
+        <p class="muted">
+          Nenhum mês gravado ainda <strong>{{ basisLabel() }}</strong
+          >. A série é reconstruível a partir do seu histórico — não há disparo automático
+          configurado, então ela começa quando você mandar.
+          @if (outraBaseComMeses(); as outra) {
+            A série <strong>{{ outra.label }}</strong> já tem {{ outra.meses }}
+            {{ outra.meses === 1 ? 'mês' : 'meses' }} — é dela que sai o ganho do mês mostrado
+            acima.
+          }
+          <button
+            type="button"
+            appButton="ghost"
+            size="sm"
+            [disabled]="busy()"
+            (click)="backfill()"
+          >
+            Reconstruir série
+          </button>
+        </p>
+      }
+    } @else {
+      <!-- A PERGUNTA QUE O NÚMERO RESPONDE vem da API, ponto a ponto, e é
          exibida junto do gráfico: um gráfico ascendente a custo é lido como
          rendimento por quem não tem essa frase à vista. -->
-    <p class="basis">
-      <span class="ui-stamp">O que este gráfico responde</span>
-      <strong>{{ answers() }}</strong>
-      <!-- O `doesNotAnswer` NÃO vem mais para cá. Ele é do PONTO desde que a
+      <p class="basis">
+        <span class="ui-stamp">O que este gráfico responde</span>
+        <strong>{{ answers() }}</strong>
+        <!-- O `doesNotAnswer` NÃO vem mais para cá. Ele é do PONTO desde que a
            API passou a derivá-lo do conteúdo de cada mês, e mostrar o do
            primeiro aqui declarava sobre a série inteira uma frase que valia
            para um mês só. O qualificador de cada mês está na linha dele, na
            tabela; o desta linha é o que vale para a SÉRIE. -->
-      <span class="muted">
-        Não responde: quanto rendeu — para isso é preciso separar o que foi aportado do que
-        valorizou.
-      </span>
-    </p>
-
-    <!-- Defeito, não estado: pontos da mesma série discordando do rótulo da
-         base significa que duas bases entraram na mesma consulta. -->
-    @if (answersDisagree()) {
-      <p class="ui-alert" role="alert">
-        Os meses desta série discordam sobre a base do número. Isso não deveria acontecer e o
-        gráfico pode estar emendando bases diferentes — recarregue antes de tirar conclusão da
-        curva.
+        <span class="muted">
+          Não responde: quanto rendeu — para isso é preciso separar o que foi aportado do que
+          valorizou.
+        </span>
       </p>
-    }
 
-    <!-- A COMPOSIÇÃO DA SÉRIE, derivada de TODOS os pontos — não a frase de um
+      <!-- Defeito, não estado: pontos da mesma série discordando do rótulo da
+         base significa que duas bases entraram na mesma consulta. -->
+      @if (answersDisagree()) {
+        <p class="ui-alert" role="alert">
+          Os meses desta série discordam sobre a base do número. Isso não deveria acontecer e o
+          gráfico pode estar emendando bases diferentes — recarregue antes de tirar conclusão da
+          curva.
+        </p>
+      }
+
+      <!-- A COMPOSIÇÃO DA SÉRIE, derivada de TODOS os pontos — não a frase de um
          deles promovida a legenda. A restrição é que a curva não esconda que
          parte do patrimônio é a custo, e o que só aparece no hover está
          escondido. -->
-    @if (monthsNotFullyPriced() > 0) {
-      <p class="ui-alert" role="status">
-        {{ monthsNotFullyPriced() }} de {{ snapshots().length }} mês(es) desta série têm posição SEM
-        cotação, que entrou pelo custo — essa parte da curva não é preço de mercado. A coluna
-        “Valorização” diz quais.
-        @if (oldestPriceAsOf(); as oldest) {
-          O preço mais antigo usado na série é de {{ oldest }}.
-        }
-      </p>
-    }
+      @if (monthsNotFullyPriced() > 0) {
+        <p class="ui-alert" role="status">
+          {{ monthsNotFullyPriced() }} de {{ snapshots().length }} mês(es) desta série têm posição
+          SEM cotação, que entrou pelo custo — essa parte da curva não é preço de mercado. A coluna
+          “Valorização” diz quais.
+          @if (oldestPriceAsOf(); as oldest) {
+            O preço mais antigo usado na série é de {{ oldest }}.
+          }
+        </p>
+      }
 
-    <!-- A SÉRIE MAIS CURTA DEIXOU DE SER ESTADO CORRETO. Enquanto a de
+      <!-- A SÉRIE MAIS CURTA DEIXOU DE SER ESTADO CORRETO. Enquanto a de
          mercado só era capturável, um ponto ao lado de sete era esperado e a
          tela explicava. Agora ela se reconstrói igual, e a diferença virou
          trabalho pendente — dizer "é esperado" explicaria como natural um
          estado que tem conserto de um clique. -->
-    @if (basis() === 'MARKET' && marketIsShort()) {
-      <p class="ui-alert" role="status">
-        A série a mercado tem {{ monthsByBasis().MARKET }} mês(es), contra
-        {{ monthsByBasis().COST }} da série a custo. As duas se reconstroem do seu histórico — a
-        diferença é só de meses que ainda não foram gravados.
-        <button type="button" appButton="ghost" size="sm" [disabled]="busy()" (click)="backfill()">
-          Reconstruir a série a mercado
-        </button>
-      </p>
-    }
+      @if (basis() === 'MARKET' && marketIsShort()) {
+        <p class="ui-alert" role="status">
+          A série a mercado tem {{ monthsByBasis().MARKET }} mês(es), contra
+          {{ monthsByBasis().COST }} da série a custo. As duas se reconstroem do seu histórico — a
+          diferença é só de meses que ainda não foram gravados.
+          <button
+            type="button"
+            appButton="ghost"
+            size="sm"
+            [disabled]="busy()"
+            (click)="backfill()"
+          >
+            Reconstruir a série a mercado
+          </button>
+        </p>
+      }
 
-    <!-- A PROCEDÊNCIA DO PREÇO, quando a série mistura as duas. Um ponto
+      <!-- A PROCEDÊNCIA DO PREÇO, quando a série mistura as duas. Um ponto
          capturado com o preço de outro dia desenha igual a um reconstruído
          do fechamento do mês, e a curva não tem como mostrar a diferença. -->
-    @if (basis() === 'MARKET' && capturedPoints().length > 0) {
-      <p class="ui-alert" role="status">
-        {{ capturedPoints().length }} de {{ snapshots().length }} mês(es) desta série foram
-        CAPTURADOS com o preço do dia em que foram gravados, e não com o fechamento do próprio mês
-        {{ mixedPriceSources() ? '— os demais vêm do fechamento' : '' }}. Eles não são comparáveis
-        com o resto da curva no mesmo rigor. Gravar aquele mês de novo o reconstrói.
-      </p>
-    }
+      @if (basis() === 'MARKET' && capturedPoints().length > 0) {
+        <p class="ui-alert" role="status">
+          {{ capturedPoints().length }} de {{ snapshots().length }} mês(es) desta série foram
+          CAPTURADOS com o preço do dia em que foram gravados, e não com o fechamento do próprio mês
+          {{ mixedPriceSources() ? '— os demais vêm do fechamento' : '' }}. Eles não são comparáveis
+          com o resto da curva no mesmo rigor. Gravar aquele mês de novo o reconstrói.
+        </p>
+      }
 
-    <app-series-chart
-      [points]="points()"
-      [series]="chartSeries"
-      [ariaLabel]="
-        basis() === 'MARKET'
-          ? 'Patrimônio por classe, mês a mês, a preço de mercado'
-          : 'Patrimônio por classe, mês a mês, a custo de aquisição'
-      "
-      xLabel="mês"
-    />
+      <app-series-chart
+        [points]="points()"
+        [series]="chartSeries"
+        [ariaLabel]="
+          basis() === 'MARKET'
+            ? 'Patrimônio por classe, mês a mês, a preço de mercado'
+            : 'Patrimônio por classe, mês a mês, a custo de aquisição'
+        "
+        xLabel="mês"
+      />
 
-    <table appDataTable>
-      <thead>
-        <tr>
-          <th>Mês</th>
-          @for (item of chartSeries; track item.key) {
-            <th class="numeric">{{ item.label }}</th>
-          }
-          <th class="numeric">Total</th>
-          <!-- COLADO NO VALOR QUE QUALIFICA: a valorização de cada mês na
+      <!--
+        ⚠️ POR QUE ESTA FRASE EXISTE: ver `rendaFixaACusto` no componente.
+        A coluna de renda fixa repete o mesmo valor em toda linha nesta base,
+        e isso lê como "não rende" quando o que ela diz é "foi isto que entrou".
+        A saída é a OUTRA série, e o botão leva direto a ela.
+      -->
+      @if (rendaFixaACusto()) {
+        <p class="rf-aviso" role="note">
+          A coluna <strong>Renda fixa</strong> mostra o valor <strong>aplicado</strong>, que não
+          muda de mês para mês — nesta base o número responde quanto entrou, não quanto rendeu. O
+          rendimento apurado pela série do CDI está na série a mercado.
+          <button type="button" appButton="ghost" size="sm" (click)="setBasis('MARKET')">
+            Ver a mercado
+          </button>
+        </p>
+      }
+
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Mês</th>
+            @for (item of chartSeries; track item.key) {
+              <th class="numeric">
+                {{ item.label }}
+                <!-- A marca fica no CABEÇALHO da coluna, não em cada célula:
+                     ela vale para a coluna inteira, e repeti-la em cinquenta
+                     linhas seria o ruído que a coluna "Preço" evita marcando
+                     só a exceção. -->
+                @if (item.key === 'RENDA_FIXA' && rendaFixaACusto()) {
+                  <span class="rf-nota">valor aplicado</span>
+                }
+              </th>
+            }
+            <th class="numeric">Total</th>
+            <!-- COLADO NO VALOR QUE QUALIFICA: a valorização de cada mês na
                linha daquele mês, não uma legenda única no topo. -->
-          <th>Valorização</th>
-          <!-- Só marca a EXCEÇÃO: rotular todo ponto reconstruído repetiria
+            <th>Valorização</th>
+            <!-- Só marca a EXCEÇÃO: rotular todo ponto reconstruído repetiria
                o normal em cinquenta linhas. E se não há exceção nenhuma, a
                coluna some — vazia em toda linha ela parece defeito. -->
-          @if (showsPriceSource()) {
-            <th>Preço</th>
-          }
-          <!-- SÓ A MERCADO. Numa série a custo a variação é o aporte, e uma
+            @if (showsPriceSource()) {
+              <th>Preço</th>
+            }
+            <!-- SÓ A MERCADO. Numa série a custo a variação é o aporte, e uma
                coluna vazia em toda linha pareceria defeito. -->
-          @if (showsGain()) {
-            <!-- Sem `numeric`: a célula carrega valor, palavra e — quando há
+            @if (showsGain()) {
+              <!-- Sem `numeric`: a célula carrega valor, palavra e — quando há
                  recusa — uma frase inteira. Alinhar à direita partiria o
                  texto contra a borda. -->
-            <th>Ganho do mês</th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (snapshot of snapshots(); track snapshot.referenceMonth) {
-          <tr>
-            <td>{{ label(snapshot.referenceMonth.slice(0, 7)) }}</td>
-            @for (entry of snapshot.byClass; track entry.assetClass) {
-              <td class="numeric">{{ entry.value | money }}</td>
-            }
-            <td class="numeric total">{{ snapshot.total | money }}</td>
-            <td>
-              {{ valuationLabel(snapshot.composition?.valuation) }}
-              @if (snapshot.composition?.positionsAtCost) {
-                <span class="muted">
-                  · {{ snapshot.composition.positionsAtCost }} sem cotação
-                </span>
-              }
-              @if (snapshot.composition?.priceAsOf; as asOf) {
-                <span class="muted">· preço de {{ asOf }}</span>
-              }
-            </td>
-            @if (showsPriceSource()) {
-              <td>
-                @if (priceSourceLabel(snapshot.priceSource); as origem) {
-                  <span class="ui-stamp">{{ origem }}</span>
-                }
-              </td>
-            }
-            @if (showsGain()) {
-              <td class="gain">
-                @switch (gainState(snapshot.monthlyGain)) {
-                  @case ('value') {
-                    <!-- Ganho negativo é RESULTADO, não erro: cor semântica de
-                         negativo, com o sinal e a palavra carregando o
-                         significado quando a cor não chega. -->
-                    <app-signed-value
-                      [value]="snapshot.monthlyGain!.value!"
-                      positiveLabel="ganho"
-                      negativeLabel="perda"
-                    />
-                    <span class="muted"> · fluxo {{ snapshot.monthlyGain!.netFlow | money }} </span>
-                  }
-                  @case ('absent') {
-                    <!-- Primeiro ponto: não há mês anterior, e ganho precisa
-                         de dois. Não é recusa — não leva marca de atenção. -->
-                    <span class="muted">primeiro mês da série</span>
-                  }
-                  @case ('refused') {
-                    <!-- CÉLULA VAZIA COM A RAZÃO À MÃO, nunca traço mudo: a
-                         frase vem pronta da API e é renderizada como veio. -->
-                    <span class="refused">{{ snapshot.monthlyGain!.refusedBecause }}</span>
-                  }
-                }
-              </td>
+              <th>Ganho do mês</th>
             }
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (snapshot of snapshots(); track snapshot.referenceMonth) {
+            <tr>
+              <td>{{ label(snapshot.referenceMonth.slice(0, 7)) }}</td>
+              @for (entry of snapshot.byClass; track entry.assetClass) {
+                <td class="numeric">{{ entry.value | money }}</td>
+              }
+              <td class="numeric total">{{ snapshot.total | money }}</td>
+              <td>
+                {{ valuationLabel(snapshot.composition?.valuation) }}
+                @if (snapshot.composition?.positionsAtCost) {
+                  <span class="muted">
+                    · {{ snapshot.composition.positionsAtCost }} sem cotação
+                  </span>
+                }
+                @if (snapshot.composition?.priceAsOf; as asOf) {
+                  <span class="muted">· preço de {{ asOf }}</span>
+                }
+              </td>
+              @if (showsPriceSource()) {
+                <td>
+                  @if (priceSourceLabel(snapshot.priceSource); as origem) {
+                    <span class="ui-stamp">{{ origem }}</span>
+                  }
+                </td>
+              }
+              @if (showsGain()) {
+                <td class="gain">
+                  @switch (gainState(snapshot.monthlyGain)) {
+                    @case ('value') {
+                      <!-- Ganho negativo é RESULTADO, não erro: cor semântica de
+                         negativo, com o sinal e a palavra carregando o
+                         significado quando a cor não chega. -->
+                      <app-signed-value
+                        [value]="snapshot.monthlyGain!.value!"
+                        positiveLabel="ganho"
+                        negativeLabel="perda"
+                      />
+                      <span class="muted">
+                        · fluxo {{ snapshot.monthlyGain!.netFlow | money }}
+                      </span>
+                    }
+                    @case ('absent') {
+                      <!-- Primeiro ponto: não há mês anterior, e ganho precisa
+                         de dois. Não é recusa — não leva marca de atenção. -->
+                      <span class="muted">primeiro mês da série</span>
+                    }
+                    @case ('refused') {
+                      <!-- CÉLULA VAZIA COM A RAZÃO À MÃO, nunca traço mudo: a
+                         frase vem pronta da API e é renderizada como veio. -->
+                      <span class="refused">{{ snapshot.monthlyGain!.refusedBecause }}</span>
+                    }
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
 
-    <!-- O QUE O GANHO NÃO VÊ, sempre — inclusive quando todos os meses
+      <!-- O QUE O GANHO NÃO VÊ, sempre — inclusive quando todos os meses
          foram calculados. O vazamento do provento vale para todos eles, e um
          aviso que só aparece na recusa faria o número parecer limpo
          justamente quando ele é usado. Uma linha por frase DISTINTA: promover
          a frase de um ponto a legenda de todos é o defeito que esta tela já
          cometeu uma vez. -->
-    @if (showsGain() && hasGain() && gainCaveats().length > 0) {
-      <div class="note muted gain-caveats">
-        <span class="ui-stamp">O que o ganho não vê</span>
-        <ul>
-          @for (caveat of gainCaveats(); track caveat) {
-            <li>{{ caveat }}</li>
-          }
-        </ul>
-      </div>
-    }
+      @if (showsGain() && hasGain() && gainCaveats().length > 0) {
+        <div class="note muted gain-caveats">
+          <span class="ui-stamp">O que o ganho não vê</span>
+          <ul>
+            @for (caveat of gainCaveats(); track caveat) {
+              <li>{{ caveat }}</li>
+            }
+          </ul>
+        </div>
+      }
 
-    <!-- A DIVERGÊNCIA CONTRA A INÍCIO, dita em vez de escondida. -->
-    @if (latest(); as last) {
-      <!-- A frase DO ÚLTIMO PONTO, rotulada como sendo dele — é o mês que se
+      <!-- A DIVERGÊNCIA CONTRA A INÍCIO, dita em vez de escondida. -->
+      @if (latest(); as last) {
+        <!-- A frase DO ÚLTIMO PONTO, rotulada como sendo dele — é o mês que se
            lê como "agora". Vem da API por extenso; a tela não a reescreve. -->
-      <p class="note muted">
-        <span class="ui-stamp"
-          >O que o mês de {{ label(last.referenceMonth.slice(0, 7)) }} não responde</span
-        >
-        {{ last.doesNotAnswer }}
-      </p>
+        <p class="note muted">
+          <span class="ui-stamp"
+            >O que o mês de {{ label(last.referenceMonth.slice(0, 7)) }} não responde</span
+          >
+          {{ last.doesNotAnswer }}
+        </p>
 
-      <p class="note muted">
-        O total da tela de Início pode diferir do último ponto (<span class="ui-figure-inline">{{
-          last.total | money
-        }}</span
-        >): a Início mostra o estado de hoje, e o ponto é o fechamento do mês. As duas bases estão
-        declaradas em cada lugar, e nenhuma das duas está errada.
-      </p>
+        <!-- ⚠️ REGRA GERAL, e por isso recolhível: a diferença entre "hoje" e
+             "fechamento do mês" vale sempre, não descreve este mês. A nota do
+             `doesNotAnswer` logo acima NÃO entra aqui — ela é do mês. -->
+        <app-collapsible-note
+          key="serie-vs-inicio"
+          summary="Por que a Início pode mostrar outro total"
+        >
+          <p>
+            O total da tela de Início pode diferir do último ponto (<span
+              class="ui-figure-inline"
+              >{{ last.total | money }}</span
+            >): a Início mostra o estado de hoje, e o ponto é o fechamento do mês. As duas bases
+            estão declaradas em cada lugar, e nenhuma das duas está errada.
+          </p>
+        </app-collapsible-note>
+      }
     }
-  }
-</section>
+  </div>
+</app-card>

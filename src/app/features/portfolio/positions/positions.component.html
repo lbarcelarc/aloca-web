@@ -1,14 +1,3 @@
-<!-- Sem cabeçalho próprio: o título e o "Adicionar investimento" são da
-     casca de Investimentos, compartilhados com a aba de renda fixa. Aqui fica
-     só o que é desta aba. -->
-<div class="toolbar">
-  <label class="inline">
-    <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
-    Mostrar posições zeradas
-  </label>
-  <a class="ledger-link" routerLink="/investimentos/operacoes">Ver todas as operações</a>
-</div>
-
 @if (loadError()) {
   <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
 }
@@ -35,137 +24,173 @@
   </app-empty-state>
 } @else {
   <app-card [flush]="true">
-    <table appDataTable>
-      <thead>
-        <tr>
-          <th>Ativo</th>
-          <th>Corretora</th>
-          <th class="numeric">Quantidade</th>
-          <th class="numeric">Preço médio</th>
-          <th class="numeric">Custo total</th>
-          <th class="numeric">Valor hoje</th>
-          <th class="numeric">Ação</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (position of positions(); track position.asset.id + position.custodian.id) {
-          <tr>
-            <td>
-              <!-- Um único filho: no modo cartão a célula é flex com
-                   space-between, e dois filhos soltos iriam para cantos
-                   opostos, separando o ticker do nome do ativo. -->
-              <span class="asset">
-                <span class="asset-id">
-                  <!-- O ticker leva ao ledger daquele ativo: a posição é o
-                       resultado, as operações são a memória de como chegou nele. -->
-                  <a
-                    class="ticker"
-                    [routerLink]="['/investimentos/operacoes']"
-                    [queryParams]="{ assetId: position.asset.id }"
-                    [attr.aria-label]="'Ver operações de ' + position.asset.ticker"
-                  >
-                    <strong>{{ position.asset.ticker }}</strong>
-                  </a>
-                  <span [appBadge]="classTone(position.asset.class)">{{
-                    classLabel(position.asset.class)
-                  }}</span>
-                </span>
-                <span class="asset-name muted">{{ position.asset.name }}</span>
+    <div class="card-head">
+      <app-icon-tile name="chart-bar" tone="blue" />
+      <span class="titles">
+        <h2>Posições</h2>
+      </span>
+    </div>
+
+    <!-- Visualização em Lista de Filete (.rows) -->
+    <ul class="rows positions-list" [class.is-collapsed]="viewMode() === 'table'">
+      @for (position of positions(); track position.asset.id + position.custodian.id) {
+        <li class="row row--link">
+          <a
+            class="item-inner"
+            [routerLink]="['/investimentos/operacoes']"
+            [queryParams]="{ assetId: position.asset.id }"
+          >
+            <span class="desc">
+              <strong class="ticker">{{ position.asset.ticker }}</strong>
+              <span class="meta">
+                {{ classLabel(position.asset.class) }} · {{ position.quantity | quantity }} cotas ·
+                PM
+                <span class="ui-figure-inline">{{
+                  position.avgPrice | money: priceDigits(position.asset.class)
+                }}</span>
               </span>
-            </td>
-            <td>{{ position.custodian.name }}</td>
-            <td class="numeric">{{ position.quantity | quantity }}</td>
-            <!-- CASAS POR CLASSE. Com 8 para todo mundo, o preço médio de uma
-                 ação saía "R$ 62,37466667" numa coluna onde todo o resto tem
-                 duas casas — número exato e ilegível, e ninguém lê preço de
-                 ação assim. As 8 casas existem para cripto, onde a fração é o
-                 valor; em ação e BDR o centavo basta, e o Intl apara os zeros
-                 à direita de qualquer jeito. -->
-            <td class="numeric">
-              {{ position.avgPrice | money: priceDigits(position.asset.class) }}
-            </td>
-            <td class="numeric">{{ position.totalCost | money }}</td>
-            <!-- SEM COTAÇÃO NÃO É ZERO, e a linha não some: a posição é fato
-                 do ledger, existe porque houve compra. Mostra o custo com a
-                 marca, e a explicação é a FRASE DA API — inventá-la aqui
-                 divergiria da razão real no dia em que a API distinguir
-                 "provedor fora do ar" de "papel desconhecido". -->
-            <td class="numeric market">
+            </span>
+
+            <span class="val">
               @if (position.valuation === 'MARKET') {
-                <strong>{{ position.marketValue | money }}</strong>
-                <!-- A data é do PREGÃO. "Atualizado agora" seria frescor
-                     inventado: numa segunda de manhã o preço é de sexta. -->
-                <span class="quote-age muted" [title]="position.priceAsOf ?? ''">
-                  {{ quoteAge(position) }}
-                </span>
+                <strong class="ui-figure-inline">{{ position.marketValue | money }}</strong>
+                <!-- A DATA DA COTAÇÃO, e não a variação percentual: a razão
+                     entre valor e custo é RENTABILIDADE, cálculo financeiro
+                     que este front não faz. Ver a recusa registrada no
+                     CLAUDE.md ("a variação por posição"). -->
+                @if (quoteAge(position); as idade) {
+                  <span class="sit muted">{{ idade }}</span>
+                }
               } @else {
-                <span class="no-quote" [appBadge]="'neutral'">sem cotação</span>
-                <span class="quote-reason muted">{{ position.valuationReason }}</span>
+                <strong class="ui-figure-inline">{{ position.totalCost | money }}</strong>
+                <span class="sit muted">custo (sem cotação)</span>
               }
-            </td>
-            <td class="numeric">
-              <a
-                appButton="ghost"
-                size="sm"
-                [routerLink]="['/investimentos/operacoes/nova']"
-                [queryParams]="{
-                  type: 'SELL',
-                  assetId: position.asset.id,
-                  custodianId: position.custodian.id,
-                }"
-              >
-                Vender
-              </a>
-            </td>
+            </span>
+
+            <app-icon name="caret-right" class="chevron" />
+          </a>
+        </li>
+      }
+    </ul>
+
+    <!-- Tabela Analítica Completa -->
+    <div class="positions-table-wrap" [class.is-collapsed]="viewMode() === 'list'">
+      <table appDataTable>
+        <thead>
+          <tr>
+            <th>Ativo</th>
+            <th>Corretora</th>
+            <th class="numeric">Quantidade</th>
+            <th class="numeric">Preço médio</th>
+            <th class="numeric">Custo total</th>
+            <th class="numeric">Valor hoje</th>
+            <th class="numeric">Ação</th>
           </tr>
-
-          <!--
-            A SUSPEITA É UMA PERGUNTA, e o peso visual diz isso.
-
-            Sem badge e sem vermelho: um sinal de erro ao lado contradiria um
-            texto que existe justamente para NÃO afirmar — a mesma razão sai
-            de um desdobramento não lançado e de uma queda de verdade, e o
-            número não distingue os dois.
-
-            Sem âmbar também, e essa é a escolha menos óbvia. Nesta base o
-            âmbar marca divergência MEDIDA — cobertura parcial da série, base
-            mista do patrimônio: casos em que o sistema sabe que algo não
-            fecha. Aqui ele não sabe de nada; tem duas leituras igualmente
-            possíveis do mesmo número. Pintar de âmbar promoveria uma suspeita
-            ao posto de fato conhecido, e gastaria numa dúvida a cor que a
-            tela usa para dizer "isto está incompleto de verdade".
-
-            O que sobrou: ESTRUTURA, não cor. Linha própria logo abaixo da
-            posição — porque a pergunta é sobre a razão entre duas colunas, e
-            não cabe em nenhuma delas —, texto em peso de nota e um filete
-            neutro à esquerda para dizer a que linha pertence.
-
-            `null` não gasta nada: sem hint, não há `<tr>` nenhum. A tela não
-            reserva espaço nem diz "sem suspeitas".
-          -->
-          @if (position.corporateEventHint; as hint) {
-            <tr class="hint-row">
-              <td [attr.colspan]="7">
-                <p class="hint" role="note">{{ hint.question }}</p>
+        </thead>
+        <tbody>
+          @for (position of positions(); track position.asset.id + position.custodian.id) {
+            <tr>
+              <td>
+                <span class="asset">
+                  <span class="asset-id">
+                    <a
+                      class="ticker"
+                      [routerLink]="['/investimentos/operacoes']"
+                      [queryParams]="{ assetId: position.asset.id }"
+                      [attr.aria-label]="'Ver operações de ' + position.asset.ticker"
+                    >
+                      <strong>{{ position.asset.ticker }}</strong>
+                    </a>
+                    <span [appBadge]="classTone(position.asset.class)">{{
+                      classLabel(position.asset.class)
+                    }}</span>
+                  </span>
+                  <span class="asset-name muted">{{ position.asset.name }}</span>
+                </span>
+              </td>
+              <td>{{ position.custodian.name }}</td>
+              <td class="numeric">{{ position.quantity | quantity }}</td>
+              <td class="numeric">
+                {{ position.avgPrice | money: priceDigits(position.asset.class) }}
+              </td>
+              <td class="numeric">{{ position.totalCost | money }}</td>
+              <td class="numeric market">
+                @if (position.valuation === 'MARKET') {
+                  <strong>{{ position.marketValue | money }}</strong>
+                  <span class="quote-age muted" [title]="position.priceAsOf ?? ''">
+                    {{ quoteAge(position) }}
+                  </span>
+                } @else {
+                  <span class="no-quote" [appBadge]="'neutral'">sem cotação</span>
+                  <span class="quote-reason muted">{{ position.valuationReason }}</span>
+                }
+              </td>
+              <td class="numeric">
+                <a
+                  appButton="ghost"
+                  size="sm"
+                  [routerLink]="['/investimentos/operacoes/nova']"
+                  [queryParams]="{
+                    type: 'SELL',
+                    assetId: position.asset.id,
+                    custodianId: position.custodian.id,
+                  }"
+                >
+                  Vender
+                </a>
               </td>
             </tr>
+
+            @if (position.corporateEventHint; as hint) {
+              <tr class="hint-row">
+                <td [attr.colspan]="7">
+                  <p class="hint" role="note">{{ hint.question }}</p>
+                </td>
+              </tr>
+            }
           }
-        }
-      </tbody>
-    </table>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Rodapé integrado do cartão: controles e observações secundárias -->
+    <div class="card-body positions-footer">
+      <div class="footer-actions">
+        <label class="inline">
+          <input type="checkbox" [checked]="includeZero()" (change)="toggleZeroed()" />
+          Mostrar posições zeradas
+        </label>
+        <div class="links">
+          <button
+            type="button"
+            class="view-toggle"
+            (click)="viewMode.set(viewMode() === 'list' ? 'table' : 'list')"
+          >
+            {{ viewMode() === 'list' ? 'Ver tabela completa' : 'Ver lista resumida' }}
+          </button>
+          <a class="ledger-link" routerLink="/investimentos/operacoes">Todas as operações</a>
+        </div>
+      </div>
+
+      @if (semCotacao() > 0) {
+        <p class="ui-alert warning alert-compact" role="status">
+          {{ semCotacao() }} posição(ões) sem cotação: "Valor hoje" mostra o custo de aquisição.
+        </p>
+      }
+
+      <details class="tech-notes">
+        <summary class="tech-summary">
+          <span>Critérios de cálculo</span>
+          <span class="toggle-hint">ver detalhes</span>
+        </summary>
+        <div class="tech-content">
+          <p class="footnote muted">
+            Quantidade e <app-termo key="preco-medio" /> são calculados a partir das suas operações.
+            A <app-termo key="custodia" /> é contada por corretora: o mesmo ativo em duas aparece em
+            duas linhas.
+          </p>
+        </div>
+      </details>
+    </div>
   </app-card>
-
-  <p class="footnote muted">
-    Quantidade e <app-termo key="preco-medio" /> são calculados a partir das suas operações. A
-    <app-termo key="custodia" /> é contada por corretora: o mesmo ativo em duas aparece em duas
-    linhas.
-  </p>
-
-  @if (semCotacao() > 0) {
-    <p class="ui-alert warning" role="status">
-      {{ semCotacao() }} posição(ões) sem cotação: para elas, "Valor hoje" mostra o custo de
-      aquisição, não o valor de mercado. A linha continua aqui porque a posição existe — o que falta
-      é o preço.
-    </p>
-  }
 }

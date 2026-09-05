@@ -19,6 +19,7 @@ import { SignedValueComponent } from '../../../shared/components/signed-value.co
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { quoteAgeLabel } from '../../../shared/format/quote-age';
 import { MoneyComponent } from '../../../shared/components/money.component';
+import { CollapsibleNoteComponent } from '../../../shared/components/collapsible-note.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 
@@ -81,6 +82,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
   selector: 'app-patrimony-total',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CollapsibleNoteComponent,
     MoneyComponent,
     MoneyPipe,
     SignedValueComponent,
@@ -241,9 +243,7 @@ export class PatrimonyTotalComponent implements ServerCache {
    * anterior", que é o estado normal de toda série que começa e NÃO pede
    * alerta. A regra mora em `gain-state.ts`, compartilhada com a série.
    */
-  protected readonly gainState = computed(() =>
-    gainStateOf(this.monthlyGain()?.gain),
-  );
+  protected readonly gainState = computed(() => gainStateOf(this.monthlyGain()?.gain));
 
   /**
    * O MÊS A QUE O GANHO SE REFERE, sempre visível.

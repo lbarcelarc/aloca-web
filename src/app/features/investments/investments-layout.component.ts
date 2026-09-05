@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ColdStartNoticeComponent } from '../../shared/components/cold-start-notice.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { ButtonDirective } from '../../shared/directives/button.directive';
 import { CompoundComponent } from '../projection/compound/compound.component';
 import { PatrimonySeriesComponent } from './blocks/patrimony-series.component';
@@ -34,6 +35,7 @@ import { PatrimonyTotalComponent } from './blocks/patrimony-total.component';
     RouterLink,
     ColdStartNoticeComponent,
     ButtonDirective,
+    IconComponent,
     CompoundComponent,
     PatrimonySeriesComponent,
     PatrimonyTotalComponent,

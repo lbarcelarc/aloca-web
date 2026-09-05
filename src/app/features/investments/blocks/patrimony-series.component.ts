@@ -18,11 +18,14 @@ import {
   SeriesChartComponent,
 } from '../../../shared/components/series-chart.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
+import { CardComponent } from '../../../shared/components/card.component';
+import { CollapsibleNoteComponent } from '../../../shared/components/collapsible-note.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 import { MonthPickerComponent } from '../../../shared/components/month-picker.component';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
-import { currentMonth, monthLabel } from '../../../shared/format/month';
+import { currentMonth, monthLabel, shortMonthLabel } from '../../../shared/format/month';
 
 /** As quatro classes, na ordem em que a API as devolve. */
 const SERIES: ChartSeries[] = [
@@ -53,6 +56,9 @@ const SERIES: ChartSeries[] = [
   selector: 'app-patrimony-series',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CardComponent,
+    CollapsibleNoteComponent,
+    IconTileComponent,
     SeriesChartComponent,
     ButtonDirective,
     DataTableDirective,
@@ -98,6 +104,34 @@ export class PatrimonySeriesComponent {
   protected readonly basisLabel = computed(() =>
     this.basis() === 'COST' ? 'na série a custo' : 'na série a mercado',
   );
+
+  /**
+   * ⚠️ A RENDA FIXA REPETIDA NA BASE A CUSTO PRECISA SER DITA.
+   *
+   * Medido: um CDB de R$ 20.000,00 aplicado em janeiro aparece como
+   * R$ 20.000,00 em TODOS os meses da série a custo, e a linha dele no
+   * gráfico é perfeitamente reta. Está certo — em COST tudo é custo, e a
+   * renda fixa entra pelo `principal`, que é o que foi aportado, não o que
+   * rendeu. A mesma aplicação na série a mercado vai de R$ 20.000,00 a
+   * R$ 21.324,10 nos mesmos oito meses.
+   *
+   * O problema é de LEITURA, não de cálculo: a coluna repetindo o mesmo valor
+   * oito vezes, ao lado de uma linha reta, afirma com muita força que o papel
+   * não rende — e a conclusão é falsa. O `doesNotAnswer` da API já diz isso,
+   * mas é prosa acima do gráfico competindo com uma linha que diz o
+   * contrário, e a linha ganha.
+   *
+   * Só aparece quando há renda fixa E a base é a custo: sem as duas coisas
+   * não há o que explicar, e aviso que aparece sempre deixa de ser lido.
+   */
+  protected readonly rendaFixaACusto = computed(() => {
+    if (this.basis() !== 'COST') return false;
+    return this.snapshots().some((snapshot) =>
+      snapshot.byClass.some(
+        (entry) => entry.assetClass === 'RENDA_FIXA' && Number(entry.value) > 0,
+      ),
+    );
+  });
 
   /**
    * A OUTRA base, quando ela tem meses — `null` quando não tem.
@@ -263,9 +297,18 @@ export class PatrimonySeriesComponent {
     return sources.size > 1;
   });
 
+  /**
+   * ⚠️ O `label` é o MÊS, e é o chamador que o fornece.
+   *
+   * O gráfico não tem como saber se o eixo X é calendário ou contagem — aqui
+   * é calendário, e sem o rótulo a curva não dizia de quando falava. Vem
+   * abreviado (`ago/26`) porque são até seis marcas numa coluna que no
+   * telefone tem 350px; o nome por extenso está na tabela abaixo.
+   */
   protected readonly points = computed<ChartPoint[]>(() =>
     this.snapshots().map((snapshot, index) => ({
       x: index,
+      label: shortMonthLabel(snapshot.referenceMonth.slice(0, 7)),
       values: Object.fromEntries(
         snapshot.byClass.map((entry) => [entry.assetClass as AssetClass, entry.value]),
       ),

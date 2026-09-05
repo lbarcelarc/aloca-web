@@ -1,5 +1,6 @@
 @use '../../shared/styles/breakpoints' as bp;
 @use '../../shared/styles/subnav' as sub;
+@use '../../shared/styles/touch' as touch;
 
 .feature {
   padding: var(--space-6) var(--space-5) var(--space-10);
@@ -11,32 +12,149 @@
 
 @include sub.subnav;
 
-/* O bloco é subordinado às abas, e a separação diz isso: a régua marca onde
-   termina "o que eu tenho" e começa "para onde isso vai". */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+
+  .page-title {
+    margin: 0;
+    font-size: var(--text-2xl, 1.625rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  > .right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+/* O botão pílula accent com ícone */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--glass-sunken);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background: var(--chrome-accent-soft);
+    border-color: var(--chrome-accent-line);
+    color: var(--chrome-accent);
+  }
+}
+
+.btn--accent {
+  border-color: var(--chrome-accent-line);
+  background: var(--chrome-accent-soft);
+  color: var(--chrome-accent);
+  font-weight: 600;
+
+  &:hover {
+    background: rgb(200 134 42 / 28%);
+  }
+}
+
+/* Faixa de cartões de topo em 2 colunas */
+.investments-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-6);
+
+  @include bp.up(bp.$bp-lg) {
+    grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.25fr);
+    align-items: stretch;
+  }
+}
+
+.positions-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.positions-subnav {
+  margin-bottom: var(--space-1);
+}
+
+/* O bloco é subordinado às abas */
 .projection {
   margin-top: var(--space-10);
   padding-top: var(--space-8);
   border-top: 1px solid var(--border);
 }
 
-.projection > h2 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-lg);
+/* O mesmo par título + segunda linha da cabeça do cartão da série, para os
+   dois blocos lerem como irmãos. */
+.block-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: var(--space-4);
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+
+  .sub {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
 }
 
 .disclaimer {
+  /**
+   * ⚠️ O TETO É O DA COLUNA DO FORMULÁRIO (48rem), e resolve duas coisas de
+   * uma vez. Medido a 1680px, esta prosa corria a 176 caracteres por linha —
+   * 2,3× o teto tipográfico de ~75. E, solta na largura inteira, ela ficava
+   * 544px mais larga que o cartão do formulário logo abaixo, deixando a
+   * entrada da projeção com duas larguras. Uma coluna só, do aviso ao campo.
+   */
+  max-width: 48rem;
   margin-bottom: var(--space-5);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--warning);
+  border: 1px solid var(--border-subtle, rgb(255 255 255 / 10%));
+  border-left: 3px solid var(--warning, #e0a94f);
   border-radius: var(--radius-md);
-  background: var(--warning-soft);
-  color: var(--warning);
-  font-size: var(--text-base);
-  line-height: 1.5;
+  background: var(--surface-card, rgb(255 255 255 / 2%));
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
+
+  strong {
+    color: var(--warning, #e0a94f);
+    margin-right: var(--space-1);
+  }
 }
 
-.header-actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+/* 38px medidos em "Adicionar", que é a ação primária da tela. As duas
+   metades da regra vêm de `_touch.scss`. */
+@include touch.alvos {
+  .btn {
+    min-height: 2.75rem;
+  }
 }

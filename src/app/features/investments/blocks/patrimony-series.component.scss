@@ -1,21 +1,31 @@
-.series {
-  margin-top: var(--space-10);
-  padding-top: var(--space-8);
-  border-top: 1px solid var(--border);
+@use '../../../shared/styles/card-head' as head;
+@use '../../../shared/styles/breakpoints' as bp;
+
+/* O vocabulário do cartão vem dos mixins, como nos outros blocos. */
+@include head.cabeca;
+@include head.corpos;
+
+/* O bloco continua separado do que vem acima por respiro, agora sem o fio:
+   quem desenha a fronteira é a borda do próprio cartão. */
+:host {
+  display: block;
+  margin-top: var(--space-8);
 }
 
-.series > header {
+/**
+ * ⚠️ A FAIXA DE CONTROLE É UM CORPO, NÃO UM CABEÇALHO.
+ *
+ * As duas fileiras (recorte em cima, escrita embaixo) ficam no mesmo corpo,
+ * afundadas, para lerem como um painel só. Afundado porque `--glass-sunken` já
+ * é o chão de controle desta base — o chip, a cápsula do seletor de mês —, e
+ * é o que separa "os controles da série" do conteúdo dela sem inventar
+ * superfície nova.
+ */
+.toolbar-body {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-4);
-}
-
-.series h2 {
-  margin: 0;
-  font-size: var(--text-lg);
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--glass-sunken);
 }
 
 /* A pergunta que o número responde fica ACIMA do gráfico, não abaixo: quem
@@ -73,19 +83,23 @@
 }
 
 .capture {
-  margin: 0 0 var(--space-4);
+  /* O respiro entre as duas fileiras vem do `gap` do `.toolbar-body`; a
+     margem daqui somaria com ele. */
+  margin: 0;
 }
 
-.controls input,
-.capture input {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  color: var(--text-strong);
-  font-family: inherit;
-  font-size: var(--text-sm);
-}
+/**
+ * ⚠️ A APARÊNCIA DO CONTROLE VEM DE `.ui-control`, NÃO DAQUI.
+ *
+ * Esta regra era uma CÓPIA à mão do que `.ui-control` já faz — e, por casar
+ * só com `input`, deixava o `<select>` de "Base" ao lado cair no widget cru
+ * do navegador: Arial 13,3px, borda `rgb(133,133,133)`, cantos retos e 19px
+ * de altura entre dois campos de 35px. É o mesmo defeito que o filtro
+ * "Conta" de Lançamentos teve, e `.ui-control` existe exatamente para ele.
+ *
+ * Com a classe, os três controles desta fileira passam a ter a altura dos
+ * campos da projeção logo abaixo, em vez de três alturas na mesma tela.
+ */
 
 /* O rótulo deixou de ser <label> quando o campo virou componente: o gatilho
    do seletor é um <button>, e um <label> apontando para ele não acrescenta
@@ -135,6 +149,34 @@ td.gain {
  * passada de 02/09/2026. Mesma razão do resto da tela — o protótipo não
  * desenha a série, então o teto vem do conteúdo, não da referência.
  */
-.series p.muted {
+.series-body p.muted {
   max-width: 70ch;
+}
+
+/**
+ * A NOTA DA RENDA FIXA A CUSTO — ver `rendaFixaACusto` no componente.
+ *
+ * ⚠️ Sem cor de alerta: não é erro nem estado incompleto. O número está certo
+ * e é o que a base promete; o que a frase faz é impedir a leitura errada de
+ * uma coluna que repete o mesmo valor. Âmbar aqui promoveria "leia com
+ * atenção" a "algo está errado", e nesta base o âmbar é reservado para
+ * divergência MEDIDA.
+ */
+.rf-nota {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.rf-aviso {
+  max-width: 70ch;
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong, var(--border));
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading);
 }
