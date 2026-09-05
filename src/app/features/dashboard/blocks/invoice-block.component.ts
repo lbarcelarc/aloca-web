@@ -14,8 +14,8 @@ import { LimitBarComponent } from '../../../shared/components/limit-bar.componen
 import { CardInvoice } from '../../../core/models/account.models';
 import { currentInvoiceMonth } from '../../../shared/format/invoice-month';
 import { fullDate } from '../../../shared/format/month';
-import { absDecimalText, compareDecimalText } from '../../../shared/format/decimal-format';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { IconTileComponent } from '../../../shared/components/icon-tile.component';
 
 /**
@@ -26,17 +26,36 @@ import { IconTileComponent } from '../../../shared/components/icon-tile.componen
  * é o que se TEM, outra é o que se DEVE, e `GET /accounts/summary` mantém
  * `totalBalance` e `creditCardDebt` em campos separados justamente por isso.
  *
- * ⚠️ **NADA DE PROSA SAIU NA MUDANÇA.** A comparação dívida × fatura com os
- * três casos do `@switch`, a frase do que a dívida não contou e a convenção da
- * fatura vieram inteiras. O `@switch` em especial: a frase "por isso é maior
- * que a fatura" era escrita direto e saía FALSA nos casos de igualdade e de
- * compra anterior à entrada do cartão — por isso a comparação é conferida
- * (`debtVsInvoice`), nunca afirmada.
+ * ⚠️ **O CARD FOI REDUZIDO AO DO PROTÓTIPO (04/09/2026), e três coisas saíram
+ * daqui: a dívida total, a comparação dívida × fatura e a convenção da fatura.**
+ *
+ * A nota anterior deste docblock dizia "nada de prosa saiu na mudança" — isso
+ * valia para a rodada em que o card nasceu, e deixou de valer. O que sustenta
+ * a saída é que as três continuam VIVAS em `/lancamentos/faturas`, com a
+ * mesma redação e as mesmas guardas: a dívida no posto de fechamento, o
+ * `invoiceVsDebt` com os três casos, o `disregardedBeforeInitialDate` com a
+ * data de entrada do cartão, o `identifiedBy` renderizado como veio e a barra
+ * de limite COMPLETA. A divisa do cabeçalho leva exatamente para lá.
+ *
+ * ⚠️ **A DÍVIDA SAIU INTEIRA, e não podia sair pela metade.** O par
+ * fatura + dívida é o que evita "parece erro de conta"; o que faz parecer erro
+ * é os dois números aparecerem juntos SEM a explicação da diferença. Manter a
+ * dívida aqui e cortar só o `@switch` produziria exatamente esse estado.
+ *
+ * A Início passa a dar o INDICADOR — quanto é a fatura, quanto do limite já
+ * foi —, e a tela de Faturas dá a conta.
  */
 @Component({
   selector: 'app-invoice-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MoneyPipe, RouterLink, CardComponent, IconTileComponent, LimitBarComponent],
+  imports: [
+    MoneyPipe,
+    RouterLink,
+    CardComponent,
+    IconComponent,
+    IconTileComponent,
+    LimitBarComponent,
+  ],
   templateUrl: './invoice-block.component.html',
   styleUrl: './invoice-block.component.scss',
 })
@@ -76,42 +95,47 @@ export class InvoiceBlockComponent {
     });
   }
 
-  /** Só com UM cartão a comparação tem sentido: com dois, a dívida é a soma. */
-  protected readonly debtVsInvoice = computed<-1 | 0 | 1 | null>(() => {
-    const balance = this.state().data;
-    const invoices = this.invoices();
-    if (!balance || balance.creditCardCount !== 1 || invoices.length !== 1) return null;
-    return compareDecimalText(balance.creditCardDebt, invoices[0].total);
-  });
-
-  protected readonly soleCardDisregarded = computed(() => {
-    const cards = this.accounts.cards();
-    if (cards.length !== 1) return null;
-    const disregarded = cards[0].disregardedBeforeInitialDate;
-    if (disregarded.count === 0) return null;
-    // A DATA VAI JUNTO, e não o nome do campo que a produz: "data de saldo
-    // inicial do cartão" é vocabulário de cadastro, e quem lê a Início nunca
-    // viu esse campo.
-    return { ...disregarded, initialDate: cards[0].initialDate };
-  });
-
-  /**
-   * A BARRA DE LIMITE, e ela só aparece com UM cartão.
-   *
-   * Com dois, um "limite total" somaria denominadores de cartões diferentes —
-   * e se um deles não tiver limite cadastrado, a soma seria um denominador
-   * falso, com o numerador contando os dois. A Início é a tela do número
-   * único; a de Faturas mostra a barra de cada cartão separada.
-   *
-   * `null` quando não é um cartão só, quando o cartão não tem limite
-   * cadastrado, ou quando a API é anterior a este campo — e `null` significa
-   * NÃO DESENHAR, nunca desenhar vazio.
-   */
   protected readonly soleCardLimit = computed(() => {
     const cards = this.accounts.cards();
     return cards.length === 1 ? (cards[0].limit ?? null) : null;
   });
 
-  protected readonly abs = (value: string) => absDecimalText(value);
+  /**
+   * A SEGUNDA LINHA DO CABEÇALHO — "Nubank · vence em 10/09/2026".
+   *
+   * É o que tira o número do vácuo: "R$ 1.284,90" contra "R$ 1.284,90 ·
+   * Nubank · vence 10 set". Com UM cartão ela nomeia o cartão e a data, e o
+   * carimbo do valor deixa de repeti-los; com mais de um não há o que nomear
+   * aqui — cada fatura tem o carimbo dela, e a linha diz só quantos são.
+   *
+   * Fica vazia enquanto a fatura não chegou: escrever "vence em —" seria
+   * afirmar uma data que ainda não se tem.
+   */
+  protected readonly sub = computed(() => {
+    const cartoes = this.state().data?.creditCardCount ?? 0;
+    if (cartoes !== 1) return cartoes > 1 ? `${cartoes} cartões` : '';
+    const fatura = this.invoices()[0];
+    return fatura ? `${fatura.accountName} · vence em ${fullDate(fatura.dueDate)}` : '';
+  });
+
+  /**
+   * ⚠️ **"ABERTA" NÃO É DECORAÇÃO DO TÍTULO — é o estado da fatura.**
+   *
+   * O cabeçalho dizia "Fatura aberta" FIXO, inclusive depois do fechamento:
+   * o protótipo escreve essa palavra porque a maquete dele tem uma fatura
+   * aberta, e portá-la literalmente transformou uma amostra em afirmação
+   * permanente. `closed` vem no payload e é ele quem decide.
+   *
+   * Com mais de um cartão não há um estado só para anunciar — o título fica no
+   * plural e cada fatura se nomeia no corpo.
+   */
+  protected readonly headline = computed(() => {
+    const cartoes = this.state().data?.creditCardCount ?? 0;
+    if (cartoes > 1) return 'Faturas';
+    const fatura = this.invoices()[0];
+    if (!fatura) return 'Fatura';
+    return fatura.closed ? 'Fatura fechada' : 'Fatura aberta';
+  });
+
   protected readonly date = (value: string) => fullDate(value);
 }

@@ -79,11 +79,62 @@ describe('AttentionBlockComponent', () => {
   }
 
   it('lista o DARF a pagar apontando o mês apurado e o vencimento', () => {
-    const content = text(load({ summary: SUMMARY }));
+    const host = load({ summary: SUMMARY });
+    const content = text(host);
 
-    expect(content).toContain('DARF de R$ 1.350,00 a pagar');
+    expect(content).toContain('DARF a pagar');
     expect(content).toContain('Julho de 2026');
     expect(content).toContain('31/08/2026');
+
+    /*
+     * ⚠️ O VALOR É AFIRMADO NO ELEMENTO, não no texto da página.
+     *
+     * `toContain` sobre a página inteira casaria com o valor aparecendo em
+     * QUALQUER lugar — inclusive de volta dentro do texto do item, que é
+     * exatamente o que esta mudança tirou de lá. É a forma de teste vazio
+     * que esta base já catalogou duas vezes.
+     */
+    const valor = host.querySelector('.rows .row .val');
+    expect(text(valor as HTMLElement)).toContain('R$ 1.350,00');
+    // e ele não é dito duas vezes na mesma linha
+    expect((content.match(/1\.350,00/g) ?? []).length).toBe(1);
+  });
+
+  /**
+   * A LINHA INTEIRA É O LINK, e o "Ver" que ficava no fim dela saiu.
+   *
+   * O alvo de toque era o rótulo — 21px medidos —, e virou a linha. Sem este
+   * teste, alguém devolvendo o "Ver" reintroduziria um alvo pequeno e uma
+   * palavra repetida em cada item sem derrubar nada.
+   */
+  it('a linha inteira leva à tela que resolve, sem um "Ver" por item', () => {
+    const host = load({ summary: SUMMARY });
+
+    const linha = host.querySelector('.rows .row');
+    expect(linha?.tagName).toBe('A');
+    expect(linha?.getAttribute('href')).toContain('/fiscal');
+    expect(text(host)).not.toContain('Ver');
+  });
+
+  /**
+   * PELO NEGATIVO — orçamento e pendência NÃO ganham coluna de valor.
+   *
+   * O número em jogo no orçamento é o ESTOURO (`gasto − limite`), aritmética
+   * de dinheiro que este front não faz; o dos pendentes é a soma dos
+   * lançamentos, agregado que a API não devolve. Pôr o gasto ou somar no
+   * cliente para "preencher a coluna" é o defeito que este teste existe para
+   * impedir — e ele passaria despercebido, porque a tela ficaria plausível.
+   */
+  it('só o item que tem um valor pronto da API mostra a coluna de valor', () => {
+    const host = load({
+      summary: SUMMARY,
+      budgets: [BUDGET_ESTOURADO],
+      pending: [{ id: 3, dueDate: '2026-08-20', description: 'Mercado', amount: '1200.00' }],
+    });
+
+    const linhas = Array.from(host.querySelectorAll('.rows .row'));
+    expect(linhas).toHaveLength(3);
+    expect(linhas.filter((l) => l.querySelector('.val'))).toHaveLength(1);
   });
 
   it('lista orçamento estourado com o gasto e o limite', () => {
@@ -105,7 +156,7 @@ describe('AttentionBlockComponent', () => {
       }),
     );
 
-    expect(content).toContain('DARF de R$ 1.350,00 a pagar');
+    expect(content).toContain('DARF a pagar');
     expect(content).toContain('1 lançamento pendente neste mês');
     expect(content).not.toContain('alvo de alocação');
   });

@@ -12,17 +12,28 @@ import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
 import { lerScss } from '../../../shared/testing/scss-sources';
 
 /**
- * A COMPARAÇÃO DÍVIDA × FATURA, LIDA NA TELA.
+ * O CARD DA FATURA NA INÍCIO — reduzido ao do protótipo em 04/09/2026.
  *
- * Este bloco não tinha teste, e a frase que ele imprimia era uma afirmação sem
- * conferência: "inclui as parcelas que vencem nos próximos meses, por isso é
- * maior que a fatura". Medido na produção em 25/08/2026, ela apareceu sob uma
- * dívida de R$ 0,00 logo abaixo de uma fatura de R$ 455,00 — dizendo que zero
- * era o maior dos dois. A causa é o corte por `initialDate` do cartão, que a
- * fatura não tem.
+ * Ele mostra o ESTADO da fatura, a conta, o vencimento, o valor e o quanto do
+ * limite já foi. Nada mais.
  *
- * Nada disso aparece em teste que chama método: o `computed` estava certo o
- * tempo todo, o que faltava era a tela usá-lo.
+ * ⚠️ **A COMPARAÇÃO DÍVIDA × FATURA SAIU DAQUI, e nenhum teste dela precisou
+ * ser movido: `invoices.component.spec` JÁ os tinha** — o describe
+ * `dívida × fatura` com os três casos, `o que a dívida não contou` com o teste
+ * pelo negativo, a convenção renderizada como veio e a dívida em positivo.
+ * Foi essa duplicação que tornou a remoção barata, e é ela que responde por
+ * que a regra não se perdeu.
+ *
+ * O defeito que originou a frase continua guardado lá. Medido na produção em 25/08/2026,
+ * "inclui as parcelas dos próximos meses, por isso é maior que a fatura"
+ * apareceu sob uma dívida de R$ 0,00 logo abaixo de uma fatura de R$ 455,00 —
+ * dizendo que zero era o maior dos dois. A causa é o corte por `initialDate`
+ * do cartão, que a fatura não tem.
+ *
+ * O que sobra aqui, e é o que este arquivo passa a guardar, são os testes
+ * PELO NEGATIVO: a dívida e a comparação não podem voltar a aparecer neste
+ * card sem a explicação que as acompanha, porque é a metade sem a outra que
+ * faz "parecer erro de conta".
  */
 function card(overrides: Record<string, unknown> = {}) {
   return {
@@ -120,255 +131,185 @@ describe('InvoiceBlockComponent', () => {
     assertIconesDecorativos(fixture.nativeElement as HTMLElement);
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }
-
-  it('caso comum: a dívida é MAIOR que a fatura e a tela diz isso', () => {
-    // 12x de 1.200: o limite inteiro foi comprometido hoje, a fatura cobra 100.
-    const text = render(
+  it('mostra o estado da fatura, a conta, o vencimento e o valor', () => {
+    const conteudo = render(
       summary({ creditCardDebt: '1200.00' }),
-      [card({ currentBalance: '-1200.00', paidExpense: '1200.00' })],
+      [card()],
+      [invoice({ total: '455.00' })],
+    );
+
+    expect(conteudo).toContain('Fatura aberta');
+    expect(conteudo).toContain('Nubank');
+    expect(conteudo).toContain('11/09/2026');
+    expect(conteudo).toContain('R$ 455,00');
+  });
+
+  /**
+   * ⚠️ **"ABERTA" É O ESTADO, NÃO UMA PALAVRA DO TÍTULO.**
+   *
+   * O protótipo escreve "Fatura aberta" porque a maquete dele tem uma fatura
+   * aberta; portada literalmente, a palavra virou afirmação permanente e o
+   * card seguia dizendo "aberta" depois do fechamento. `closed` vem no
+   * payload, e o mutante que fixa o título derruba este teste.
+   */
+  it('depois de fechada, o título deixa de dizer que ela está aberta', () => {
+    const conteudo = render(summary(), [card()], [invoice({ closed: true })]);
+
+    expect(conteudo).toContain('Fatura fechada');
+    expect(conteudo).not.toContain('Fatura aberta');
+  });
+
+  /**
+   * PELO NEGATIVO — A DÍVIDA E A COMPARAÇÃO NÃO MORAM MAIS AQUI.
+   *
+   * ⚠️ Este é o teste que impede a volta pela METADE. O par fatura + dívida é
+   * o que evita "parece erro de conta"; o que FAZ parecer erro é os dois
+   * números juntos SEM a explicação da diferença. Quem trouxer a dívida de
+   * volta tem de trazer o `@switch` junto — e o lugar onde os dois já vivem
+   * juntos é `/lancamentos/faturas`, para onde a divisa deste card leva.
+   */
+  it('não mostra a dívida total nem a comparação com ela', () => {
+    const conteudo = render(
+      summary({ creditCardDebt: '1200.00' }),
+      [card()],
       [invoice({ total: '100.00' })],
     );
 
-    expect(text).toContain('Inclui as parcelas dos próximos meses, por isso é maior que a fatura');
-    expect(text).not.toContain('Menor que a fatura');
-    expect(text).not.toContain('Igual à fatura');
-  });
-
-  it('dívida zerada por corte de data: a tela NÃO afirma que é a maior', () => {
-    // O caso medido: 4 compras anteriores ao initialDate do cartão.
-    const text = render(
-      summary({ creditCardDebt: '0.00' }),
-      [card({ disregardedBeforeInitialDate: { count: 4, net: '-535.00' } })],
-      [invoice()],
-    );
-
-    // TESTE PELO NEGATIVO: a frase falsa não pode estar na tela.
-    expect(text).not.toContain('por isso é maior que a fatura');
-    // A REGRA GERAL NÃO É DITA NO CASO QUE A CONTRADIZ.
-    expect(text).not.toContain('Inclui as parcelas dos próximos meses');
-    expect(text).toContain('Menor que a fatura, e não é erro');
-    expect(text).toContain('4 compras de antes de');
-    expect(text).toContain('quando o cartão entrou aqui');
-    // TESTE PELO NEGATIVO: nem o status interno nem o nome do campo de
-    // cadastro chegam à tela.
-    expect(text).not.toContain('paga(s)');
-    expect(text).not.toContain('data de saldo inicial');
-    expect(text).toContain('R$ 535,00');
-    expect(text).not.toContain('-R$ 535,00');
-  });
-
-  it('igualdade: nenhuma das duas frases servia, e agora há uma', () => {
-    const text = render(
-      summary({ creditCardDebt: '455.00' }),
-      [card({ currentBalance: '-455.00', paidExpense: '455.00' })],
-      [invoice()],
-    );
-
-    expect(text).toContain('Igual à fatura');
-    expect(text).not.toContain('maior que a fatura');
-    expect(text).not.toContain('Menor que a fatura');
-  });
-
-  it('TESTE PELO NEGATIVO: com dois cartões não afirma comparação nenhuma', () => {
-    // O outro lado seria a SOMA das faturas, e somar dinheiro no front é o
-    // cálculo financeiro que este projeto não faz. Sem o par, nenhuma frase.
-    const text = render(
-      summary({ creditCardDebt: '1200.00', creditCardCount: 2 }),
-      [
-        card({ id: 1, currentBalance: '-700.00' }),
-        card({ id: 2, name: 'Itaú', currentBalance: '-500.00' }),
-      ],
-      [invoice({ total: '100.00' }), invoice({ accountId: 2, total: '80.00' })],
-    );
-
-    // A CONTAGEM continua dita; o que mudou foi a redação, quando o número
-    // saiu para a coluna dos números e "em 2 cartões" ficou sem o valor na
-    // frente. O que este teste guarda é o FATO, não a grafia.
-    expect(text).toContain('2 cartões');
-    // Com dois cartões nenhuma comparação é afirmada — nem a regra geral,
-    // que agora vive dentro do caso que ela explica.
-    expect(text).not.toContain('maior que a fatura');
-    expect(text).not.toContain('Menor que a fatura');
-    expect(text).not.toContain('Igual à fatura');
-    expect(text).not.toContain('Inclui as parcelas dos próximos meses');
-  });
-
-  it('TESTE PELO NEGATIVO: sem desconsiderado, não inventa razão para a diferença', () => {
-    const text = render(summary({ creditCardDebt: '0.00' }), [card()], [invoice()]);
-
-    expect(text).toContain('Menor que a fatura, e não é erro');
-    expect(text).not.toContain('de antes de');
-    expect(text).toContain('a fatura conta todas as compras');
+    expect(conteudo).not.toContain('Dívida');
+    expect(conteudo).not.toContain('R$ 1.200,00');
+    expect(conteudo).not.toContain('parcelas dos próximos meses');
+    expect(conteudo).not.toContain('maior que a fatura');
   });
 
   /**
-   * A NOTA DO SALDO ENCOSTA NO SALDO.
+   * PELO NEGATIVO — a convenção da fatura também saiu, e ela é texto DA API.
    *
-   * "Soma de N conta ativa, contando só o que já foi pago ou recebido"
-   * explica o número do topo, e ficava DEPOIS do bloco do cartão — medido na
-   * produção em 25/08/2026: ~290px abaixo do número que explica, com dois
-   * outros números no meio. Ligar as duas exigia rolar de volta.
+   * `identifiedBy` continua sendo renderizado como veio, em Faturas. Aqui ele
+   * ocuparia o lugar do indicador com uma frase que a Início não pede.
    */
+  it('não renderiza a convenção da fatura', () => {
+    const conteudo = render(summary(), [card()], [invoice()]);
+
+    expect(conteudo).not.toContain('identificada pelo mês');
+  });
+
+  it('a divisa do cabeçalho leva a Faturas, que é onde o resto ficou', () => {
+    render(summary(), [card()], [invoice()]);
+    const host = fixture.nativeElement as HTMLElement;
+
+    const divisa = host.querySelector('.card-head .act');
+    expect(divisa?.getAttribute('href')).toContain('/lancamentos/faturas');
+    expect(divisa?.getAttribute('aria-label')).toBeTruthy();
+  });
 
   /**
-   * A BARRA DE LIMITE NA INÍCIO, e o terceiro número que ela trouxe.
+   * A FATURA ESTÁ NO POSTO DE FECHAMENTO — e NÃO no apurado.
+   *
+   * A tese da Início é o saldo, um cartão acima; promover a fatura a 44px
+   * poria duas teses na mesma coluna. O mutante que troca o posto derruba.
    */
+  it('o valor está no posto de fechamento, não no apurado', () => {
+    render(summary(), [card()], [invoice()]);
+    const host = fixture.nativeElement as HTMLElement;
+
+    const valor = host.querySelector('.fatura strong');
+    expect(valor?.classList.contains('ui-figure')).toBe(true);
+    expect(host.querySelector('.is-apurado')).toBeNull();
+  });
+
   describe('limite do cartão', () => {
-    const limite = (over: Record<string, unknown> = {}) => ({
-      creditLimit: '5000.00',
-      committed: '2500.00',
-      available: '2500.00',
-      usedPercent: 50,
-      usedPercentRaw: 50,
-      overLimit: false,
-      answers: 'Quanto do limite deste cartão já está comprometido.',
-      doesNotAnswer: 'O número é um PISO: conta só o que foi lançado aqui.',
-      ...over,
+    function comLimite(overrides: Record<string, unknown> = {}) {
+      return card({
+        creditLimit: '2800.00',
+        limit: {
+          creditLimit: '2800.00',
+          committed: '2500.00',
+          available: '300.00',
+          usedPercent: 89,
+          usedPercentRaw: 89,
+          overLimit: false,
+          answers: 'Quanto do limite está comprometido',
+          doesNotAnswer: 'É um piso: compra ainda não lançada não entra.',
+          ...((overrides['limit'] as Record<string, unknown>) ?? {}),
+        },
+        ...overrides,
+      });
+    }
+
+    it('desenha a barra e diz a porcentagem e o valor do limite', () => {
+      const conteudo = render(summary(), [comLimite()], [invoice()]);
+      const host = fixture.nativeElement as HTMLElement;
+
+      expect(host.querySelector('app-limit-bar')).not.toBeNull();
+      expect(conteudo).toContain('89%');
+      expect(conteudo).toContain('R$ 2.800,00');
+      expect(conteudo).toContain('do limite');
     });
 
-    it('desenha a barra quando há UM cartão com limite', () => {
-      const text = render(
-        summary({ creditCardDebt: '1700.00' }),
-        [card({ currentBalance: '-1700.00', creditLimit: '5000.00', limit: limite() })],
+    /**
+     * ⚠️ **A PORCENTAGEM DO TEXTO É A CRUA, e a da barra é a travada.**
+     *
+     * `usedPercent` vem travado em 100 porque é LARGURA; usá-lo na frase faria
+     * um cartão a 125% dizer "100% do limite usado" — o tamanho do estouro
+     * sumindo junto com a barra que o travou. O mutante que troca um pelo
+     * outro derruba este teste e mais nenhum.
+     */
+    it('no estouro, a frase mostra a porcentagem real, não a travada em 100', () => {
+      const conteudo = render(
+        summary(),
+        [
+          comLimite({
+            limit: {
+              committed: '3500.00',
+              available: '-700.00',
+              usedPercent: 100,
+              usedPercentRaw: 125,
+              overLimit: true,
+            },
+          }),
+        ],
         [invoice()],
       );
-      expect(text).toContain('R$ 2.500,00');
-      expect(text).toContain('Ainda cabem');
+
+      expect(conteudo).toContain('125%');
+      expect(conteudo).not.toContain('100%');
+    });
+
+    /**
+     * ⚠️ **O MODO COMPACTO NÃO REPETE A CONTA DE FATURAS.** O valor
+     * comprometido, o que ainda cabe e a ressalva do piso ficam na tela do
+     * cartão. Sem este teste, a barra completa voltaria para cá e o card
+     * cresceria de novo sem nada acusar.
+     */
+    it('a barra vem no modo compacto: uma linha, não a conta inteira', () => {
+      const conteudo = render(summary(), [comLimite()], [invoice()]);
+
+      expect(conteudo).not.toContain('Ainda cabem');
+      expect(conteudo).not.toContain('R$ 2.500,00');
+      expect(conteudo).not.toContain('É um piso');
     });
 
     it('TESTE PELO NEGATIVO: sem limite cadastrado NÃO há barra', () => {
-      // Barra vazia leria "folgado" e barra em zero leria "esgotado".
+      // Nem vazia, nem em zero: as duas leriam como afirmação ("folgado",
+      // "esgotado") sobre um número que não existe.
+      render(summary(), [card()], [invoice()]);
       const host = fixture.nativeElement as HTMLElement;
-      render(summary(), [card({ creditLimit: null, limit: null })], [invoice()]);
+
       expect(host.querySelector('app-limit-bar')).toBeNull();
     });
 
     it('TESTE PELO NEGATIVO: com DOIS cartões não há barra', () => {
-      // Um "limite total" somaria denominadores de cartões diferentes — e um
-      // deles pode nem ter limite cadastrado.
-      const host = fixture.nativeElement as HTMLElement;
+      // Um "limite total" somaria denominadores de cartões diferentes — e se
+      // um deles não tiver limite, o denominador é falso com o numerador
+      // contando os dois.
       render(
         summary({ creditCardCount: 2 }),
-        [
-          card({ limit: limite() }),
-          card({ id: 2, name: 'Itaú', limit: limite() }),
-        ],
-        [invoice(), invoice({ accountId: 2 })],
+        [comLimite(), comLimite({ id: 2, name: 'Inter' })],
+        [invoice(), invoice({ accountId: 2, accountName: 'Inter' })],
       );
-      expect(host.querySelector('app-limit-bar')).toBeNull();
-    });
-
-    /**
-     * ⚠️ O TERCEIRO NÚMERO SE EXPLICA. A dívida acima aplica o corte pela
-     * data em que o cartão entrou aqui e a barra não aplica — limite ocupado
-     * é limite ocupado. Visto na tela rodando: dívida R$ 1.700,00 logo acima
-     * de uma barra marcando R$ 2.500,00, sem nada dizendo por quê.
-     */
-    it('explica por que a barra conta mais que a dívida logo acima', () => {
-      const text = render(
-        summary({ creditCardDebt: '1700.00' }),
-        [
-          card({
-            currentBalance: '-1700.00',
-            disregardedBeforeInitialDate: { count: 1, net: '-800.00' },
-            limit: limite(),
-          }),
-        ],
-        [invoice()],
-      );
-      expect(text).toContain('A barra conta também 1 compra anterior');
-    });
-
-    it('TESTE PELO NEGATIVO: sem compra desconsiderada, a frase NÃO aparece', () => {
-      // Os dois números são iguais aí, e não haveria o que explicar.
-      const text = render(
-        summary({ creditCardDebt: '2500.00' }),
-        [card({ currentBalance: '-2500.00', limit: limite() })],
-        [invoice()],
-      );
-      expect(text).not.toContain('A barra conta também');
-    });
-  });
-
-  /**
-   * ⚠️ A COMPOSIÇÃO DO CARD É REGRESSÃO CONHECIDA, e por isso tem teste.
-   *
-   * Empilhado, ele chegou a 527px na Início e virou o card mais alto da tela
-   * — mais alto que o do saldo, que é a tese. Este teste guarda a ESTRUTURA
-   * que resolveu isso: número e prosa em colunas irmãs, não numa pilha só.
-   *
-   * Ele não mede altura (o TestBed não carrega a folha global, então o
-   * layout não é observável aqui). Mede o que dá: que as duas colunas
-   * existem e que os números NÃO estão na coluna da prosa.
-   */
-  describe('composição em duas colunas', () => {
-    it('números e prosa vivem em colunas irmãs', () => {
-      render(summary(), [card()], [invoice()]);
       const host = fixture.nativeElement as HTMLElement;
 
-      expect(host.querySelector('.duas .numeros')).not.toBeNull();
-      expect(host.querySelector('.duas .prosa')).not.toBeNull();
-      // O valor da fatura e o da dívida moram na coluna dos números.
-      expect(host.querySelectorAll('.numeros .ui-figure-inline').length).toBeGreaterThanOrEqual(2);
-      // E a barra de limite fecha essa mesma coluna, que é onde ela mede algo.
-      expect(host.querySelector('.prosa app-limit-bar')).toBeNull();
+      expect(host.querySelector('app-limit-bar')).toBeNull();
     });
-
-    /**
-     * ⚠️ A frase dizia "a dívida ACIMA". Com as duas colunas ela deixou de
-     * estar acima, e referência de posição que mente é defeito novo — o
-     * advérbio saiu e o resto do texto ficou inteiro.
-     */
-    it('a nota da barra não afirma posição que deixou de valer', () => {
-      const limite = {
-        creditLimit: '2800.00',
-        committed: '3828.30',
-        available: '-1028.30',
-        usedPercent: 100,
-        usedPercentRaw: 137,
-        overLimit: true,
-        answers: 'x',
-        doesNotAnswer: 'y',
-      };
-      const text = render(
-        summary({ creditCardDebt: '628.30' }),
-        [
-          card({
-            currentBalance: '-628.30',
-            disregardedBeforeInitialDate: { count: 12, net: '-3200.00' },
-            creditLimit: '2800.00',
-            limit: limite,
-          }),
-        ],
-        [invoice()],
-      );
-
-      expect(text).toContain('que a dívida deixa de fora');
-      expect(text).not.toContain('a dívida acima');
-    });
-  });
-
-  /**
-   * ⚠️ OS DOIS LINKS SAÍAM COLADOS — "Ver o cartãoVer faturas".
-   *
-   * Defeito PRÉ-EXISTENTE (a mesma aninhagem está em produção), visto só
-   * quando as duas colunas estreitaram a prosa e os links se encontraram na
-   * mesma linha. O Angular compila com `preserveWhitespaces: false` e come o
-   * espaço entre o `}` do `@switch` e o `<a>` seguinte.
-   *
-   * O teste lê o SCSS porque o layout não é observável no TestBed — mesma
-   * saída de `figure-face.spec.ts`, que é o precedente da casa para regra de
-   * estilo que nenhum DOM de teste exercita.
-   */
-  it('os links da prosa não podem sair colados', async () => {
-    const fontes = await lerScss();
-    const css = fontes['app/features/dashboard/blocks/invoice-block.component.scss'];
-
-    expect(css).toBeDefined();
-    expect(css).toMatch(/\.prosa a\s*\{[^}]*margin-right/);
-    // `last-of-type`, e não `last-child`: o Angular deixa nós de comentário
-    // entre os blocos de controle, e o último `<a>` quase nunca é o último
-    // filho.
-    expect(css).toMatch(/\.prosa a:last-of-type/);
   });
 });

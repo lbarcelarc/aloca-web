@@ -17,16 +17,70 @@
   saltar, e "Conferindo…" não é informação — é a ausência dela, com moldura.
 -->
 @if (items().length > 0 || partial()) {
-  <app-card title="Precisa da sua atenção" icon="warning-circle" iconTone="alert">
+  <!--
+    `flush` PORQUE A LISTA SANGRA ATÉ A BORDA. Os itens deixaram de ser caixas
+    com contorno próprio e passaram a ser o vocabulário de linha do protótipo
+    (`_rows.scss`), separado por fio de cabelo — o mesmo desenho da lista de
+    contas, dois cartões acima. Duas geometrias de lista na mesma tela obrigam
+    quem lê a aprender as duas.
+  -->
+  <app-card [flush]="true">
+    <div class="card-head">
+      <app-icon-tile name="warning-circle" tone="alert" />
+      <span class="titles">
+        <h2>Precisa da sua atenção</h2>
+        @if (sub()) {
+          <span class="sub">{{ sub() }}</span>
+        }
+      </span>
+    </div>
+
     @if (items().length > 0) {
-      <ul>
+      <ul class="rows">
         @for (item of items(); track item.key) {
-          <li [class]="item.kind">
-            <span class="text">
-              <strong>{{ item.text }}</strong>
-              <span class="detail">{{ item.detail }}</span>
-            </span>
-            <a [routerLink]="item.link" [queryParams]="item.queryParams ?? {}">Ver</a>
+          <li>
+            <!--
+              A LINHA INTEIRA É O LINK, e não um "Ver" no fim dela.
+
+              O alvo de toque deixa de ser um rótulo de 21px e passa a ser a
+              linha, que já tem mais de 44px de altura — a regra que antes
+              vivia como acolchoamento no link mora agora no `.row--link`, uma
+              vez só. E a divisa diz para onde se vai sem gastar uma palavra
+              que se repetia em cada item.
+            -->
+            <a
+              class="row row--link"
+              [routerLink]="item.link"
+              [queryParams]="item.queryParams ?? {}"
+            >
+              <!--
+                ⚠️ O EIXO DO ITEM SOBREVIVEU COMO PONTO DE COR.
+
+                Ele era um filete de 3px na lateral de uma caixa; sem a caixa,
+                não havia onde pendurá-lo. O protótipo não tem nada aqui — mas
+                a distinção entre imposto, orçamento e pendência é informação
+                que este app acrescentou e que continua verdadeira, e o
+                vocabulário de linha já tem o ponto (a lista de contas o usa).
+                Uma geometria a menos, a informação intacta.
+
+                Ele é decorativo: quem diz o eixo é o texto do item, e um
+                leitor de tela que anunciasse a cor não saberia traduzi-la.
+              -->
+              <i class="dot" [class]="item.kind" aria-hidden="true"></i>
+              <span class="desc">
+                <strong>{{ item.text }}</strong>
+                <span class="meta">{{ item.detail }}</span>
+              </span>
+              <!-- A coluna SOME na linha sem valor, em vez de mostrar traço:
+                   traço afirma que há um número e ele está faltando. Ver a
+                   nota de `amount` no componente. -->
+              @if (item.amount) {
+                <span class="val">
+                  <strong>{{ item.amount | money }}</strong>
+                </span>
+              }
+              <app-icon class="chevron is-sm" name="caret-right" />
+            </a>
           </li>
         }
       </ul>
@@ -40,14 +94,18 @@
       patrimônio acabou de resolver, de qualificador longe do valor.
     -->
     @if (partial()) {
-      <p class="muted partial" [class.is-only]="items().length === 0">
-        @if (items().length === 0) {
-          Não foi possível conferir se há algo pendente agora.
-        } @else {
-          Parte das verificações não pôde ser feita agora.
-        }
-        <button type="button" appButton="ghost" size="sm" (click)="retry()">Tentar de novo</button>
-      </p>
+      <div class="card-body">
+        <p class="muted partial" [class.is-only]="items().length === 0">
+          @if (items().length === 0) {
+            Não foi possível conferir se há algo pendente agora.
+          } @else {
+            Parte das verificações não pôde ser feita agora.
+          }
+          <button type="button" appButton="ghost" size="sm" (click)="retry()">
+            Tentar de novo
+          </button>
+        </p>
+      </div>
     }
   </app-card>
 }

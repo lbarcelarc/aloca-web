@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { monthLabel } from '../../../shared/format/month';
+import { formatMoney } from '../../../shared/format/decimal-format';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
 import { categoryColor } from '../../../shared/format/category-color';
 import type { TransactionsSummaryCategorySlice } from '../../../core/models/cash-flow.models';
 
@@ -49,7 +51,7 @@ const NAMED = 5;
 @Component({
   selector: 'app-spending-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective, MoneyPipe, CardComponent],
+  imports: [RouterLink, ButtonDirective, MoneyPipe, CardComponent, IconComponent],
   templateUrl: './spending-block.component.html',
   styleUrl: './spending-block.component.scss',
 })
@@ -183,9 +185,27 @@ export class SpendingBlockComponent {
     ];
   });
 
-  protected readonly hasArchived = computed(() =>
-    this.legend().some((slice) => slice.archived),
-  );
+  /**
+   * A SEGUNDA LINHA DO CABEÇALHO — "R$ 5.238,45 em 6 categorias".
+   *
+   * ⚠️ **O TOTAL SAIU DO CORPO E VEIO PARA CÁ, e isso é posto, não economia
+   * de espaço.** Este cartão existe para responder PARA ONDE o dinheiro foi;
+   * o quanto é o que qualifica a decomposição, não a tese dela — solto no
+   * corpo, em `ui-figure`, ele competia com a barra que é o assunto. É o
+   * mesmo arranjo do protótipo.
+   *
+   * A CONTAGEM É DAS FATIAS DESENHADAS, não das nomeadas: a legenda agrupa a
+   * cauda em "Outras N", e contar por ela diria "6 categorias" numa
+   * decomposição de quinze.
+   */
+  protected readonly sub = computed(() => {
+    const desenhadas = this.slices().length;
+    if (desenhadas === 0) return '';
+    const categorias = desenhadas === 1 ? '1 categoria' : `${desenhadas} categorias`;
+    return `${formatMoney(this.total())} em ${categorias}`;
+  });
+
+  protected readonly hasArchived = computed(() => this.legend().some((slice) => slice.archived));
   protected readonly hasOrphan = computed(() => this.legend().some((slice) => slice.orphaned));
 }
 

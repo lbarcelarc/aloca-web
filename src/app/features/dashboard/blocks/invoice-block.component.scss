@@ -1,113 +1,51 @@
-/* O ladrilho e o carimbo lêem como uma linha só. */
-.topo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
+@use '../../../shared/styles/card-head' as head;
 
 /*
-  DUAS COLUNAS, e a razão é medida.
-  
-  Empilhado, este card chegou a 527px na Início e virou o mais alto da tela —
-  mais alto que o do saldo, que é a tese. A causa não era prosa demais: era
-  prosa e número na mesma coluna, cada frase somando altura à pilha inteira.
-  Mesma estrutura do `.duas` do patrimônio total, que resolveu o mesmo
-  problema pelo mesmo caminho.
+ * A CABEÇA E O CORPO VÊM DO VOCABULÁRIO COMPARTILHADO. Este cartão abria com
+ * um ladrilho ao lado de um `ui-stamp` — carimbo de NÚMERO fazendo papel de
+ * título —, e era o único da Início sem `<h2>`. Ver `_card-head.scss`.
+ */
+@include head.cabeca;
+@include head.corpos;
 
-  `align-items: start` porque as duas colunas têm alturas diferentes por
-  natureza e esticar a menor abriria vazio no rodapé dela.
-*/
-.duas {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: 1fr;
-  align-items: start;
-  margin-top: var(--space-3);
-}
+/*
+ * ⚠️ O CARD PERDEU O `.duas`, e a razão que o criou perdeu o objeto.
+ *
+ * As duas colunas existiam porque número e prosa na mesma pilha levaram este
+ * cartão a 527px — o mais alto da Início, mais alto que o do saldo, que é a
+ * tese da tela. A prosa saiu inteira para `/lancamentos/faturas`; sem prosa
+ * não há o que pôr na segunda coluna, e um grid de uma coluna só é um grid
+ * que mente sobre o que faz.
+ *
+ * A medição daquela rodada continua valendo como REGISTRO: foi ela que
+ * mostrou que o problema era composição, não conteúdo. O que mudou é que
+ * desta vez o conteúdo mudou de tela.
+ */
 
-/* O ponto de quebra é o mesmo do patrimônio: abaixo dele as duas colunas
-   empilham na ordem do DOM, que é a de leitura. */
-@media (min-width: 52rem) {
-  .duas {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-.duas .prosa > *:first-child {
-  margin-top: 0;
-}
-
-.prosa p {
-  margin: var(--space-3) 0 0;
-  max-width: 70ch;
-  font-size: var(--text-sm);
-  line-height: var(--leading);
-}
-
-.invoice {
-  margin: 0 0 var(--space-2);
-
-  /* A METADE DE CIMA DO PAR. A dívida logo abaixo já é figura; sem esta
-     regra a fatura saía em Archivo ao lado dela — os DOIS números que a
-     tela existe para comparar, em duas faces. Medido na produção. */
-  strong {
-    margin-left: var(--space-2);
-    font-size: var(--text-lg);
-  }
-
-  .muted {
-    display: block;
-    font-size: var(--text-sm);
-  }
-}
-
-/* MEDIDO em 02/09/2026 a 1680px: 83 caracteres por linha. A regra pegava
-   `.invoice .muted` e o `<p class="invoice">` INTEIRO ficava sem teto — o
-   carimbo e o valor moram nele, e é ele que define a caixa. */
-.debt,
-.invoice {
-  max-width: 70ch;
-}
-
-/* A dívida fica ABAIXO da fatura e menor: são respostas diferentes, e a
-   fatura é a que se paga agora. O fio continua separando as duas. */
-.debt {
+/*
+ * O VALOR DA FATURA, no posto de FECHAMENTO.
+ *
+ * ⚠️ O CORPO NÃO SE DECLARA AQUI. O valor leva `ui-figure`, e o posto decide
+ * corpo e peso; escrever `font-size` neste bloco é exatamente o que a guarda
+ * `figurasSobrescritas` acusa — foi assim que o Fiscal acabou com três corpos
+ * fora da escala na mesma tela, por acidente de qual `.scss` veio primeiro.
+ *
+ * ⚠️ E NÃO É O POSTO APURADO. A tese da Início é o saldo, um cartão acima;
+ * promover a fatura a 44px poria duas teses na mesma coluna.
+ */
+.fatura {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-sm);
-  line-height: var(--leading);
 }
 
-.debt strong {
-  font-size: var(--text-lg);
+.fatura + .fatura {
+  margin-top: var(--space-4);
 }
 
-/* As contas que somam o total. Lista, não tabela: são duas colunas e
-   poucas linhas. */
-
-/*
-  ⚠️ OS DOIS LINKS SAÍAM COLADOS: "Ver o cartãoVer faturas".
-
-  Defeito PRÉ-EXISTENTE, não da mudança de colunas — a mesma aninhagem já
-  estava em produção. O Angular compila com `preserveWhitespaces: false`, e o
-  espaço entre o `}` que fecha o `@switch` e o `<a>` seguinte é justamente o
-  que ele descarta. Em coluna larga os dois links caíam em linhas diferentes e
-  ninguém via; na coluna estreita eles se encontraram na mesma linha.
-
-  O conserto é de ESPAÇAMENTO e não de texto: acrescentar um separador
-  literal ("·") mudaria a frase, e ela não é minha para mudar. `last-of-type`
-  conta só `<a>` e ignora os nós de comentário que o Angular deixa entre os
-  blocos de controle — `last-child` não serviria.
-*/
-.prosa a {
-  margin-right: var(--space-3);
-}
-
-.prosa a:last-of-type {
-  margin-right: 0;
+/* A barra fica colada no valor que ela qualifica — é o mesmo cartão, e o
+   respiro entre os dois é o do card, não uma junta nova. */
+app-limit-bar {
+  display: block;
+  margin-top: var(--space-3);
 }

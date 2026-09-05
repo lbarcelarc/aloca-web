@@ -33,45 +33,11 @@
   <div class="grid">
     <div class="col">
       <app-balance-block />
-      <!--
-        A FATURA SAIU DE DENTRO DO BLOCO DE SALDO e virou card próprio — uma
-        coisa é o que se TEM, outra é o que se DEVE, a mesma separação que
-        `GET /accounts/summary` faz entre `totalBalance` e `creditCardDebt`.
-
-        ⚠️ MAS ELA FICA NA MESMA COLUNA DO SALDO, e a razão é medida. Com ela à
-        direita, a coluna esquerda ficava com 271px de altura contra 753px da
-        direita — um card solto ao lado de uma pilha, não duas colunas. É
-        consequência direta de "Para onde foi agosto" ter ficado de fora
-        (`TransactionsSummary` não tem `byCategory`): o protótipo enchia esta
-        coluna com ele.
-
-        A ordem de leitura passa a ser saldo → fatura → mês → atenção, e ela é
-        mais coerente do que a anterior: os dois números de dinheiro parado
-        vêm juntos, e é a essa vizinhança que o `@switch` da dívida se refere
-        quando compara uma com a outra.
-      -->
-      <app-invoice-block />
-
-
+      <app-spending-block />
     </div>
     <div class="col">
       <app-month-block />
-
-      <!--
-        "PARA ONDE FOI" FECHA A COLUNA, e é o bloco cuja ausência a deformava:
-        o comentário acima registrava 271px à esquerda contra 753px à direita
-        porque `TransactionsSummary` não tinha `byCategory`. A API passou a
-        devolvê-lo (02/09/2026) e o protótipo volta a caber.
-
-        Ele fica ABAIXO da fatura, não acima: saldo e fatura são dinheiro
-        PARADO — o que se tem e o que se deve —, e este é dinheiro que JÁ FOI.
-        A leitura da coluna vira "tenho / devo / gastei", que é a ordem em que
-        a pergunta se faz.
-
-        Sem chamada nova: `byCategory` viaja dentro do resumo do mês que o
-        bloco da direita já carrega.
-      -->
-      <app-spending-block />
+      <app-invoice-block />
 
       <!-- Enquanto falta trilha, o cartão de primeiros passos ocupa o lugar do
          bloco de atenção: "nada pendente agora" numa conta vazia não é boa

@@ -1,56 +1,12 @@
-@use '../../../shared/styles/figure' as fig;
+@use '../../../shared/styles/card-head' as head;
 
-.card-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-}
-
-.card-head .titles {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.card-head h2 {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-strong);
-}
-
-.card-head .sub {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-tight);
-}
-
-.card-head .act {
-  margin-left: auto;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-  font-size: var(--text-base);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-
-  &:hover {
-    color: var(--text-strong);
-  }
-}
-
-.card-body {
-  padding: var(--space-4) var(--space-5);
-}
-
-.card-body + .card-body {
-  border-top: 1px solid var(--border-subtle);
-}
+/*
+ * A CABEÇA E OS CORPOS VÊM DO VOCABULÁRIO COMPARTILHADO — eram a segunda
+ * cópia das mesmas declarações que o bloco do saldo já escrevia. Ver
+ * `_card-head.scss`; `vocabulario.spec.ts` recusa a volta da cópia.
+ */
+@include head.cabeca;
+@include head.corpos;
 
 /* Números lado a lado: Entrou e Saiu */
 .stats {
@@ -73,6 +29,12 @@
   text-transform: uppercase;
 }
 
+/*
+ * O POSTO É CORRENTE, NÃO FECHAMENTO: são dois números que compõem o
+ * resultado, e o resultado é a linha de baixo. Iguala-los ao "Sobrando" daria
+ * três teses e nenhuma — a mesma razão registrada para os três cards de
+ * Lançamentos.
+ */
 .stat .v {
   font-size: var(--text-base);
   font-weight: 600;
@@ -82,7 +44,7 @@
 /* Linha de Fechamento / Total */
 .total {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
@@ -94,10 +56,14 @@
 
 .total .v {
   margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
+  line-height: 1;
   color: var(--chrome-accent);
 
   ::ng-deep .ui-signed {
     color: inherit;
+    font-size: inherit;
   }
 
   ::ng-deep .ui-signed-sign {
@@ -106,6 +72,11 @@
   }
 }
 
+/*
+ * AS RESSALVAS. Teto de linha em `ch` porque o problema É contagem de
+ * caracteres: `rem` não acompanha o corpo do texto, e foi assim que o card
+ * do patrimônio chegou a 112 caracteres por linha com 48rem declarados.
+ */
 .notes {
   padding-top: var(--space-3);
 }
@@ -120,4 +91,3 @@
 .note + .note {
   margin-top: var(--space-2);
 }
-

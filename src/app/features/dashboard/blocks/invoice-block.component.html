@@ -1,137 +1,81 @@
 <!--
-  A FATURA É CARD PRÓPRIO. Ver o docblock do componente: nada de prosa saiu na
-  mudança, e o `@switch` da comparação veio inteiro.
+  O CARD DA FATURA É O DO PROTÓTIPO, e nada além dele.
+
+  ⚠️ **TRÊS COISAS SAÍRAM DAQUI, e a decisão é de ARQUITETURA DE INFORMAÇÃO,
+  não de espaço.** Saíram a dívida total, a comparação dívida × fatura e a
+  convenção da fatura (`identifiedBy`) — as três com razão registrada, e as
+  três VIVAS em `/lancamentos/faturas`, que é exatamente para onde a divisa
+  deste cabeçalho leva:
+
+    - a dívida, no posto de fechamento, com o parágrafo das parcelas futuras;
+    - a comparação, no `invoiceVsDebt` de lá, com os mesmos três casos;
+    - o que a dívida não contou, com a data de entrada do cartão;
+    - a convenção, renderizada como veio da API;
+    - e a barra COMPLETA, com o valor comprometido, o que ainda cabe e a
+      ressalva de que o número é um piso.
+
+  A Início passa a dar o INDICADOR — quanto é a fatura e quanto do limite já
+  foi — e a outra tela dá a conta. O que não pode acontecer é os dois números
+  aparecerem juntos em algum lugar SEM a explicação: por isso a dívida não
+  fica aqui sozinha, ela sai inteira.
 -->
 @if (state().data; as balance) {
   @if (balance.creditCardCount > 0) {
-    <app-card>
-      <span class="topo">
+    <app-card [flush]="true">
+      <div class="card-head">
         <app-icon-tile name="credit-card" tone="slate" />
-        <span class="ui-stamp">
-          {{ balance.creditCardCount === 1 ? 'Fatura aberta' : 'Faturas abertas' }}
+        <span class="titles">
+          <!-- ⚠️ O TÍTULO DIZ O ESTADO DA FATURA, e antes ele mentia por
+               omissão: era "Fatura aberta" fixo, inclusive depois do
+               fechamento. `closed` vem no payload e é o que decide. -->
+          <h2>{{ headline() }}</h2>
+          @if (sub()) {
+            <span class="sub">{{ sub() }}</span>
+          }
         </span>
-      </span>
+        <a class="act" routerLink="/lancamentos/faturas" aria-label="Ver faturas">
+          <app-icon name="caret-right" />
+        </a>
+      </div>
 
-      <!--
-        DUAS COLUNAS: NÚMEROS À ESQUERDA, PROSA À DIREITA.
+      <div class="card-body">
+        @if (invoicesLoading() && invoices().length === 0) {
+          <p class="muted">Buscando a fatura…</p>
+        }
 
-        Mesma estrutura do `.duas` do patrimônio total, e pela mesma razão
-        medida: empilhado, este card chegou a 527px e virou o mais alto da
-        Início — mais alto que o do saldo, que é a tese da tela. Cada frase
-        aqui foi decidida com razão própria e NENHUMA saiu; o que estava
-        errado era a composição, não o conteúdo. Medido depois: 387px.
-
-        A ordem do DOM continua sendo a de leitura — fatura, dívida, barra,
-        depois as ressalvas —, que é o que vale para teclado, leitor de tela
-        e para o empilhamento no estreito.
-      -->
-      <div class="duas">
-        <div class="numeros">
-          @for (invoice of invoices(); track invoice.accountId) {
-            <p class="invoice">
+        @for (invoice of invoices(); track invoice.accountId) {
+          <div class="fatura">
+            <!-- Com MAIS DE UM cartão o cabeçalho não tem o que nomear, então
+                 cada fatura nomeia a si mesma. Com um só, o carimbo repetiria
+                 palavra por palavra a segunda linha logo acima. -->
+            @if (balance.creditCardCount > 1) {
               <span class="ui-stamp">
-                Fatura de {{ invoice.accountName }}
-                @if (balance.creditCardCount === 1) {
-                  · vence em {{ date(invoice.dueDate) }}
-                }
+                {{ invoice.accountName }} · vence em {{ date(invoice.dueDate) }}
               </span>
-              <strong class="ui-figure-inline">{{ invoice.total | money }}</strong>
-            </p>
-          }
-          @if (invoicesLoading() && invoices().length === 0) {
-            <p class="muted">Buscando a fatura…</p>
-          }
-
-          <p class="debt">
-            <span class="ui-stamp">Dívida total</span>
-            <strong class="ui-figure-inline">{{ balance.creditCardDebt | money }}</strong>
-          </p>
-
-          <!-- A BARRA FECHA A COLUNA DOS NÚMEROS, que é onde ela mede algo.
-               Só existe havendo UM cartão COM limite cadastrado: sem limite
-               não há barra, e a tela continua exatamente como era. `dense`
-               esconde a ressalva longa — o lugar dela é a tela de Faturas. -->
-          @if (soleCardLimit(); as limite) {
-            <app-limit-bar [usage]="limite" [dense]="true" />
-          }
-        </div>
-
-        <div class="prosa">
-          @for (invoice of invoices(); track invoice.accountId) {
-            <p class="muted">
-              @if (balance.creditCardCount > 1) {
-                <strong>{{ invoice.accountName }}</strong> vence em {{ date(invoice.dueDate) }}.
-              }
-              {{ invoice.convention.identifiedBy }}.
-              @if (invoice.closed) {
-                Já fechada.
-              } @else {
-                Ainda aberta — compras novas ainda entram nela.
-              }
-            </p>
-          }
-
-          <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA. Ver `debtVsInvoice`: a
-               frase "por isso é maior que a fatura" era escrita direto e saía
-               falsa nos casos de igualdade e de compra anterior ao início do
-               cartão. -->
-          <p class="muted">
-            A dívida é de {{ balance.creditCardCount }}
-            {{ balance.creditCardCount === 1 ? 'cartão' : 'cartões' }}.
-            <!-- A REGRA GERAL VIVE DENTRO DO CASO QUE ELA EXPLICA. Antes, a
-                 frase "inclui as parcelas que vencem nos próximos meses" era
-                 dita sempre, e o caso `-1` a contradizia na mesma linha ("é
-                 MENOR que a fatura"). O `@switch` já sabe qual caso é. -->
-            @switch (debtVsInvoice()) {
-              @case (1) {
-                Inclui as parcelas dos próximos meses, por isso é maior que a fatura.
-              }
-              @case (0) {
-                Igual à fatura: não há parcela de mês seguinte em aberto.
-              }
-              @case (-1) {
-                Menor que a fatura, e não é erro.
-                @if (soleCardDisregarded(); as fora) {
-                  Fora deste número: {{ fora.count }} {{ fora.count === 1 ? 'compra' : 'compras' }}
-                  de antes de {{ date(fora.initialDate) }}, quando o cartão entrou aqui —
-                  <span class="ui-figure-inline">{{ abs(fora.net) | money }}</span> no total. A
-                  fatura conta todas.
-                } @else {
-                  A dívida conta a partir da entrada do cartão aqui; a fatura conta todas as
-                  compras.
-                }
-                <a routerLink="/ajustes/contas">Ver o cartão</a>
-              }
             }
-            <a routerLink="/lancamentos/faturas">Ver faturas</a>
-          </p>
+            <!-- O PIPE, e não `<app-money>`: a moeda rebaixada é do posto APURADO,
+                 onde o valor domina a linha. Aqui ele é fechamento. -->
+            <strong class="ui-figure">{{ invoice.total | money }}</strong>
+          </div>
+        }
 
-          <!-- ⚠️ TERCEIRO NÚMERO NO MESMO CARD, e ele PRECISA se explicar.
-               A dívida aplica o corte pela data em que o cartão entrou aqui;
-               a barra não aplica, porque limite comprometido é o total em
-               aberto — o que foi comprado antes do cadastro continua ocupando
-               limite. Visto na tela: dívida R$ 1.700,00 e barra marcando
-               R$ 2.500,00, sem nada dizendo por quê.
+        <!--
+          A BARRA SÓ EXISTE COM UM CARTÃO E COM LIMITE CADASTRADO.
 
-               ⚠️ A frase dizia "a dívida ACIMA": com as duas colunas ela
-               deixou de estar acima, e referência de posição que mente é
-               defeito novo. O texto perdeu o advérbio e continua inteiro.
+          ⚠️ Sem limite ela NÃO é desenhada — nem vazia, nem em zero: as duas
+          leriam como afirmação ("folgado", "esgotado") sobre um número que não
+          existe. Com dois cartões, um "limite total" somaria denominadores
+          diferentes. Nos dois casos o card fica com a cabeça e o valor, que é
+          o que ele tem a dizer.
 
-               A linha usa o MESMO dado que o caso `-1` já usava, e aparece só
-               quando os dois números de fato divergem — quando não há compra
-               desconsiderada, eles são iguais e a frase não teria o que
-               explicar. -->
-          @if (soleCardLimit()) {
-            @if (soleCardDisregarded(); as fora) {
-              <p class="muted">
-                A barra conta também {{ fora.count }}
-                {{ fora.count === 1 ? 'compra anterior' : 'compras anteriores' }} a
-                {{ date(fora.initialDate) }}, que a dívida deixa de fora — limite ocupado é limite
-                ocupado, mesmo antes de o cartão entrar aqui.
-              </p>
-            }
-          }
-        </div>
+          ⚠️ E o número dela NÃO é a dívida: `limit.committed` é a soma das
+          faturas, e o consolidado aplica um corte pela data em que o cartão
+          entrou no app. Medido na API — um cartão cadastrado hoje com compras
+          anteriores dava dívida R$ 0,00 e R$ 1.800 em faturas abertas.
+        -->
+        @if (soleCardLimit(); as limite) {
+          <app-limit-bar [usage]="limite" detail="compact" />
+        }
       </div>
     </app-card>
   }

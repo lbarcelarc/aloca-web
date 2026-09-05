@@ -1,5 +1,13 @@
-<app-card [title]="heading()" icon="list-dashes" iconTone="amber">
-  <a card-actions routerLink="/lancamentos" [queryParams]="{ month: store.month }">Ver detalhe</a>
+<app-card [title]="heading()" [sub]="sub()" [subFigure]="true" icon="list-dashes" iconTone="amber">
+  <a
+    card-actions
+    class="act"
+    routerLink="/lancamentos"
+    [queryParams]="{ month: store.month }"
+    aria-label="Ver detalhe"
+  >
+    <app-icon name="caret-right" />
+  </a>
 
   @if (state().loading) {
     <p class="muted">Somando por categoria…</p>
@@ -20,20 +28,27 @@
          verdadeiro, então ele fica. -->
     <p class="total ui-figure">{{ total() | money }}</p>
     <p class="note muted">
-      A soma por categoria não fechou com o total do mês, então a divisão não é
-      exibida. O total acima continua valendo.
+      A soma por categoria não fechou com o total do mês, então a divisão não é exibida. O total
+      acima continua valendo.
     </p>
   } @else {
-    <p class="total ui-figure">{{ total() | money }}</p>
+    <!-- O TOTAL NÃO SE REPETE AQUI: ele está na segunda linha do cabeçalho,
+         que é o posto dele neste cartão. O mesmo número duas vezes na mesma
+         superfície é o que faz parecer erro de conta. -->
 
     <!-- A barra é DECORATIVA para quem usa leitor de tela: a mesma informação
          está na lista logo abaixo, em texto, e um `role="img"` com rótulo
          longo só faria repetir o que já vem a seguir. -->
-    <div class="bar" aria-hidden="true">
+    <div class="alloc" aria-hidden="true">
       @for (slice of slices(); track slice.key) {
+        <!-- ⚠️ `flex-grow`, E NÃO `width`. Os segmentos são separados por um
+             vão de 3px, como no protótipo, e vão é largura: com `width: %` a
+             soma passaria de 100% pelos vãos e a última fatia seria cortada.
+             Com `flex-grow` a proporção é calculada sobre o que SOBRA depois
+             dos vãos, que é o espaço que os segmentos de fato dividem. -->
         <span
           class="segment"
-          [style.width.%]="slice.width"
+          [style.flexGrow]="slice.width"
           [style.background]="slice.color"
           [class.is-archived]="slice.archived"
         ></span>
@@ -46,7 +61,11 @@
           <span class="dot" [style.background]="slice.color" aria-hidden="true"></span>
           <span class="name">
             @if (slice.categoryId !== null) {
-              <a routerLink="/lancamentos" [queryParams]="{ month: store.month, categoryId: slice.categoryId }">{{ slice.name }}</a>
+              <a
+                routerLink="/lancamentos"
+                [queryParams]="{ month: store.month, categoryId: slice.categoryId }"
+                >{{ slice.name }}</a
+              >
             } @else {
               {{ slice.name }}
             }
@@ -58,24 +77,21 @@
             }
           </span>
           <span class="value ui-figure-inline">{{ slice.total | money }}</span>
-          <span class="percent muted ui-figure-inline">{{ slice.percent }}%</span>
         </li>
       }
     </ul>
-
-    <p class="note muted">
-      <!-- A RESSALVA VEM DA API E É RENDERIZADA COMO VEIO. Ela não é texto
+    <!-- A RESSALVA VEM DA API E É RENDERIZADA COMO VEIO. Ela não é texto
            decorativo: diz que a decomposição é só de despesa, e que um estorno
            lançado como receita não reduz a categoria em que a compra entrou —
            informação que a tela não teria como saber sozinha. -->
+    <!-- <p class="note muted">
       {{ caveat() }}
       @if (hasArchived()) {
-        Categoria arquivada continua aqui: arquivar impede lançamento novo, não apaga o mês
-        passado.
+        Categoria arquivada continua aqui: arquivar impede lançamento novo, não apaga o mês passado.
       }
       @if (hasOrphan()) {
         A categoria excluída aparece pelo nome que estava gravado no lançamento.
       }
-    </p>
+    </p> -->
   }
 </app-card>

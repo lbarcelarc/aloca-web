@@ -5,6 +5,9 @@ import { fullDate, monthLabel } from '../../../shared/format/month';
 import { DashboardStore } from '../dashboard.store';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { CardComponent } from '../../../shared/components/card.component';
+import { IconComponent } from '../../../shared/components/icon.component';
+import { IconTileComponent } from '../../../shared/components/icon-tile.component';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 
 /** Um item acionável, com o link da tela que resolve. */
 interface AttentionItem {
@@ -14,6 +17,24 @@ interface AttentionItem {
   detail: string;
   link: string;
   queryParams?: Record<string, string>;
+  /**
+   * O VALOR EM JOGO, quando existe — a coluna da direita do protótipo.
+   *
+   * ⚠️ **NEM TODO ITEM TEM UM, E ISSO NÃO É LACUNA A PREENCHER.**
+   *
+   *   - **DARF** tem: é o que se paga, e a API devolve o número pronto.
+   *   - **Orçamento** NÃO tem: o número em jogo ali é o ESTOURO, e estouro é
+   *     `gasto − limite` — aritmética de dinheiro, que este front não faz.
+   *     Pôr o gasto no lugar dele daria um número que não é o do item, ao
+   *     lado de um detalhe que já mostra os dois.
+   *   - **Pendentes** NÃO tem: seria a soma dos lançamentos em aberto, e a
+   *     API não devolve esse agregado. Somar as linhas no cliente é
+   *     exatamente o que o endpoint de resumo existe para evitar.
+   *
+   * A coluna some na linha que não tem valor, em vez de mostrar traço: um
+   * traço afirmaria que há um número e ele está faltando.
+   */
+  amount?: string;
 }
 
 /** Há valor diferente de zero? Teste textual, sem converter dinheiro. */
@@ -36,7 +57,14 @@ function hasValue(value: string | null | undefined): boolean {
 @Component({
   selector: 'app-attention-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonDirective, CardComponent],
+  imports: [
+    RouterLink,
+    ButtonDirective,
+    CardComponent,
+    IconComponent,
+    IconTileComponent,
+    MoneyPipe,
+  ],
   templateUrl: './attention-block.component.html',
   styleUrl: './attention-block.component.scss',
 })
@@ -66,7 +94,11 @@ export class AttentionBlockComponent {
       items.push({
         key: 'darf',
         kind: 'darf',
-        text: `DARF de ${formatMoney(tax.totalTaxDueViaDarf)} a pagar`,
+        // O VALOR SAIU DO TEXTO e foi para a coluna da direita, onde ele
+        // alinha com os outros da lista. Dito nos dois lugares, seria o mesmo
+        // número duas vezes na mesma linha.
+        text: 'DARF a pagar',
+        amount: tax.totalTaxDueViaDarf,
         detail: `Apuração de ${monthLabel(tax.referenceMonth.slice(0, 7))}, vence em ${fullDate(tax.darfDueDate)}.`,
         link: '/fiscal',
         queryParams: { month: tax.referenceMonth.slice(0, 7) },
@@ -102,6 +134,19 @@ export class AttentionBlockComponent {
     }
 
     return items;
+  });
+
+  /**
+   * A SEGUNDA LINHA DO CABEÇALHO — "2 itens abertos".
+   *
+   * Vazia quando não há item: o único caso em que o cartão renderiza sem
+   * nenhum é o de TODAS as fontes terem falhado, e ali dizer "0 itens
+   * abertos" afirmaria justamente o que não se sabe.
+   */
+  protected readonly sub = computed(() => {
+    const n = this.items().length;
+    if (n === 0) return '';
+    return n === 1 ? '1 item aberto' : `${n} itens abertos`;
   });
 
   protected retry(): void {

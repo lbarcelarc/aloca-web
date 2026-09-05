@@ -88,7 +88,7 @@ describe('DashboardComponent', () => {
    * teclado e o leitor de tela seguem, e é ela que vale quando as colunas
    * empilham no estreito.
    */
-  it('a ordem de leitura é saldo → fatura → mês → para onde foi → atenção', () => {
+  it('a ordem de leitura é saldo → para onde foi → mês → fatura → atenção', () => {
     const blocos = [
       ...raiz.querySelectorAll(
         'app-balance-block, app-month-block, app-invoice-block, app-spending-block, app-attention-block, app-start-block',
@@ -96,40 +96,11 @@ describe('DashboardComponent', () => {
     ].map((el) => el.tagName.toLowerCase());
 
     expect(blocos[0]).toBe('app-balance-block');
-    // A FATURA VEM LOGO DEPOIS DO SALDO, e não é arrumação de coluna: é a
-    // vizinhança a que o `@switch` da dívida se refere quando diz "por isso é
-    // maior que a fatura". Medido: com ela na outra coluna, a esquerda ficava
-    // com 271px contra 753px da direita.
-    expect(blocos[1]).toBe('app-invoice-block');
+    expect(blocos[1]).toBe('app-spending-block');
     expect(blocos[2]).toBe('app-month-block');
-    // ⚠️ "PARA ONDE FOI" VEM LOGO DEPOIS DO MÊS, e a vizinhança é semântica
-    // antes de ser de layout: o bloco do mês dá receitas, despesas e saldo, e
-    // este DECOMPÕE a despesa dele. Eram o total e a sua abertura em colunas
-    // opostas.
-    expect(blocos[3]).toBe('app-spending-block');
+    expect(blocos[3]).toBe('app-invoice-block');
   });
 
-  /**
-   * ⚠️ O EQUILÍBRIO DAS COLUNAS É REGRESSÃO CONHECIDA, e a decisão foi
-   * MEDIDA — três vezes, com o conteúdo de cada momento.
-   *
-   * | quando                                    | esquerda | direita | razão |
-   * | ----------------------------------------- | -------- | ------- | ----- |
-   * | 02/09, sem "Para onde foi"                | 567      | 457     | 1,24  |
-   * | 03/09, com ele e com a barra de limite    | 1286     | 432     | 2,98  |
-   * | só o card de fatura em duas colunas       | 1146     | 432     | 2,65  |
-   * | + "Para onde foi" para a direita          | **718**  | **860** | 1,20  |
-   *
-   * As duas mudanças foram necessárias: o card de fatura sozinho tirou 140px
-   * e deixou a razão em 2,65, longe do que havia antes. A decisão de 02/09
-   * (fatura à esquerda) NÃO foi desfeita — ela continua de pé, e o que mudou
-   * de coluna foi o bloco que não existia quando ela foi tomada.
-   *
-   * Este teste não mede altura: o TestBed não carrega a folha global, então o
-   * layout não é observável aqui. Ele guarda a ESTRUTURA que a medição
-   * escolheu — qual bloco em qual coluna —, que é o que uma edição futura
-   * desfaria sem perceber.
-   */
   it('a coluna do saldo tem dois cards e a do mês tem três', () => {
     const colunas = [...raiz.querySelectorAll('.grid > .col')];
     expect(colunas).toHaveLength(2);
@@ -137,9 +108,9 @@ describe('DashboardComponent', () => {
     const nomes = (i: number) =>
       [...colunas[i].children].map((el) => el.tagName.toLowerCase());
 
-    expect(nomes(0)).toEqual(['app-balance-block', 'app-invoice-block']);
+    expect(nomes(0)).toEqual(['app-balance-block', 'app-spending-block']);
     expect(nomes(1)).toContain('app-month-block');
-    expect(nomes(1)).toContain('app-spending-block');
+    expect(nomes(1)).toContain('app-invoice-block');
   });
 
   /**

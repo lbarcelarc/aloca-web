@@ -15,7 +15,7 @@
   } @else if (state().data; as balance) {
     @if (balance.accountCount === 0) {
       <div class="card-body card-lit">
-        <div class="card-head">
+        <div class="card-head is-inline">
           <app-icon-tile name="house" tone="amber" />
           <span class="titles">
             <h2>Em conta</h2>
@@ -23,8 +23,8 @@
           </span>
         </div>
         <p class="empty muted">
-          Sem conta não dá para lançar receita nem despesa — é ela que
-          transforma "quanto entrou e saiu" em "quanto eu tenho".
+          Sem conta não dá para lançar receita nem despesa — é ela que transforma "quanto entrou e
+          saiu" em "quanto eu tenho".
         </p>
         <div class="btns">
           <a class="btn btn--accent" routerLink="/ajustes/contas">Cadastrar conta</a>
@@ -32,7 +32,7 @@
       </div>
     } @else {
       <div class="card-body card-lit">
-        <div class="card-head">
+        <div class="card-head is-inline">
           <app-icon-tile name="house" tone="amber" />
           <span class="titles">
             <h2>Em conta</h2>
@@ -47,11 +47,13 @@
         </strong>
         <p class="basis muted visually-hidden">
           Soma de {{ balance.accountCount }}
-          {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já foi
-          pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
+          {{ balance.accountCount === 1 ? 'conta ativa' : 'contas ativas' }}, contando só o que já
+          foi pago ou recebido. Lançamento pendente não entra, e conta arquivada também não.
         </p>
         <div class="btns">
-          <a class="btn btn--accent" routerLink="/lancamentos" [queryParams]="{ novo: 1 }">Novo lançamento</a>
+          <a class="btn btn--accent" routerLink="/lancamentos" [queryParams]="{ novo: 1 }"
+            >Novo lançamento</a
+          >
           <a class="btn btn--keep" routerLink="/investimentos">Patrimônio</a>
         </div>
       </div>

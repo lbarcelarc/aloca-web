@@ -1,42 +1,35 @@
-@use '../../../shared/styles/figure' as fig;
+@use '../../../shared/styles/card-head' as head;
+@use '../../../shared/styles/rows' as rows;
+@use '../../../shared/styles/breakpoints' as bp;
 
-.card-body {
-  padding: var(--space-4) var(--space-5);
-}
+/*
+ * A CABEÇA, OS CORPOS E A LISTA VÊM DO VOCABULÁRIO COMPARTILHADO.
+ *
+ * Eles viviam escritos à mão aqui — este era o único bloco portado, e a cópia
+ * não incomodava enquanto era uma. Ao levar o mesmo desenho para "Precisa da
+ * sua atenção" e para a fatura, viravam três, com sete declarações que
+ * precisam concordar copiadas em três lugares. Ver `_rows.scss` e
+ * `_card-head.scss`; `vocabulario.spec.ts` recusa a volta da cópia.
+ */
+@include head.cabeca;
+@include head.corpos;
+@include rows.linhas;
 
+/*
+ * O TOPO LAVADO DE ÂMBAR marca o cartão que carrega o número herói — é o
+ * `card-lit` do protótipo, e o único do app. Ele cobre a cabeça, o número e
+ * os botões, e PARA antes da lista de contas: a lavagem diz "aqui está a tese
+ * da tela", e a lista é a abertura dela, não a tese.
+ */
 .card-lit {
   background: linear-gradient(150deg, rgb(200 134 42 / 20%), rgb(200 134 42 / 2%) 72%);
 }
 
-.card-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0;
-}
-
-.card-head .titles {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.card-head h2 {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-strong);
-}
-
-.card-head .sub {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-tight);
-}
-
-/* O número herói */
+/*
+ * O NÚMERO HERÓI. O corpo e o peso vêm do posto (`ui-figure is-apurado`); o
+ * que fica aqui é só o que é DESTE slot — o bloco, o respiro acima e o
+ * entrelinhamento apertado que um número de 44px pede.
+ */
 .hero-figure {
   display: block;
   margin-top: var(--space-3);
@@ -60,6 +53,18 @@
   ::ng-deep .ui-money-val {
     color: var(--text-strong);
   }
+
+  /*
+   * OS CENTAVOS EM TINTA MUDA — o `.cents` do protótipo.
+   *
+   * ⚠️ É DECISÃO DO SLOT HERÓI, e não da face do número: num valor de 44px os
+   * centavos são ruído com o mesmo peso dos reais, e quem lê o saldo lê os
+   * milhares. Numa coluna de tabela seria o oposto — ali o que se compara é a
+   * vírgula alinhada —, e por isso a regra mora aqui e não no `<app-money>`.
+   */
+  ::ng-deep .ui-money-cents {
+    color: var(--text-muted);
+  }
 }
 
 .empty {
@@ -81,6 +86,7 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
@@ -128,57 +134,36 @@
   }
 }
 
-/* Lista de contas (filé) */
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border-subtle);
-  color: inherit;
-}
-
-.row .dot {
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.row .desc {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-
-  strong {
+/*
+ * NO ESTREITO OS BOTÕES DIVIDEM A LARGURA, como no protótipo: a ação
+ * principal cresce e a secundária fica do tamanho do rótulo. É o que dá ao
+ * "Novo lançamento" um alvo de dedo à altura de ser a ação mais frequente do
+ * app — medido no protótipo, os dois ocupam a largura inteira do cartão.
+ *
+ * ⚠️ O CORTE É POR LARGURA E POR CAPACIDADE, as duas metades da regra. Só a
+ * segunda foi o defeito medido nos chips em 02/09: num desktop estreito eles
+ * ficaram em 32px porque `pointer: coarse` não dispara ali.
+ */
+@mixin botoes-largos {
+  .btn {
+    flex: 1;
+    padding: var(--space-3) 0;
+    border-radius: var(--radius-lg);
     font-size: var(--text-sm);
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text-strong);
+  }
+
+  /* A secundária NÃO cresce: duas ações do mesmo tamanho leriam como par, e
+     elas não são — uma registra, a outra navega. */
+  .btn--keep {
+    flex: 0 0 auto;
+    padding-inline: var(--space-4);
   }
 }
 
-.row .val {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  margin-left: auto;
-  text-align: right;
-  white-space: nowrap;
+@include bp.below(bp.$bp-sm) {
+  @include botoes-largos;
+}
 
-  strong {
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--text-strong);
-  }
+@media (pointer: coarse) {
+  @include botoes-largos;
 }

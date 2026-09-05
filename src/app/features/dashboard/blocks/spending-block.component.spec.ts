@@ -36,9 +36,7 @@ function slice(name: string, total: string, over: Record<string, unknown> = {}) 
 }
 
 function summary(categories: Record<string, unknown>[], over: Record<string, unknown> = {}) {
-  const soma = sumCents(
-    categories.map((c) => (c['totals'] as { total: string }).total),
-  );
+  const soma = sumCents(categories.map((c) => (c['totals'] as { total: string }).total));
   return {
     referenceMonth: '2026-08-01',
     income: totals('0.00'),
@@ -65,7 +63,12 @@ describe('SpendingBlockComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [DashboardStore, provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        DashboardStore,
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     store = TestBed.inject(DashboardStore);
     http = TestBed.inject(HttpTestingController);
@@ -94,16 +97,63 @@ describe('SpendingBlockComponent', () => {
     http.verify();
   });
 
-  it('desenha uma fatia por categoria, e as larguras somam 100%', () => {
-    const host = render(
-      summary([slice('Aluguel', '750.00'), slice('Mercado', '250.00')]),
-    );
-    const larguras = segments(host).map((el) =>
-      Number((el as HTMLElement).style.width.replace('%', '')),
-    );
-    expect(larguras).toEqual([75, 25]);
+  /**
+   * ⚠️ **A PROPORÇÃO É `flex-grow`, E NÃO `width` — e a troca tem motivo.**
+   *
+   * Os segmentos passaram a ser separados por um vão, como no protótipo, e vão
+   * é largura: com `width: %` a soma das fatias mais os vãos passa de 100% e a
+   * última é cortada, sem nada denunciando. Com `flex-grow` a proporção é
+   * dividida sobre o espaço que sobra DEPOIS dos vãos, que é o que os
+   * segmentos de fato ocupam.
+   *
+   * Este é o teste que pegou a cauda contada duas vezes; ele continua sendo o
+   * que garante que a barra SOMA O TOTAL, agora na unidade certa.
+   */
+  it('desenha uma fatia por categoria, e as proporções somam o total', () => {
+    const host = render(summary([slice('Aluguel', '750.00'), slice('Mercado', '250.00')]));
+    const proporcoes = segments(host).map((el) => Number((el as HTMLElement).style.flexGrow));
+
+    expect(proporcoes).toEqual([75, 25]);
+    expect(proporcoes.reduce((a, b) => a + b, 0)).toBe(100);
     expect(text(host)).toContain('Aluguel');
-    expect(text(host)).toContain('75%');
+  });
+
+  /**
+   * PELO NEGATIVO — a porcentagem por linha SAIU da legenda, e é decisão.
+   *
+   * Com a legenda em duas colunas não há largura para nome, valor e
+   * porcentagem sem o nome truncar, e o que ela dizia já está desenhado: a
+   * largura do segmento É a proporção, na mesma ordem e com a mesma cor. Sem
+   * este teste, alguém portando a tabela do protótipo a devolve como
+   * "esquecimento".
+   */
+  it('a legenda NÃO repete a porcentagem que a barra já desenha', () => {
+    const host = render(summary([slice('Aluguel', '750.00'), slice('Mercado', '250.00')]));
+
+    const legenda = Array.from(host.querySelectorAll('.legend li'))
+      .map((li) => li.textContent ?? '')
+      .join(' ');
+    expect(legenda).not.toContain('%');
+  });
+
+  /**
+   * O TOTAL MORA NA SEGUNDA LINHA DO CABEÇALHO, e aparece UMA VEZ.
+   *
+   * Ele era uma figura solta no corpo, competindo com a barra que é o assunto
+   * do cartão. O mesmo número duas vezes na mesma superfície é o que faz
+   * parecer erro de conta — por isso o teste conta as ocorrências.
+   */
+  it('o total qualifica o cabeçalho e não se repete no corpo', () => {
+    const host = render(summary([slice('Aluguel', '750.00'), slice('Mercado', '250.00')]));
+
+    const sub = host.querySelector('.ui-card-sub');
+    expect(sub?.textContent).toContain('1.000,00');
+    expect(sub?.textContent).toContain('2 categorias');
+    // A face do número é do slot que carrega um valor — e esta linha carrega.
+    expect(sub?.classList.contains('ui-figure-inline')).toBe(true);
+
+    const ocorrencias = (text(host).match(/1\.000,00/g) ?? []).length;
+    expect(ocorrencias).toBe(1);
   });
 
   it('NÃO desenha a barra quando a API diz que as partes não fecham', () => {
@@ -167,7 +217,11 @@ describe('SpendingBlockComponent', () => {
       summary([
         slice('Mercado', '100.00'),
         slice('Lazer', '0.00', {
-          totals: { ...totals('0.00'), canceled: '999.00', count: { pending: 0, paid: 0, canceled: 1 } },
+          totals: {
+            ...totals('0.00'),
+            canceled: '999.00',
+            count: { pending: 0, paid: 0, canceled: 1 },
+          },
         }),
       ]),
     );

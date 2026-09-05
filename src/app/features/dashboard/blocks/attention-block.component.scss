@@ -1,72 +1,45 @@
-@use '../../../shared/styles/breakpoints' as bp;
+@use '../../../shared/styles/card-head' as head;
+@use '../../../shared/styles/rows' as rows;
 
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-lg);
-  border-left: 3px solid var(--chrome-accent-line);
-  background: var(--glass-sunken);
-}
-li:last-child {
-  margin-bottom: 0;
-}
-li.darf {
-  border-left-color: var(--negative);
-}
-li.budget {
-  border-left-color: var(--warning);
-}
-li.pending {
-  border-left-color: var(--primary);
-}
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.detail {
-  color: var(--text);
-  font-size: var(--text-sm);
-}
-/* 14px pela tabela iria a `--text-base` (15px); aqui o papel é link de apoio
-   e nota explicativa, que este app escreve em `--text-sm`. Mesmo caso de
-   Lançamentos: a tabela mapeia por tamanho, o posto sai do papel. */
-li a {
-  color: var(--primary);
-  font-size: var(--text-sm);
-  white-space: nowrap;
+/*
+ * A CABEÇA, OS CORPOS E A LISTA VÊM DO VOCABULÁRIO COMPARTILHADO.
+ *
+ * Os itens eram caixas próprias — contorno à esquerda, fundo afundado, raio e
+ * acolchoamento —, o que dava DUAS geometrias de lista na Início: esta e a das
+ * contas, dois cartões acima, que já era filete. Ver `_rows.scss`.
+ */
+@include head.cabeca;
+@include head.corpos;
+@include rows.linhas;
 
-  /* "Ver" media 21x21 no dedo — metade do mínimo, e é a ação de cada item.
-     O excedente vai em volta do rótulo, não no tamanho da letra. */
-  @media (pointer: coarse) {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding-inline: var(--space-2);
-  }
-
-  @include bp.below(bp.$bp-md) {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding-inline: var(--space-2);
-  }
+/*
+ * ⚠️ O EIXO DO ITEM, EM COR DE PONTO — e não mais em filete de 3px.
+ *
+ * O filete morava na lateral de uma caixa que deixou de existir. A distinção
+ * entre imposto, orçamento e pendência não é do protótipo: é informação que
+ * este app acrescentou, e ela continua verdadeira — o que mudou foi a
+ * geometria que a carrega, que passou a ser a que a lista já tinha.
+ *
+ * Nenhum tom é de ERRO. Imposto devido é o resultado normal de um mês com
+ * lucro, e pintá-lo de vermelho trataria o previsto como defeito — é a mesma
+ * decisão registrada para o selo de situação do Fiscal. O que a cor faz aqui
+ * é AGRUPAR três eixos, não classificar um deles como pior.
+ */
+.dot.darf {
+  background: var(--negative);
 }
-.nothing,
+
+.dot.budget {
+  background: var(--warning);
+}
+
+.dot.pending {
+  background: var(--primary);
+}
+
 .partial {
   margin: 0;
   font-size: var(--text-sm);
-}
-.partial {
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
+  line-height: var(--leading);
+  max-width: 70ch;
 }
