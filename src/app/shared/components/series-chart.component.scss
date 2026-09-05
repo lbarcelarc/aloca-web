@@ -33,6 +33,54 @@ svg {
   stroke: var(--border-strong);
   stroke-width: 1;
 }
+
+/* A guia do ponto em leitura. Neutra de propósito: ela localiza, não
+   classifica — mesma escolha da nota de evento corporativo. */
+.guide {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.dot {
+  stroke: var(--surface-card);
+  stroke-width: 1.5;
+}
+
+/**
+ * O EIXO X EM HTML, e não em `<text>` do SVG.
+ *
+ * ⚠️ Medido: com `preserveAspectRatio="none"` o glifo estica junto com o
+ * desenho (`vector-effect` só vale para traço), e "Jan 26" saía deformado na
+ * horizontal. Posicionando por porcentagem aqui fora, a tipografia é a da
+ * página e não distorce em largura nenhuma.
+ *
+ * O eixo é `aria-hidden`: quem lê por leitor de tela recebe os valores pela
+ * legenda viva, com o nome do ponto junto — a régua solta seria só uma fila
+ * de datas sem valor.
+ */
+.x-axis {
+  position: relative;
+  height: 1.125rem;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+.x-axis .tick {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* As pontas encostam na borda em vez de sangrar para fora dela. */
+.x-axis .tick.is-start {
+  transform: none;
+}
+
+.x-axis .tick.is-end {
+  transform: translateX(-100%);
+}
 .line {
   fill: none;
   stroke-width: 2;
@@ -62,8 +110,25 @@ ul.legend {
 
 ul.legend li {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-1);
+}
+
+/* O rótulo do ponto em leitura abre a legenda: ela precisa dizer de QUANDO
+   fala antes de dar os valores. */
+ul.legend li.at {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+ul.legend .value {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+svg:focus-visible {
+  outline: 2px solid var(--chrome-accent-line);
+  outline-offset: 2px;
 }
 
 .swatch {

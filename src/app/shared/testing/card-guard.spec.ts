@@ -247,7 +247,21 @@ describe('guarda da superfície', () => {
 
     const raiz = render(Invasor);
     const dentro = raiz.querySelector('.ui-card') as HTMLElement;
-    // Vazio: NENHUM dos dois seletores do pai alcança o interior do cartão.
-    expect(getComputedStyle(dentro).padding).toBe('');
+
+    /**
+     * ⚠️ A ASSERÇÃO É "NÃO É A DO INVASOR", e não "está vazia".
+     *
+     * A versão anterior exigia `''`, o que só valia enquanto o cartão não
+     * declarasse acolchoamento próprio. Hoje ele declara — `.ui-card` tem
+     * `padding: var(--space-5)` no `card.component.scss`, e isso é o cartão
+     * fazendo o trabalho dele, não um pai alcançando o interior.
+     *
+     * O que este teste sempre quis provar continua provado, e agora de forma
+     * mais forte: se o encapsulamento quebrasse, o valor computado seria
+     * `99px` ou `88px` — os dois seletores que o pai escreveu — e a igualdade
+     * abaixo cairia. `toBe('')` passava também no caso em que o cartão
+     * perdesse o próprio acolchoamento, que é defeito e não garantia.
+     */
+    expect(getComputedStyle(dentro).padding).toBe('var(--space-5)');
   });
 });

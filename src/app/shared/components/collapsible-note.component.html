@@ -1,0 +1,9 @@
+<details [open]="aberta()" (toggle)="alterna($event)">
+  <summary>
+    <span class="assunto">{{ summary() }}</span>
+    <span class="acao" aria-hidden="true"></span>
+  </summary>
+  <div class="corpo">
+    <ng-content />
+  </div>
+</details>

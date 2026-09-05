@@ -5,16 +5,25 @@
     <p class="axis-top ui-figure-inline">{{ maxLabel() }}</p>
   }
 
+  <!-- `tabindex` e as setas: a leitura por ponto precisa existir sem ponteiro.
+       O `role` continua `img` com o `aria-label` da série inteira; o que muda
+       ponto a ponto é anunciado pela região viva da legenda, abaixo. -->
   <svg
+    #svg
     [attr.viewBox]="'0 0 ' + width + ' ' + height"
     role="img"
+    tabindex="0"
     [attr.aria-label]="ariaLabel()"
     preserveAspectRatio="none"
+    (pointermove)="aponta($event)"
+    (pointerleave)="solta()"
+    (keydown)="navega($event)"
   >
     <title>{{ ariaLabel() }}</title>
 
     <!-- Linhas de grade sem rótulo: rotular cada uma exigiria inventar
-         valores intermediários, que seriam dinheiro derivado. -->
+         valores intermediários, que seriam dinheiro derivado. Quem dá o
+         valor é a legenda, com a string do ponto. -->
     @for (line of gridLines(); track line) {
       <line
         [attr.x1]="padding.left"
@@ -22,6 +31,17 @@
         [attr.y1]="line"
         [attr.y2]="line"
         class="grid"
+      />
+    }
+
+    <!-- A GUIA do ponto em leitura, atrás das linhas para não cortá-las. -->
+    @if (activePoint()) {
+      <line
+        [attr.x1]="guideX()"
+        [attr.x2]="guideX()"
+        [attr.y1]="padding.top"
+        [attr.y2]="height - padding.bottom"
+        class="guide"
       />
     }
 
@@ -35,6 +55,10 @@
       />
     }
 
+    @for (dot of activeDots(); track dot.key) {
+      <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3" [style.fill]="dot.color" class="dot" />
+    }
+
     <line
       [attr.x1]="padding.left"
       [attr.x2]="width - padding.right"
@@ -44,16 +68,39 @@
     />
   </svg>
 
+  <!-- O EIXO X, com o texto que o chamador nomeou. Fora do SVG de propósito:
+       ver a nota em `xTicks()` — dentro dele o glifo estica junto com o
+       desenho. -->
+  @if (xTicks().length > 0) {
+    <div class="x-axis" aria-hidden="true">
+      @for (tick of xTicks(); track tick.left) {
+        <span class="tick" [class]="'is-' + tick.align" [style.left.%]="tick.left">
+          {{ tick.label }}
+        </span>
+      }
+    </div>
+  }
+
   <figcaption>
     <!-- LEGENDA NO COMPONENTE, não em quem chama: a série de patrimônio
          desenhava quatro linhas coloridas sem chave nenhuma, porque só a
          projeção tinha montado a sua. Cor sem legenda não é dado — é
-         decoração que finge ser dado. -->
-    <ul class="legend">
-      @for (item of series(); track item.key) {
+         decoração que finge ser dado.
+
+         Ela virou também o MOSTRADOR: cada item traz o valor da sua série no
+         ponto em leitura, com a string que veio da API. `aria-live="polite"`
+         porque o conteúdo muda com a seta do teclado. -->
+    <ul class="legend" aria-live="polite">
+      @if (activeLabel()) {
+        <li class="at">{{ activeLabel() }}</li>
+      }
+      @for (item of readout(); track item.key) {
         <li>
           <span class="swatch" [style.background]="item.color" [class.dashed]="item.dashed"></span>
-          {{ item.label }}
+          <span class="name">{{ item.label }}</span>
+          @if (item.value) {
+            <span class="value ui-figure-inline">{{ item.value }}</span>
+          }
         </li>
       }
     </ul>

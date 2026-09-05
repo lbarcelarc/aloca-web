@@ -1,0 +1,35 @@
+@use 'breakpoints' as bp;
+
+/**
+ * O ALVO DE TOQUE, EM UM LUGAR SÓ.
+ *
+ * ⚠️ A REGRA TEM DUAS METADES, E ELAS PRECISAM ANDAR JUNTAS: capacidade
+ * (`pointer: coarse`) e LARGURA (`below($bp-md)`). Escrever só a primeira foi
+ * o defeito medido em 02/09 nos chips de Lançamentos, que ficaram em 32px num
+ * desktop estreito — e a largura é justamente a metade que dá para conferir
+ * redimensionando a janela, que foi como o defeito apareceu.
+ *
+ * Escritas soltas em cada componente, as duas divergem na primeira mudança:
+ * é a mesma história das cinco declarações do vidro e das três cópias da
+ * `.subnav`. Aqui ficam uma vez só, e quem precisa de alvo pede o mixin.
+ *
+ * ⚠️ **O MIXIN RECEBE UM BLOCO, E NÃO SE APLICA A UM SELETOR SÓ.** A primeira
+ * versão era `@include alvo` dentro de cada regra, e o custo apareceu no
+ * build: seis alvos numa tela emitiam DOZE blocos de media query e estouraram
+ * o budget de 6 kB do `positions.component.scss` (7,50 kB). Recebendo um
+ * bloco, a tela declara os alvos dela de uma vez e sai em dois. O ganho de
+ * leitura veio junto: existe um lugar no arquivo que responde "quais são os
+ * alvos de toque desta tela".
+ *
+ * `--tap`, e não `2.75rem` escrito em cada lugar: o número é o mesmo dos
+ * 44px da regra do app, e um token deixa a conta num lugar só.
+ */
+@mixin alvos {
+  @media (pointer: coarse) {
+    @content;
+  }
+
+  @include bp.below(bp.$bp-md) {
+    @content;
+  }
+}

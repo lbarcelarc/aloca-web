@@ -75,9 +75,18 @@ export class CompoundComponent {
   protected readonly running = signal(false);
   protected readonly error = signal('');
 
+  /**
+   * ⚠️ O `label` do eixo X é o ANO decorrido, não o mês.
+   *
+   * A série tem até 480 pontos; rotular meses daria "mês 137", que não diz
+   * nada a quem projeta. O gráfico escolhe até seis marcas, e em anos elas
+   * caem em números redondos. Meses abaixo de um ano ficam sem rótulo — no
+   * horizonte curto o eixo já é curto.
+   */
   protected readonly points = computed<ChartPoint[]>(() =>
     (this.result()?.series ?? []).map((point) => ({
       x: point.month,
+      label: point.month % 12 === 0 ? `${point.month / 12} ano${point.month === 12 ? '' : 's'}` : '',
       values: {
         totalPatrimony: point.totalPatrimony,
         contributedAccumulated: point.contributedAccumulated,

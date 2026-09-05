@@ -1,0 +1,76 @@
+@use '../styles/touch' as touch;
+
+/**
+ * A geometria é a do `.tech-notes` que Posições e o patrimônio já usavam —
+ * mesmo gesto, para não haver dois jeitos de dizer "há mais texto aqui".
+ */
+:host {
+  display: block;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+
+  /* O marcador nativo do Safari desenha um triângulo próprio ao lado do
+     nosso rótulo — dois indicadores para uma coisa só. */
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+/**
+ * ⚠️ AS DUAS METADES DA REGRA DE ALVO, e a primeira versão desta regra tinha
+ * SÓ UMA — `pointer: coarse` sem `below($bp-md)`. É o defeito que o
+ * `_touch.scss` existe para impedir, e ele reapareceu aqui na mesma rodada em
+ * que foi corrigido em Posições: medido a 390px, os dois `<summary>` desta
+ * nota saíam com 18px de altura. A varredura de alvos foi quem pegou.
+ */
+@include touch.alvos {
+  summary {
+    min-height: 2.75rem;
+  }
+}
+
+/* O rótulo da ação vem do ESTADO, e não de texto no template: "ver" quando
+   está fechada, "ocultar" quando aberta. Escrito no CSS porque é a mesma
+   informação que o `<details>` já carrega em `open`. */
+.acao::after {
+  content: 'ver';
+  color: var(--chrome-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+details[open] .acao::after {
+  content: 'ocultar';
+}
+
+.corpo {
+  max-width: 70ch;
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading);
+
+  /* A prosa projetada chega com as margens dela; aqui o respiro é do
+     container, senão o primeiro parágrafo abre um vão duplo. */
+  ::ng-deep p {
+    margin: 0 0 var(--space-2);
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
