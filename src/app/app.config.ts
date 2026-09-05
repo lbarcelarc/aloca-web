@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { ApiWarmupService } from './core/services/api-warmup.service';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
 import { refreshOnWriteInterceptor } from './core/interceptors/refresh-on-write.interceptor';
@@ -38,6 +39,18 @@ export const appConfig: ApplicationConfig = {
     // protegida faz o guard rodar com o estado ainda vazio e expulsar para o
     // login mesmo com sessão válida.
     provideAppInitializer(() => void inject(AuthService)),
+
+    /**
+     * Acorda a API na partida, em paralelo com a tela de login.
+     *
+     * O cron que impede a hibernação só roda das 07:00 às 23:00; fora disso a
+     * primeira chamada da sessão paga os ~50s do free tier do Render. Sem
+     * isto, esses 50s começam a correr DEPOIS do login, com a pessoa olhando
+     * para um spinner; com isto, correm enquanto ela digita. Ver
+     * `ApiWarmupService` — é `fetch` cru para não acionar a faixa de cold
+     * start sem que ninguém esteja esperando.
+     */
+    provideAppInitializer(() => void inject(ApiWarmupService)),
 
     /**
      * O tema também é instanciado na partida, e não só pela casca.
