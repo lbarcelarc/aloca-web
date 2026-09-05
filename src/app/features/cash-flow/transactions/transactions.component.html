@@ -144,15 +144,23 @@
      recálculo da regra de fechamento aqui. -->
 @if (landedElsewhere().length > 0) {
   <p class="landed" role="status">
-    @if (landedElsewhere().length === 1) {
-      Salvo — e entrou na fatura de <strong>{{ landedLabel(landedElsewhere()[0]) }}</strong
-      >, não em {{ labelLower() }}.
-    } @else {
-      Salvo — as parcelas entraram nas faturas de
-      <strong>{{ landedLabel(landedElsewhere()[0]) }}</strong> a
-      <strong>{{ landedLabel(landedElsewhere()[landedElsewhere().length - 1]) }}</strong
-      >, não em {{ labelLower() }}.
-    }
+    <!-- A FRASE INTEIRA É UM ITEM DE FLEX, e é por isso que o `<span>` existe.
+         `.landed` é `display: flex` com `gap` — sem ele, cada nó de texto e
+         cada `<strong>` vira item próprio e ganha o vão: saía "de  outubro de
+         2026  a  setembro de 2027 , não em", com vão duplo e espaço antes da
+         vírgula. O `gap` continua servindo ao que ele existe para separar: a
+         frase e os dois botões. -->
+    <span class="frase">
+      @if (landedElsewhere().length === 1) {
+        Salvo — e entrou na fatura de <strong>{{ landedLabel(landedElsewhere()[0]) }}</strong
+        >, não em {{ labelLower() }}.
+      } @else {
+        Salvo — as parcelas entraram nas faturas de
+        <strong>{{ landedLabel(landedElsewhere()[0]) }}</strong> a
+        <strong>{{ landedLabel(landedElsewhere()[landedElsewhere().length - 1]) }}</strong
+        >, não em {{ labelLower() }}.
+      }
+    </span>
     <button type="button" appButton="ghost" size="sm" (click)="goToLanded(landedElsewhere()[0])">
       Ver {{ landedLabel(landedElsewhere()[0]) }}
     </button>

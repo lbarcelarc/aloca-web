@@ -1,16 +1,20 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
   input,
   signal,
 } from '@angular/core';
+import type { TransactionsSummaryFilters } from '../../../core/services/transactions.service';
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { CardComponent } from '../../../shared/components/card.component';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import type { TransactionsSummary } from '../../../core/models/cash-flow.models';
+import { CacheRegistry, ServerCache } from '../../../core/cache/server-cache';
 
 /**
  * Receitas, despesas e saldo do recorte ATUAL de Lançamentos.
@@ -33,11 +37,11 @@ import type { TransactionsSummary } from '../../../core/models/cash-flow.models'
 @Component({
   selector: 'app-summary-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SignedValueComponent, CardComponent],
+  imports: [SignedValueComponent, CardComponent, MoneyPipe],
   templateUrl: './summary-strip.component.html',
   styleUrl: './summary-strip.component.scss',
 })
-export class SummaryStripComponent {
+export class SummaryStripComponent implements ServerCache {
   private readonly transactions = inject(TransactionsService);
 
   readonly month = input.required<string>();
@@ -64,32 +68,68 @@ export class SummaryStripComponent {
    */
   protected readonly chipIgnored = computed(() => this.chip() !== 'tudo');
 
+  private readonly caches = inject(CacheRegistry);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /**
+   * O recorte da última busca, para a recarga pós-escrita repetir o MESMO.
+   *
+   * Ele também é a guarda do no-op que o `ServerCache` exige: enquanto nada
+   * foi buscado, `refreshAfterWrite` não busca nada.
+   */
+  private ultimoRecorte: TransactionsSummaryFilters | null = null;
+
   constructor() {
     // Recarrega quando QUALQUER entrada muda. Ler as três aqui é o que amarra
     // o card à lista: se um recorte novo aparecer e não for lido, o card
     // passa a mentir em silêncio — o defeito exato que ele veio corrigir.
     effect(() => {
-      const filters = {
+      this.ultimoRecorte = {
         month: this.month(),
         accountId: this.accountId(),
         categoryId: this.categoryId(),
       };
-      this.loading.set(true);
-      this.error.set(false);
-      this.transactions.summary(filters).subscribe({
-        next: (data) => {
-          this.data.set(data);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(true);
-          this.loading.set(false);
-          // O dado antigo é DESCARTADO no erro. Mantê-lo deixaria na tela um
-          // total do recorte anterior sob os filtros novos — pior que campo
-          // vazio, porque parece atual.
-          this.data.set(null);
-        },
-      });
+      this.fetch(this.ultimoRecorte);
+    });
+
+    // DEPOIS DE ESCREVER, OS TRÊS NÚMEROS SE ATUALIZAM — sem F5.
+    //
+    // As entradas do card não mudam quando se salva um lançamento: o mês, a
+    // conta e a categoria continuam os mesmos, então o `effect` não reroda e
+    // o `reload()` da tela recarrega só a LISTA. Medido na produção em
+    // 05/09/2026: salvar uma receita de R$ 7.850,00 deixava "Entrou R$ 0,00 ·
+    // 0 receitas" em cima da linha que acabara de aparecer — a tela afirmando
+    // um número que ela mesma já tinha desmentido logo abaixo.
+    //
+    // A causa é a que o `CacheRegistry` já resolve para as listas de raiz:
+    // quem escreve não é quem exibe. Como o estado mora no componente e não
+    // num serviço `root`, ele se registra e sai do registro ao ser destruído
+    // — mesmo desenho do bloco de patrimônio de Investimentos.
+    this.caches.register(this);
+    this.destroyRef.onDestroy(() => this.caches.unregister(this));
+  }
+
+  refreshAfterWrite(): void {
+    if (!this.ultimoRecorte) return;
+    this.fetch(this.ultimoRecorte);
+  }
+
+  private fetch(filters: TransactionsSummaryFilters): void {
+    this.loading.set(true);
+    this.error.set(false);
+    this.transactions.summary(filters).subscribe({
+      next: (data) => {
+        this.data.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+        // O dado antigo é DESCARTADO no erro. Mantê-lo deixaria na tela um
+        // total do recorte anterior sob os filtros novos — pior que campo
+        // vazio, porque parece atual.
+        this.data.set(null);
+      },
     });
   }
 
