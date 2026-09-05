@@ -12,7 +12,6 @@ import type { TransactionsSummaryFilters } from '../../../core/services/transact
 import { TransactionsService } from '../../../core/services/transactions.service';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { CardComponent } from '../../../shared/components/card.component';
-import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import type { TransactionsSummary } from '../../../core/models/cash-flow.models';
 import { CacheRegistry, ServerCache } from '../../../core/cache/server-cache';
 
@@ -37,7 +36,7 @@ import { CacheRegistry, ServerCache } from '../../../core/cache/server-cache';
 @Component({
   selector: 'app-summary-strip',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SignedValueComponent, CardComponent, MoneyPipe],
+  imports: [SignedValueComponent, CardComponent],
   templateUrl: './summary-strip.component.html',
   styleUrl: './summary-strip.component.scss',
 })

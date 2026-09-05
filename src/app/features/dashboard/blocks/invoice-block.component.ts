@@ -16,7 +16,6 @@ import { fullDate } from '../../../shared/format/month';
 import { CardComponent } from '../../../shared/components/card.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { IconTileComponent } from '../../../shared/components/icon-tile.component';
-import { LimitBarComponent } from '../../../shared/components/limit-bar.component';
 
 /**
  * A FATURA COMO CARD PRÓPRIO — saiu de dentro do bloco de saldo.
@@ -54,7 +53,6 @@ import { LimitBarComponent } from '../../../shared/components/limit-bar.componen
     CardComponent,
     IconComponent,
     IconTileComponent,
-    LimitBarComponent,
   ],
   templateUrl: './invoice-block.component.html',
   styleUrl: './invoice-block.component.scss',
