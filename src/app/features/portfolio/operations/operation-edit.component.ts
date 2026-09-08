@@ -18,8 +18,13 @@ import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.di
 import { toDisplayDecimal } from '../../../shared/format/decimal-input';
 import { OperationsService } from '../services/operations.service';
 import { describeOperationUpdateError } from '../utils/operation-errors';
-import { buildUpdatePayload, isTrade, linkedAccountId } from './operation-edit-payload';
-import { OPERATION_TYPE_LABELS } from './operation-fields';
+import {
+  buildUpdatePayload,
+  isTrade,
+  linkedAccountId,
+  linkedPaymentDate,
+} from './operation-edit-payload';
+import { OPERATION_DATES, OPERATION_TYPE_LABELS, isProvento, movesCash } from './operation-fields';
 import { ControlA11yDirective } from '../../../shared/a11y/control-a11y.directive';
 import { FormA11yDirective } from '../../../shared/a11y/form-a11y.directive';
 import { idToControl } from '../../../shared/format/id';
@@ -30,6 +35,7 @@ const PAYLOAD_LABELS: Record<string, string> = {
   unitPrice: 'preço unitário',
   fees: 'taxas',
   operationDate: 'data',
+  paymentDate: 'data do pagamento',
   notes: 'observação',
   cashAccountId: 'conta do dinheiro',
 };
@@ -89,6 +95,7 @@ export class OperationEditComponent implements OnInit {
     unitPrice: [''],
     fees: [''],
     operationDate: [''],
+    paymentDate: [''],
     notes: [''],
     cashAccountId: [''],
   });
@@ -97,7 +104,16 @@ export class OperationEditComponent implements OnInit {
   protected readonly error = signal('');
 
   protected readonly trade = computed(() => isTrade(this.operation()));
+  protected readonly provento = computed(() => isProvento(this.operation().type));
+  protected readonly movesCash = computed(() => movesCash(this.operation().type));
   protected readonly typeLabel = computed(() => OPERATION_TYPE_LABELS[this.operation().type]);
+
+  /** O rótulo da data vem da MESMA tabela que a tela de registrar usa. */
+  private readonly dateSpecs = computed(() => OPERATION_DATES[this.operation().type]);
+  protected readonly dateSpec = computed(() => this.dateSpecs()[0]);
+  protected readonly paymentSpec = computed(
+    () => this.dateSpecs().find((spec) => spec.name === 'paymentDate') ?? null,
+  );
 
   /**
    * `toSignal` sobre `valueChanges`, e NUNCA `computed` sobre o controle:
@@ -109,9 +125,9 @@ export class OperationEditComponent implements OnInit {
     initialValue: this.form.getRawValue(),
   });
 
-  /** "debita" numa compra, "credita" numa venda — lá a conta é o destino. */
+  /** "debita" numa compra; "credita" numa venda e num provento. */
   protected readonly cashVerb = computed(() =>
-    this.operation().type === 'SELL' ? 'credita' : 'debita',
+    this.operation().type === 'BUY' ? 'debita' : 'credita',
   );
 
   /**
@@ -134,6 +150,7 @@ export class OperationEditComponent implements OnInit {
       unitPrice: this.formValue().unitPrice ?? '',
       fees: this.formValue().fees ?? '',
       operationDate: this.formValue().operationDate ?? '',
+      paymentDate: this.formValue().paymentDate ?? '',
       notes: this.formValue().notes ?? '',
       cashAccountId: this.formValue().cashAccountId ?? '',
     }),
@@ -167,6 +184,7 @@ export class OperationEditComponent implements OnInit {
       unitPrice: toDisplayDecimal(operation.unitPrice),
       fees: toDisplayDecimal(operation.fees),
       operationDate: operation.operationDate.slice(0, 10),
+      paymentDate: linkedPaymentDate(operation),
       notes: operation.notes ?? '',
       cashAccountId: idToControl(linkedAccountId(operation)),
     });

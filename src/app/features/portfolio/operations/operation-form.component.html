@@ -3,142 +3,185 @@
   <a appButton="secondary" routerLink="/investimentos/operacoes">Voltar</a>
 </header>
 
-<form class="ui-card form-card" [formGroup]="form" (ngSubmit)="submit()">
-  @if (submitError()) {
-    <div class="ui-alert is-negative" role="alert">{{ submitError() }}</div>
-  }
-  @if (apiError().general.length) {
-    <div class="ui-alert is-negative" role="alert">
-      @for (message of apiError().general; track message) {
-        <p>{{ message }}</p>
-      }
-    </div>
-  }
-
-  <div class="ui-field">
-    <label for="type">O que aconteceu</label>
-    <select id="type" formControlName="type" (change)="syncFields()">
-      @for (option of types; track option.value) {
-        <option [value]="option.value">{{ option.label }}</option>
-      }
-    </select>
-    @if (typeHint()) {
-      <span class="hint">{{ typeHint() }}</span>
+@if (!custodyHint()) {
+  <form class="ui-card form-card" [formGroup]="form" (ngSubmit)="submit()">
+    @if (submitError()) {
+      <div class="ui-alert is-negative" role="alert">{{ submitError() }}</div>
     }
-  </div>
+    @if (apiError().general.length) {
+      <div class="ui-alert is-negative" role="alert">
+        @for (message of apiError().general; track message) {
+          <p>{{ message }}</p>
+        }
+      </div>
+    }
 
-  <div class="ui-field">
-    <label for="assetId">Qual ativo</label>
-    <select id="assetId" formControlName="assetId">
-      <option value="">Selecione…</option>
-      @for (asset of assets.assets(); track asset.id) {
-        <option [value]="asset.id">{{ asset.ticker }} — {{ asset.name }}</option>
-      }
-    </select>
-    <span class="hint">
-      Um <app-termo key="ativo" /> que você já cadastrou. Não está na lista?
-      <button type="button" appButton="ghost" size="sm" (click)="quickAsset.set(true)">
-        Cadastrar ativo
-      </button>
-    </span>
-    <app-field-errors [messages]="apiError().fields['assetId'] ?? []" />
-  </div>
-
-  <div class="ui-field">
-    <label for="custodianId">Onde está guardado</label>
-    <select id="custodianId" formControlName="custodianId">
-      <option value="">Selecione…</option>
-      @for (custodian of custodians.custodians(); track custodian.id) {
-        <option [value]="custodian.id">{{ custodian.name }}</option>
-      }
-    </select>
-    <span class="hint">
-      A <app-termo key="corretora" /> onde o ativo fica. Não está na lista?
-      <button type="button" appButton="ghost" size="sm" (click)="quickCustodian.set(true)">
-        Cadastrar corretora
-      </button>
-    </span>
-    <app-field-errors [messages]="apiError().fields['custodianId'] ?? []" />
-  </div>
-
-  <!-- A PONTE COM O CAIXA. Opcional de propósito: quem usa só a carteira
-       segue registrando operação sem cadastrar conta nenhuma. -->
-  @if (movesCash()) {
     <div class="ui-field">
-      <label for="cashAccountId">Conta do dinheiro <span class="optional">(opcional)</span></label>
-      <select id="cashAccountId" formControlName="cashAccountId">
-        <option value="">Não mexer no caixa</option>
-        @for (account of accounts.active(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
+      <label for="type">O que aconteceu</label>
+      <select id="type" formControlName="type" (change)="syncFields()">
+        @for (option of types; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
         }
       </select>
+      @if (typeHint()) {
+        <span class="hint">{{ typeHint() }}</span>
+      }
+    </div>
 
-      <!-- "Aportar não é gastar" é garantia REAL na compra — sem ela o aporte
+    <div class="ui-field">
+      <label for="assetId">Qual ativo</label>
+      <select id="assetId" formControlName="assetId">
+        <option value="">Selecione…</option>
+        @for (asset of assets.assets(); track asset.id) {
+          <option [value]="asset.id">{{ asset.ticker }} — {{ asset.name }}</option>
+        }
+      </select>
+      <span class="hint">
+        Um <app-termo key="ativo" /> que você já cadastrou. Não está na lista?
+        <button type="button" appButton="ghost" size="sm" (click)="quickAsset.set(true)">
+          Cadastrar ativo
+        </button>
+      </span>
+      <app-field-errors [messages]="apiError().fields['assetId'] ?? []" />
+    </div>
+
+    <div class="ui-field">
+      <label for="custodianId">Onde está guardado</label>
+      <select id="custodianId" formControlName="custodianId">
+        <option value="">Selecione…</option>
+        @for (custodian of custodians.custodians(); track custodian.id) {
+          <option [value]="custodian.id">{{ custodian.name }}</option>
+        }
+      </select>
+      <span class="hint">
+        A <app-termo key="corretora" /> onde o ativo fica. Não está na lista?
+        <button type="button" appButton="ghost" size="sm" (click)="quickCustodian.set(true)">
+          Cadastrar corretora
+        </button>
+      </span>
+      <app-field-errors [messages]="apiError().fields['custodianId'] ?? []" />
+    </div>
+
+    <!-- A PONTE COM O CAIXA. Opcional de propósito: quem usa só a carteira
+       segue registrando operação sem cadastrar conta nenhuma. -->
+    @if (movesCash()) {
+      <div class="ui-field">
+        <label for="cashAccountId"
+          >Conta do dinheiro <span class="optional">(opcional)</span></label
+        >
+        <select id="cashAccountId" formControlName="cashAccountId">
+          <option value="">Não mexer no caixa</option>
+          @for (account of accounts.active(); track account.id) {
+            <option [value]="account.id">{{ account.name }}</option>
+          }
+        </select>
+
+        <!-- "Aportar não é gastar" é garantia REAL na compra — sem ela o aporte
            pareceria despesa e o gasto do mês ficaria inutilizável. Numa VENDA
            ela é falsa: a operação credita, e não há aporte nenhum. Era exibida
            nos dois casos. O que saiu junto foi a explicação de por que o
            movimento é transferência e não despesa: isso é modelo de dados; o
            que a pessoa precisa saber é a consequência, que ficou. -->
-      <span class="hint">
-        Informada, a operação {{ cashVerb() }} essa conta e o movimento aparece nos seus
-        lançamentos.
-        @if (cashVerb() === 'debita') {
-          <strong>Aportar não é gastar:</strong> ele não conta no gasto do mês nem no relatório por
-          categoria.
+        <span class="hint">
+          Informada, a operação {{ cashVerb() }} essa conta e o movimento aparece nos seus
+          lançamentos.
+          @if (cashVerb() === 'debita') {
+            <strong>Aportar não é gastar:</strong> ele não conta no gasto do mês nem no relatório
+            por categoria.
+          }
+        </span>
+
+        <!-- Provento entra como RECEITA, e compra/venda não. A distinção é
+           visível na tela de Lançamentos e o usuário vai reparar nela: o
+           dividendo aparece na receita do mês, o aporte não. Dizer aqui evita
+           que a diferença pareça inconsistência. -->
+        @if (isProvento()) {
+          <span class="hint">
+            O provento entra como <strong>receita do mês</strong> em Lançamentos, na data do
+            pagamento — ele é dinheiro novo no seu caixa, e não uma transferência entre contas.
+          </span>
+        } @else {
+          <!-- A diferença entre o desembolso e a base de custo é real e some se
+             ninguém disser: taxas entram num e não no outro. -->
+          <span class="hint">
+            O valor movimentado é o desembolso real, <strong>com as taxas</strong>. Ele difere da
+            base de custo da posição, que a corretagem não integra — os dois números são diferentes
+            de propósito, e nenhum está errado.
+          </span>
         }
-      </span>
 
-      <!-- A diferença entre o desembolso e a base de custo é real e some se
-           ninguém disser: taxas entram num e não no outro. -->
-      <span class="hint">
-        O valor movimentado é o desembolso real, <strong>com as taxas</strong>. Ele difere da base
-        de custo da posição, que a corretagem não integra — os dois números são diferentes de
-        propósito, e nenhum está errado.
-      </span>
+        <app-field-errors [messages]="apiError().fields['cashAccountId'] ?? []" />
+      </div>
+    }
 
-      <app-field-errors [messages]="apiError().fields['cashAccountId'] ?? []" />
-    </div>
-  }
+    <!-- ⚠️ O RÓTULO DA DATA VEM DA TABELA, nunca escrito aqui. Em provento
+       `operationDate` é a DATA-EX, não o dia em que o dinheiro caiu — e a
+       forma do campo é idêntica nos dois casos, então o rótulo é a ÚNICA
+       coisa que separa a data certa da errada. Ver OPERATION_DATES. -->
+    @for (date of dates(); track date.name) {
+      <div class="ui-field">
+        <label [for]="date.name">
+          {{ date.label }}
+          @if (!date.required) {
+            <span class="muted">(opcional)</span>
+          }
+        </label>
+        <input [id]="date.name" type="date" [formControlName]="date.name" />
+        @if (date.hint) {
+          <span class="hint">{{ date.hint }}</span>
+        }
+        <app-field-errors [messages]="apiError().fields[date.name] ?? []" />
+      </div>
+    }
 
-  <div class="ui-field">
-    <label for="operationDate">Data em que aconteceu</label>
-    <input id="operationDate" type="date" formControlName="operationDate" />
-    <app-field-errors [messages]="apiError().fields['operationDate'] ?? []" />
-  </div>
-
-  <!-- Campos específicos do tipo: entram e saem do formulário conforme
+    <!-- Campos específicos do tipo: entram e saem do formulário conforme
        OPERATION_FIELDS, em vez de ficarem escondidos no template. -->
-  @for (field of fields(); track field.name) {
-    <div class="ui-field">
-      <label [for]="field.name">
-        {{ field.label }}
-        @if (!field.required) {
-          <span class="muted">(opcional)</span>
+    @for (field of fields(); track field.name) {
+      <div class="ui-field">
+        <label [for]="field.name">
+          {{ field.label }}
+          @if (!field.required) {
+            <span class="muted">(opcional)</span>
+          }
+        </label>
+        <input [id]="field.name" type="text" appDecimalMask [formControlName]="field.name" />
+        @if (field.hint) {
+          <span class="hint">{{ field.hint }}</span>
         }
-      </label>
-      <input [id]="field.name" type="text" appDecimalMask [formControlName]="field.name" />
-      @if (field.hint) {
-        <span class="hint">{{ field.hint }}</span>
-      }
-      @if (control(field.name)?.touched && control(field.name)?.errors) {
-        <app-field-errors [messages]="[messageFor(field)]" />
-      }
-      <app-field-errors [messages]="apiError().fields[field.name] ?? []" />
+        @if (control(field.name)?.touched && control(field.name)?.errors) {
+          <app-field-errors [messages]="[messageFor(field)]" />
+        }
+        <app-field-errors [messages]="apiError().fields[field.name] ?? []" />
+      </div>
+    }
+
+    <div class="ui-field">
+      <label for="notes">Observação <span class="muted">(opcional)</span></label>
+      <textarea id="notes" rows="2" formControlName="notes"></textarea>
     </div>
-  }
 
-  <div class="ui-field">
-    <label for="notes">Observação <span class="muted">(opcional)</span></label>
-    <textarea id="notes" rows="2" formControlName="notes"></textarea>
-  </div>
+    <div class="ui-form-actions">
+      <a appButton="secondary" routerLink="/investimentos/operacoes">Cancelar</a>
+      <button type="submit" appButton [disabled]="saving()">
+        {{ saving() ? 'Registrando…' : 'Registrar' }}
+      </button>
+    </div>
+  </form>
+}
 
-  <div class="ui-form-actions">
-    <a appButton="secondary" routerLink="/investimentos/operacoes">Cancelar</a>
-    <button type="submit" appButton [disabled]="saving()">
-      {{ saving() ? 'Registrando…' : 'Registrar' }}
-    </button>
+<!-- A pergunta da custódia: a operação JÁ está gravada, e o que falta é
+     conferência. Ela segura a navegação porque é sobre o que a pessoa acabou
+     de digitar — levada para outra tela, viraria um aviso solto. -->
+@if (custodyHint(); as pergunta) {
+  <div class="ui-card saved-card" role="status">
+    <p class="head"><strong>Operação registrada.</strong></p>
+    <p class="ui-alert warning full-message">{{ pergunta }}</p>
+    <div class="ui-form-actions">
+      <a appButton="secondary" routerLink="/investimentos/operacoes">Ver operações</a>
+      <a appButton routerLink="/investimentos">Ir para investimentos</a>
+    </div>
   </div>
-</form>
+}
 
 @if (quickCustodian()) {
   <app-modal title="Nova corretora" (dismiss)="quickCustodian.set(false)">

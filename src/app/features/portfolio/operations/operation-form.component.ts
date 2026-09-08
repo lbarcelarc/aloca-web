@@ -14,10 +14,13 @@ import { OperationsService } from '../services/operations.service';
 import { describeOperationError } from '../utils/operation-errors';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import {
+  OPERATION_DATES,
   OPERATION_FIELDS,
   OPERATION_TYPES,
   OPERATION_TYPE_HINTS,
   OperationFieldSpec,
+  isProvento,
+  movesCash,
 } from './operation-fields';
 import { TermComponent } from '../../../shared/components/term.component';
 import { DecimalMaskDirective } from '../../../shared/directives/decimal-mask.directive';
@@ -59,6 +62,15 @@ export class OperationFormComponent {
     assetId: ['', [Validators.required]],
     custodianId: ['', [Validators.required]],
     operationDate: ['', [Validators.required]],
+    /**
+     * Só em provento, e OPCIONAL ali. Em branco, a API usa a data-ex.
+     *
+     * Fica no grupo base (e não entra e sai como os campos de valor) porque
+     * `controlesBase` é derivado das chaves do grupo: um controle que
+     * aparecesse e desaparecesse teria que existir na tabela de campos, e ele
+     * é uma DATA, não um valor com máscara decimal.
+     */
+    paymentDate: [''],
     /**
      * Conta de caixa envolvida. OPCIONAL, sempre — é o que permite a quem usa
      * só a carteira seguir registrando operação sem cadastrar conta nenhuma.
@@ -103,18 +115,19 @@ export class OperationFormComponent {
   private readonly typeSignal = signal<OperationType>('BUY');
 
   /**
-   * Só compra e venda movimentam caixa. Dividendo e JCP respondem 400: provento
-   * é dinheiro NOVO entrando, não o mesmo dinheiro mudando de lugar, e como
-   * representá-lo é decisão de outra rodada. Desdobramento e bonificação não
-   * envolvem dinheiro nenhum.
+   * Compra, venda e provento mexem no caixa. Desdobramento, grupamento e
+   * bonificação mudam a quantidade de cotas e não movem dinheiro nenhum — a
+   * API os recusa com 400.
    */
-  protected readonly movesCash = computed(
-    () => this.typeSignal() === 'BUY' || this.typeSignal() === 'SELL',
-  );
+  protected readonly movesCash = computed(() => movesCash(this.typeSignal()));
+  protected readonly isProvento = computed(() => isProvento(this.typeSignal()));
 
-  /** "debita" numa compra, "credita" numa venda — a conta é destino lá. */
+  /** As datas do tipo escolhido — uma em quase todos, DUAS em provento. */
+  protected readonly dates = computed(() => OPERATION_DATES[this.typeSignal()]);
+
+  /** "debita" numa compra; "credita" numa venda e num provento. */
   protected readonly cashVerb = computed(() =>
-    this.typeSignal() === 'SELL' ? 'credita' : 'debita',
+    this.typeSignal() === 'BUY' ? 'debita' : 'credita',
   );
   protected readonly fields = computed(() => OPERATION_FIELDS[this.typeSignal()]);
   protected readonly typeHint = computed(() => OPERATION_TYPE_HINTS[this.typeSignal()] ?? '');
@@ -124,6 +137,7 @@ export class OperationFormComponent {
   protected readonly apiError = signal(parseApiError(null));
   protected readonly quickCustodian = signal(false);
   protected readonly quickAsset = signal(false);
+  protected readonly custodyHint = signal('');
 
   constructor() {
     this.assets.list().subscribe({ error: () => undefined });
@@ -163,8 +177,13 @@ export class OperationFormComponent {
 
     // Trocar para um tipo que não move caixa limpa a conta escolhida: mandá-la
     // assim mesmo faria a API recusar com 400 um campo que a tela já escondeu.
-    if (type !== 'BUY' && type !== 'SELL') {
+    if (!movesCash(type)) {
       this.form.controls.cashAccountId.setValue('');
+    }
+    // Mesma razão para a data de pagamento, que só existe em provento: deixar
+    // um valor antigo ali faria a API recusar um campo que sumiu da tela.
+    if (!isProvento(type)) {
+      this.form.controls.paymentDate.setValue('');
     }
 
     const permitidos = new Set(OPERATION_FIELDS[type].map((field) => field.name));
@@ -196,8 +215,18 @@ export class OperationFormComponent {
 
     this.saving.set(true);
     this.operations.create(this.buildPayload()).subscribe({
-      next: () => {
+      next: (created) => {
         this.saving.set(false);
+        // A PERGUNTA DA CUSTÓDIA SEGURA A NAVEGAÇÃO, de propósito.
+        //
+        // Ela é sobre o que a pessoa ACABOU de digitar, e o momento de
+        // responder é agora: levada para outra tela, viraria um aviso que
+        // ninguém liga à operação que o causou. A operação já está gravada —
+        // o que a tela pede é conferência, não confirmação.
+        if (created.custodyHint) {
+          this.custodyHint.set(created.custodyHint);
+          return;
+        }
         void this.router.navigate(['/investimentos']);
       },
       error: (error: unknown) => {
@@ -239,6 +268,11 @@ export class OperationFormComponent {
     if (this.movesCash() && base['cashAccountId']) {
       payload.cashAccountId = requireId(base['cashAccountId']);
     }
+    // Em branco não vai: a API já usa a data-ex como default, e mandar a
+    // data-ex repetida faria a tela decidir uma regra que é do servidor.
+    if (this.isProvento() && base['paymentDate']) {
+      payload.paymentDate = base['paymentDate'];
+    }
 
     for (const field of OPERATION_FIELDS[this.typeSignal()]) {
       const raw = (base[field.name] ?? '').trim();
@@ -258,6 +292,7 @@ export class OperationFormComponent {
       'assetId',
       'custodianId',
       'operationDate',
+      'paymentDate',
       'cashAccountId',
       ...OPERATION_FIELDS[this.typeSignal()].map((field) => field.name),
     ];

@@ -28,6 +28,7 @@ function buy(overrides: Partial<Operation> = {}): Operation {
       transactionId: 4,
       accountId: 5,
       direction: 'DEBIT',
+      kind: 'TRANSFER',
       amount: '3499.90',
       paidAt: '2026-03-10T12:00:00.000Z',
     },
@@ -91,6 +92,32 @@ describe('OperationsComponent', () => {
       .forEach((request) => request.flush([buy()]));
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
+  }
+
+  /** A mensagem do banner para um tipo de operação e um tipo de linha. */
+  function mensagemDoCaixa(
+    tipo: string,
+    kind: 'INCOME' | 'TRANSFER' | null,
+    change: UpdateOperationResult['cashMovementChange'] = 'UPDATED',
+  ): string {
+    render([buy()]);
+    const element = reportSaved({
+      operation: buy({
+        type: tipo,
+        cashMovement: kind
+          ? {
+              transactionId: 1,
+              accountId: 5,
+              direction: kind === 'INCOME' ? 'CREDIT' : 'DEBIT',
+              kind,
+              amount: '180.00',
+              paidAt: '2026-08-14T12:00:00.000Z',
+            }
+          : null,
+      } as never),
+      cashMovementChange: change,
+    });
+    return text(element);
   }
 
   it('oferece corrigir ao lado de excluir', () => {
@@ -171,5 +198,34 @@ describe('OperationsComponent', () => {
     const element = reportSaved({ detachedFromImportBatch: true });
     expect(text(element)).toContain('saiu do lote de importação');
     expect(text(element)).toContain('fora do lote');
+  });
+  /**
+   * ⚠️ ACHADO MEDINDO A TELA, não pelos testes: depois de corrigir um
+   * dividendo o banner dizia "mudaram na transferência vinculada" sobre uma
+   * linha que é `INCOME` — contradizendo, duas telas adiante, o que o próprio
+   * formulário ensina ("o provento entra como receita do mês, e não uma
+   * transferência entre contas").
+   */
+  describe('o banner nomeia a linha pelo que ela É', () => {
+    it('em provento, fala de RECEITA vinculada', () => {
+      const texto = mensagemDoCaixa('DIVIDEND', 'INCOME');
+      expect(texto).toContain('na receita vinculada');
+      expect(texto).not.toContain('transferência');
+      // A preposição é da frase, não do valor: com o artigo embutido saía
+      // "mudaram em a receita vinculada" — visto na tela, não nos testes.
+      expect(texto).not.toContain('em a ');
+    });
+
+    it('em compra, continua falando de transferência', () => {
+      const texto = mensagemDoCaixa('BUY', 'TRANSFER');
+      expect(texto).toContain('na transferência vinculada');
+      expect(texto).not.toContain('em a ');
+      expect(texto).not.toContain('receita');
+    });
+
+    it('sem linha no payload (REMOVED), o nome vem do tipo da operação', () => {
+      const texto = mensagemDoCaixa('JCP', null, 'REMOVED');
+      expect(texto).toContain('receita vinculada');
+    });
   });
 });

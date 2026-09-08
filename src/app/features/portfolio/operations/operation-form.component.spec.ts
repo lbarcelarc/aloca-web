@@ -137,15 +137,100 @@ describe('OperationFormComponent — ponte com o caixa', () => {
   });
 
   /** Em tipo que não move caixa o campo some da TELA — mas o controle fica. */
-  it('em dividendo o campo sai da tela, e o controle continua existindo', () => {
+  it('em desdobramento o campo sai da tela, e o controle continua existindo', () => {
     const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
-    escolher('type', tipos.indexOf('DIVIDEND'));
+    escolher('type', tipos.indexOf('SPLIT'));
 
     expect(element.querySelector('#cashAccountId')).toBeNull();
     const componente = fixture.componentInstance as unknown as {
       form: { controls: Record<string, unknown> };
     };
     expect(Object.keys(componente.form.controls)).toContain('cashAccountId');
+  });
+
+  /**
+   * ⚠️ O RÓTULO DA DATA — O ITEM MAIS FÁCIL DE ESQUECER DESTA FEATURE, E O
+   * ÚNICO QUE NÃO QUEBRA NADA AO SER ESQUECIDO.
+   *
+   * Em provento, `operationDate` é a DATA-EX. A forma do campo é idêntica à
+   * de uma compra: mesma string de data, mesmo `<input type="date">`, mesmo
+   * validador. Um formulário que continue dizendo "Data em que aconteceu"
+   * colhe a data de PAGAMENTO no campo da data-ex — e o efeito não é um campo
+   * errado numa lista: é o rendimento do mês saindo MAIOR do que foi, três
+   * telas adiante, sem nada falhar.
+   *
+   * Por isso o teste é sobre o TEXTO RENDERIZADO, e não sobre a tabela: a
+   * tabela pode estar certa e o template ignorá-la.
+   */
+  it('em dividendo a data se chama DATA-EX, e não "data em que aconteceu"', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('DIVIDEND'));
+
+    const rotulo = element.querySelector<HTMLLabelElement>('label[for="operationDate"]');
+    expect(rotulo?.textContent?.trim()).toBe('Data-ex');
+
+    const texto = (element.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).not.toContain('Data em que aconteceu');
+    // E a tela diz o que a data-ex É, porque o nome sozinho não basta para
+    // quem nunca ouviu o termo.
+    expect(texto).toContain('SEM direito ao provento');
+    expect(texto).toContain('Não é o dia em que o dinheiro caiu na conta');
+  });
+
+  it('em compra a data continua sendo a do negócio', () => {
+    const rotulo = element.querySelector<HTMLLabelElement>('label[for="operationDate"]');
+    expect(rotulo?.textContent?.trim()).toBe('Data em que aconteceu');
+    expect(element.querySelector('#paymentDate')).toBeNull();
+  });
+
+  it('em JCP a data-ex vale igual: o rótulo é do tipo, não do dividendo', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('JCP'));
+    expect(
+      element.querySelector<HTMLLabelElement>('label[for="operationDate"]')?.textContent?.trim(),
+    ).toBe('Data-ex');
+  });
+
+  it('provento tem DUAS datas, e a de pagamento é opcional', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('DIVIDEND'));
+
+    expect(element.querySelector('#paymentDate')).not.toBeNull();
+    const rotulo = element.querySelector<HTMLLabelElement>('label[for="paymentDate"]');
+    expect(rotulo?.textContent).toContain('Data do pagamento');
+    expect(rotulo?.textContent).toContain('opcional');
+    // A tela diz que as duas podem cair em meses diferentes — sem isso, a
+    // divergência entre "rendeu em julho" e "entrou em agosto" pareceria bug.
+    const texto = (element.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).toContain('podem cair em meses diferentes');
+  });
+
+  it('provento OFERECE conta do dinheiro, e diz que entra como receita', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('DIVIDEND'));
+
+    expect(element.querySelector('#cashAccountId')).not.toBeNull();
+    const texto = (element.textContent ?? '').replace(/\s+/g, ' ');
+    expect(texto).toContain('credita essa conta');
+    expect(texto).toContain('receita do mês');
+    // TESTE PELO NEGATIVO: "aportar não é gastar" é sobre COMPRA. Num
+    // provento a frase seria uma garantia certa no lugar errado — e ainda por
+    // cima falsa, porque provento É receita.
+    expect(texto).not.toContain('Aportar não é gastar');
+  });
+
+  it('trocar de provento para desdobramento limpa a data de pagamento', () => {
+    const tipos = Object.keys(OPERATION_FIELDS) as OperationType[];
+    escolher('type', tipos.indexOf('DIVIDEND'));
+    digitar('paymentDate', '2026-08-14');
+
+    escolher('type', tipos.indexOf('SPLIT'));
+
+    const componente = fixture.componentInstance as unknown as {
+      form: { getRawValue(): Record<string, string> };
+    };
+    // Mandá-la num tipo que não a aceita é 400 num campo que a tela escondeu.
+    expect(componente.form.getRawValue()['paymentDate']).toBe('');
   });
   /**
    * "APORTAR NÃO É GASTAR" É VERDADE NA COMPRA E FALSA NA VENDA.

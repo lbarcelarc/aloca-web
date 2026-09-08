@@ -24,6 +24,7 @@ function buy(overrides: Partial<Operation> = {}): Operation {
       transactionId: 4,
       accountId: 5,
       direction: 'DEBIT',
+      kind: 'TRANSFER',
       amount: '3499.90',
       paidAt: '2026-03-10T12:00:00.000Z',
     },
@@ -38,6 +39,7 @@ function pristine(overrides: Partial<OperationEditValue> = {}): OperationEditVal
     unitPrice: '34,9',
     fees: '9,90',
     operationDate: '2026-03-10',
+    paymentDate: '',
     notes: '',
     cashAccountId: '5',
     ...overrides,
@@ -113,7 +115,7 @@ describe('buildUpdatePayload', () => {
    * campos respondem 400 com a razão escrita. A tela não os oferece, e o
    * payload também não os deixa vazar.
    */
-  it('em provento, só data e observação entram no corpo', () => {
+  it('em provento, quantidade e preço NÃO entram no corpo', () => {
     const dividendo = buy({
       type: 'DIVIDEND',
       quantity: null,
@@ -125,10 +127,82 @@ describe('buildUpdatePayload', () => {
 
     const payload = buildUpdatePayload(
       dividendo,
-      pristine({ quantity: '999', unitPrice: '1', fees: '2', operationDate: '2026-03-11' }),
+      pristine({
+        quantity: '999',
+        unitPrice: '1',
+        fees: '2',
+        operationDate: '2026-03-11',
+        cashAccountId: '',
+      }),
     );
 
+    // A data que muda aqui é a DATA-EX.
     expect(payload).toEqual({ operationDate: '2026-03-11' });
+  });
+
+  describe('provento: as duas datas e a conta', () => {
+    const dividendo = (over: Record<string, unknown> = {}) =>
+      buy({
+        type: 'DIVIDEND',
+        quantity: null,
+        unitPrice: null,
+        fees: null,
+        totalAmount: '180.00',
+        operationDate: '2026-07-20',
+        cashMovement: {
+          transactionId: 71,
+          accountId: 5,
+          direction: 'CREDIT',
+          kind: 'INCOME',
+          amount: '180.00',
+          paidAt: '2026-08-14T12:00:00.000Z',
+        },
+        ...over,
+      });
+
+    const aberto = (over: Partial<OperationEditValue> = {}) =>
+      pristine({ operationDate: '2026-07-20', paymentDate: '2026-08-14', ...over });
+
+    it('não manda nada quando nada mudou — nem a data de pagamento', () => {
+      // A data de pagamento vem da LINHA DE CAIXA, não da operação. Comparada
+      // contra a data-ex, ela sairia no corpo em toda edição.
+      expect(buildUpdatePayload(dividendo(), aberto())).toEqual({});
+    });
+
+    it('corrigir a DATA-EX não manda a data de pagamento junto', () => {
+      // A regra oposta à da compra: o dinheiro entrou no dia em que entrou, e
+      // arrastá-lo moveria o saldo de um mês por uma correção que não é sobre
+      // ele.
+      expect(buildUpdatePayload(dividendo(), aberto({ operationDate: '2026-07-22' }))).toEqual({
+        operationDate: '2026-07-22',
+      });
+    });
+
+    it('mover o PAGAMENTO manda só ele', () => {
+      expect(buildUpdatePayload(dividendo(), aberto({ paymentDate: '2026-09-03' }))).toEqual({
+        paymentDate: '2026-09-03',
+      });
+    });
+
+    it('a conta do dinheiro é editável em provento — não só em compra e venda', () => {
+      // Antes da ponte do provento, `buildUpdatePayload` saía por `isTrade`
+      // ANTES de olhar para a conta: o campo apareceria na tela e o corpo
+      // sairia sem ele, em silêncio.
+      expect(buildUpdatePayload(dividendo(), aberto({ cashAccountId: '9' }))).toEqual({
+        cashAccountId: 9,
+      });
+      expect(buildUpdatePayload(dividendo(), aberto({ cashAccountId: '' }))).toEqual({
+        cashAccountId: null,
+      });
+    });
+
+    it('sem movimento de caixa, informar a data de pagamento não a inventa sozinha', () => {
+      // Sem conta escolhida não há crédito para datar; a API usaria a data-ex.
+      const semCaixa = dividendo({ cashMovement: null });
+      expect(buildUpdatePayload(semCaixa, aberto({ cashAccountId: '', paymentDate: '' }))).toEqual(
+        {},
+      );
+    });
   });
 
   it('data só entra quando muda, comparando pelo dia', () => {

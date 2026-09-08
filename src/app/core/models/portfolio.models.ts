@@ -52,7 +52,20 @@ export interface CashMovement {
   transactionId: number;
   accountId: number;
   direction: 'DEBIT' | 'CREDIT';
+  /**
+   * O TIPO da linha em Lançamentos.
+   *
+   * `TRANSFER` em compra e venda — o mesmo dinheiro mudando de lugar dentro do
+   * patrimônio, e por isso fora de todo total de receita e despesa. `INCOME`
+   * em dividendo e JCP: o caixa está FORA do patrimônio, então o provento
+   * atravessa a fronteira para dentro dele e É receita do mês.
+   */
+  kind: 'TRANSFER' | 'INCOME';
   amount: string;
+  /**
+   * Quando o dinheiro andou. Em compra e venda é a data da operação; em
+   * provento é a data de PAGAMENTO, que pode ser de outro mês que a data-ex.
+   */
   paidAt: string;
 }
 
@@ -83,6 +96,11 @@ export interface Operation {
    * digitou, não o que o arquivo dizia.
    */
   importBatchId?: number | null;
+  /**
+   * Só na RESPOSTA de criação, e só em provento: a pergunta sobre custódia
+   * zerada na data-ex. Ver `UpdateOperationResult.custodyHint`.
+   */
+  custodyHint?: string;
 }
 
 /**
@@ -111,6 +129,15 @@ export interface CreateOperationPayload {
    * DESTINO — "origem" seria mentira em metade dos casos.
    */
   cashAccountId?: number;
+  /**
+   * Só em DIVIDEND/JCP, e recusado nos outros tipos com 400. Quando o dinheiro
+   * entrou na conta. Omitido, vale `operationDate` (a data-ex).
+   *
+   * As duas datas servem consumidores diferentes e podem cair em meses
+   * diferentes: o ganho do mês conta na DATA-EX (é nela que o preço cai), e o
+   * saldo da conta muda no PAGAMENTO.
+   */
+  paymentDate?: string;
   splitRatioFrom?: number;
   splitRatioTo?: number;
   bonusQuantity?: string;
@@ -141,7 +168,14 @@ export interface UpdateOperationPayload {
   unitPrice?: string;
   /** `null` zera as taxas. Muda o preço médio E o valor do movimento de caixa. */
   fees?: string | null;
+  /**
+   * Em provento, é a DATA-EX — e corrigi-la NÃO move o crédito na conta: o
+   * dinheiro entrou no dia em que entrou. É a regra OPOSTA à de compra e
+   * venda, onde mover a data move a data em que o dinheiro andou.
+   */
   operationDate?: string;
+  /** Só em provento. Move as três datas do crédito, e com elas o mês do saldo. */
+  paymentDate?: string;
   notes?: string | null;
   /** Informar CRIA ou MOVE o movimento; `null` REMOVE; ausente mantém. */
   cashAccountId?: number | null;
@@ -173,6 +207,15 @@ export interface UpdateOperationResult {
   snapshotStaleWarning?: string;
   /** Um DARF já emitido pode ter mudado. Também não regrava nada. */
   taxAssessmentWarning?: string;
+  /**
+   * PERGUNTA sobre um provento cuja data-ex cai sobre custódia zero naquele
+   * par — nunca um diagnóstico, porque as duas leituras dão o mesmo número: a
+   * data-ex pode estar errada, ou o papel podia estar em outra corretora.
+   *
+   * AUSENTE quando não há o que conferir. Não é `null`: um campo que sempre
+   * vem treina a ignorar.
+   */
+  custodyHint?: string;
 }
 
 /** Posição consolidada: `GET /portfolio/positions` já traz asset e custodian. */

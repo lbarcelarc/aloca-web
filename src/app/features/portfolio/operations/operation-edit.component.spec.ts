@@ -28,6 +28,7 @@ function buy(overrides: Partial<Operation> = {}): Operation {
       transactionId: 4,
       accountId: 5,
       direction: 'DEBIT',
+      kind: 'TRANSFER',
       amount: '3499.90',
       paidAt: '2026-03-10T12:00:00.000Z',
     },
@@ -178,6 +179,7 @@ describe('OperationEditComponent', () => {
           transactionId: 4,
           accountId: 7,
           direction: 'DEBIT',
+          kind: 'TRANSFER',
           amount: '3499.90',
           paidAt: '2026-03-10T12:00:00.000Z',
         },
@@ -190,14 +192,77 @@ describe('OperationEditComponent', () => {
     expect(sentBody()).toEqual({ quantity: '120' });
   });
 
-  it('em provento não oferece quantidade, preço, taxas nem conta', () => {
+  it('em provento não oferece quantidade, preço nem taxas', () => {
     const element = render(
       buy({ type: 'DIVIDEND', quantity: null, unitPrice: null, fees: null, cashMovement: null }),
     );
 
     expect(element.querySelector('#edit-quantity')).toBeNull();
-    expect(element.querySelector('#edit-cashAccountId')).toBeNull();
+    expect(element.querySelector('#edit-unitPrice')).toBeNull();
     expect(field(element, 'edit-operationDate')).toBeTruthy();
+  });
+
+  /**
+   * ⚠️ O MESMO RÓTULO DA TELA DE REGISTRAR, E PELA MESMA RAZÃO.
+   *
+   * São duas telas que editam o mesmo campo. Um rótulo escrito duas vezes é
+   * um rótulo que vai divergir — e aqui divergir significa uma tela dizendo
+   * "data-ex" e a outra "data em que aconteceu" para o MESMO valor, com o
+   * rendimento do mês dependendo de qual delas a pessoa usou.
+   */
+  it('em provento a data se chama DATA-EX aqui também', () => {
+    const element = render(
+      buy({ type: 'DIVIDEND', quantity: null, unitPrice: null, fees: null, cashMovement: null }),
+    );
+
+    const rotulo = element.querySelector<HTMLLabelElement>('label[for="edit-operationDate"]');
+    expect(rotulo?.textContent?.trim()).toBe('Data-ex');
+    expect(text(element)).not.toContain('Data em que aconteceu');
+    // E diz a regra que separa as duas datas na edição.
+    expect(text(element)).toContain('Não move o dinheiro');
+  });
+
+  it('em provento oferece a conta do dinheiro e a data do pagamento', () => {
+    const element = render(
+      buy({
+        type: 'DIVIDEND',
+        quantity: null,
+        unitPrice: null,
+        fees: null,
+        cashMovement: {
+          transactionId: 71,
+          accountId: 5,
+          direction: 'CREDIT',
+          kind: 'INCOME',
+          amount: '180.00',
+          paidAt: '2026-08-14T12:00:00.000Z',
+        },
+      }),
+    );
+
+    expect(element.querySelector('#edit-cashAccountId')).not.toBeNull();
+    const pagamento = field(element, 'edit-paymentDate') as HTMLInputElement;
+    // Preenchida com a data da LINHA DE CAIXA, não com a data-ex.
+    expect(pagamento.value).toBe('2026-08-14');
+    expect(text(element)).toContain('receita do mês');
+  });
+
+  it('em compra a data continua sendo a do negócio, e não há data de pagamento', () => {
+    const element = render(buy());
+    expect(
+      element
+        .querySelector<HTMLLabelElement>('label[for="edit-operationDate"]')
+        ?.textContent?.trim(),
+    ).toBe('Data em que aconteceu');
+    expect(element.querySelector('#edit-paymentDate')).toBeNull();
+  });
+
+  it('em desdobramento segue sem conta e sem os campos de valor', () => {
+    const element = render(
+      buy({ type: 'SPLIT', quantity: null, unitPrice: null, fees: null, cashMovement: null }),
+    );
+    expect(element.querySelector('#edit-quantity')).toBeNull();
+    expect(element.querySelector('#edit-cashAccountId')).toBeNull();
     expect(text(element)).toContain('só a data e a observação');
   });
 

@@ -29,7 +29,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { PatrimonyService } from '../../../core/services/patrimony.service';
 import { OperationsService } from '../services/operations.service';
 import { OperationEditComponent } from './operation-edit.component';
-import { OPERATION_TYPE_LABELS, OPERATION_TYPES } from './operation-fields';
+import { OPERATION_TYPE_LABELS, OPERATION_TYPES, isProvento } from './operation-fields';
 import { toId } from '../../../shared/format/id';
 
 /**
@@ -40,15 +40,29 @@ import { toId } from '../../../shared/format/id';
  * `UNCHANGED` — quem corrigiu a data de uma compra que debita a conta quer
  * saber que o débito continua lá.
  */
-const CASH_CHANGE_MESSAGES: Record<CashMovementChange, string> = {
-  NONE: '',
-  CREATED:
-    'O movimento de caixa foi CRIADO: a transferência vinculada já aparece nos seus lançamentos.',
-  UPDATED:
-    'O movimento de caixa foi ATUALIZADO — valor, data ou conta mudaram na transferência vinculada.',
-  REMOVED:
-    'O movimento de caixa foi REMOVIDO: a transferência vinculada saiu dos seus lançamentos e o saldo da conta mudou.',
-  UNCHANGED: 'O movimento de caixa continua como estava.',
+/**
+ * O que aconteceu com a linha de caixa, por tipo de linha.
+ *
+ * ⚠️ A PALAVRA "TRANSFERÊNCIA" NÃO SERVE PARA PROVENTO, e a mensagem era uma
+ * só. Achado MEDINDO A TELA: depois de corrigir um dividendo, o banner dizia
+ * "valor, data ou conta mudaram na transferência vinculada" sobre uma linha
+ * que é `INCOME` — e a distinção entre as duas é justamente o que a tela
+ * ensina duas telas atrás ("o provento entra como receita do mês, e não uma
+ * transferência entre contas"). O app se contradizia em duas telas.
+ *
+ * O tipo vem do payload (`cashMovement.kind`), não de um `if` sobre o tipo da
+ * operação: é a API que decide o que a linha É, e reproduzir a regra aqui
+ * seria uma segunda fonte de verdade sobre a mesma coisa.
+ */
+const CASH_CHANGE_MESSAGES: Record<CashMovementChange, (linha: string) => string> = {
+  NONE: () => '',
+  CREATED: (linha) =>
+    `O movimento de caixa foi CRIADO: a ${linha} vinculada já aparece nos seus lançamentos.`,
+  UPDATED: (linha) =>
+    `O movimento de caixa foi ATUALIZADO — valor, data ou conta mudaram na ${linha} vinculada.`,
+  REMOVED: (linha) =>
+    `O movimento de caixa foi REMOVIDO: a ${linha} vinculada saiu dos seus lançamentos e o saldo da conta mudou.`,
+  UNCHANGED: () => 'O movimento de caixa continua como estava.',
 };
 
 /**
@@ -121,7 +135,19 @@ export class OperationsComponent {
 
   protected readonly cashChange = computed(() => {
     const result = this.lastResult();
-    return result ? CASH_CHANGE_MESSAGES[result.cashMovementChange] : '';
+    if (!result) return '';
+    // REMOVED é o caso em que a linha já não existe no payload: o nome dela
+    // vem do tipo da operação, que é o que sobrou para consultar.
+    const kind =
+      result.operation.cashMovement?.kind ??
+      (isProvento(result.operation.type) ? 'INCOME' : 'TRANSFER');
+    // Só o SUBSTANTIVO, sem artigo: a preposição muda de frase para frase
+    // ("a receita vinculada" / "na receita vinculada"), e embutir o artigo no
+    // valor produziu "mudaram em a receita vinculada" — visto NA TELA, com o
+    // teste passando. As duas palavras são femininas, então a concordância é
+    // a mesma nos dois casos.
+    const linha = kind === 'INCOME' ? 'receita' : 'transferência';
+    return CASH_CHANGE_MESSAGES[result.cashMovementChange](linha);
   });
 
   /**

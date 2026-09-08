@@ -1,21 +1,44 @@
 import { Operation, UpdateOperationPayload } from '../../../core/models/portfolio.models';
 import { sameDecimalText, toApiDecimal } from '../../../shared/format/decimal-input';
 import { toId } from '../../../shared/format/id';
+import { isProvento, movesCash } from './operation-fields';
 
 /** O que o formulário de edição tem para oferecer, tudo como texto de campo. */
 export interface OperationEditValue {
   quantity: string;
   unitPrice: string;
   fees: string;
+  /** Em provento, é a DATA-EX. */
   operationDate: string;
+  /** Só em provento: quando o dinheiro entrou. */
+  paymentDate: string;
   notes: string;
   /** `''` é "nenhuma conta", e é o que vira `null` quando havia uma. */
   cashAccountId: string;
 }
 
-/** Só compra e venda têm quantidade, preço, taxas e conta de caixa. */
+/**
+ * Só compra e venda têm quantidade, preço e taxas.
+ *
+ * **A conta de caixa NÃO é mais governada por isto**: provento também a tem
+ * desde a ponte do provento, e deixar o `isTrade` no comando faria a edição
+ * de um dividendo mandar `cashAccountId: null` — ou melhor, sair do método
+ * antes de olhar para a conta —, tornando a ponte do provento impossível de
+ * corrigir pela tela.
+ */
 export function isTrade(operation: Operation): boolean {
   return operation.type === 'BUY' || operation.type === 'SELL';
+}
+
+/**
+ * A data de PAGAMENTO gravada hoje, em `YYYY-MM-DD`, ou `''` se a operação
+ * não toca no caixa.
+ *
+ * Ela vive na linha de caixa (`cashMovement.paidAt`), não na operação: a
+ * operação guarda a data-ex. Sem movimento não há pagamento a mostrar.
+ */
+export function linkedPaymentDate(operation: Operation): string {
+  return operation.cashMovement?.paidAt?.slice(0, 10) ?? '';
 }
 
 /** A conta de caixa vinculada hoje, ou `null` se a operação não toca no caixa. */
@@ -66,9 +89,36 @@ export function buildUpdatePayload(
     payload.notes = notes;
   }
 
-  // Fora de compra e venda, a API só aceita data e observação: mandar
-  // quantidade num dividendo é 400 com a razão escrita, e a tela nem oferece
-  // os campos. Sair aqui garante que eles também não vazem pelo payload.
+  // A data de pagamento só existe em provento, e ela NÃO segue a data-ex:
+  // corrigir a data-ex diz em que dia o direito nasceu, e o dinheiro entrou
+  // no dia em que entrou. Mandá-la junto por reflexo moveria o saldo de um
+  // mês por causa de uma correção que não é sobre ele.
+  if (isProvento(operation.type)) {
+    const atual = linkedPaymentDate(operation);
+    if (value.paymentDate && value.paymentDate !== atual) {
+      payload.paymentDate = value.paymentDate;
+    }
+  }
+
+  // A conta de caixa vale em compra, venda E provento. Antes da ponte do
+  // provento este trecho vinha depois do `return` de `isTrade` — e deixá-lo
+  // lá tornaria impossível criar, mover ou remover a ponte de um dividendo
+  // pela tela, em silêncio: o campo apareceria e o corpo sairia sem ele.
+  if (movesCash(operation.type)) {
+    const current = linkedAccountId(operation);
+    // O `<select>` devolve TEXTO; a operação traz NÚMERO. Sem `toId`, a
+    // comparação é entre `"42"` e `42` e dá diferente SEMPRE — o corpo
+    // passaria a carregar `cashAccountId` em toda edição, inclusive nas que
+    // só mexem na quantidade. É o oposto do que este arquivo existe para
+    // garantir, e o modo de falha é o pior possível: seletor vazio vira
+    // `null`, e `null` APAGA a transferência vinculada.
+    const chosen = toId(value.cashAccountId);
+    if (chosen !== current) payload.cashAccountId = chosen;
+  }
+
+  // Fora de compra e venda, o resto do corpo não existe: mandar quantidade
+  // num dividendo é 400 com a razão escrita, e a tela nem oferece os campos.
+  // Sair aqui garante que eles também não vazem pelo payload.
   if (!isTrade(operation)) return payload;
 
   const quantity = toApiDecimal(value.quantity);
@@ -87,16 +137,6 @@ export function buildUpdatePayload(
   } else if (!sameDecimalText(fees, operation.fees)) {
     payload.fees = fees;
   }
-
-  const current = linkedAccountId(operation);
-  // O `<select>` devolve TEXTO; a operação traz NÚMERO. Sem `toId`, a
-  // comparação é entre `"42"` e `42` e dá diferente SEMPRE — o corpo passaria
-  // a carregar `cashAccountId` em toda edição, inclusive nas que só mexem na
-  // quantidade. É o oposto do que este arquivo existe para garantir, e o modo
-  // de falha é o pior possível: seletor vazio vira `null`, e `null` APAGA a
-  // transferência vinculada.
-  const chosen = toId(value.cashAccountId);
-  if (chosen !== current) payload.cashAccountId = chosen;
 
   return payload;
 }

@@ -41,21 +41,46 @@
       </div>
     } @else {
       <p class="hint">
-        Em desdobramento, grupamento, bonificação e provento a correção cobre só a data e a
-        observação. Quantidade, proporção e valor se corrigem excluindo e registrando de novo.
+        @if (provento()) {
+          Em provento a correção cobre as datas, a conta do dinheiro e a observação. O valor
+          recebido se corrige excluindo e registrando de novo.
+        } @else {
+          Em desdobramento, grupamento e bonificação a correção cobre só a data e a observação.
+          Quantidade, proporção e valor se corrigem excluindo e registrando de novo.
+        }
       </p>
     }
 
+    <!-- ⚠️ Mesmo rótulo da tela de registrar, e da MESMA tabela: em provento
+         `operationDate` é a data-ex. Escrito à mão aqui, ele divergiria da
+         outra tela na primeira mudança. Ver OPERATION_DATES. -->
     <div class="ui-field">
-      <label for="edit-operationDate">Data em que aconteceu</label>
+      <label for="edit-operationDate">{{ dateSpec().label }}</label>
       <input id="edit-operationDate" type="date" formControlName="operationDate" />
       <span class="hint">
-        Mudar a data reordena a operação no histórico — e, havendo movimento de caixa, move o dia em
-        que o dinheiro andou.
+        @if (provento()) {
+          Corrigir a data-ex reordena o provento no histórico e muda o mês em que ele conta no
+          rendimento. <strong>Não move o dinheiro:</strong> o crédito na conta continua no dia em
+          que entrou.
+        } @else {
+          Mudar a data reordena a operação no histórico — e, havendo movimento de caixa, move o dia
+          em que o dinheiro andou.
+        }
       </span>
     </div>
 
-    @if (trade()) {
+    @if (provento() && paymentSpec(); as pagamento) {
+      <div class="ui-field">
+        <label for="edit-paymentDate">{{ pagamento.label }}</label>
+        <input id="edit-paymentDate" type="date" formControlName="paymentDate" />
+        <span class="hint">
+          O dia em que o dinheiro entrou na conta. Mudá-lo move o crédito de mês no seu saldo, e não
+          mexe no rendimento — esse conta na data-ex.
+        </span>
+      </div>
+    }
+
+    @if (movesCash()) {
       <!-- A PONTE COM O CAIXA. É aqui que o contrato distingue vazio de não
            enviado, e é aqui que a tela precisa dizer o que cada escolha faz. -->
       <div class="ui-field">
@@ -70,9 +95,13 @@
           }
         </select>
         <span class="hint">
-          Escolher uma conta {{ cashVerb() }} o valor lá e cria a transferência vinculada; trocar
-          por outra move o movimento; deixar em <strong>Nenhuma</strong> apaga a transferência que
-          existia. <strong>Aportar não é gastar:</strong> o movimento é transferência, não despesa.
+          Escolher uma conta {{ cashVerb() }} o valor lá e cria o lançamento vinculado; trocar por
+          outra o move; deixar em <strong>Nenhuma</strong> apaga o lançamento que existia.
+          @if (provento()) {
+            O provento entra como <strong>receita do mês</strong>, na data do pagamento.
+          } @else {
+            <strong>Aportar não é gastar:</strong> o movimento é transferência, não despesa.
+          }
         </span>
       </div>
     }

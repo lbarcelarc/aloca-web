@@ -3042,6 +3042,86 @@ cursor, ida e volta e os dois casos quebrados. A ordem que faz sentido é sinal 
 menor e tem caso real de uso), escala depois. E medir contra a API real com cripto, porque
 escala 8 é onde o `trimDecimalZeros` e a máscara se encontram.
 
+## Provento no formulário de operação (08/09/2026)
+
+Dividendo e JCP passaram a creditar uma conta de caixa — a API os recusava com 400 até o
+bloco do provento, no `aloca-api`. Do lado da tela isso são três coisas: o campo de conta
+aparece, uma segunda data aparece, e **o rótulo da primeira data muda**.
+
+### ⚠️ O RÓTULO É A ÚNICA DEFESA CONTRA UM ERRO QUE NADA DENUNCIA
+
+Em provento, `operationDate` deixou de ser "a data em que aconteceu" e passou a ser a
+**DATA-EX** — o dia em que o papel passou a ser negociado sem direito ao provento, que é
+quando o preço cai. A data em que o dinheiro entrou é o campo NOVO, `paymentDate`.
+
+**A forma do campo é idêntica nos dois casos**: mesma string de data, mesmo
+`<input type="date">`, mesmo validador, mesma posição no formulário. Um formulário que
+continuasse dizendo "Data em que aconteceu" colheria a data de PAGAMENTO no campo da
+data-ex — e nada falharia: sem 400, sem campo vermelho, sem teste quebrado. O efeito
+aparece três telas adiante, no rendimento do mês, que passa a descontar o provento num mês
+em que a queda de preço não aconteceu, e sai MAIOR do que foi. É exatamente o erro que a
+ponte do provento existe para consertar.
+
+Por isso o rótulo mora numa TABELA (`OPERATION_DATES`, ao lado de `OPERATION_FIELDS`) e
+não escrito no template: são DUAS telas que editam o mesmo campo — registrar e corrigir —,
+e um rótulo escrito duas vezes é um rótulo que vai divergir. Divergir aqui significa uma
+tela dizendo "data-ex" e a outra "data em que aconteceu" para o MESMO valor, com o
+rendimento do mês dependendo de por qual delas a pessoa passou.
+
+**Os testes são sobre o TEXTO RENDERIZADO**, não sobre a tabela: a tabela pode estar certa
+e o template ignorá-la. Verificado por mutação — fixar o rótulo no template derruba 3
+testes, e trocar "Data-ex" por "Data" na tabela derruba os mesmos 3.
+
+### As duas datas, e a regra OPOSTA na correção
+
+- **data-ex** conta no rendimento do mês (é nela que o preço cai);
+- **data do pagamento** é quando o saldo da conta muda.
+
+As duas podem cair em meses diferentes, e a tela diz isso — sem a frase, ver "rendeu em
+julho" e "entrou em agosto" pareceria bug.
+
+Na correção a regra se inverte em relação a compra e venda, e as duas telas dizem qual
+vale: em compra, mover a data MOVE o dinheiro; em provento, corrigir a data-ex **não move
+o crédito** — o dinheiro entrou no dia em que entrou. A data de pagamento do formulário de
+correção vem da LINHA DE CAIXA (`cashMovement.paidAt`), nunca da operação: comparada
+contra a data-ex, ela sairia no corpo em toda edição.
+
+### `buildUpdatePayload` deixou de ser governado por `isTrade` na conta
+
+A conta de caixa vale em compra, venda E provento. O trecho que a compara vinha DEPOIS do
+`return` de `isTrade` — deixá-lo lá tornaria impossível criar, mover ou remover a ponte de
+um dividendo pela tela, **em silêncio**: o campo apareceria e o corpo sairia sem ele.
+
+### A pergunta da custódia segura a navegação
+
+Provento cuja data-ex cai sobre custódia zero naquele par volta com `custodyHint` — uma
+PERGUNTA, nunca um diagnóstico: a data-ex pode estar errada, ou o papel podia estar em
+outra corretora, e as duas leituras dão o mesmo número.
+
+Ela **segura a navegação** em vez de virar aviso na tela seguinte: é sobre o que a pessoa
+acabou de digitar, e o momento de conferir é agora. A operação já está gravada — o que a
+tela pede é conferência, não confirmação —, e por isso a saída tem dois botões e nenhum
+"cancelar".
+
+### ⚠️ Dois defeitos de texto achados MEDINDO A TELA, com os testes verdes
+
+Nenhum dos dois apareceu na suíte, e o segundo foi introduzido pelo conserto do primeiro.
+
+1. **"mudaram na transferência vinculada" sobre um provento.** O banner da correção tinha
+   uma mensagem só, escrita quando toda linha vinculada era `TRANSFER`. Depois do bloco,
+   ela contradizia o próprio formulário duas telas atrás, que ensina que "o provento entra
+   como receita do mês, e não uma transferência entre contas". O tipo agora vem de
+   `cashMovement.kind` — do payload, não de um `if` sobre o tipo da operação, que seria
+   uma segunda fonte de verdade sobre a mesma coisa.
+2. **"mudaram em a receita vinculada".** O conserto pôs o artigo dentro do valor
+   interpolado, e a preposição da frase não combina com ele. Agora o valor é só o
+   substantivo ("receita" / "transferência"), as duas palavras femininas, e o artigo é da
+   frase. Há teste pelo negativo contra `em a `.
+
+**A lição, que é a mesma da segunda passada com dado real:** suíte verde não é tela
+conferida. Os dois defeitos estavam em texto que nenhum teste lia por inteiro, e os dois
+foram vistos abrindo a tela.
+
 ## Pendências de backend
 
 Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-api`.

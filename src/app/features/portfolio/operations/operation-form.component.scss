@@ -12,3 +12,12 @@ a.ui-button {
   color: var(--text-muted);
   font-weight: 400;
 }
+
+.saved-card {
+  display: grid;
+  gap: 1rem;
+
+  .head {
+    margin: 0;
+  }
+}

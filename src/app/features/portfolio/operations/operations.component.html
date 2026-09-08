@@ -95,6 +95,12 @@
       <p class="line">{{ done }}</p>
     }
 
+    <!-- PERGUNTA, não diagnóstico: as duas leituras dão o mesmo número, e
+         afirmar qual é estaria errado metade das vezes. -->
+    @if (result.custodyHint; as pergunta) {
+      <p class="ui-alert warning full-message">{{ pergunta }}</p>
+    }
+
     @if (result.taxAssessmentWarning; as warning) {
       <p class="ui-alert warning full-message">
         {{ warning }}
