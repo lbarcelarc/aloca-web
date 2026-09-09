@@ -266,9 +266,10 @@
          escondido. -->
       @if (monthsNotFullyPriced() > 0) {
         <p class="ui-alert" role="status">
-          {{ monthsNotFullyPriced() }} de {{ snapshots().length }} mês(es) desta série têm posição
-          SEM cotação, que entrou pelo custo — essa parte da curva não é preço de mercado. A coluna
-          “Valorização” diz quais.
+          {{ monthsNotFullyPriced() }} de {{ snapshots().length }}
+          {{ snapshots().length === 1 ? 'mês' : 'meses' }} desta série
+          {{ monthsNotFullyPriced() === 1 ? 'tem' : 'têm' }} posição SEM cotação, que entrou pelo
+          custo — essa parte da curva não é preço de mercado. A coluna “Valorização” diz quais.
           @if (oldestPriceAsOf(); as oldest) {
             O preço mais antigo usado na série é de {{ oldest }}.
           }
@@ -282,9 +283,10 @@
          estado que tem conserto de um clique. -->
       @if (basis() === 'MARKET' && marketIsShort()) {
         <p class="ui-alert" role="status">
-          A série a mercado tem {{ monthsByBasis().MARKET }} mês(es), contra
-          {{ monthsByBasis().COST }} da série a custo. As duas se reconstroem do seu histórico — a
-          diferença é só de meses que ainda não foram gravados.
+          A série a mercado tem {{ monthsByBasis().MARKET }}
+          {{ monthsByBasis().MARKET === 1 ? 'mês' : 'meses' }}, contra {{ monthsByBasis().COST }} da
+          série a custo. As duas se reconstroem do seu histórico — a diferença é só de meses que
+          ainda não foram gravados.
           <button
             type="button"
             appButton="ghost"
@@ -302,8 +304,10 @@
          do fechamento do mês, e a curva não tem como mostrar a diferença. -->
       @if (basis() === 'MARKET' && capturedPoints().length > 0) {
         <p class="ui-alert" role="status">
-          {{ capturedPoints().length }} de {{ snapshots().length }} mês(es) desta série foram
-          CAPTURADOS com o preço do dia em que foram gravados, e não com o fechamento do próprio mês
+          {{ capturedPoints().length }} de {{ snapshots().length }}
+          {{ snapshots().length === 1 ? 'mês' : 'meses' }} desta série
+          {{ capturedPoints().length === 1 ? 'foi CAPTURADO' : 'foram CAPTURADOS' }} com o preço do
+          dia em que foram gravados, e não com o fechamento do próprio mês
           {{ mixedPriceSources() ? '— os demais vêm do fechamento' : '' }}. Eles não são comparáveis
           com o resto da curva no mesmo rigor. Gravar aquele mês de novo o reconstrói.
         </p>

@@ -15,6 +15,7 @@ import { AssetClass } from '../../../core/models/portfolio.models';
 import { ClassValuation } from '../../../core/models/dashboard.models';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { DecimalPipe } from '../../../shared/pipes/decimal.pipe';
 import { SignedValueComponent } from '../../../shared/components/signed-value.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { quoteAgeLabel } from '../../../shared/format/quote-age';
@@ -82,6 +83,7 @@ const CLASS_COLORS: Record<AssetClass, string> = {
   selector: 'app-patrimony-total',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalPipe,
     CollapsibleNoteComponent,
     MoneyComponent,
     MoneyPipe,

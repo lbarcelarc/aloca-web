@@ -15,6 +15,7 @@ import {
 import { ImportsService, MAX_IMPORT_BYTES } from '../../../core/services/imports.service';
 import { CustodiansService } from '../../../core/services/custodians.service';
 import { Custodian } from '../../../core/models/portfolio.models';
+import { formatDecimal } from '../../../shared/format/decimal-format';
 import { suggestCustodian } from '../../../shared/format/name-similarity';
 import { CardComponent } from '../../../shared/components/card.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
@@ -435,8 +436,12 @@ export class ImportComponent {
   }
 }
 
+/**
+ * `toFixed(1)` devolvia `2.4`, e a frase é "O arquivo tem 2.4 MB e o limite é
+ * 2 MB" — ponto decimal num app inteiro em português. Ver `formatDecimal`.
+ */
 function formatMb(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${formatDecimal(bytes / (1024 * 1024), 1, 1)} MB`;
 }
 
 /** `Corretora <uuid> (mapeada para "NOME") não encontrada` → `NOME`. */

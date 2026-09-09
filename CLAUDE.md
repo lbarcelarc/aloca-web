@@ -3122,6 +3122,94 @@ Nenhum dos dois apareceu na suíte, e o segundo foi introduzido pelo conserto do
 conferida. Os dois defeitos estavam em texto que nenhum teste lia por inteiro, e os dois
 foram vistos abrindo a tela.
 
+## Varredura de decimal cru na tela (09/09/2026)
+
+Fechada primeiro no `aloca-api`, onde a mesma doença tinha nome: **o formato do CONTRATO
+interpolado dentro de frase**. A API entrega decimal como STRING com ponto (`"8.00"`,
+`"100.00"`, `"0.006434"`) — que é o formato certo entre máquinas e o errado dentro de uma
+frase em português.
+
+### As quatro ocorrências, e por que nenhuma tinha teste
+
+| onde | saía | vira |
+| --- | --- | --- |
+| `patrimony-total.component.html` | `100.00%` | `100%` |
+| `compound.component.html` | `8.00%` | `8%` |
+| `compound.component.html` | `0.006434` | `0,006434` |
+| `import.component.ts` | `O arquivo tem 2.4 MB` | `3,0 MB` |
+
+A primeira é a que mostra o tamanho do problema: ela ficava no MESMO card em que
+`R$ 4.809,00` já usava vírgula, uma linha abaixo. Duas convenções no mesmo cartão, e
+nenhum teste lia o texto.
+
+**Todas foram achadas MEDINDO A TELA**, não varrendo — duas delas (`100.00%` e a
+composição) nem apareceram no `grep` por `toFixed`, porque não passam por `toFixed`: são
+interpolação direta de string da API.
+
+### `formatDecimal`, e por que ele não é `formatMoney`
+
+`decimal-format.ts` tinha `formatMoney` e `formatQuantity` — os dois casos que alguém
+lembrava de formatar. Todo o resto ia cru. `formatDecimal(value, max, min)` fecha o
+buraco, com o `DecimalPipe` (`| decimal`) para os templates.
+
+**Ele NÃO acrescenta `%`**: o símbolo é da frase, e o percentual desta API vem em pontos
+percentuais (`"8.00"` é 8%), então `style: 'percent'` do Intl mostraria 800%.
+
+Ele apara zeros à direita como `formatQuantity` já fazia — daí `8%` e não `8,00%`. Onde a
+precisão é o dado (`effectiveMonthlyRate`), o chamador pede as casas: `| decimal: 6`.
+
+### A guarda, e o sinal que a torna precisa
+
+Em `copy.spec.ts`, junto das outras famílias. Não dá para ver o TIPO de uma expressão com
+regex; dá para reconhecer a FORMA do defeito: **acesso de propriedade direto ao modelo,
+sem pipe e sem chamada, cujo ÚLTIMO segmento tem nome de decimal**. Pipe e chamada são
+presumidos formatados — a mesma troca que a varredura de data do `aloca-api` faz.
+
+Duas decisões que a lista de radicais não explica:
+
+- **O radical casa só a FOLHA do caminho.** Casando o caminho inteiro,
+  `data.initialPatrimonyComposition.answers` era acusado por causa de "Patrimony" — uma
+  frase inteira tratada como número. Verificado por mutação.
+- **Inteiros entram numa lista de exceção** (`installmentTotal`, `pricedPositions`, …):
+  eles casam o radical e não têm casa decimal.
+
+**O limite fica declarado**: um decimal que chegue à tela por um método do componente
+(`valueOf(operation)`) passa batido. A guarda pega a forma comum, não todas.
+
+### ⚠️ A guarda de plural estava NARROW e passava verde
+
+`PROIBIDOS` já tinha `\(s\)` — e não pegava `(ões)` nem `(es)`. **Oito lugares** diziam
+"posição(ões)" e "mês(es)", com a contagem na MESMA linha, em três telas. Uma delas estava
+visível no card de patrimônio que eu estava medindo.
+
+O `\w` antes do parêntese não é detalhe: a sufixação sempre gruda na palavra, e sem ele a
+alternativa `a` casava `find((a) => …)` em dois arquivos de CÓDIGO. A varredura do
+`aloca-api` não sofre disso porque lá só entra literal que parece FRASE (três palavras);
+aqui o extrator aceita qualquer literal com espaço, e a diferença aparece.
+
+### `containment.ts` fazia à mão o que o formatador faz
+
+`toFixed(1).replace('.', ',')` dava o resultado certo **por acaso**: só funciona porque
+abaixo de 1% não há separador de milhar para o `replace` estragar. Passou a usar
+`formatDecimal`.
+
+### Medido na tela (09/09/2026)
+
+Chrome headless, contra a API local. Depois das correções, varrendo o texto renderizado da
+tela de Investimentos + Projeção:
+
+- **ponto como separador DECIMAL: nenhum**;
+- ponto como separador de MILHAR: `4.851`, `100.535`, `60.000` — que é o certo;
+- plural entre parênteses: nenhum;
+- `Retorno anual: 8%`, `Equivalente mensal: 0,006434`, composição `100%`,
+  `1 posição a preço de mercado`;
+- e, com um CSV de 3,03 MB no seletor de arquivo: *"O arquivo tem **3,0 MB** e o limite é
+  2 MB."*
+
+Verificado por mutação (4 delas, 4 quebras): devolver o decimal cru ao template derruba 1;
+devolver o `toFixed` do tamanho derruba 1; devolver um `mês(es)` derruba 1; e fazer o
+radical casar o caminho inteiro derruba 2.
+
 ## Pendências de backend
 
 Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-api`.

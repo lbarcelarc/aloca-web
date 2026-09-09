@@ -141,6 +141,45 @@ export function formatQuantity(value: string | null | undefined): string {
 }
 
 /**
+ * DECIMAL QUE NÃO É DINHEIRO NEM QUANTIDADE — taxa, percentual, tamanho de
+ * arquivo.
+ *
+ * ---
+ * POR QUE ISTO PRECISOU EXISTIR
+ *
+ * `formatMoney` e `formatQuantity` cobriam os dois casos que alguém lembrava
+ * de formatar. Todo o resto ia CRU para a tela, porque a API entrega decimal
+ * como string com PONTO — que é o formato certo do contrato (`"8.00"` não tem
+ * ambiguidade entre máquinas, e é assim que o `DecimalSerializerInterceptor`
+ * serializa) e o formato errado dentro de uma frase em português.
+ *
+ * Medido na tela em 08/09/2026, no mesmo card: `R$ 4.809,00` com vírgula e
+ * `100.00%` com ponto, um embaixo do outro. Mais três em Projeção e na
+ * importação. Nenhum tinha teste que lesse o texto.
+ *
+ * ---
+ * O QUE ELE NÃO FAZ, DE PROPÓSITO
+ *
+ * **Não acrescenta `%`.** O símbolo é da frase, não do número — e o
+ * percentual desta API vem em pontos percentuais (`"8.00"` é 8%), então
+ * `style: 'percent'` do Intl multiplicaria por 100 e mostraria 800%.
+ *
+ * Formata a partir da STRING, sem passar por `number`, pela mesma razão de
+ * `formatMoney`: `parseFloat` reintroduziria erro de ponto flutuante.
+ */
+export function formatDecimal(
+  value: string | number | null | undefined,
+  maxFractionDigits = 2,
+  minFractionDigits = 0,
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  return new Intl.NumberFormat('pt-BR', {
+    minimumFractionDigits: minFractionDigits,
+    maximumFractionDigits: maxFractionDigits,
+  }).format(asNumeric(String(value)));
+}
+
+/**
  * O valor SEM o sinal, por corte de string.
  *
  * O saldo de uma conta de cartão é negativo porque é dívida — e sob o rótulo

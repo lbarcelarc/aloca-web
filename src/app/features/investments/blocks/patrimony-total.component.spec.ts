@@ -320,7 +320,10 @@ describe('PatrimonyBlockComponent — composição do total', () => {
   it('acrescenta ao answers o que ele não diz: quantas a preço e a idade da cotação', () => {
     const text = render();
 
-    expect(text).toContain('2 posição(ões) a preço de mercado');
+    // Plural resolvido, e decimal com VÍRGULA: as duas correções da varredura
+    // de 08/09/2026, no mesmo card em que "R$ 10.000,00" já usava vírgula.
+    expect(text).toContain('2 posições a preço de mercado');
+    expect(text).not.toContain('(ões)');
     expect(text).toContain('cotação mais antiga');
   });
 
@@ -535,5 +538,4 @@ describe('PatrimonyTotalComponent · recarga depois de escrever', () => {
 
     expect(texto()).toContain('R$ 4.355,00');
   });
-
 });

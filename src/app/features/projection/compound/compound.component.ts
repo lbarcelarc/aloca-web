@@ -10,6 +10,7 @@ import {
 } from '../../../shared/components/series-chart.component';
 import { decimalValidator, toApiDecimal } from '../../../shared/format/decimal-input';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { DecimalPipe } from '../../../shared/pipes/decimal.pipe';
 import { ProjectionService } from '../services/projection.service';
 import { CardComponent } from '../../../shared/components/card.component';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
@@ -42,6 +43,7 @@ const SERIES: ChartSeries[] = [
   selector: 'app-compound',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DecimalPipe,
     ControlA11yDirective,
     FormA11yDirective,
     DecimalMaskDirective,
@@ -86,7 +88,8 @@ export class CompoundComponent {
   protected readonly points = computed<ChartPoint[]>(() =>
     (this.result()?.series ?? []).map((point) => ({
       x: point.month,
-      label: point.month % 12 === 0 ? `${point.month / 12} ano${point.month === 12 ? '' : 's'}` : '',
+      label:
+        point.month % 12 === 0 ? `${point.month / 12} ano${point.month === 12 ? '' : 's'}` : '',
       values: {
         totalPatrimony: point.totalPatrimony,
         contributedAccumulated: point.contributedAccumulated,

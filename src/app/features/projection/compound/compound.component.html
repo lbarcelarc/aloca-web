@@ -79,8 +79,13 @@
             }}</span>
             @if (data.initialPatrimonyComposition.positionsAtCost > 0) {
               <span class="assumption-note muted">
-                {{ data.initialPatrimonyComposition.positionsAtCost }} posição(ões) entram pelo
-                custo, por falta de cotação.
+                {{ data.initialPatrimonyComposition.positionsAtCost }}
+                {{
+                  data.initialPatrimonyComposition.positionsAtCost === 1
+                    ? 'posição entra'
+                    : 'posições entram'
+                }}
+                pelo custo, por falta de cotação.
               </span>
             }
           </dd>
@@ -91,11 +96,11 @@
         </div>
         <div>
           <dt>Retorno anual</dt>
-          <dd class="ui-figure-inline">{{ data.annualReturnRate }}%</dd>
+          <dd class="ui-figure-inline">{{ data.annualReturnRate | decimal }}%</dd>
         </div>
         <div>
           <dt>Equivalente mensal</dt>
-          <dd class="ui-figure-inline">{{ data.effectiveMonthlyRate }}</dd>
+          <dd class="ui-figure-inline">{{ data.effectiveMonthlyRate | decimal: 6 }}</dd>
         </div>
       </dl>
       <p class="note">

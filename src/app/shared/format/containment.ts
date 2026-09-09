@@ -1,3 +1,4 @@
+import { formatDecimal } from './decimal-format';
 /**
  * A PROPORÇÃO ENTRE DOIS VALORES, para desenhar contenção — e só para isso.
  *
@@ -68,6 +69,9 @@ export function contencao(parte: string, todo: string): Contencao | null {
  * casa.
  */
 function rotulo(percent: number): string {
-  if (percent > 0 && percent < 1) return `${percent.toFixed(1).replace('.', ',')}%`;
+  // `toFixed(1).replace('.', ',')` era a versão à mão de `formatDecimal`, e
+  // dava o resultado certo por acaso: só funciona porque abaixo de 1% não há
+  // separador de milhar para o `replace` estragar.
+  if (percent > 0 && percent < 1) return `${formatDecimal(percent, 1, 1)}%`;
   return `${Math.round(percent)}%`;
 }

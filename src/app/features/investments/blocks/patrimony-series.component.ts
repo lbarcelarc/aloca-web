@@ -528,7 +528,7 @@ export class PatrimonySeriesComponent {
         this.historyGaps.set(result.historyGaps ?? []);
         this.snapshots.set(result.snapshots);
         this.lastBackfill.set(
-          `${result.monthsCaptured} mês(es) gravados` +
+          `${result.monthsCaptured} ${result.monthsCaptured === 1 ? 'mês gravado' : 'meses gravados'}` +
             (result.monthsRecalculated > 0 ? `, ${result.monthsRecalculated} recalculados` : '') +
             (result.from && result.to
               ? ` — de ${monthLabel(result.from.slice(0, 7))} a ${monthLabel(result.to.slice(0, 7))}.`

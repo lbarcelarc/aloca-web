@@ -238,7 +238,7 @@ describe('PositionsComponent', () => {
         valuationReason: 'O provedor não conhece este papel.',
       } as Partial<Position>);
 
-      expect(texto(render([position(), semCotacao]))).toContain('1 posição(ões) sem cotação');
+      expect(texto(render([position(), semCotacao]))).toContain('1 posição sem cotação');
     });
 
     it('TESTE PELO NEGATIVO: com tudo cotado, a ressalva não aparece', () => {

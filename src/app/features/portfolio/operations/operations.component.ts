@@ -333,7 +333,8 @@ export class OperationsComponent {
           current ? { ...current, snapshotStaleWarning: undefined } : current,
         );
         this.backfillDone.set(
-          `Série reconstruída: ${result.monthsCaptured} mês(es) gravados` +
+          `Série reconstruída: ${result.monthsCaptured} ` +
+            `${result.monthsCaptured === 1 ? 'mês gravado' : 'meses gravados'}` +
             (result.monthsRecalculated > 0 ? `, ${result.monthsRecalculated} recalculados.` : '.'),
         );
       },

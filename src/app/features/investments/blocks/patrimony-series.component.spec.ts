@@ -113,7 +113,7 @@ describe('PatrimonySeriesComponent', () => {
 
     // Numa série a custo isso é o estado NORMAL, e `answers` já o declara.
     // Aviso que aparece sempre é aviso que se aprende a ignorar.
-    expect(text).not.toContain('mês(es) desta série têm posição SEM cotação');
+    expect(text).not.toContain('desta série têm posição SEM cotação');
   });
 
   it('sem série, oferece a reconstrução e diz que não há disparo automático', () => {
@@ -214,7 +214,6 @@ describe('PatrimonySeriesComponent', () => {
       expect(text).not.toContain('é dela que sai o ganho do mês');
     });
   });
-
 });
 
 /**
@@ -342,7 +341,9 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
     setBasis('MARKET');
     const text = flush(COST, MARKET);
 
-    expect(text).toContain('A série a mercado tem 1 mês(es)');
+    // Plural resolvido: a contagem está na mesma frase.
+    expect(text).toContain('A série a mercado tem 1 mês,');
+    expect(text).not.toContain('mês(es)');
     expect(text).toContain('2 da série a custo');
     expect(text).toContain('As duas se reconstroem');
     expect(text).not.toContain('esperado, não erro');
@@ -443,7 +444,8 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
 
     // A curva não mostra a diferença: um ponto capturado em setembro com a
     // quantidade de julho desenha igual a um reconstruído do fechamento.
-    expect(text).toContain('1 de 2 mês(es) desta série foram CAPTURADOS');
+    expect(text).toContain('1 de 2 meses desta série foi CAPTURADO');
+    expect(text).not.toContain('mês(es)');
     expect(text).toContain('preço de outro dia');
   });
 
@@ -485,7 +487,7 @@ describe('PatrimonySeriesComponent — as duas bases', () => {
       const text = flush(COST, MISTO);
 
       // Afirmação derivada de TODOS os pontos, não a frase de um promovida.
-      expect(text).toContain('1 de 2 mês(es)');
+      expect(text).toContain('1 de 2 meses');
       expect(text).toContain('preço mais antigo usado na série é de 2026-09-14');
     });
 

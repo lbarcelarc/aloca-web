@@ -96,7 +96,7 @@
             <li>
               <span class="mark" [style.background]="color(item.assetClass)"></span>
               <span class="name">{{ label(item.assetClass) }}</span>
-              <span class="w">{{ item.percentage }}%</span>
+              <span class="w">{{ item.percentage | decimal }}%</span>
             </li>
           }
         </ul>
@@ -127,8 +127,9 @@
               <p class="basis muted">Não responde: {{ parts.doesNotAnswer }}</p>
               @if (parts.pricedPositions > 0 && priceAge()) {
                 <p class="parts muted">
-                  {{ parts.pricedPositions }} posição(ões) a preço de mercado — cotação mais antiga:
-                  {{ priceAge() }}
+                  {{ parts.pricedPositions }}
+                  {{ parts.pricedPositions === 1 ? 'posição' : 'posições' }} a preço de mercado —
+                  cotação mais antiga: {{ priceAge() }}
                 </p>
               }
             }

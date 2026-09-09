@@ -94,7 +94,13 @@ describe('CompoundComponent', () => {
     const el = render();
 
     expect(texto(el)).toContain('8');
-    expect(texto(el)).toContain('0.006434');
+    // A taxa mensal equivalente sai com VÍRGULA, e com as 6 casas do
+    // contrato: aparar para 2 mostraria "0,01" e esconderia o número.
+    expect(texto(el)).toContain('0,006434');
+    expect(texto(el)).not.toContain('0.006434');
+    // E o retorno anual perde os zeros à direita: "8%", não "8.00%".
+    expect(texto(el)).toContain('8%');
+    expect(texto(el)).not.toContain('8.00%');
   });
 
   it('NÃO CITA FEATURE REMOVIDA: o Monte Carlo saiu no Bloco 1', () => {

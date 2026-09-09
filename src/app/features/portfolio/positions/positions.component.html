@@ -174,7 +174,8 @@
 
       @if (semCotacao() > 0) {
         <p class="ui-alert warning alert-compact" role="status">
-          {{ semCotacao() }} posição(ões) sem cotação: "Valor hoje" mostra o custo de aquisição.
+          {{ semCotacao() }} {{ semCotacao() === 1 ? 'posição' : 'posições' }} sem cotação: "Valor
+          hoje" mostra o custo de aquisição.
         </p>
       }
 

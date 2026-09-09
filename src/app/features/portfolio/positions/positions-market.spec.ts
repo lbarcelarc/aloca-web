@@ -120,7 +120,9 @@ describe('PositionsComponent — cotação de mercado', () => {
   it('conta QUANTAS linhas estão a custo, e não só que existe alguma', () => {
     const text = render([position(), SEM_COTACAO]);
 
-    expect(text).toContain('1 posição(ões) sem cotação');
+    // Plural resolvido, não "(ões)": o número está na mesma linha.
+    expect(text).toContain('1 posição sem cotação');
+    expect(text).not.toContain('(ões)');
   });
 
   it('TESTE PELO NEGATIVO: com tudo cotado, a marca não aparece em linha nenhuma', () => {
