@@ -132,6 +132,10 @@ describe('PatrimonyTotalComponent', () => {
         netFlow: '1000.00',
         value: '500.00',
         refusedBecause: null,
+        // 500 sobre 10.000 de início. Escala 2, pontos percentuais, como a
+        // API manda — o `%` é da frase.
+        percent: '5.00',
+        percentRefusedBecause: null,
         doesNotAnswer:
           'O ganho NÃO inclui dividendos e JCP: na data-ex o preço cai e a posição não muda.',
         ...over,
@@ -177,7 +181,17 @@ describe('PatrimonyTotalComponent', () => {
 
     it('recusa: mostra a razão da API, nunca um traço mudo', () => {
       const t = text(
-        load(null, ganho({ value: null, refusedBecause: 'A composição mudou entre os pontos.' })),
+        load(
+          null,
+          ganho({
+            value: null,
+            percent: null,
+            // ⚠️ Nulo de propósito: quem explica aqui é `refusedBecause`, e
+            // ler os dois campos duplicaria a frase na tela.
+            percentRefusedBecause: null,
+            refusedBecause: 'A composição mudou entre os pontos.',
+          }),
+        ),
       );
 
       expect(t).toContain('não apurado');
@@ -197,6 +211,8 @@ describe('PatrimonyTotalComponent', () => {
             previousMonth: null,
             startValue: null,
             value: null,
+            percent: null,
+            percentRefusedBecause: null,
             refusedBecause: 'Este é o primeiro mês da série a mercado.',
           }),
         ),
@@ -213,12 +229,114 @@ describe('PatrimonyTotalComponent', () => {
       expect(t).not.toContain('Ganho em');
     });
 
-    it('NÃO mostra porcentagem: rentabilidade é outra conta', () => {
-      // A razão entre início e fim tem os mesmos vazamentos do ganho,
-      // escondidos atrás de um número que parece exato.
-      const t = text(load(null, ganho()));
+    /**
+     * ⚠️ **A RECUSA DA PORCENTAGEM FOI REVOGADA, e pela mesma régua que a
+     * criou.** Ela existia porque a razão entre início e fim seria o FRONT
+     * fazendo cálculo financeiro — com os vazamentos do ganho escondidos
+     * atrás de um número que parece exato. A API passou a apurá-la e a mandar
+     * `percent`, então a tela RENDERIZA a taxa dela, que é a mesma regra do
+     * `answers`: quando a API sabe a resposta, o front não recalcula.
+     *
+     * O que NÃO foi revogado é o argumento do viés — ele virou o desenho:
+     * ver o teste da ressalva colada, abaixo.
+     */
+    it('a taxa vem da API, formatada em pt-BR e com o % na frase', () => {
+      const pill = load(null, ganho({ percent: '0.92' })).querySelector('.rate');
 
-      expect(t).not.toMatch(/[+-]?\d+,\d%/);
+      // `"0.92"` é string de contrato, com ponto. Cru, ele poria duas
+      // convenções no mesmo card em que `R$ 19.163,46` já usa vírgula.
+      expect(pill?.textContent).toContain('0,92%');
+      expect(pill?.textContent).not.toContain('0.92');
+    });
+
+    it('a taxa apara o zero à direita — 5%, não 5,00%', () => {
+      expect(load(null, ganho()).querySelector('.rate')?.textContent).toContain('5%');
+    });
+
+    /**
+     * ⚠️ **A RESSALVA FICA COLADA NA PORCENTAGEM, e o motivo é o viés.**
+     *
+     * Numa razão o vazamento do provento é PIOR que no valor absoluto:
+     * "R$ 500,00" se compara com os dividendos que a pessoa viu cair na
+     * conta e dá para descontar de cabeça; "0,92%" não se compara com nada —
+     * parece exato, e o dividendo some dentro dele sem deixar rastro. Em
+     * rodapé, ela deixaria de qualificar o número que mais precisa dela.
+     */
+    it('a ressalva do provento nomeia a TAXA quando a taxa está na tela', () => {
+      const host = load(null, ganho());
+      const nota = host.querySelector('app-collapsible-note');
+
+      expect(nota?.textContent).toContain('O que este ganho e esta taxa não incluem');
+      expect(nota?.textContent).toContain('dividendos');
+      // E ela vem logo depois da taxa, no MESMO corpo do cartão — não num
+      // rodapé qualquer da página.
+      expect(host.querySelector('.gain-summary')?.nextElementSibling?.tagName.toLowerCase()).toBe(
+        'app-collapsible-note',
+      );
+    });
+
+    /**
+     * O QUARTO ESTADO: ganho verdadeiro, taxa não apurável.
+     *
+     * ⚠️ Não é falha do mês, e tratá-lo como recusa poria alerta sobre um
+     * ponto que TEM número.
+     */
+    describe('ganho com taxa não apurável', () => {
+      const RAZAO =
+        'Não dá para calcular a rentabilidade de julho: o valor de início vale 0,00 e a razão não existe.';
+      const semTaxa = () =>
+        ganho({ startValue: '0.00', percent: null, percentRefusedBecause: RAZAO });
+
+      it('mostra o ganho em reais E a razão da taxa, por extenso', () => {
+        const host = load(null, semTaxa());
+
+        expect(text(host)).toContain('R$ 500,00');
+        expect(host.querySelector('.rate.is-muted')?.textContent?.trim()).toBe(RAZAO);
+      });
+
+      it('TESTE PELO NEGATIVO: NÃO é recusa — o cartão do ganho continua inteiro', () => {
+        const host = load(null, semTaxa());
+
+        // Nada de "não apurado", que é a frase da recusa do GANHO.
+        expect(text(host)).not.toContain('ganho não apurado');
+        expect(host.querySelector('.gain-note')).toBeNull();
+        expect(host.querySelector('.ui-alert')).toBeNull();
+        // O fluxo do mês e a ressalva seguem lá: eles qualificam o valor, que
+        // existe.
+        expect(text(host)).toContain('Fluxo do mês');
+        expect(host.querySelector('app-collapsible-note')).not.toBeNull();
+      });
+
+      it('a ressalva deixa de nomear a taxa quando taxa nenhuma saiu', () => {
+        const nota = load(null, semTaxa()).querySelector('app-collapsible-note');
+
+        expect(nota?.textContent).toContain('O que este ganho não inclui');
+        expect(nota?.textContent).not.toContain('esta taxa');
+      });
+
+      it('e o distintivo do herói segue mostrando o valor do mês', () => {
+        const badge = load(null, semTaxa()).querySelector('.gain-badge') as HTMLElement;
+
+        expect(text(badge)).toContain('R$ 500,00');
+        expect(text(badge)).toContain('julho de 2026');
+      });
+    });
+
+    it('TESTE PELO NEGATIVO: na RECUSA do ganho a taxa não aparece nem em branco', () => {
+      // `percentRefusedBecause` vem nulo ali de propósito; um `.rate`
+      // vazio seria a tela dizendo duas vezes o que a API disse uma.
+      const host = load(
+        null,
+        ganho({
+          value: null,
+          percent: null,
+          percentRefusedBecause: null,
+          refusedBecause: 'A composição mudou entre os pontos.',
+        }),
+      );
+
+      expect(host.querySelector('.rate')).toBeNull();
+      expect((host.textContent ?? '').match(/A composição mudou/g)?.length).toBe(1);
     });
   });
 });

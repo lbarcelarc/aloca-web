@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { lerScss } from '../../../shared/testing/scss-sources';
 import { environment } from '../../../../environments/environment';
 import {
   PatrimonySnapshot,
@@ -527,6 +528,10 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
     netFlow: '1000.00',
     value: '500.00',
     refusedBecause: null,
+    // 500 sobre 10.000 de início — escala 2, pontos percentuais, como a API
+    // manda. O `%` é da frase, nunca do valor.
+    percent: '5.00',
+    percentRefusedBecause: null,
     doesNotAnswer:
       'O ganho NÃO inclui dividendos e JCP: eles não são registrados como saída da carteira, então na data-ex o preço cai, a posição não muda e o ganho sai menor exatamente pelo valor do provento.',
     ...over,
@@ -586,6 +591,11 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
         value: null,
         refusedBecause:
           'Este é o primeiro mês da série a mercado: não há ponto anterior para comparar, e ganho precisa de dois.',
+        // ⚠️ Sem ganho não há taxa a recusar: a API deixa
+        // `percentRefusedBecause` NULO aqui, e é essa regra que impede a tela
+        // de escrever duas explicações para o mesmo buraco.
+        percent: null,
+        percentRefusedBecause: null,
       }),
     ),
     ponto('2026-07', '11500.00', ganho()),
@@ -600,6 +610,90 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
     expect(celula.textContent).toContain('500,00');
     // O fluxo ao lado é o que impede ler "subiu 1.500" como rendimento.
     expect(celula.textContent).toContain('1.000,00');
+  });
+
+  it('a TAXA sai formatada em pt-BR, com o % na frase — nunca o decimal cru', () => {
+    // A API manda `"5.00"`: string de contrato, com ponto. Cru, ele põe duas
+    // convenções na mesma coluna em que `R$ 11.500,00` já usa vírgula.
+    const el = desenha(CALCULADOS);
+    const taxa = el.querySelectorAll('td.gain')[1].querySelector('.rate');
+
+    expect(taxa?.textContent?.trim()).toBe('5%');
+    expect(taxa?.textContent).not.toContain('5.00');
+  });
+
+  /**
+   * ⚠️ **A SEPARAÇÃO ENTRE A PALAVRA E A TAXA É CSS, E NENHUM DOM DE TESTE A
+   * VÊ** — foi preciso abrir a tela.
+   *
+   * Medido em 09/09/2026: a célula saía `+ R$ 163,46 ganho0,92%`. O Angular
+   * compila com `preserveWhitespaces: false` e come o espaço entre o
+   * `<app-signed-value />` e o `<span class="rate">` seguinte; o `· fluxo` ao
+   * lado escapa porque o espaço dele mora DENTRO do span. É o mesmo defeito
+   * de `"Ver o cartãoVer faturas"` em Faturas, e o conserto é o mesmo: de
+   * ESPAÇAMENTO, não de texto — pôr um `·` ali faria a taxa ler como um
+   * terceiro item da lista em vez de qualificar o ganho.
+   *
+   * O teste lê o SCSS, que é o precedente da casa (`figure-face.spec.ts`)
+   * para regra que nenhum DOM de teste exercita.
+   */
+  it('a taxa não gruda na palavra do ganho — a margem existe no SCSS', async () => {
+    const fontes = await lerScss();
+    const [, arquivo] =
+      Object.entries(fontes).find(([caminho]) =>
+        caminho.endsWith('patrimony-series.component.scss'),
+      ) ?? [];
+    const regra = /\.rate\s*\{[^}]*\}/.exec(arquivo ?? '')?.[0] ?? '';
+
+    expect(regra).toContain('margin-left');
+  });
+
+  it('a taxa apara zeros e respeita a escala 2', () => {
+    const el = desenha([CALCULADOS[0], ponto('2026-07', '11500.00', ganho({ percent: '0.92' }))]);
+
+    expect(el.querySelectorAll('td.gain')[1].querySelector('.rate')?.textContent?.trim()).toBe(
+      '0,92%',
+    );
+  });
+
+  /**
+   * O QUARTO ESTADO NA CÉLULA: ganho verdadeiro, taxa não apurável.
+   */
+  describe('ganho com taxa não apurável', () => {
+    const RAZAO =
+      'Não dá para calcular a rentabilidade de 2026-07: o valor de início vale 0,00 e a razão não existe.';
+    const SEM_TAXA = [
+      CALCULADOS[0],
+      ponto('2026-07', '11500.00', ganho({ percent: null, percentRefusedBecause: RAZAO })),
+    ];
+
+    it('mostra o valor em reais E a razão da taxa, por extenso', () => {
+      const celula = desenha(SEM_TAXA).querySelectorAll('td.gain')[1];
+
+      expect(celula.textContent).toContain('500,00');
+      expect(celula.querySelector('.rate-refused')?.textContent?.trim()).toBe(RAZAO);
+    });
+
+    it('TESTE PELO NEGATIVO: NÃO é recusa — sem `.refused` e sem alerta', () => {
+      // A linha tem número: uma marca de atenção diria que o mês falhou.
+      const celula = desenha(SEM_TAXA).querySelectorAll('td.gain')[1];
+
+      expect(celula.querySelector('.refused')).toBeNull();
+      expect(celula.querySelector('.ui-alert')).toBeNull();
+      // E nem some nem vira traço mudo.
+      expect(celula.querySelector('.rate')).toBeNull();
+      expect(celula.textContent).not.toContain('—');
+    });
+
+    it('a ressalva do rodapé deixa de nomear a taxa quando taxa nenhuma saiu', () => {
+      // Nomear uma taxa que a tabela não mostra é a mesma classe de defeito
+      // da coluna vazia: promete um número que não está lá.
+      const semTaxa = desenha(SEM_TAXA).querySelector('.gain-caveats')?.textContent ?? '';
+      const comTaxa = desenha(CALCULADOS).querySelector('.gain-caveats')?.textContent ?? '';
+
+      expect(semTaxa).toContain('O que o ganho não vê');
+      expect(comTaxa).toContain('O que o ganho e a taxa não veem');
+    });
   });
 
   it('TESTE PELO NEGATIVO: na série a CUSTO a coluna SOME, não fica vazia', () => {
@@ -629,7 +723,11 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
       'A composição mudou entre 2026-06 e 2026-07: o mês anterior foi apurado como MISTA e este como MARKET.';
     const el = desenha([
       CALCULADOS[0],
-      ponto('2026-07', '11500.00', ganho({ value: null, refusedBecause: recusa })),
+      ponto(
+        '2026-07',
+        '11500.00',
+        ganho({ value: null, refusedBecause: recusa, percent: null, percentRefusedBecause: null }),
+      ),
     ]);
     const celula = el.querySelectorAll('td.gain')[1];
 

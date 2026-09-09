@@ -165,6 +165,31 @@
   font-size: var(--text-xs);
 }
 
+/*
+ * A TAXA, ao lado do fluxo — e SEM a cápsula que o fluxo tem.
+ *
+ * ⚠️ A diferença é hierarquia, não descuido: o `.flow-pill` é afundado e em
+ * `--text-muted` porque ele QUALIFICA (é o que impede ler "subiu" como
+ * rendimento); a taxa é o número. Vesti-la igual faria as duas lerem como par,
+ * e o mesmo nome de classe em geometrias diferentes é o que esta base recusa —
+ * por isso ela se chama `.rate`, como na tabela da série, e não `.rate-pill`.
+ *
+ * `is-muted` é o quarto estado: a razão da taxa que não saiu. Texto apagado,
+ * NÃO tratamento de alerta — a linha tem número em reais, e pintá-la de
+ * atenção diria que o mês falhou.
+ */
+.rate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rate.is-muted {
+  color: var(--text-muted);
+  /* O teto é em `ch` porque o problema É contagem de caracteres. */
+  max-width: 70ch;
+}
+
 .flow-pill {
   display: inline-flex;
   align-items: center;

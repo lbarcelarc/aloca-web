@@ -1,4 +1,5 @@
 @use '../../../shared/styles/card-head' as head;
+@use '../../../shared/styles/figure' as fig;
 @use '../../../shared/styles/breakpoints' as bp;
 
 /* O vocabulário do cartão vem dos mixins, como nos outros blocos. */
@@ -121,6 +122,26 @@
 td.gain {
   max-width: 26rem;
   text-align: left;
+
+  /* A TAXA, colada no valor que ela qualifica. Sem cor semântica própria: o
+     sinal já está no `app-signed-value` ao lado, e um segundo elemento
+     colorido faria a célula ter duas teses. */
+  .rate {
+    @include fig.figura;
+    margin-left: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  /* ⚠️ A TAXA RECUSADA NÃO É UMA RECUSA DE GANHO, e por isso NÃO herda o
+     filete de `.refused`: a linha tem número em reais, e uma marca de atenção
+     ali diria que o mês falhou. É nota apagada, em linha própria porque é
+     frase e não cabe ao lado de dois números. */
+  .rate-refused {
+    display: block;
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
 
   /* O primeiro mês da série e uma recusa NÃO se parecem: um é ausência por
      definição (não tem conserto), o outro tem causa e saída. */

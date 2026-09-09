@@ -415,9 +415,32 @@
                         positiveLabel="ganho"
                         negativeLabel="perda"
                       />
+                      <!-- ⚠️ A TAXA PELO `| decimal`, escala 2, com o `%` na
+                         frase: a API manda pontos percentuais em string de
+                         contrato (`"0.92"`), e cru ele traria o ponto decimal
+                         para dentro de uma coluna que já escreve com vírgula. -->
+                      <span class="rate">{{ snapshot.monthlyGain!.percent | decimal: 2 }}%</span>
                       <span class="muted">
                         · fluxo {{ snapshot.monthlyGain!.netFlow | money }}
                       </span>
+                    }
+                    @case ('value-sem-taxa') {
+                      <!-- QUARTO ESTADO: o ganho existe e a TAXA não é
+                         apurável. A linha tem número, então nada de `.refused`
+                         nem de marca de atenção — o que muda é que o lugar da
+                         taxa passa a explicar por que ela não saiu, com a
+                         frase da API por extenso. -->
+                      <app-signed-value
+                        [value]="snapshot.monthlyGain!.value!"
+                        positiveLabel="ganho"
+                        negativeLabel="perda"
+                      />
+                      <span class="muted">
+                        · fluxo {{ snapshot.monthlyGain!.netFlow | money }}
+                      </span>
+                      <span class="rate-refused muted">{{
+                        snapshot.monthlyGain!.percentRefusedBecause
+                      }}</span>
                     }
                     @case ('absent') {
                       <!-- Primeiro ponto: não há mês anterior, e ganho precisa
@@ -445,7 +468,9 @@
          cometeu uma vez. -->
       @if (showsGain() && hasGain() && gainCaveats().length > 0) {
         <div class="note muted gain-caveats">
-          <span class="ui-stamp">O que o ganho não vê</span>
+          <span class="ui-stamp">{{
+            showsRate() ? 'O que o ganho e a taxa não veem' : 'O que o ganho não vê'
+          }}</span>
           <ul>
             @for (caveat of gainCaveats(); track caveat) {
               <li>{{ caveat }}</li>

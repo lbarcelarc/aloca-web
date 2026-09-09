@@ -136,6 +136,29 @@ export interface SnapshotMonthlyGain {
   value: string | null;
   /** Frase pronta da API. Nula quando `value` existe. */
   refusedBecause: string | null;
+  /**
+   * A RENTABILIDADE DO MÊS, em pontos percentuais e escala 2 (`"0.92"` é
+   * 0,92%). Nula quando a taxa não é apurável.
+   *
+   * ⚠️ **Nulo aqui NÃO implica ganho recusado.** O ganho em reais pode ser
+   * verdadeiro e a razão não: sem valor de início — ou com ele contaminado
+   * por troca de base — o quociente não existe, e o valor absoluto continua
+   * existindo. É o quarto estado de `gainStateOf`, e tratá-lo como recusa
+   * poria alerta sobre um ponto que TEM número.
+   *
+   * ⚠️ **O símbolo `%` é da FRASE, não do valor** — a API manda pontos
+   * percentuais, então `style: 'percent'` do Intl mostraria 92%. Vai à tela
+   * por `| decimal`, nunca cru.
+   */
+  percent: string | null;
+  /**
+   * Por que a taxa não saiu. Frase pronta da API, renderizada como veio.
+   *
+   * ⚠️ **Vem NULA quando o próprio ganho foi recusado**, e é essa regra que
+   * impede a tela de dizer a mesma coisa duas vezes: ali quem explica é
+   * `refusedBecause`. Não-nula só acompanha um `value` que existe.
+   */
+  percentRefusedBecause: string | null;
   /** Os vazamentos conhecidos. Presente em todo ponto, com ou sem ganho. */
   doesNotAnswer: string;
 }

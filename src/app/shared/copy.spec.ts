@@ -87,6 +87,12 @@ const PROIBIDOS: Proibido[] = [
  * a mesma troca que a varredura de data do `aloca-api` faz, e pela mesma
  * razão: a lista de radicais é curta e um nome novo se resolve acrescentando-o.
  *
+ * ⚠️ **`percent` entrou como radical PRÓPRIO em 09/09/2026.** `percentage` não
+ * o cobre: a âncora `$` casa o fim do nome, e `gain.percent` — a rentabilidade
+ * do mês, escala 2 — passava batido pela varredura inteira. `usedPercent` casa
+ * o radical novo e é INTEIRO travado em 100 (largura de barra), por isso entrou
+ * na lista de exceção junto.
+ *
  * O radical casa só o ÚLTIMO segmento do caminho. Casando o caminho inteiro,
  * `data.initialPatrimonyComposition.answers` era acusado por causa de
  * "Patrimony" — uma frase inteira tratada como número.
@@ -97,10 +103,11 @@ const PROIBIDOS: Proibido[] = [
  * todas. A defesa do resto é `formatDecimal` existir e ter nome.
  */
 const RADICAL_DE_DECIMAL =
-  /(percentage|rate|amount|valor|saldo|balance|price|cost|principal|yield|contribution|total)$/i;
+  /(percentage|percent|rate|amount|valor|saldo|balance|price|cost|principal|yield|contribution|total)$/i;
 
 /** Nomes que casam o radical e são INTEIROS — plural resolvido, sem decimal. */
-const INTEIROS = /^(installmentTotal|accountCount|positionsAtCost|pricedPositions|totalRows)$/;
+const INTEIROS =
+  /^(installmentTotal|accountCount|positionsAtCost|pricedPositions|totalRows|usedPercent)$/;
 
 export function decimalCru(expressao: string): boolean {
   const e = expressao.trim();
@@ -165,6 +172,13 @@ describe('texto de tela', () => {
     expect(decimalCru('item.percentage')).toBe(true);
     expect(decimalCru('data.annualReturnRate')).toBe(true);
     expect(decimalCru('data.effectiveMonthlyRate')).toBe(true);
+    // ⚠️ O CONTROLE DO RADICAL NOVO. `percentage` não cobre `percent`: a
+    // âncora casa o FIM do nome, e a rentabilidade do mês passava batido.
+    expect(decimalCru('snapshot.monthlyGain.percent')).toBe(true);
+    expect(decimalCru('monthlyGain().gain.percent | decimal: 2')).toBe(false);
+    // E o que casa o radical novo sendo INTEIRO continua isento: `usedPercent`
+    // vem travado em 100 porque é largura de barra.
+    expect(decimalCru('usage().usedPercent')).toBe(false);
     // O conserto não pode ser acusado: senão o único jeito de calar a guarda
     // seria voltar ao cru.
     expect(decimalCru('item.percentage | decimal')).toBe(false);

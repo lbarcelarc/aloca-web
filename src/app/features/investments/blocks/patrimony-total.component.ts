@@ -248,6 +248,34 @@ export class PatrimonyTotalComponent implements ServerCache {
   protected readonly gainState = computed(() => gainStateOf(this.monthlyGain()?.gain));
 
   /**
+   * HÁ NÚMERO EM REAIS — com ou sem taxa.
+   *
+   * `value` e `value-sem-taxa` desenham o MESMO cartão: o valor no distintivo,
+   * o fluxo do mês ao lado e a ressalva embaixo. O que muda é só o que ocupa o
+   * lugar da rentabilidade. Sem isto, cada `@if` do template repetiria a união
+   * dos dois estados e o quarto estado nasceria esquecido em um deles.
+   */
+  protected readonly hasGainValue = computed(
+    () => this.gainState() === 'value' || this.gainState() === 'value-sem-taxa',
+  );
+
+  /**
+   * A RESSALVA NOMEIA A TAXA QUANDO A TAXA ESTÁ NA TELA.
+   *
+   * ⚠️ **Numa razão o viés do provento é PIOR que no valor absoluto**, e é por
+   * isso que a ressalva não pode virar rodapé aqui: "R$ 927,90" se compara com
+   * os dividendos que a pessoa viu cair na conta e permite descontar o viés de
+   * cabeça; "0,92%" não se compara com nada — parece exato, e o dividendo
+   * some dentro dele sem deixar rastro. A frase fica colada na porcentagem,
+   * e o resumo diz que ela cobre as duas.
+   */
+  protected readonly caveatSummary = computed(() =>
+    this.gainState() === 'value'
+      ? 'O que este ganho e esta taxa não incluem'
+      : 'O que este ganho não inclui',
+  );
+
+  /**
    * O MÊS A QUE O GANHO SE REFERE, sempre visível.
    *
    * A série a mercado é reconstruída sob demanda, então o último ponto pode

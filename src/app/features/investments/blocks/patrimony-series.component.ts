@@ -10,6 +10,7 @@ import {
   SnapshotPriceSource,
 } from '../../../core/models/patrimony.models';
 import { gainStateOf, type GainState } from '../../../shared/format/gain-state';
+import { DecimalPipe } from '../../../shared/pipes/decimal.pipe';
 import { CaptureFailure, backfillFailure, captureFailure } from './patrimony-capture-failure';
 import { PatrimonyService } from '../../../core/services/patrimony.service';
 import {
@@ -62,6 +63,7 @@ const SERIES: ChartSeries[] = [
     SeriesChartComponent,
     ButtonDirective,
     DataTableDirective,
+    DecimalPipe,
     MoneyPipe,
     MonthPickerComponent,
     SignedValueComponent,
@@ -365,6 +367,25 @@ export class PatrimonySeriesComponent {
    */
   protected readonly hasGain = computed(() =>
     this.snapshots().some((snapshot) => this.gainState(snapshot.monthlyGain) !== 'absent'),
+  );
+
+  /**
+   * HÁ TAXA NA TABELA — e por isso a ressalva nomeia as duas coisas.
+   *
+   * ⚠️ **Numa razão o viés do provento é PIOR que no valor absoluto**: um
+   * ganho de R$ 927,90 se compara com os dividendos que a pessoa viu cair na
+   * conta; "0,92%" não se compara com nada. A ressalva não pode virar rodapé
+   * anônimo no dia em que a coluna passou a mostrar uma taxa.
+   *
+   * ⚠️ **O que ela NÃO faz é descer para dentro de cada linha**, e isso é
+   * declarado, não esquecido: a mesma sentença repetida em cinquenta linhas é
+   * aviso que se aprende a ignorar — é o defeito que `gainCaveats` já corrigiu
+   * uma vez aqui. O bloco fica colado à tabela, que é o objeto que carrega a
+   * coluna. No card do patrimônio total, onde a taxa é UMA, ela está colada na
+   * porcentagem de verdade.
+   */
+  protected readonly showsRate = computed(() =>
+    this.snapshots().some((snapshot) => this.gainState(snapshot.monthlyGain) === 'value'),
   );
 
   protected readonly gainCaveats = computed(() => {

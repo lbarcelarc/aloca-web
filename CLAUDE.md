@@ -664,12 +664,21 @@ sempre — uma compra em 12x abre doze de uma vez. Aparecem os 12 mais recentes 
 um botão que diz quantos ficaram de fora; corte silencioso pareceria "não tenho
 fatura mais antiga".
 
-**DÍVIDA DECLARADA — dois avisos não tratados.** O `retroactiveWarning` nunca
-foi reproduzido, e tratar no escuro um campo cujo formato não se conhece é
-escrever tela contra suposição. O aviso de mudança de `dueDay` também não foi
-exercitado: o `closingRuleChangeWarning` documentado acima é o do dia de
-FECHAMENTO, medido; o do vencimento não. Se algum dos dois vier, hoje ele é
-descartado em silêncio.
+**DÍVIDA DECLARADA — três frases da API nunca vistas vindo dela.** É uma
+classe só, e ela só se fecha contra a PRODUÇÃO: campo cujo formato não se
+conhece, tratado no escuro, é tela escrita contra suposição.
+
+- O **`retroactiveWarning`** nunca foi reproduzido.
+- O aviso de mudança de **`dueDay`** também não foi exercitado: o
+  `closingRuleChangeWarning` documentado acima é o do dia de FECHAMENTO, medido;
+  o do vencimento não. Se algum dos dois vier, hoje ele é descartado em silêncio.
+- ⚠️ O **`percentRefusedBecause`** do ganho mensal (ver "Os QUATRO estados"),
+  acrescentado em 09/09/2026. A tela o renderiza como veio e foi validada contra
+  FIXTURE local, não contra a produção: a frase que apareceu na medição é a que
+  eu escrevi. Se a real citar rota, vier com mês em ISO cru (`2026-07`) ou for
+  longa demais para o slot, isso só aparece contra a API de verdade. **Diferença
+  em relação aos dois de cima:** este caminho tem tela e teste — o que falta é a
+  REDAÇÃO medida, não o tratamento.
 
 **Saldo de cartão é negativo, porque é dívida.** O consolidado
 (`GET /accounts/summary`) separa `totalBalance` (só caixa) de
@@ -1076,11 +1085,11 @@ então o último ponto pode não ser o mês passado: quem não reconstrói há t
 último ponto três meses atrás. "Ganho do mês" sem dizer qual seria o número certo com a
 frase errada.
 
-### ⚠️ Os três estados, e o do meio é o que se erra
+### ⚠️ Os QUATRO estados, e os dois do meio são os que se erram
 
-`gainStateOf` (em `shared/format/gain-state.ts`) classifica em `value`, `absent` e
-`refused`. **`absent` e `refused` têm os dois `value: null`** — o que os separa é
-`previousMonth`.
+`gainStateOf` (em `shared/format/gain-state.ts`) classifica em `value`,
+`value-sem-taxa`, `absent` e `refused`. **`absent` e `refused` têm os dois
+`value: null`** — o que os separa é `previousMonth`.
 
 - **`absent`** é "não há mês anterior": estado NORMAL de toda série que começa, sem conserto
   possível. **Não aparece na tela.** Uma linha dizendo isso seria ruído permanente para quem
@@ -1088,10 +1097,38 @@ frase errada.
 - **`refused`** é troca de base ou mês faltando: tem causa, tem frase e quase sempre tem
   saída. **Aparece, com o `refusedBecause` da API renderizado como veio** — um traço mudo
   faria a pessoa procurar um defeito que não existe.
+- **`value-sem-taxa`** (09/09/2026) é ganho em reais VERDADEIRO com a
+  rentabilidade não apurável. **Não é falha do mês**, e mandá-lo para `refused`
+  poria marca de atenção sobre uma linha que TEM número — além de mostrar um
+  `refusedBecause` que ali é nulo. A tela desenha o valor, o fluxo e a ressalva
+  normalmente; o que muda é que o lugar da taxa passa a explicar por que ela não
+  saiu, em texto apagado e sem filete.
+
+**As duas frases nunca aparecem juntas, e isso é contrato:** quando o GANHO é
+recusado a API deixa `percentRefusedBecause` NULO, porque quem explica ali é
+`refusedBecause`. Uma tela que lesse os dois campos sem essa regra diria a mesma
+coisa duas vezes. Há teste que conta as ocorrências no texto renderizado.
 
 A regra foi EXTRAÍDA do `patrimony-series.component` quando a Início passou a receber o
 mesmo bloco: duas classificações do mesmo dado divergiriam na primeira mudança, e a que fica
 errada é sempre a que ninguém está olhando.
+
+#### ⚠️ O DISCRIMINADOR É `percent`, e a escolha foi MEDIDA, não arbitrária
+
+Sob o contrato, `percent === null` e `percentRefusedBecause !== null` concordam
+sempre — taxa nula vem com a razão escrita. A pergunta é o que acontece se
+divergirem, e as duas degradações **não são simétricas**:
+
+| discriminador                    | se divergir, a tela                                             |
+| -------------------------------- | --------------------------------------------------------------- |
+| **`percent === null`** (o usado) | cai em `value-sem-taxa` e **falta a frase** da razão            |
+| `percentRefusedBecause !== null` | cai em `value` e escreve **"Rentabilidade: %"** — frase partida |
+
+Falta de frase é um buraco; frase partida é a tela afirmando um número que não
+existe, e é o defeito que a varredura de decimal cru existe para impedir. Por
+isso a razão é RENDERIZADA quando está lá e não DECIDE nada. Está comentado no
+`gain-state.ts`, e há teste para o caso de contrato violado (taxa nula sem razão
+escrita) — sem ele, trocar o discriminador não derrubaria nada.
 
 ### A ressalva do provento sai COM o ganho, não no lugar dele
 
@@ -1100,13 +1137,53 @@ ganho sai menor exatamente pelo valor do dividendo. No Brasil isso é quase toda
 o silêncio faria a carteira de dividendos parecer a que menos rende. Por isso o
 `doesNotAnswer` acompanha o número calculado, e não só as recusas.
 
-### SEM porcentagem, e isso é decisão, não esquecimento
+### ⚠️ A PORCENTAGEM ENTROU EM 09/09/2026 — a recusa foi REVOGADA, e pela mesma régua
 
-O protótipo mostra "+1,9%" ao lado. A razão entre início e fim é RENTABILIDADE: cálculo
-financeiro, com os mesmos vazamentos do ganho escondidos atrás de um número que parece
-exato — e uma porcentagem esconde o viés pior que um valor absoluto, porque R$ 500,00 se
-compara com os dividendos recebidos e "1,9%" não. Há teste pelo negativo que falha se uma
-porcentagem aparecer ali.
+A nota antiga dizia "SEM porcentagem, e isso é decisão". Ela existia porque a
+razão entre início e fim seria o FRONT fazendo cálculo financeiro, que é regra
+do projeto. **A API passou a apurá-la** (`monthlyGain.gain.percent`, escala 2,
+nullable, com `percentRefusedBecause` ao lado), então a tela RENDERIZA a taxa
+dela — a mesma regra do `answers`: quando a API sabe a resposta, o front não
+recalcula. O teste pelo negativo virou teste do contrário, e as duas telas
+mostram a taxa.
+
+**O argumento do viés NÃO foi revogado — ele virou o DESENHO.** Numa razão o
+vazamento do provento é pior que no valor absoluto: "R$ 927,90" se compara com
+os dividendos que a pessoa viu cair na conta e dá para descontar de cabeça;
+"0,92%" não se compara com nada, parece exato, e o dividendo some dentro dele
+sem deixar rastro. Por isso:
+
+- no card do patrimônio total a ressalva do `doesNotAnswer` fica **colada na
+  porcentagem** (elemento irmão, mesmo corpo de cartão — há teste sobre o
+  `nextElementSibling`), e o resumo dela NOMEIA a taxa quando a taxa está na
+  tela ("O que este ganho **e esta taxa** não incluem") e deixa de nomear quando
+  não está;
+- na tabela da série a ressalva **não desce para dentro de cada linha, e isso é
+  declarado**: são até cinquenta linhas, e a mesma sentença repetida em todas é
+  o defeito que `gainCaveats` já corrigiu aqui uma vez. O bloco fica colado à
+  TABELA, que é o objeto que carrega a coluna, e o carimbo dele passa a nomear a
+  taxa.
+
+⚠️ **A taxa vai pelo `| decimal`, escala 2, com o `%` na FRASE** — o valor vem
+em pontos percentuais, então `style: 'percent'` do Intl mostraria 92%. E a
+varredura de decimal cru **não pegava isto**: o radical era `percentage`, que
+com a âncora `$` não casa `percent`. Radical acrescentado, com controle próprio
+no autoteste. Achado ao escrever a feature, não por medição — a guarda teria
+deixado passar.
+
+⚠️ **A variação por POSIÇÃO continua recusada**, e a revogação acima não a
+alcança: ver "RECUSADA POR EXTENSÃO". O que a API apura é a rentabilidade do
+MÊS sobre o patrimônio; por linha continua não havendo número, e inventá-lo seria
+o front calculando.
+
+⚠️ **A separação entre a palavra do ganho e a taxa é CSS, e nenhum DOM de teste a
+vê.** Medido em 09/09/2026: a célula saía `+ R$ 163,46 ganho0,92%`. O Angular
+compila com `preserveWhitespaces: false` e come o espaço entre o
+`<app-signed-value />` e o span seguinte; o `· fluxo` ao lado escapa porque o
+espaço dele mora DENTRO do span. É o mesmo defeito de `"Ver o cartãoVer faturas"`,
+e o conserto é o mesmo — espaçamento em SCSS (4px medidos), com teste que lê o
+SCSS. Pôr um `·` faria a taxa ler como um terceiro item da lista em vez de
+qualificar o ganho.
 
 ## Importação da B3 e série de patrimônio
 
@@ -2844,12 +2921,20 @@ agrupamento sem sentido. Medido: **520 × 709**, duas colunas de 646px.
 ### ⚠️ RECUSADA POR EXTENSÃO: a variação por posição ("+9,2%")
 
 O protótipo mostra a variação percentual em cada linha de Posições, ao lado do valor. Ela
-**não entra**, e a razão é a mesma que recusou o "+1,9%" ao lado do patrimônio total: é
-RENTABILIDADE, e rentabilidade é cálculo financeiro.
+**não entra**: é RENTABILIDADE, e rentabilidade por posição é cálculo financeiro que
+ninguém apurou.
+
+⚠️ **A referência ao "+1,9%" do patrimônio total, que ficava aqui, CAIU em
+09/09/2026** — aquela recusa foi revogada porque a API passou a apurar a taxa do
+mês, e a tela hoje renderiza a dela. Deixar o ponteiro apontando para um
+argumento revogado faria esta recusa parecer revogada junto, que é o oposto do
+que aconteceu: **o que mudou lá foi QUEM CALCULA, não se o front pode calcular.**
+Enquanto não houver `percent` por posição vindo da API, esta continua de pé — e
+os três motivos abaixo são exatamente por que uma taxa por linha é mais difícil
+que a do mês, não menos.
 
 Registrado aqui com nome próprio para **não voltar como omissão** — alguém portando a
-tabela do protótipo vai encontrar a coluna vazia e supor esquecimento. Os três motivos, os
-mesmos do ganho mensal:
+tabela do protótipo vai encontrar a coluna vazia e supor esquecimento. Os três motivos:
 
 1. **Os vazamentos contaminam a razão do mesmo jeito.** Provento não é modelado como saída;
    numa posição que pagou dividendo, `valor / custo − 1` sai menor exatamente pelo valor do
@@ -3131,12 +3216,12 @@ frase em português.
 
 ### As quatro ocorrências, e por que nenhuma tinha teste
 
-| onde | saía | vira |
-| --- | --- | --- |
-| `patrimony-total.component.html` | `100.00%` | `100%` |
-| `compound.component.html` | `8.00%` | `8%` |
-| `compound.component.html` | `0.006434` | `0,006434` |
-| `import.component.ts` | `O arquivo tem 2.4 MB` | `3,0 MB` |
+| onde                             | saía                   | vira       |
+| -------------------------------- | ---------------------- | ---------- |
+| `patrimony-total.component.html` | `100.00%`              | `100%`     |
+| `compound.component.html`        | `8.00%`                | `8%`       |
+| `compound.component.html`        | `0.006434`             | `0,006434` |
+| `import.component.ts`            | `O arquivo tem 2.4 MB` | `3,0 MB`   |
 
 A primeira é a que mostra o tamanho do problema: ela ficava no MESMO card em que
 `R$ 4.809,00` já usava vírgula, uma linha abaixo. Duas convenções no mesmo cartão, e
@@ -3203,8 +3288,8 @@ tela de Investimentos + Projeção:
 - plural entre parênteses: nenhum;
 - `Retorno anual: 8%`, `Equivalente mensal: 0,006434`, composição `100%`,
   `1 posição a preço de mercado`;
-- e, com um CSV de 3,03 MB no seletor de arquivo: *"O arquivo tem **3,0 MB** e o limite é
-  2 MB."*
+- e, com um CSV de 3,03 MB no seletor de arquivo: _"O arquivo tem **3,0 MB** e o limite é
+  2 MB."_
 
 Verificado por mutação (4 delas, 4 quebras): devolver o decimal cru ao template derruba 1;
 devolver o `toFixed` do tamanho derruba 1; devolver um `mês(es)` derruba 1; e fazer o

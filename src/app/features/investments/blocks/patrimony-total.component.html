@@ -17,7 +17,12 @@
         <app-icon-tile name="trend-up" tone="amber" />
         <span class="titles">
           <h2>Patrimônio investido</h2>
-          @if (gainState() === 'value' && monthlyGain()?.gain?.value) {
+          @if (hasGainValue()) {
+            <!-- O DISTINTIVO CARREGA O VALOR EM REAIS, e só ele.
+                 A rentabilidade desce para a linha do fluxo, colada na
+                 ressalva do provento — ver `caveatSummary`. Aqui em cima, ao
+                 lado do herói, ela viraria um segundo número no mesmo posto e
+                 a ressalva ficaria a um herói inteiro de distância. -->
             <span class="sub-lit">
               <span class="ui-stamp label">Patrimônio · {{ basisLabel() }}</span>
               <span class="gain-badge">
@@ -47,9 +52,32 @@
       </strong>
 
       <!-- Rótulo do ganho simplificado -->
-      @if (gainState() === 'value' && monthlyGain()?.gain?.value) {
+      @if (hasGainValue()) {
         <div class="gain gain-summary">
           <span class="ui-stamp visually-hidden">Ganho em {{ gainMonth() }} · a mercado</span>
+          @if (gainState() === 'value') {
+            <!-- ⚠️ A TAXA VAI PELO `| decimal`, NUNCA CRUA: a API manda
+                 `"0.92"` — string de contrato, com ponto —, e interpolar isso
+                 dentro de uma frase em português põe duas convenções no mesmo
+                 cartão em que `R$ 4.809,00` já usa vírgula. Escala 2, e o `%`
+                 é da FRASE: o valor vem em pontos percentuais, então o
+                 `style: 'percent'` do Intl mostraria 92%. -->
+            <span class="rate">
+              Rentabilidade:
+              <strong class="ui-figure-inline"
+                >{{ monthlyGain()!.gain.percent | decimal: 2 }}%</strong
+              >
+              no mês
+            </span>
+          } @else {
+            <!-- QUARTO ESTADO: o ganho em reais é verdadeiro e a taxa não é
+                 apurável. NÃO é recusa e não leva marca de atenção — a linha
+                 tem número. A frase vem pronta da API (`percentRefusedBecause`)
+                 e é renderizada como veio; quando o ganho é que foi recusado
+                 ela vem nula, e por isso as duas explicações nunca se
+                 duplicam. -->
+            <span class="rate is-muted">{{ monthlyGain()!.gain.percentRefusedBecause }}</span>
+          }
           <span class="flow-pill">
             Fluxo do mês:
             <strong class="ui-figure-inline">{{ monthlyGain()!.gain.netFlow | money }}</strong>
@@ -66,7 +94,7 @@
              descreve o mês), nasce aberta e o resumo continua nomeando o
              assunto quando fechada. Ver `CollapsibleNoteComponent` para a
              distinção que decide o que pode entrar nela. -->
-        <app-collapsible-note key="ganho-provento" summary="O que este ganho não inclui">
+        <app-collapsible-note key="ganho-provento" [summary]="caveatSummary()">
           <p>{{ monthlyGain()!.gain.doesNotAnswer }}</p>
         </app-collapsible-note>
       } @else if (gainState() === 'refused') {

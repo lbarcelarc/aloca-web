@@ -34,7 +34,15 @@ import { idToControl, requireId } from '../../../shared/format/id';
 interface BudgetRow {
   budget: Budget;
   width: number;
-  percent: string;
+  /**
+   * ⚠️ **`Label` no nome não é enfeite.** O campo carrega o texto PRONTO de
+   * `usageLabel` — "150%", "—" —, e não o decimal do contrato. A varredura de
+   * decimal cru (`copy.spec`) casa a folha `percent` e não vê tipo nenhum:
+   * com o nome antigo ela acusava esta linha, que está certa. O nome é a
+   * isenção, e ela é estrutural — voltar a chamá-lo de `percent` devolve a
+   * acusação.
+   */
+  percentLabel: string;
   level: string;
 }
 
@@ -108,7 +116,7 @@ export class BudgetComponent {
       return {
         budget,
         width: usageBarWidth(ratio),
-        percent: usageLabel(ratio),
+        percentLabel: usageLabel(ratio),
         level: usageLevel(ratio),
       };
     }),
