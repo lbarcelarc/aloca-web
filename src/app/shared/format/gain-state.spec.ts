@@ -17,6 +17,7 @@ const gain = (over: Partial<SnapshotMonthlyGain> = {}): SnapshotMonthlyGain => (
   refusedBecause: null,
   percent: '5.00',
   percentRefusedBecause: null,
+  benchmark: null,
   doesNotAnswer: 'O ganho NÃO inclui dividendos e JCP.',
   ...over,
 });

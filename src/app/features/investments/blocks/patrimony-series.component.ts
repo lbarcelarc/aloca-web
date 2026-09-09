@@ -10,6 +10,7 @@ import {
   SnapshotPriceSource,
 } from '../../../core/models/patrimony.models';
 import { gainStateOf, type GainState } from '../../../shared/format/gain-state';
+import { frasesDistintas } from '../../../shared/format/api-notes';
 import { DecimalPipe } from '../../../shared/pipes/decimal.pipe';
 import { CaptureFailure, backfillFailure, captureFailure } from './patrimony-capture-failure';
 import { PatrimonyService } from '../../../core/services/patrimony.service';
@@ -388,30 +389,41 @@ export class PatrimonySeriesComponent {
     this.snapshots().some((snapshot) => this.gainState(snapshot.monthlyGain) === 'value'),
   );
 
-  protected readonly gainCaveats = computed(() => {
-    const frases = [
-      ...new Set(
-        this.snapshots()
-          .map((snapshot) => snapshot.monthlyGain?.doesNotAnswer)
-          .filter((note): note is string => Boolean(note)),
-      ),
-    ];
-    if (frases.length < 2) return frases;
+  protected readonly gainCaveats = computed(() =>
+    frasesDistintas(this.snapshots().map((s) => s.monthlyGain?.doesNotAnswer)),
+  );
 
-    // As frases da API são a MESMA sentença mais cláusulas do mês (ex.: "1
-    // posição entrou pelo custo"). Listar as duas repetia o parágrafo do
-    // provento inteiro duas vezes na tela — visto na validação —, e aviso
-    // repetido é aviso que se aprende a ignorar.
-    //
-    // Quando a mais curta é PREFIXO de todas as outras, ela é o que vale
-    // para a série inteira e é a única mostrada: as cláusulas que sobram
-    // são do mês e já estão na linha dele, na coluna Valorização. Se não
-    // for prefixo, elas dizem coisas diferentes e todas aparecem — o que
-    // não pode acontecer é uma frase de um ponto valer por todos.
-    const menor = frases.reduce((a, b) => (a.length <= b.length ? a : b));
-    const nucleo = menor.replace(/\.$/, '');
-    return frases.every((frase) => frase.startsWith(nucleo)) ? [menor] : frases;
-  });
+  /**
+   * O QUE A COMPARAÇÃO COM O CDI NÃO DIZ — e as recusas dela, uma vez cada.
+   *
+   * ⚠️ **Na TABELA a recusa do benchmark não desce para a linha, e isso é
+   * decisão.** As razões são quase sempre as MESMAS em todos os meses — a
+   * renda fixa domina a carteira inteira, ou o Banco Central não respondeu —,
+   * e a frase da API tem umas trezentas letras. Repetida em cinquenta linhas
+   * ela vira o defeito que `gainCaveats` já corrigiu aqui uma vez. A célula
+   * mostra só o número quando ele existe; quem explica a ausência é este
+   * bloco, colado à tabela.
+   *
+   * No card do patrimônio total é o contrário e pelo mesmo princípio: lá a
+   * comparação é UMA, então a frase fica colada nela de verdade.
+   */
+  protected readonly benchmarkCaveats = computed(() =>
+    frasesDistintas(
+      this.snapshots().flatMap((s) => {
+        const bench = s.monthlyGain?.benchmark;
+        // ⚠️ A ressalva só acompanha um NÚMERO. No mês recusado pela fatia
+        // dominante, ela e a recusa nomeiam o MESMO fato com os mesmos dois
+        // valores — medido na tela com a API real. Ver `benchmarkCaveat` no
+        // bloco do patrimônio total.
+        return [bench?.percentOfIndex ? bench.doesNotAnswer : null, bench?.refusedBecause];
+      }),
+    ),
+  );
+
+  /** Há pelo menos um "% do CDI" na tabela. */
+  protected readonly showsBenchmark = computed(() =>
+    this.snapshots().some((s) => s.monthlyGain?.benchmark?.percentOfIndex),
+  );
 
   /**
    * O estado da célula de ganho — a regra mora em `gain-state.ts`.

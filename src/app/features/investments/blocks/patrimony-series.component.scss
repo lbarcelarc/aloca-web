@@ -156,7 +156,16 @@ td.gain {
   }
 }
 
-.gain-caveats ul {
+/*
+ * ⚠️ O ESTILO É DE `.caveats`, e o nome que IDENTIFICA cada bloco é outro.
+ *
+ * `.gain-caveats` e `.bench-caveats` são dois blocos com a mesma forma e
+ * assuntos diferentes. Estilizar por `.gain-caveats` e pendurar a segunda
+ * classe nele faria `.gain-caveats li` casar os DOIS — foi o que aconteceu, e
+ * dois testes que contavam itens caíram na hora. É o mesmo defeito do `.row`
+ * homônimo que a guarda de vocabulário já cobrou uma vez.
+ */
+.caveats ul {
   margin: var(--space-1) 0 0;
   padding-left: var(--space-4);
 
@@ -200,4 +209,18 @@ td.gain {
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: var(--leading);
+}
+
+/*
+ * A COMPARAÇÃO COM O CDI na célula: mesmo posto da taxa, sem cor própria.
+ *
+ * ⚠️ Sem `--positive` para "bateu o CDI" e sem `--negative` para "não bateu",
+ * e a recusa é a mesma da nota de evento corporativo: a cor semântica desta
+ * base marca um número POSITIVO ou NEGATIVO, e 137% do CDI não é nem um nem
+ * outro — é uma razão. Pintá-la de verde faria a tela emitir um veredito que
+ * o `doesNotAnswer` ao lado passa o parágrafo inteiro qualificando.
+ */
+td.gain .rate.bench {
+  margin-left: var(--space-2);
+  color: var(--text-muted);
 }

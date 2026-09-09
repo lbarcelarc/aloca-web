@@ -532,6 +532,18 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
     // manda. O `%` é da frase, nunca do valor.
     percent: '5.00',
     percentRefusedBecause: null,
+    // ⚠️ As frases são as MEDIDAS contra a API real em 09/09/2026, não
+    // inventadas: fixture com texto plausível deixa passar quebra de layout
+    // que só o texto de verdade produz.
+    benchmark: {
+      index: 'CDI' as const,
+      scopeLabel: 'a carteira inteira, renda fixa incluída',
+      indexPercent: '1.04',
+      percentOfIndex: '480.77',
+      refusedBecause: null,
+      doesNotAnswer:
+        'R$ 2.020,00 dos R$ 12.170,00 comparados estão em renda fixa, e a parte indexada ao CDI tende a reportar a própria taxa contratada. E o CDI não tem data-ex: provento que você não lançou sai da carteira sem ser contado, então esta comparação puxa para baixo, sempre no mesmo sentido.',
+    },
     doesNotAnswer:
       'O ganho NÃO inclui dividendos e JCP: eles não são registrados como saída da carteira, então na data-ex o preço cai, a posição não muda e o ganho sai menor exatamente pelo valor do provento.',
     ...over,
@@ -596,6 +608,7 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
         // de escrever duas explicações para o mesmo buraco.
         percent: null,
         percentRefusedBecause: null,
+        benchmark: null,
       }),
     ),
     ponto('2026-07', '11500.00', ganho()),
@@ -696,6 +709,118 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
     });
   });
 
+  /**
+   * A COMPARAÇÃO COM O CDI NA TABELA — e o recorte que ela NÃO faz.
+   */
+  describe('a comparação com o CDI', () => {
+    it('a célula mostra o número, e ele vai pelo `| decimal`', () => {
+      const celula = desenha(CALCULADOS).querySelectorAll('td.gain')[1];
+
+      expect(celula.querySelector('.bench')?.textContent?.trim()).toBe('480,77% do CDI');
+      expect(celula.textContent).not.toContain('480.77');
+    });
+
+    it('⚠️ a RECUSA não desce para a linha: ela é deduplicada no rodapé', () => {
+      // As razões são quase sempre as mesmas em todos os meses, e a frase da
+      // API tem umas trezentas letras. Repetida em cinquenta linhas ela vira o
+      // defeito que `gainCaveats` já corrigiu aqui uma vez.
+      const RECUSA =
+        'R$ 9.500,00 dos R$ 12.500,00 deste mês estão em renda fixa, que é a maior parte do que seria comparado.';
+      const semNumero = {
+        ...ganho().benchmark!,
+        indexPercent: null,
+        percentOfIndex: null,
+        refusedBecause: RECUSA,
+      };
+      const el = desenha([
+        CALCULADOS[0],
+        ponto('2026-07', '11500.00', ganho({ benchmark: semNumero })),
+        ponto('2026-08', '12000.00', ganho({ benchmark: semNumero })),
+      ]);
+
+      // Nenhuma célula carrega a frase…
+      for (const celula of el.querySelectorAll('td.gain')) {
+        expect(celula.textContent).not.toContain('maior parte do que seria comparado');
+      }
+      // …e o rodapé a traz UMA vez, mesmo com dois meses recusados.
+      const itens = [...el.querySelectorAll('.bench-caveats li')];
+      expect(itens.filter((li) => li.textContent?.includes('maior parte'))).toHaveLength(1);
+    });
+
+    it('⚠️ RECUSADA: o rodapé traz a recusa e NÃO a ressalva — elas se repetiriam', () => {
+      const RECUSA =
+        'R$ 9.500,00 dos R$ 12.500,00 deste mês estão em renda fixa, que é a maior parte do que seria comparado.';
+      const el = desenha([
+        CALCULADOS[0],
+        ponto(
+          '2026-07',
+          '11500.00',
+          ganho({
+            benchmark: {
+              ...ganho().benchmark!,
+              indexPercent: null,
+              percentOfIndex: null,
+              refusedBecause: RECUSA,
+            },
+          }),
+        ),
+      ]);
+      const itens = [...el.querySelectorAll('.bench-caveats li')].map((li) => li.textContent ?? '');
+
+      expect(itens).toHaveLength(1);
+      expect(itens[0]).toContain('maior parte do que seria comparado');
+      expect(itens[0]).not.toContain('data-ex');
+    });
+
+    it('sem número nenhum, o rodapé muda de título e EXPLICA a ausência', () => {
+      // Sem ele a coluna teria um buraco que parece defeito de carregamento.
+      const semNumero = {
+        ...ganho().benchmark!,
+        indexPercent: null,
+        percentOfIndex: null,
+        refusedBecause: 'A série do CDI não está disponível agora.',
+      };
+      const el = desenha([
+        CALCULADOS[0],
+        ponto('2026-07', '11500.00', ganho({ benchmark: semNumero })),
+      ]);
+
+      expect(el.querySelector('.bench-caveats')?.textContent).toContain(
+        'Por que não há comparação com o CDI',
+      );
+    });
+
+    it('com número, o rodapé fala do que a comparação NÃO diz', () => {
+      const el = desenha(CALCULADOS);
+
+      expect(el.querySelector('.bench-caveats')?.textContent).toContain(
+        'O que a comparação com o CDI não diz',
+      );
+      expect(el.querySelector('.bench-caveats')?.textContent).toContain('data-ex');
+    });
+
+    it('⚠️ TESTE PELO NEGATIVO: sem benchmark em ponto nenhum, o bloco SOME', () => {
+      const el = desenha([CALCULADOS[0], ponto('2026-07', '11500.00', ganho({ benchmark: null }))]);
+
+      expect(el.querySelector('.bench-caveats')).toBeNull();
+      expect(el.querySelector('td.gain .bench')).toBeNull();
+    });
+
+    it('⚠️ os dois blocos de rodapé são DISTINTOS — o seletor de um não pega o outro', () => {
+      // `.gain-caveats li` chegou a casar os dois quando eles dividiam a
+      // classe, e dois testes de contagem caíram na hora. É o defeito do
+      // `.row` homônimo que a guarda de vocabulário já cobrou uma vez.
+      const el = desenha(CALCULADOS);
+
+      expect(el.querySelectorAll('.gain-caveats').length).toBe(1);
+      expect(el.querySelectorAll('.bench-caveats').length).toBe(1);
+      // "data-ex" NÃO serve para separar: as duas ressalvas falam do provento.
+      // O que só existe na do benchmark é a fatia de renda fixa.
+      expect(el.querySelector('.gain-caveats')?.textContent).not.toContain('renda fixa');
+      expect(el.querySelector('.bench-caveats')?.textContent).toContain('renda fixa');
+    });
+  });
+
   it('TESTE PELO NEGATIVO: na série a CUSTO a coluna SOME, não fica vazia', () => {
     // Coluna vazia em toda linha parece defeito, e quem lê fica procurando
     // um número que nunca vem: a custo, a variação É o aporte.
@@ -726,7 +851,13 @@ describe('PatrimonySeriesComponent — o ganho do mês', () => {
       ponto(
         '2026-07',
         '11500.00',
-        ganho({ value: null, refusedBecause: recusa, percent: null, percentRefusedBecause: null }),
+        ganho({
+          value: null,
+          refusedBecause: recusa,
+          percent: null,
+          percentRefusedBecause: null,
+          benchmark: null,
+        }),
       ),
     ]);
     const celula = el.querySelectorAll('td.gain')[1];

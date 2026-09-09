@@ -83,6 +83,39 @@
             <strong class="ui-figure-inline">{{ monthlyGain()!.gain.netFlow | money }}</strong>
           </span>
         </div>
+
+        <!-- A COMPARAÇÃO CONTRA O CDI, colada na taxa que ela qualifica.
+             `null` inteiro quando a rentabilidade não saiu — a razão já está
+             acima, e mostrar os dois campos escreveria a mesma frase duas
+             vezes. -->
+        @if (monthlyGain()!.gain.benchmark; as bench) {
+          <div class="gain benchmark">
+            @if (bench.percentOfIndex) {
+              <span class="rate">
+                <strong class="ui-figure-inline">{{ bench.percentOfIndex | decimal: 2 }}%</strong>
+                do {{ bench.index }}
+              </span>
+              <!-- ⚠️ O ÍNDICE SAI JUNTO: "137% do CDI" sozinho é um número que
+                   ninguém consegue conferir. Com o denominador ao lado, a
+                   conta é visível — e aparece também o tamanho do mês, que é o
+                   que separa um mau mês da carteira de um mês em que o CDI
+                   correu. -->
+              <span class="muted"
+                >· o {{ bench.index }} rendeu
+                <span class="ui-figure-inline">{{ bench.indexPercent | decimal: 2 }}%</span></span
+              >
+            } @else {
+              <!-- Recusa da comparação. NÃO é alerta: a taxa acima tem número,
+                   e o que não saiu foi só o confronto com o índice. -->
+              <span class="rate is-muted ui-figure-inline">{{ bench.refusedBecause }}</span>
+            }
+          </div>
+          <!-- ⚠️ O RECORTE É TEXTO DA API. A tela não escreve "sobre a
+               carteira toda": escrevendo, ela afirmaria o recorte antigo no dia
+               em que a API o estreitasse, e o defeito seria MUDO — o número
+               segue renderizando igual. Mesma regra do `answers`. -->
+          <p class="scope muted">Sobre {{ bench.scopeLabel }}.</p>
+        }
         <!-- ⚠️ A RESSALVA SAI COM O GANHO, e a frase é a da API.
              Ela esteve num `title` e num `<p>` visually-hidden: o que só
              aparece no hover está escondido, e provento não é modelado como
@@ -95,7 +128,32 @@
              assunto quando fechada. Ver `CollapsibleNoteComponent` para a
              distinção que decide o que pode entrar nela. -->
         <app-collapsible-note key="ganho-provento" [summary]="caveatSummary()">
-          <p>{{ monthlyGain()!.gain.doesNotAnswer }}</p>
+          <!-- ⚠️ `ui-figure-inline` NA PROSA INTEIRA, e é a regra da casa:
+               "dinheiro dentro de frase recebe a face". Estas notas vêm da API
+               com valores dentro ("somando R$ 180,00", "R$ 2.020,00 dos
+               R$ 12.170,00"), e não dá para envolver cada número num span sem
+               a tela reinterpretar o texto da API — o que é justamente o que a
+               regra do `answers` proíbe.
+
+               É seguro por construção: o subset da Plex NÃO TEM LETRA, então
+               aplicá-lo a um parágrafo rende só os dígitos em Plex e todo o
+               resto cai na Archivo pelo `unicode-range`. E o mixin puro não
+               mexe em peso nem em corpo, então a prosa não salta.
+
+               ⚠️ ISTO CONSERTA UM CASO QUE JÁ ESTAVA EM PRODUÇÃO: a nota do
+               GANHO também traz dinheiro, e a `figure-guard` nunca o viu
+               porque o fixture não mandava valor nenhum na frase. Ela só vê o
+               que o fixture desenha — foi trocar o texto pelo REAL, medido
+               contra a API, e o achado apareceu na hora. -->
+          <p class="ui-figure-inline">{{ monthlyGain()!.gain.doesNotAnswer }}</p>
+          <!-- ⚠️ PARÁGRAFO PRÓPRIO, e não juntado ao de cima: o viés do
+               provento é PIOR numa razão que num valor absoluto, e aqui é
+               ENVIESADO — o CDI não tem data-ex e a carteira tem, então o erro
+               anda todo para um lado só. Fundidas, não dá para saber qual
+               ressalva é sobre qual número. -->
+          @if (benchmarkCaveat(); as ressalva) {
+            <p class="ui-figure-inline">{{ ressalva }}</p>
+          }
         </app-collapsible-note>
       } @else if (gainState() === 'refused') {
         <div class="gain gain-summary">

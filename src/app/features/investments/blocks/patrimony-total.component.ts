@@ -269,11 +269,33 @@ export class PatrimonyTotalComponent implements ServerCache {
    * some dentro dele sem deixar rastro. A frase fica colada na porcentagem,
    * e o resumo diz que ela cobre as duas.
    */
-  protected readonly caveatSummary = computed(() =>
-    this.gainState() === 'value'
-      ? 'O que este ganho e esta taxa não incluem'
-      : 'O que este ganho não inclui',
-  );
+  /**
+   * ⚠️ A RESSALVA DO BENCHMARK SÓ EXISTE AO LADO DE UM NÚMERO.
+   *
+   * Ressalva sem número é ressalva sobre nada — e aqui ela não era só inútil,
+   * era REPETIÇÃO. Medido na tela em 09/09/2026, com a API real: no mês
+   * recusado pela fatia dominante, a recusa dizia *"R$ 9.500,00 dos
+   * R$ 12.500,00 deste mês estão em renda fixa, que é a maior parte…"* e a
+   * ressalva, três linhas abaixo, *"R$ 9.500,00 dos R$ 12.500,00 comparados
+   * estão em renda fixa, e a parte indexada…"*. O mesmo fato duas vezes, com
+   * os mesmos dois valores.
+   *
+   * É a mesma classe que a API já resolve entre `refusedBecause` e
+   * `percentRefusedBecause` — só que um nível abaixo, e aqui quem decide é a
+   * TELA: o texto da API está certo nos dois casos, o que não pode é os dois
+   * aparecerem juntos. Nenhum teste pegou; só abrir a tela.
+   */
+  protected readonly benchmarkCaveat = computed(() => {
+    const bench = this.monthlyGain()?.gain.benchmark;
+    return bench?.percentOfIndex ? bench.doesNotAnswer : '';
+  });
+
+  protected readonly caveatSummary = computed(() => {
+    if (this.gainState() !== 'value') return 'O que este ganho não inclui';
+    return this.benchmarkCaveat()
+      ? 'O que estes números não incluem'
+      : 'O que este ganho e esta taxa não incluem';
+  });
 
   /**
    * O MÊS A QUE O GANHO SE REFERE, sempre visível.

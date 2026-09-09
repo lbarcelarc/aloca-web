@@ -420,6 +420,17 @@
                          contrato (`"0.92"`), e cru ele traria o ponto decimal
                          para dentro de uma coluna que já escreve com vírgula. -->
                       <span class="rate">{{ snapshot.monthlyGain!.percent | decimal: 2 }}%</span>
+                      <!-- ⚠️ SÓ O NÚMERO, e a recusa vai para o rodapé: as
+                         razões são quase sempre as MESMAS em todos os meses e a
+                         frase da API tem umas trezentas letras. Repetida em
+                         cinquenta linhas ela vira o defeito que `gainCaveats`
+                         já corrigiu aqui uma vez. Ver `benchmarkCaveats`. -->
+                      @if (snapshot.monthlyGain!.benchmark?.percentOfIndex; as doCdi) {
+                        <span class="rate bench"
+                          >{{ doCdi | decimal: 2 }}% do
+                          {{ snapshot.monthlyGain!.benchmark!.index }}</span
+                        >
+                      }
                       <span class="muted">
                         · fluxo {{ snapshot.monthlyGain!.netFlow | money }}
                       </span>
@@ -467,12 +478,31 @@
          a frase de um ponto a legenda de todos é o defeito que esta tela já
          cometeu uma vez. -->
       @if (showsGain() && hasGain() && gainCaveats().length > 0) {
-        <div class="note muted gain-caveats">
+        <div class="note muted caveats gain-caveats">
           <span class="ui-stamp">{{
             showsRate() ? 'O que o ganho e a taxa não veem' : 'O que o ganho não vê'
           }}</span>
           <ul>
             @for (caveat of gainCaveats(); track caveat) {
+              <li>{{ caveat }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- A COMPARAÇÃO COM O CDI: as ressalvas e as recusas, uma vez cada.
+         O bloco existe mesmo quando nenhum "% do CDI" saiu — aí ele é o que
+         explica a ausência na coluna, e sem ele a célula teria um buraco que
+         parece defeito de carregamento. -->
+      @if (showsGain() && benchmarkCaveats().length > 0) {
+        <div class="note muted caveats bench-caveats">
+          <span class="ui-stamp">{{
+            showsBenchmark()
+              ? 'O que a comparação com o CDI não diz'
+              : 'Por que não há comparação com o CDI'
+          }}</span>
+          <ul>
+            @for (caveat of benchmarkCaveats(); track caveat) {
               <li>{{ caveat }}</li>
             }
           </ul>

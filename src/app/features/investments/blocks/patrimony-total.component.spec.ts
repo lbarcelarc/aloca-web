@@ -123,6 +123,17 @@ describe('PatrimonyTotalComponent', () => {
    * série criaria uma segunda fonte de verdade para o mesmo número.
    */
   describe('ganho do mês', () => {
+    /** O benchmark REAL, medido contra a API por HTTP em 09/09/2026. */
+    const BENCH = {
+      index: 'CDI' as const,
+      scopeLabel: 'a carteira inteira, renda fixa incluída',
+      indexPercent: '1.04',
+      percentOfIndex: '136.54',
+      refusedBecause: null as string | null,
+      doesNotAnswer:
+        'R$ 2.020,00 dos R$ 12.170,00 comparados estão em renda fixa, e a parte indexada ao CDI tende a reportar a própria taxa contratada. E o CDI não tem data-ex: provento que você não lançou sai da carteira sem ser contado, então esta comparação puxa para baixo, sempre no mesmo sentido.',
+    };
+
     const ganho = (over: Record<string, unknown> = {}) => ({
       referenceMonth: '2026-07-01',
       gain: {
@@ -136,6 +147,19 @@ describe('PatrimonyTotalComponent', () => {
         // API manda — o `%` é da frase.
         percent: '5.00',
         percentRefusedBecause: null,
+        // ⚠️ Frases MEDIDAS contra a API real em 09/09/2026 — não plausíveis,
+        // reais. Texto inventado deixa passar quebra de layout que só o de
+        // verdade produz, e foi assim que os dois últimos defeitos desta série
+        // chegaram à tela.
+        benchmark: {
+          index: 'CDI' as const,
+          scopeLabel: 'a carteira inteira, renda fixa incluída',
+          indexPercent: '1.04',
+          percentOfIndex: '136.54',
+          refusedBecause: null,
+          doesNotAnswer:
+            'R$ 2.020,00 dos R$ 12.170,00 comparados estão em renda fixa, e a parte indexada ao CDI tende a reportar a própria taxa contratada. E o CDI não tem data-ex: provento que você não lançou sai da carteira sem ser contado, então esta comparação puxa para baixo, sempre no mesmo sentido.',
+        },
         doesNotAnswer:
           'O ganho NÃO inclui dividendos e JCP: na data-ex o preço cai e a posição não muda.',
         ...over,
@@ -189,6 +213,7 @@ describe('PatrimonyTotalComponent', () => {
             // ⚠️ Nulo de propósito: quem explica aqui é `refusedBecause`, e
             // ler os dois campos duplicaria a frase na tela.
             percentRefusedBecause: null,
+            benchmark: null,
             refusedBecause: 'A composição mudou entre os pontos.',
           }),
         ),
@@ -213,6 +238,7 @@ describe('PatrimonyTotalComponent', () => {
             value: null,
             percent: null,
             percentRefusedBecause: null,
+            benchmark: null,
             refusedBecause: 'Este é o primeiro mês da série a mercado.',
           }),
         ),
@@ -262,17 +288,28 @@ describe('PatrimonyTotalComponent', () => {
      * parece exato, e o dividendo some dentro dele sem deixar rastro. Em
      * rodapé, ela deixaria de qualificar o número que mais precisa dela.
      */
-    it('a ressalva do provento nomeia a TAXA quando a taxa está na tela', () => {
-      const host = load(null, ganho());
-      const nota = host.querySelector('app-collapsible-note');
-
-      expect(nota?.textContent).toContain('O que este ganho e esta taxa não incluem');
-      expect(nota?.textContent).toContain('dividendos');
-      // E ela vem logo depois da taxa, no MESMO corpo do cartão — não num
-      // rodapé qualquer da página.
-      expect(host.querySelector('.gain-summary')?.nextElementSibling?.tagName.toLowerCase()).toBe(
-        'app-collapsible-note',
+    it('com a comparação na tela, a ressalva nomeia os números', () => {
+      expect(load(null, ganho()).querySelector('app-collapsible-note')?.textContent).toContain(
+        'O que estes números não incluem',
       );
+    });
+
+    it('sem a comparação, a ressalva volta a nomear só os dois que existem', () => {
+      // O resumo não pode prometer o que a tela não está mostrando.
+      expect(
+        load(null, ganho({ benchmark: null })).querySelector('app-collapsible-note')?.textContent,
+      ).toContain('O que este ganho e esta taxa não incluem');
+    });
+
+    it('a ressalva fica COLADA nos números, no mesmo corpo do cartão', () => {
+      // Não num rodapé qualquer da página: numa razão o viés do provento é
+      // pior que num valor absoluto, e a ressalva precisa qualificar o número
+      // que mais precisa dela.
+      const host = load(null, ganho());
+      const corpo = host.querySelector('.gain-summary')?.parentElement;
+
+      expect(corpo?.querySelector('app-collapsible-note')).not.toBeNull();
+      expect(corpo?.querySelector('.benchmark')).not.toBeNull();
     });
 
     /**
@@ -282,10 +319,19 @@ describe('PatrimonyTotalComponent', () => {
      * ponto que TEM número.
      */
     describe('ganho com taxa não apurável', () => {
+      // ⚠️ A FRASE REAL, medida contra a API por HTTP em 09/09/2026 — fecha a
+      // dívida que a rodada anterior declarou ("`percentRefusedBecause` nunca
+      // foi visto vindo da API"). 215 caracteres, sem citar rota e sem mês em
+      // ISO cru: o slot de 70ch a quebra em três linhas e não estoura nada.
       const RAZAO =
-        'Não dá para calcular a rentabilidade de julho: o valor de início vale 0,00 e a razão não existe.';
+        'O dinheiro ficou investido só cerca de 0% do mês, e uma taxa apurada sobre tão pouco tempo não é comparável com a de um mês inteiro — o mesmo ganho em reais viraria uma porcentagem muito maior. O ganho em reais continua valendo.';
       const semTaxa = () =>
-        ganho({ startValue: '0.00', percent: null, percentRefusedBecause: RAZAO });
+        ganho({
+          startValue: '0.00',
+          percent: null,
+          percentRefusedBecause: RAZAO,
+          benchmark: null,
+        });
 
       it('mostra o ganho em reais E a razão da taxa, por extenso', () => {
         const host = load(null, semTaxa());
@@ -322,6 +368,165 @@ describe('PatrimonyTotalComponent', () => {
       });
     });
 
+    /**
+     * A CARTEIRA CONTRA O CDI.
+     *
+     * As frases dos fixtures foram MEDIDAS contra a API real por HTTP em
+     * 09/09/2026 — as três recusas e a ressalva. É o que fecha a dívida que a
+     * rodada anterior declarou.
+     */
+    describe('a comparação com o CDI', () => {
+      it('sai com o índice ao lado — o denominador é conferível', () => {
+        const host = load(null, ganho());
+        const bloco = host.querySelector('.benchmark') as HTMLElement;
+
+        expect(text(bloco)).toContain('136,54% do CDI');
+        // "137% do CDI" sozinho é um número que ninguém consegue conferir.
+        expect(text(bloco)).toContain('1,04%');
+      });
+
+      it('a taxa vai pelo `| decimal` — nunca o decimal cru do contrato', () => {
+        const bloco = load(null, ganho()).querySelector('.benchmark') as HTMLElement;
+
+        expect(text(bloco)).not.toContain('136.54');
+        expect(text(bloco)).not.toContain('1.04');
+      });
+
+      it('⚠️ o RECORTE é renderizado como veio, e a tela não escreve o dela', () => {
+        // Escrevendo "sobre a carteira toda", a tela afirmaria o recorte antigo
+        // no dia em que a API o estreitasse — e o defeito seria MUDO, porque o
+        // número segue renderizando igual.
+        const host = load(null, ganho());
+
+        expect(text(host)).toContain('a carteira inteira, renda fixa incluída');
+      });
+
+      it('a ressalva do benchmark é parágrafo PRÓPRIO, não fundida com a do ganho', () => {
+        // Fundidas, não dá para saber qual ressalva é sobre qual número — e o
+        // viés do provento é pior na razão do que no valor absoluto.
+        const paragrafos = [...load(null, ganho()).querySelectorAll('app-collapsible-note p')].map(
+          (p) => p.textContent ?? '',
+        );
+
+        expect(paragrafos).toHaveLength(2);
+        expect(paragrafos[1]).toContain('data-ex');
+        expect(paragrafos[1]).toContain('renda fixa');
+      });
+
+      it('passar de 100% é ESTADO NORMAL — bater o CDI não é erro nem alerta', () => {
+        const host = load(null, ganho({ benchmark: { ...BENCH, percentOfIndex: '480.77' } }));
+
+        expect(text(host)).toContain('480,77% do CDI');
+        expect(host.querySelector('.ui-alert')).toBeNull();
+        expect(host.querySelector('.benchmark .is-muted')).toBeNull();
+      });
+
+      it('ficar ABAIXO do CDI é resultado, não alerta', () => {
+        const host = load(null, ganho({ benchmark: { ...BENCH, percentOfIndex: '-48.08' } }));
+
+        expect(text(host)).toContain('-48,08% do CDI');
+        expect(host.querySelector('.ui-alert')).toBeNull();
+      });
+
+      it('RECUSADA: mostra a frase da API e nenhum número', () => {
+        // Frase real da recusa da fatia dominante, medida em 09/09/2026.
+        const RECUSA =
+          'R$ 9.500,00 dos R$ 12.500,00 deste mês estão em renda fixa, que é a maior parte do que seria comparado. A parte indexada ao CDI reporta de volta a própria taxa contratada, então a comparação seria em boa medida da carteira consigo mesma — e o resultado pareceria um veredito sem ser um. A rentabilidade em porcentagem, acima, continua valendo.';
+        const host = load(
+          null,
+          ganho({
+            benchmark: {
+              ...BENCH,
+              indexPercent: null,
+              percentOfIndex: null,
+              refusedBecause: RECUSA,
+            },
+          }),
+        );
+
+        expect(text(host.querySelector('.benchmark') as HTMLElement)).toBe(RECUSA);
+        expect(text(host)).not.toContain('do CDI —');
+        // A taxa acima continua de pé: o que não saiu foi só o confronto.
+        expect(text(host)).toContain('5%');
+        expect(host.querySelector('.ui-alert')).toBeNull();
+      });
+
+      /**
+       * ⚠️ **A RESSALVA NÃO ACOMPANHA UMA RECUSA — e isso saiu de MEDIR A
+       * TELA, com a suíte verde.**
+       *
+       * No mês recusado pela fatia dominante, a recusa e a ressalva nomeavam o
+       * MESMO fato com os mesmos dois valores, uma três linhas abaixo da
+       * outra: *"R$ 9.500,00 dos R$ 12.500,00 deste mês estão em renda
+       * fixa…"* e *"R$ 9.500,00 dos R$ 12.500,00 comparados estão em renda
+       * fixa…"*. É a classe que a API já resolve entre `refusedBecause` e
+       * `percentRefusedBecause`, um nível abaixo — só que aqui os DOIS textos
+       * estão certos, e quem não pode é a tela mostrar os dois juntos.
+       */
+      it('⚠️ RECUSADA: a ressalva NÃO sai junto — ela repetiria a recusa', () => {
+        const host = load(
+          null,
+          ganho({
+            benchmark: {
+              ...BENCH,
+              indexPercent: null,
+              percentOfIndex: null,
+              refusedBecause:
+                'R$ 9.500,00 dos R$ 12.500,00 deste mês estão em renda fixa, que é a maior parte do que seria comparado.',
+            },
+          }),
+        );
+        const paragrafos = [...host.querySelectorAll('app-collapsible-note p')];
+
+        // Só a do ganho: a do benchmark qualificaria um número que não existe.
+        expect(paragrafos).toHaveLength(1);
+        expect(paragrafos[0].textContent).not.toContain('renda fixa');
+        // E os dois valores aparecem UMA vez só na tela inteira.
+        expect((text(host).match(/R\$ 9\.500,00/g) ?? []).length).toBe(1);
+      });
+
+      it('e o resumo da nota deixa de prometer a comparação', () => {
+        const host = load(
+          null,
+          ganho({
+            benchmark: { ...BENCH, indexPercent: null, percentOfIndex: null, refusedBecause: 'x' },
+          }),
+        );
+
+        expect(host.querySelector('app-collapsible-note')?.textContent).toContain(
+          'O que este ganho e esta taxa não incluem',
+        );
+      });
+
+      it('⚠️ TESTE PELO NEGATIVO: com o ganho recusado NÃO há bloco de comparação', () => {
+        // `benchmark` vem `null` inteiro, e é isso que impede a tela de
+        // empilhar três explicações dizendo a mesma coisa.
+        const host = load(
+          null,
+          ganho({
+            value: null,
+            percent: null,
+            percentRefusedBecause: null,
+            benchmark: null,
+            refusedBecause: 'A composição mudou entre os pontos.',
+          }),
+        );
+
+        expect(host.querySelector('.benchmark')).toBeNull();
+        expect(text(host)).not.toContain('do CDI');
+      });
+
+      it('⚠️ e com a TAXA recusada também não há — nem vazio', () => {
+        const host = load(
+          null,
+          ganho({ percent: null, percentRefusedBecause: 'Exposição curta.', benchmark: null }),
+        );
+
+        expect(host.querySelector('.benchmark')).toBeNull();
+        expect(host.querySelector('.scope')).toBeNull();
+      });
+    });
+
     it('TESTE PELO NEGATIVO: na RECUSA do ganho a taxa não aparece nem em branco', () => {
       // `percentRefusedBecause` vem nulo ali de propósito; um `.rate`
       // vazio seria a tela dizendo duas vezes o que a API disse uma.
@@ -331,6 +536,7 @@ describe('PatrimonyTotalComponent', () => {
           value: null,
           percent: null,
           percentRefusedBecause: null,
+          benchmark: null,
           refusedBecause: 'A composição mudou entre os pontos.',
         }),
       );

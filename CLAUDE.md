@@ -1130,6 +1130,108 @@ isso a razão é RENDERIZADA quando está lá e não DECIDE nada. Está comentad
 `gain-state.ts`, e há teste para o caso de contrato violado (taxa nula sem razão
 escrita) — sem ele, trocar o discriminador não derrubaria nada.
 
+### A CARTEIRA CONTRA O CDI (09/09/2026)
+
+`monthlyGain.gain.benchmark`, no card do patrimônio total e na tabela da série.
+`percentOfIndex` é a rentabilidade do mês sobre o rendimento do CDI no mesmo mês, e
+`indexPercent` — o denominador — **sai junto sempre**: "137% do CDI" sozinho é um número
+que ninguém consegue conferir.
+
+⚠️ **`benchmark` é `null` INTEIRO quando a rentabilidade não saiu**, e do lado da API isso
+é por CONSTRUÇÃO (o cálculo só roda no fim do caminho feliz da taxa). É o que impede a tela
+de empilhar três explicações — recusa do ganho, da taxa e do benchmark — dizendo a mesma
+coisa. A tela não precisa de `@if` defensivo: o campo simplesmente não vem.
+
+⚠️ **O RECORTE (`scopeLabel`) É TEXTO DA API e é renderizado como veio.** A tela escreve
+só a preposição ("Sobre {{ scopeLabel }}."). Se escrevesse "sobre a carteira toda", ela
+continuaria afirmando o recorte antigo no dia em que a API o estreitasse — e **o defeito
+seria MUDO**, porque o número segue renderizando igual. Quinta ocorrência da regra do
+`answers`; o mutante que fixa a frase derruba 1.
+
+⚠️ **Passar de 100% e ficar NEGATIVO são estados normais** — bater o CDI e perder num mês
+em que o CDI rendeu. Nada é travado, nada é alerta, e o número **não tem cor semântica**:
+`--positive`/`--negative` marcam um valor positivo ou negativo, e uma RAZÃO não é nem um
+nem outro. Pintá-la de verde faria a tela emitir um veredito que o `doesNotAnswer` ao lado
+passa o parágrafo inteiro qualificando — mesma recusa da nota de evento corporativo.
+
+#### ⚠️ A RESSALVA SÓ VIAJA COM UM NÚMERO — achado MEDINDO A TELA, com a suíte verde
+
+No mês recusado pela fatia dominante de renda fixa, a recusa e a ressalva nomeavam o MESMO
+fato com os MESMOS dois valores, três linhas uma da outra:
+
+> recusa: _"R$ 9.500,00 dos R$ 12.500,00 **deste mês estão em renda fixa**, que é a maior
+> parte do que seria comparado…"_
+> ressalva: _"R$ 9.500,00 dos R$ 12.500,00 **comparados estão em renda fixa**, e a parte
+> indexada ao CDI tende a reportar a própria taxa contratada…"_
+
+É a classe que a API já resolve entre `refusedBecause` e `percentRefusedBecause`, um nível
+abaixo — só que aqui **os dois textos estão certos**, e o que não pode é os dois aparecerem
+juntos. Por isso quem decide é a TELA e não a API: `benchmarkCaveat()` devolve vazio sem
+número, e o resumo da nota recolhível deixa de prometer a comparação. Ressalva sem número é
+ressalva sobre nada. **Nenhum teste pegou** — a suíte seguiu verde com o defeito na tela; o
+teste foi escrito depois, e o mutante que devolve a ressalva derruba 2.
+
+#### Onde a ressalva fica, e por que os dois lugares divergem
+
+- **No card do patrimônio total**, colada de verdade: parágrafo PRÓPRIO dentro da mesma
+  nota recolhível, ao lado do parágrafo do ganho. Fundidos, não daria para saber qual
+  ressalva é sobre qual número — e **numa razão o viés do provento é PIOR que num valor
+  absoluto, e é ENVIESADO: o CDI não tem data-ex e a carteira tem**, então o erro anda todo
+  para um lado só e a carteira de dividendos reporta sistematicamente menos do que rendeu.
+- **Na tabela da série, NÃO desce para a linha, e isso é declarado.** As razões são quase
+  sempre as MESMAS em todos os meses (a renda fixa domina a carteira, ou o Banco Central não
+  respondeu) e a frase da API tem umas trezentas letras: repetida em cinquenta linhas ela
+  vira o defeito que `gainCaveats` já corrigiu aqui uma vez. A célula mostra só o número; o
+  bloco `.bench-caveats`, colado à tabela, explica — e ele **muda de título quando número
+  nenhum saiu** ("Por que não há comparação com o CDI"), senão a coluna teria um buraco que
+  parece defeito de carregamento.
+
+⚠️ **A REGRA DE DEDUPLICAÇÃO VIROU `shared/format/api-notes.ts`.** As recusas do benchmark
+têm exatamente a forma que o `doesNotAnswer` já tinha — uma sentença comum mais uma cláusula
+por mês —, e deduplicar por string exata NÃO deduplica SENTIDO. Uma segunda implementação
+divergiria na primeira mudança; o mutante que troca por `Set` puro derruba 1.
+
+⚠️ **`.gain-caveats` e `.bench-caveats` são blocos distintos com a MESMA forma, e o estilo
+mora em `.caveats`.** Estilizar por `.gain-caveats` e pendurar a segunda classe nele fez
+`.gain-caveats li` casar os DOIS, e dois testes de contagem caíram na hora — é o defeito do
+`.row` homônimo que a guarda de vocabulário já cobrou uma vez.
+
+#### ⚠️ A PROSA DA API COM DINHEIRO DENTRO NÃO TINHA IDIOMA DE FIGURA — e já estava em produção
+
+`figure-guard` acusou `R$ 2.020,00` dentro do parágrafo da ressalva. **O caso não é novo:**
+a nota do GANHO também traz dinheiro (_"somando R$ 180,00"_), e a guarda nunca a viu porque
+o fixture não mandava valor nenhum na frase. Foi trocar o texto pelo REAL, medido contra a
+API, e o achado apareceu na hora — a sétima ocorrência de "a guarda só vê o que o fixture
+desenha".
+
+O conserto é `ui-figure-inline` **no parágrafo inteiro**, que é a regra da casa ("dinheiro
+dentro de frase recebe a face"): envolver cada número num span exigiria a tela reinterpretar
+o texto da API, que é o que a regra do `answers` proíbe. É seguro por construção — o subset
+da Plex **não tem letra**, então só os dígitos mudam de face —, e o mixin puro não mexe em
+peso nem em corpo, então a prosa não salta.
+
+#### O que a passada mediu (Chrome headless, 1680px e iframe de 390px)
+
+Contra a API REAL rodando sobre Postgres 16 em container, com o CDI vindo do Banco Central.
+
+| medição                           | escuro | claro  |
+| --------------------------------- | ------ | ------ |
+| contraste do "% do CDI"           | 6,17:1 | 9,39:1 |
+| contraste do recorte              | 4,66:1 | 5,83:1 |
+| prosa acima do teto (`varredura`) | 0      | 0      |
+| rolagem horizontal                | 0      | 0      |
+
+Face do número em Plex nos dois lugares. No estreito (390px): a linha do benchmark em 23px,
+o recorte inteiro sem quebrar, zero rolagem e nada mais largo que a viewport.
+
+✅ **DÍVIDA FECHADA: o `percentRefusedBecause` foi medido vindo da API real** — o que a
+rodada anterior declarou em aberto. Por HTTP, contra Postgres: _"O dinheiro ficou investido
+só cerca de 0% do mês, e uma taxa apurada sobre tão pouco tempo não é comparável com a de
+um mês inteiro — o mesmo ganho em reais viraria uma porcentagem muito maior. O ganho em
+reais continua valendo."_ 215 caracteres, sem citar rota, sem mês em ISO cru; o slot de
+70ch a quebra em três linhas e não estoura nada. **E `benchmark` veio `null` junto**,
+confirmando a nulagem por construção contra banco real.
+
 ### A ressalva do provento sai COM o ganho, não no lugar dele
 
 Provento não é modelado como saída de caixa: na data-ex o preço cai, a posição não muda e o

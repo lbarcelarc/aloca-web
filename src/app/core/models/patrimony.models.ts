@@ -161,6 +161,49 @@ export interface SnapshotMonthlyGain {
   percentRefusedBecause: string | null;
   /** Os vazamentos conhecidos. Presente em todo ponto, com ou sem ganho. */
   doesNotAnswer: string;
+  /**
+   * A CARTEIRA CONTRA O CDI.
+   *
+   * ⚠️ **`null` INTEIRO quando a rentabilidade não saiu**, e isso é a regra
+   * que impede a tela de empilhar três explicações dizendo a mesma coisa: sem
+   * taxa não há o que comparar, e a razão já está em `percentRefusedBecause`
+   * ou em `refusedBecause`. Do lado da API a nulagem é por CONSTRUÇÃO — o
+   * cálculo só roda no fim do caminho feliz da taxa.
+   */
+  benchmark: GainBenchmark | null;
+}
+
+/**
+ * A comparação contra o CDI, como a API a entrega.
+ *
+ * ⚠️ **`scopeLabel` é TEXTO DA API e é renderizado como veio.** A tela não
+ * escreve "sobre a carteira toda": se escrevesse, continuaria afirmando o
+ * recorte antigo no dia em que a API o estreitasse — e o defeito seria MUDO,
+ * porque o número segue renderizando igual. É a mesma regra do `answers`.
+ *
+ * ⚠️ **`percentOfIndex` passa de 100 e pode ser NEGATIVO**, e nenhum dos dois
+ * é erro: bater o índice é passar de 100, e perder num mês em que o CDI rendeu
+ * é negativo. Nada é travado — travar seria o defeito do `usedPercent` da
+ * barra de limite, que só é travado porque é LARGURA.
+ */
+export interface GainBenchmark {
+  index: 'CDI';
+  /** O recorte comparado, em texto pronto. Renderize; não escreva o seu. */
+  scopeLabel: string;
+  /** Quanto o CDI rendeu no mês, em %. Nulo junto com `percentOfIndex`. */
+  indexPercent: string | null;
+  /** A carteira em % do CDI. Nulo com a razão em `refusedBecause`. */
+  percentOfIndex: string | null;
+  /** Frase pronta da API. Nula quando `percentOfIndex` existe. */
+  refusedBecause: string | null;
+  /**
+   * O que a comparação NÃO responde. Presente SEMPRE, inclusive com número.
+   *
+   * ⚠️ Numa razão o viés do provento é pior que no valor absoluto, e é
+   * ENVIESADO: o CDI não tem data-ex e a carteira tem, então o erro anda todo
+   * para um lado só.
+   */
+  doesNotAnswer: string;
 }
 
 /**
