@@ -126,22 +126,15 @@ describe('máscara pt-BR do campo de valor', () => {
    * grandeza.
    */
   describe('ida e volta preserva a grandeza', () => {
-    const mesmoNumero = (a: string, b: string) =>
-      Number(a).toFixed(4) === Number(b).toFixed(4);
+    const mesmoNumero = (a: string, b: string) => Number(a).toFixed(4) === Number(b).toFixed(4);
 
-    it.each([
-      '2000.00',
-      '1000000.00',
-      '1234.56',
-      '100.00',
-      '10.50',
-      '0.00',
-      '999.99',
-      '5000.00',
-    ])('%s sobrevive a toDisplayDecimal -> toApiDecimal', (api) => {
-      const volta = toApiDecimal(toDisplayDecimal(api));
-      expect(mesmoNumero(volta, api)).toBe(true);
-    });
+    it.each(['2000.00', '1000000.00', '1234.56', '100.00', '10.50', '0.00', '999.99', '5000.00'])(
+      '%s sobrevive a toDisplayDecimal -> toApiDecimal',
+      (api) => {
+        const volta = toApiDecimal(toDisplayDecimal(api));
+        expect(mesmoNumero(volta, api)).toBe(true);
+      },
+    );
 
     it('o caso que corrompia: 2000 nunca mais vira 2', () => {
       expect(toApiDecimal('2.000')).toBe('2000');

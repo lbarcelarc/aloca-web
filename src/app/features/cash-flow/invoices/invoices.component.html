@@ -19,28 +19,28 @@
     }
   </header>
 
-@if (loadError()) {
-  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
-}
+  @if (loadError()) {
+    <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
+  }
 
-@if (accounts.cards().length === 0) {
-  <app-empty-state
-    title="Nenhum cartão cadastrado"
-    description="Cartão de crédito é um tipo de conta, com dia de fechamento e de vencimento. Cadastre um para lançar compras e acompanhar as faturas."
-  >
-    <a appButton routerLink="/ajustes/contas">Cadastrar cartão</a>
-  </app-empty-state>
-} @else if (card(); as current) {
-  <!--
+  @if (accounts.cards().length === 0) {
+    <app-empty-state
+      title="Nenhum cartão cadastrado"
+      description="Cartão de crédito é um tipo de conta, com dia de fechamento e de vencimento. Cadastre um para lançar compras e acompanhar as faturas."
+    >
+      <a appButton routerLink="/ajustes/contas">Cadastrar cartão</a>
+    </app-empty-state>
+  } @else if (card(); as current) {
+    <!--
     DUAS COLUNAS, e elas resolvem ALTURA — não comprimento de linha.
     O protótipo desenha a tese e o ledger lado a lado, e é o que esta tela
     passa a fazer: o cartão da fatura à esquerda, as compras à direita. O teto
     em `ch` continua sendo quem resolve linha longa; as colunas resolvem outra
     coisa, que é a prosa empurrar o resto da tela para baixo.
   -->
-  <div class="invoice-grid">
-    <div class="col-main">
-      <!--
+    <div class="invoice-grid">
+      <div class="col-main">
+        <!--
         O CARTÃO DA FATURA, na forma do protótipo: cabeça com ladrilho, nome do
         cartão e o estado; corpo lavado com o número herói; um corpo por par; e
         as pílulas de mês. `flush` porque os corpos sangram até a borda e o fio
@@ -52,66 +52,66 @@
         entre o corpo do herói e o do par. Mesma razão dos três cartões da
         Início. O vocabulário vem dos mixins, nunca escrito à mão.
       -->
-      <app-card [flush]="true">
-        @if (invoice(); as data) {
-          <!-- O CORPO LAVADO marca o cartão que carrega o número herói e a cabeça. -->
-          <div class="card-body lavado">
-            <div class="card-head is-inline">
-              <app-icon-tile name="credit-card" tone="slate" />
-              <span class="titles">
-                <h2>{{ current.name }}</h2>
-                <span class="sub sub-lit">
-                  Fatura {{ data.closed ? 'fechada' : 'aberta' }} · fecha em
-                  {{ date(data.closingDate) }}
+        <app-card [flush]="true">
+          @if (invoice(); as data) {
+            <!-- O CORPO LAVADO marca o cartão que carrega o número herói e a cabeça. -->
+            <div class="card-body lavado">
+              <div class="card-head is-inline">
+                <app-icon-tile name="credit-card" tone="slate" />
+                <span class="titles">
+                  <h2>{{ current.name }}</h2>
+                  <span class="sub sub-lit">
+                    Fatura {{ data.closed ? 'fechada' : 'aberta' }} · fecha em
+                    {{ date(data.closingDate) }}
+                  </span>
                 </span>
-              </span>
-              <span class="act">
-                <span [appBadge]="data.closed ? 'neutral' : 'primary'">
-                  {{ data.closed ? 'Fechada' : 'Aberta' }}
+                <span class="act">
+                  <span [appBadge]="data.closed ? 'neutral' : 'primary'">
+                    {{ data.closed ? 'Fechada' : 'Aberta' }}
+                  </span>
                 </span>
-              </span>
+              </div>
+
+              <!-- Rótulo acessível 'Fatura de' invisível visualmente para bater com o protótipo minimalista -->
+              <!-- <span class="sr-only">Fatura de {{ label(data.referenceMonth) }}</span> -->
+              <strong class="ui-figure is-apurado"><app-money [value]="data.total" /></strong>
+              <p class="note">Vence em {{ date(data.dueDate) }}</p>
+              <!-- <app-containment-rule [part]="data.total" [whole]="debt(current.currentBalance)" /> -->
             </div>
+          }
 
-            <!-- Rótulo acessível 'Fatura de' invisível visualmente para bater com o protótipo minimalista -->
-            <!-- <span class="sr-only">Fatura de {{ label(data.referenceMonth) }}</span> -->
-            <strong class="ui-figure is-apurado"><app-money [value]="data.total" /></strong>
-            <p class="note">Vence em {{ date(data.dueDate) }}</p>
-            <!-- <app-containment-rule [part]="data.total" [whole]="debt(current.currentBalance)" /> -->
+          <!-- A DÍVIDA VIROU O .pair DO PROTÓTIPO: rótulo à esquerda, valor à direita -->
+          <div class="card-body pair">
+            <span class="k">Dívida no cartão, com as parcelas futuras</span>
+            <strong class="v"><app-money [value]="debt(current.currentBalance)" /></strong>
           </div>
-        }
 
-        <!-- A DÍVIDA VIROU O .pair DO PROTÓTIPO: rótulo à esquerda, valor à direita -->
-        <div class="card-body pair">
-          <span class="k">Dívida no cartão, com as parcelas futuras</span>
-          <strong class="v"><app-money [value]="debt(current.currentBalance)" /></strong>
-        </div>
-
-        @if (months().length > 0) {
-          <!-- A FAIXA DE MESES ENTRA NO CARTÃO, como no protótipo: ela é o
+          @if (months().length > 0) {
+            <!-- A FAIXA DE MESES ENTRA NO CARTÃO, como no protótipo: ela é o
                seletor DESTA fatura, e solta entre dois cartões parecia um
                filtro da página inteira. O corte continua declarado — a lista
                cresce um item por mês para sempre, e corte silencioso
                pareceria "não tenho fatura mais antiga". -->
-          <div class="card-body months">
-            @for (item of visibleMonths(); track item) {
-              <button
-                type="button"
-                class="month"
-                [class.active]="month() === item.slice(0, 7)"
-                (click)="loadInvoice(item.slice(0, 7))"
-              >
-                {{ labelCurto(item) }}
-              </button>
-            }
-            @if (olderCount() > 0) {
-              <button type="button" appButton="ghost" size="sm" (click)="showOlder()">
-                Mais {{ olderCount() === 1 ? 'um mês' : olderCount() + ' meses' }} anteriores
-              </button>
-            }
-          </div>
-        }
+            <div class="card-body months">
+              @for (item of visibleMonths(); track item) {
+                <button
+                  type="button"
+                  class="month"
+                  [class.active]="month() === item.slice(0, 7)"
+                  (click)="loadInvoice(item.slice(0, 7))"
+                >
+                  {{ labelCurto(item) }}
+                </button>
+              }
+              @if (olderCount() > 0) {
+                <button type="button" appButton="ghost" size="sm" (click)="showOlder()">
+                  Mais {{ olderCount() === 1 ? 'um mês' : olderCount() + ' meses' }} anteriores
+                </button>
+              }
+            </div>
+          }
 
-        <!--
+          <!--
           ⚠️ **O ÚLTIMO CORPO É A PROSA, e ela NÃO é enfeite que o protótipo
           dispensa.** O protótipo para nas pílulas porque a maquete dele não
           tem cartão com compra anterior à entrada no app, nem limite, nem a
@@ -122,9 +122,9 @@
           espaço com os números e passaram a fechar o cartão.
         -->
 
-        <div class="card-body prosa">
-          <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA — ver `invoiceVsDebt`. -->
-          <!-- @if (invoice()) {
+          <div class="card-body prosa">
+            <!-- A COMPARAÇÃO É CONFERIDA, NÃO AFIRMADA — ver `invoiceVsDebt`. -->
+            <!-- @if (invoice()) {
             <p class="muted">
               A fatura é só o que cai <strong>neste</strong> mês — de uma compra em 12x, apenas a
               parcela do mês. A dívida é tudo o que foi comprado e ainda não pago, porque no cartão
@@ -144,10 +144,10 @@
             </p>
           } -->
 
-          <!-- O QUE A DÍVIDA NÃO CONTOU, dito onde o número aparece. Sem isto, a
+            <!-- O QUE A DÍVIDA NÃO CONTOU, dito onde o número aparece. Sem isto, a
                dívida saía R$ 0,00 ao lado de uma fatura de R$ 455,00 e não havia
                na tela nada que explicasse a diferença. -->
-          <!-- @if (current.disregardedBeforeInitialDate.count > 0) {
+            <!-- @if (current.disregardedBeforeInitialDate.count > 0) {
             <p class="muted">
               Fora da dívida:
               <strong>{{ current.disregardedBeforeInitialDate.count }}</strong>
@@ -159,102 +159,102 @@
             </p>
           } -->
 
-          <!-- A BARRA MEDE A DÍVIDA, e por isso fica no corpo que a explica —
+            <!-- A BARRA MEDE A DÍVIDA, e por isso fica no corpo que a explica —
                não colada na fatura, que é só a parcela do mês. Aqui ela vem
                COMPLETA (`detail="full"`): a ressalva de que o número é um piso
                pertence à tela de quem foi olhar o cartão. -->
-          @if (current.limit; as limite) {
-            <app-limit-bar [usage]="limite" />
-          } @else {
-            <!-- OFERTA, não pendência. Cartão sem limite funciona inteiro; o
+            @if (current.limit; as limite) {
+              <app-limit-bar [usage]="limite" />
+            } @else {
+              <!-- OFERTA, não pendência. Cartão sem limite funciona inteiro; o
                  que falta é só a barra. Por isso a frase diz o GANHO e não
                  pede nada — nem asterisco, nem "complete seu cadastro". -->
-            <p class="muted offer">
-              Cadastre o limite deste cartão para ver quanto ainda cabe.
-              <a routerLink="/ajustes/contas">Cadastrar</a>
-            </p>
-          }
-        </div>
-      </app-card>
+              <p class="muted offer">
+                Cadastre o limite deste cartão para ver quanto ainda cabe.
+                <a routerLink="/ajustes/contas">Cadastrar</a>
+              </p>
+            }
+          </div>
+        </app-card>
 
-      <!-- PAGAMENTO: transferência da conta para o cartão.
+        <!-- PAGAMENTO: transferência da conta para o cartão.
            Fica na coluna da esquerda, logo abaixo do cartão da fatura. -->
-      @if (months().length > 0 && !loading() && invoice(); as data) {
-        @if (paid(); as done) {
-          <app-card>
-            <p class="ui-alert" role="status">{{ done }}</p>
-          </app-card>
-        }
-        @if (payError(); as failure) {
-          <app-card>
-            <p class="ui-alert is-negative" role="alert">{{ failure }}</p>
-          </app-card>
-        }
+        @if (months().length > 0 && !loading() && invoice(); as data) {
+          @if (paid(); as done) {
+            <app-card>
+              <p class="ui-alert" role="status">{{ done }}</p>
+            </app-card>
+          }
+          @if (payError(); as failure) {
+            <app-card>
+              <p class="ui-alert is-negative" role="alert">{{ failure }}</p>
+            </app-card>
+          }
 
-        @if (!nothingToPay() && !alreadySettled()) {
-          <app-card>
-            <h2>Pagar esta fatura</h2>
-            <p class="muted">Transfira o valor da sua conta para quitar a fatura deste mês.</p>
+          @if (!nothingToPay() && !alreadySettled()) {
+            <app-card>
+              <h2>Pagar esta fatura</h2>
+              <p class="muted">Transfira o valor da sua conta para quitar a fatura deste mês.</p>
 
-            <div class="pay">
-              <label>
-                <span class="ui-stamp">Pagar de</span>
-                <select [value]="payFrom()" (change)="payFrom.set($any($event.target).value)">
-                  <option value="">Selecione a conta…</option>
-                  @for (option of accounts.cash(); track option.id) {
-                    <option [value]="option.id">{{ option.name }}</option>
-                  }
-                </select>
-              </label>
-              <span class="amount">
-                <span class="ui-stamp">Valor</span>
-                <strong class="ui-figure-inline">{{ data.remaining | money }}</strong>
-              </span>
-              <button
-                type="button"
-                appButton
-                [disabled]="!payFrom() || paying() || alreadySettled()"
-                (click)="pay()"
-              >
-                {{ paying() ? 'Pagando…' : 'Pagar fatura' }}
-              </button>
-            </div>
-          </app-card>
+              <div class="pay">
+                <label>
+                  <span class="ui-stamp">Pagar de</span>
+                  <select [value]="payFrom()" (change)="payFrom.set($any($event.target).value)">
+                    <option value="">Selecione a conta…</option>
+                    @for (option of accounts.cash(); track option.id) {
+                      <option [value]="option.id">{{ option.name }}</option>
+                    }
+                  </select>
+                </label>
+                <span class="amount">
+                  <span class="ui-stamp">Valor</span>
+                  <strong class="ui-figure-inline">{{ data.remaining | money }}</strong>
+                </span>
+                <button
+                  type="button"
+                  appButton
+                  [disabled]="!payFrom() || paying() || alreadySettled()"
+                  (click)="pay()"
+                >
+                  {{ paying() ? 'Pagando…' : 'Pagar fatura' }}
+                </button>
+              </div>
+            </app-card>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <div class="col-side">
-      @if (months().length === 0) {
-        <app-empty-state
-          title="Nenhuma fatura ainda"
-          description="As faturas aparecem quando houver compra lançada neste cartão."
-        >
-          <a appButton routerLink="/lancamentos">Lançar uma compra</a>
-        </app-empty-state>
-      } @else if (loading()) {
-        <p class="muted">Carregando a fatura…</p>
-      } @else if (invoice(); as data) {
-        <!--
+      <div class="col-side">
+        @if (months().length === 0) {
+          <app-empty-state
+            title="Nenhuma fatura ainda"
+            description="As faturas aparecem quando houver compra lançada neste cartão."
+          >
+            <a appButton routerLink="/lancamentos">Lançar uma compra</a>
+          </app-empty-state>
+        } @else if (loading()) {
+          <p class="muted">Carregando a fatura…</p>
+        } @else if (invoice(); as data) {
+          <!--
           O LEDGER DA FATURA, na forma do protótipo: cabeça com ladrilho e
           contagem, depois uma linha por compra.
         -->
-        <app-card [flush]="true" class="purchases-card">
-          <div class="card-head">
-            <app-icon-tile name="list-dashes" tone="blue" />
-            <span class="titles">
-              <h2>Compras de {{ label(data.referenceMonth) }}</h2>
-              <span class="sub">
-                {{ data.items.length }}
-                {{ data.items.length === 1 ? 'lançamento' : 'lançamentos' }} nesta fatura
+          <app-card [flush]="true" class="purchases-card">
+            <div class="card-head">
+              <app-icon-tile name="list-dashes" tone="blue" />
+              <span class="titles">
+                <h2>Compras de {{ label(data.referenceMonth) }}</h2>
+                <span class="sub">
+                  {{ data.items.length }}
+                  {{ data.items.length === 1 ? 'lançamento' : 'lançamentos' }} nesta fatura
+                </span>
               </span>
-            </span>
-          </div>
+            </div>
 
-          <!-- A CONVENÇÃO VEM DA API e é renderizada como veio: "fatura de
+            <!-- A CONVENÇÃO VEM DA API e é renderizada como veio: "fatura de
                outubro" é ambíguo, e inferir aqui mostraria um mês de gastos
                no lugar de outro sem nada acusar. -->
-          <!-- <div class="card-body">
+            <!-- <div class="card-body">
             <p class="convention">
               <span>{{ data.convention.identifiedBy }}.</span>
               <span class="muted">{{ data.convention.isNot }}.</span>
@@ -262,7 +262,7 @@
             </p>
           </div> -->
 
-          <!-- CADA FIGURA APARECE QUANDO ACRESCENTA — ver `showPurchases` e as
+            <!-- CADA FIGURA APARECE QUANDO ACRESCENTA — ver `showPurchases` e as
                irmãs. Sem estorno e sem pagamento parcial, compras, total e falta
                pagar são o MESMO número, e mostrá-los lado a lado obriga a
                conferir se são o mesmo. Estorno e pago não somem por serem
@@ -273,7 +273,7 @@
                figuras: é o `.pair` do protótipo, e é o que permite "Falta
                pagar" fechar a cascata em vez de disputar largura com os
                outros quatro. -->
-          <!-- <dl class="card-body figures">
+            <!-- <dl class="card-body figures">
             @if (showPurchases()) {
               <div class="pair">
                 <dt class="k">Compras</dt>
@@ -304,42 +304,41 @@
             </div>
           </dl> -->
 
-          <!-- A QUALIFICAÇÃO SÓ APARECE QUANDO HÁ O QUE QUALIFICAR. -->
-          @if (nothingToPay()) {
-            <div class="card-body">
-              <p class="notice">
-                Nada a pagar nesta fatura.
-                @if (isCredit()) {
-                  O total ficou <strong>negativo</strong> porque o estorno passou das compras do
-                  mês: é crédito a seu favor no cartão, não dívida — a operadora abate na fatura
-                  seguinte.
+            <!-- A QUALIFICAÇÃO SÓ APARECE QUANDO HÁ O QUE QUALIFICAR. -->
+            @if (nothingToPay()) {
+              <div class="card-body">
+                <p class="notice">
+                  Nada a pagar nesta fatura.
+                  @if (isCredit()) {
+                    O total ficou <strong>negativo</strong> porque o estorno passou das compras do
+                    mês: é crédito a seu favor no cartão, não dívida — a operadora abate na fatura
+                    seguinte.
+                  }
+                </p>
+              </div>
+            }
+
+            <div class="purchases-scroll">
+              <ul class="rows">
+                @for (item of data.items; track item.id) {
+                  <li class="row">
+                    <span class="desc">
+                      <strong>{{ item.description }}</strong>
+                      <span class="meta">{{ compra(item) }}</span>
+                    </span>
+                    <span class="val">
+                      <strong class="tabular">{{ item.amount | money }}</strong>
+                      @if (item.type === 'INCOME') {
+                        <span class="sit">estorno</span>
+                      }
+                    </span>
+                  </li>
                 }
-              </p>
+              </ul>
             </div>
-          }
-
-          <div class="purchases-scroll">
-            <ul class="rows">
-              @for (item of data.items; track item.id) {
-                <li class="row">
-                  <span class="desc">
-                    <strong>{{ item.description }}</strong>
-                    <span class="meta">{{ compra(item) }}</span>
-                  </span>
-                  <span class="val">
-                    <strong class="tabular">{{ item.amount | money }}</strong>
-                    @if (item.type === 'INCOME') {
-                      <span class="sit">estorno</span>
-                    }
-                  </span>
-                </li>
-              }
-            </ul>
-          </div>
-        </app-card>
-      }
+          </app-card>
+        }
+      </div>
     </div>
-  </div>
-}
+  }
 </section>
-

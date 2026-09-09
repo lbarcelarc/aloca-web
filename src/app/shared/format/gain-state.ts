@@ -21,9 +21,7 @@ import type { SnapshotMonthlyGain } from '../../core/models/patrimony.models';
  */
 export type GainState = 'value' | 'absent' | 'refused';
 
-export function gainStateOf(
-  gain: SnapshotMonthlyGain | null | undefined,
-): GainState {
+export function gainStateOf(gain: SnapshotMonthlyGain | null | undefined): GainState {
   if (!gain) return 'absent';
   if (gain.value !== null) return 'value';
   return gain.previousMonth === null ? 'absent' : 'refused';

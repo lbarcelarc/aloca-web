@@ -178,9 +178,7 @@ describe('AccountsComponent', () => {
     salvar();
 
     const request = http.expectOne(`${environment.apiUrl}/accounts`);
-    expect((request.request.body as Record<string, unknown>)['initialBalance']).toBe(
-      '-2000.00',
-    );
+    expect((request.request.body as Record<string, unknown>)['initialBalance']).toBe('-2000.00');
     request.flush({ id: 1 });
   });
 
@@ -325,9 +323,7 @@ describe('AccountsComponent', () => {
       // aceita as duas grafias. O que a asserção guarda é a GRANDEZA e o
       // SINAL — antes da correção isto voltava "2.000", que a API leria
       // como dois reais de crédito a favor.
-      const enviado = (request.request.body as Record<string, unknown>)[
-        'initialBalance'
-      ] as string;
+      const enviado = (request.request.body as Record<string, unknown>)['initialBalance'] as string;
       expect(Number(enviado)).toBe(-2000);
       request.flush({ id: 9 });
     });

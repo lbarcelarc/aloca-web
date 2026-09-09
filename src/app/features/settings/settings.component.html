@@ -24,9 +24,8 @@
   colunas empilham no estreito.
 -->
 <div class="stack">
-
   <div class="col">
-  <app-card title="Dados da conta">
+    <app-card title="Dados da conta">
       @if (profileError()) {
         <p class="muted">
           Não foi possível carregar o perfil.
@@ -92,7 +91,7 @@
       Início, não daqui.
     -->
 
-  <app-card title="Cadastros">
+    <app-card title="Cadastros">
       <ul class="cadastros">
         @for (item of cadastros(); track item.rota) {
           <li>
@@ -108,7 +107,7 @@
   </div>
 
   <div class="col">
-  <app-card title="Contas e cartões">
+    <app-card title="Contas e cartões">
       <a card-actions routerLink="/ajustes/contas">Gerenciar</a>
 
       @if (!accounts.ready()) {
@@ -152,7 +151,7 @@
       pergunta de quem está decidindo se precisa entrar.
     -->
 
-  <app-card title="Sessão">
+    <app-card title="Sessão">
       <!-- O que o botão faz de fato: revoga o refresh token DESTA sessão.
            O access token de outros dispositivos segue válido até expirar,
            e não há endpoint para encerrar todas as sessões. -->
@@ -164,7 +163,7 @@
       <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
     </app-card>
 
-  <app-card title="Sobre">
+    <app-card title="Sobre">
       <dl>
         <div>
           <dt>Servidor</dt>
@@ -197,8 +196,8 @@
       </dl>
       <p class="note muted">
         O servidor roda em plano gratuito e hiberna depois de alguns minutos parado. Uma primeira
-        resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir uma
-        coisa da outra.
+        resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir
+        uma coisa da outra.
       </p>
     </app-card>
   </div>

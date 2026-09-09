@@ -329,7 +329,9 @@
 
       @if (formIsCard()) {
         <div class="ui-field">
-          <label for="account-limit">Limite do cartão <span class="optional">(opcional)</span></label>
+          <label for="account-limit"
+            >Limite do cartão <span class="optional">(opcional)</span></label
+          >
           <input id="account-limit" type="text" appDecimalMask formControlName="creditLimit" />
           <!-- O GANHO É DITO, e a ausência não é tratada como pendência: o
                cartão funciona inteiro sem limite, só não mostra quanto ainda

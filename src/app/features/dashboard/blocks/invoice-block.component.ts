@@ -47,13 +47,7 @@ import { IconTileComponent } from '../../../shared/components/icon-tile.componen
 @Component({
   selector: 'app-invoice-block',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    MoneyPipe,
-    RouterLink,
-    CardComponent,
-    IconComponent,
-    IconTileComponent,
-  ],
+  imports: [MoneyPipe, RouterLink, CardComponent, IconComponent, IconTileComponent],
   templateUrl: './invoice-block.component.html',
   styleUrl: './invoice-block.component.scss',
 })

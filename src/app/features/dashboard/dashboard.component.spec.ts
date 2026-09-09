@@ -105,8 +105,7 @@ describe('DashboardComponent', () => {
     const colunas = [...raiz.querySelectorAll('.grid > .col')];
     expect(colunas).toHaveLength(2);
 
-    const nomes = (i: number) =>
-      [...colunas[i].children].map((el) => el.tagName.toLowerCase());
+    const nomes = (i: number) => [...colunas[i].children].map((el) => el.tagName.toLowerCase());
 
     expect(nomes(0)).toEqual(['app-balance-block', 'app-spending-block']);
     expect(nomes(1)).toContain('app-month-block');

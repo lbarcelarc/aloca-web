@@ -42,13 +42,15 @@ function ehDeclaracaoDeDesfoque(linha: string): boolean {
 export function desfoqueForaDoMaterial(fontes: Record<string, string>): string[] {
   return Object.entries(fontes).flatMap(([caminho, fonte]) => {
     if (caminho === FONTE_DO_MATERIAL) return [];
-    return fonte
-      .split('\n')
-      .map((linha, i) => [linha, i] as const)
-      /* Só DECLARAÇÃO conta: o nome da propriedade aparece em comentário que
+    return (
+      fonte
+        .split('\n')
+        .map((linha, i) => [linha, i] as const)
+        /* Só DECLARAÇÃO conta: o nome da propriedade aparece em comentário que
          explica a decisão, e proibir a palavra proibiria escrever sobre ela. */
-      .filter(([linha]) => ehDeclaracaoDeDesfoque(linha))
-      .map(([linha, i]) => `${caminho}:${i + 1} → ${linha.trim()}`);
+        .filter(([linha]) => ehDeclaracaoDeDesfoque(linha))
+        .map(([linha, i]) => `${caminho}:${i + 1} → ${linha.trim()}`)
+    );
   });
 }
 

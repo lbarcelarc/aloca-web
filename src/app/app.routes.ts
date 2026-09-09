@@ -26,7 +26,9 @@ export const routes: Routes = [
         path: 'faturas',
         title: 'Faturas · Aloca',
         loadComponent: () =>
-          import('./features/cash-flow/invoices/invoices.component').then((m) => m.InvoicesComponent),
+          import('./features/cash-flow/invoices/invoices.component').then(
+            (m) => m.InvoicesComponent,
+          ),
       },
       {
         path: 'investimentos',

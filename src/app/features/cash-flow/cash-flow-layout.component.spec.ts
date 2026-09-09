@@ -26,12 +26,12 @@ describe('CashFlowLayoutComponent', () => {
   });
 
   function abas(): { texto: string; href: string }[] {
-    return Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('nav.subnav a'),
-    ).map((a) => ({
-      texto: (a.textContent ?? '').trim(),
-      href: a.getAttribute('href') ?? '',
-    }));
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav.subnav a')).map(
+      (a) => ({
+        texto: (a.textContent ?? '').trim(),
+        href: a.getAttribute('href') ?? '',
+      }),
+    );
   }
 
   it('as duas abas carregam o mês na URL', () => {
