@@ -2199,6 +2199,107 @@ Registradas para não voltarem como omissão, como a variação por posição e 
   escreve "Último arquivo: 12 jul 2026" e a API não devolve data de importação
   nenhuma. Há teste pelo negativo que recusa data na linha.
 
+## ⚠️ YIELD ON COST NÃO É A VARIAÇÃO POR POSIÇÃO (09/09/2026)
+
+**Esta entrada existe porque a confusão é praticamente certa.** Quem ler
+"RECUSADA POR EXTENSÃO: a variação por posição" vai concluir que ela cobre
+qualquer porcentagem por linha de Posições — e não cobre. São números
+diferentes, com termos diferentes:
+
+| eixo          | variação por posição (RECUSADA) | yield on cost (EXISTE)   |
+| ------------- | ------------------------------- | ------------------------ |
+| fórmula       | `valor / custo − 1`             | `proventos / custo`      |
+| numerador     | precisa de **cotação**          | dinheiro que **chegou**  |
+| responde      | quanto **rendeu**               | quanto **pagou**         |
+| troca de base | sim (mercado/custo)             | não — os dois são ledger |
+| provento      | **contamina** a razão           | **é** o numerador        |
+
+Os três motivos daquela recusa eram o vazamento do provento, a porcentagem
+escondendo o viés, e o denominador que muda de base. Aqui o provento MUDA DE
+LADO — em vez de sujar o numerador, ele É o numerador —, e não existe valuation
+em ponto nenhum da conta, então não existe troca de base. **E nada é calculado
+no front**: a API devolve `yieldOnCost` pronto, com as recusas dela.
+
+⚠️ **A recusa da variação continua de pé, e sem enfraquecer.** O que mudou foi
+o ALVO do teste que a guarda — ver abaixo.
+
+### As três defesas de LEITURA, e cada uma tem teste
+
+O risco desta tela não é o número: é como ele se lê. Uma porcentagem numa
+fileira de colunas de dinheiro lê como rentabilidade, que é exatamente o que a
+recusa barrou.
+
+1. ⚠️ **DISTÂNCIA.** Na lista (a visão primária) ele fica no lado DESCRITIVO,
+   em linha própria — a ponta oposta à do `.val`, que é onde mora o valor de
+   mercado e que o template já guardava com comentário próprio. Na tabela ele
+   fica na coluna do **Custo total**, que é o denominador dele: o número mora
+   COM o que ele divide, e nunca ao lado de "Valor hoje".
+2. ⚠️ **RÓTULO.** "recebeu … do custo" nomeia o denominador dentro da própria
+   frase. O verbo é **recebeu** — nunca "rendeu", "variação" ou um `%` nu.
+3. ⚠️ **SEM SINAL E SEM COR.** Nada de `app-signed-value`: sinal e cor
+   semântica fariam dele um RESULTADO. Mesma recusa da nota de evento
+   corporativo — `--positive`/`--negative` marcam um número positivo ou
+   negativo, e "recebeu 4,8% do custo" não é nem um nem outro.
+
+**Medido, e é o número que sustenta a defesa 1:** na lista o vão horizontal
+até o valor é de só **12px**, mas **não há sobreposição vertical** — o yield
+cai numa faixa própria abaixo da do valor (344–360 contra 311–331), nos dois
+temas e também no estreito de 390px. Os dois nunca ficam lado a lado, que é o
+que o vão sozinho sugeriria.
+
+⚠️ **O TESTE DA RECUSA MUDOU DE ALVO, e é para MAIS preciso.** Ele dizia
+"nenhum `%` na linha" — bom proxy enquanto porcentagem nenhuma era legítima
+aqui. Com o yield, o proxy passou a acusar o número certo. Hoje ele mira no
+SLOT: `.val` não pode conter `%`, e o vocabulário do retorno
+(`variação|rendeu|valorização|rentabilidade`) não pode aparecer em lugar nenhum
+da linha. **É isenção estrutural, não nominal** — mover o yield para dentro do
+`.val` volta a derrubar, e o mutante prova.
+
+### O resto do desenho, e o que ele recusa
+
+- ⚠️ **SEM PROVENTO LANÇADO A LINHA NÃO ESCREVE NADA — nunca 0%.** Zero não é
+  um número apagado: é uma AFIRMAÇÃO sobre o papel, e falsa. O app não sabe se
+  a empresa não pagou ou se a pessoa não lançou. Mesma recusa da barra de
+  limite sem limite cadastrado.
+- **`percent` passa de 100** quando a posição já pagou mais do que custou, e
+  isso não é travado — é o caso que quem acompanha yield on cost procura.
+- **A JANELA vem da API e sai UMA vez**, no rodapé, não por linha. Texto dela,
+  não nosso: a tela que escrevesse "últimos 12 meses" continuaria afirmando a
+  janela antiga no dia em que ela mudasse.
+- **As recusas e a ressalva vão para o rodapé, deduplicadas** por
+  `frasesDistintas` — as frases têm duzentas letras e as razões se repetem
+  entre papéis. Na linha seriam cinquenta cópias, que é o defeito que
+  `gainCaveats` já corrigiu.
+- ⚠️ **A ressalva só entra quando há TAXA**, pela mesma medição da rodada do
+  CDI: sem número ela qualifica coisa nenhuma, e na recusa pela base de custo
+  as duas nomeiam os mesmos valores.
+
+### ⚠️ O QUINTO FALSO POSITIVO DO INSTRUMENTO DE LARGURA
+
+A varredura passou a acusar **três prosas longas** que não são prosa: as
+próprias `li.row` da lista. O predicado varre `p,li,dd,span,figcaption` com 80+
+caracteres de `textContent` e mede a LARGURA DA CAIXA — e a linha é um flex de
+duas pontas, não um parágrafo. Antes do yield a `.row` tinha 37 caracteres e
+passava sob o limiar; a terceira linha a empurrou para cima dele.
+
+**Conferido que não há defeito escondido:** `.meta` e `.yoc` rendem UMA linha
+cada, a 76 caracteres de caixa, e a nota do rodapé quebra em 3 linhas a 73 —
+o teto de `70ch` está valendo. Fica ao lado dos quatro já conhecidos
+(cabeçalho de página, cabeçalho de `<app-card>`, linha limitada em 34rem e o
+`.day` de Lançamentos).
+
+### O que a passada mediu (Chrome headless, contra a API real)
+
+| medição              | escuro | claro  |
+| -------------------- | ------ | ------ |
+| contraste do yield   | 4,66:1 | 5,83:1 |
+| face do número       | Plex   | Plex   |
+| `%` dentro do `.val` | não    | não    |
+| rolagem horizontal   | 0      | 0      |
+
+No estreito (390px): a frase inteira sem quebrar, linha de 115px, sem
+sobreposição vertical, zero rolagem e nada mais largo que a viewport.
+
 ## Duas vozes: a interface e o número
 
 A Archivo é a voz da INTERFACE. A **IBM Plex Sans** é a voz do NÚMERO, e só
@@ -3025,6 +3126,11 @@ agrupamento sem sentido. Medido: **520 × 709**, duas colunas de 646px.
 O protótipo mostra a variação percentual em cada linha de Posições, ao lado do valor. Ela
 **não entra**: é RENTABILIDADE, e rentabilidade por posição é cálculo financeiro que
 ninguém apurou.
+
+⚠️ **NÃO CONFUNDIR COM O YIELD ON COST, que EXISTE nesta mesma tela desde
+09/09/2026.** Aquele é `proventos / custo` — dois fatos de ledger, sem cotação e sem troca
+de base —, e esta recusa não o alcança. A tabela dos quatro eixos está em "YIELD ON COST NÃO
+É A VARIAÇÃO POR POSIÇÃO", que é entrada própria justamente porque a confusão é quase certa.
 
 ⚠️ **A referência ao "+1,9%" do patrimônio total, que ficava aqui, CAIU em
 09/09/2026** — aquela recusa foi revogada porque a API passou a apurar a taxa do

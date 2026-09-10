@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PositionsComponent } from './positions.component';
-import { Position } from '../../../core/models/portfolio.models';
+import { Position, YieldOnCost } from '../../../core/models/portfolio.models';
 import { figurasSemIdioma, figurasSobrescritas } from '../../../shared/testing/figure-guard';
 import { superficiesForaDoCartao } from '../../../shared/testing/card-guard';
 import { assertIconesDecorativos } from '../../../shared/testing/icon-guard';
@@ -35,9 +35,33 @@ function position(over: Partial<Position> = {}): Position {
     priceAsOf: '2026-08-27T20:05:53.000Z',
     valuation: 'MARKET',
     valuationReason: null,
+    yieldOnCost: YIELD,
     ...over,
   } as Position;
 }
+
+/**
+ * ⚠️ **AS FRASES SÃO AS MEDIDAS CONTRA A API REAL**, por HTTP contra Postgres
+ * em 09/09/2026 — não plausíveis, reais. Texto inventado deixa passar quebra
+ * de layout que só o de verdade produz, e foi assim que os dois últimos
+ * defeitos desta série chegaram à tela.
+ */
+const YIELD: YieldOnCost = {
+  windowLabel: 'os últimos 12 meses fechados, de setembro de 2025 a agosto de 2026',
+  receivedTotal: '240.00',
+  percent: '4.80',
+  refusedBecause: null,
+  doesNotAnswer:
+    'R$ 80,00 dos R$ 240,00 vieram de JCP, e o valor guardado é o líquido — os 15% retidos na fonte ficam de fora, então esta parte puxa o número para baixo. E só entra o que você lançou: provento não registrado faz este número sair menor do que foi.',
+};
+
+/** A recusa por IDADE, medida contra a API real. */
+const RECUSA_IDADE =
+  'Esta posição existe desde julho de 2026, e a janela cobre doze meses. Uma taxa apurada sobre parte do período não é comparável com a de um ano inteiro — ela sairia menor só por isso. O valor recebido, acima, continua valendo.';
+
+/** A recusa pela BASE DE CUSTO, medida contra a API real. */
+const RECUSA_BASE =
+  'A posição custava R$ 5.000,00 no início da janela e custa R$ 11.000,00 agora. Os proventos foram pagos sobre a posição de então, e dividi-los pelo custo de hoje daria uma taxa sobre duas posições diferentes. O valor recebido, acima, continua valendo.';
 
 /** Uma segunda linha, para a alternância não ser exercitada sobre uma só. */
 const SEGUNDA = position({
@@ -100,13 +124,29 @@ describe('PositionsComponent', () => {
      * `Number(position.totalCost)` converte dinheiro para `number`, e a razão
      * é cálculo financeiro, que é responsabilidade exclusiva da API.
      */
-    it('TESTE PELO NEGATIVO: nenhuma linha exibe porcentagem', () => {
+    /**
+     * ⚠️ **A ASSERÇÃO MUDOU DE ALVO EM 09/09/2026, e a mudança é para MAIS
+     * preciso — não para mais frouxo.**
+     *
+     * Ela dizia "nenhum `%` na linha", que era um bom proxy enquanto
+     * porcentagem nenhuma era legítima nesta tela. O yield on cost tornou uma
+     * legítima, e o proxy passou a acusar o número certo.
+     *
+     * O que a recusa protege é uma porcentagem **ao lado do VALOR**, que lê
+     * como rentabilidade. Então o alvo passa a ser o slot: `.val` — o mesmo
+     * que o template já guarda com comentário próprio. É isenção ESTRUTURAL
+     * (um lugar verificável), não nominal: mover o yield para dentro do
+     * `.val` volta a derrubar, e o mutante prova.
+     */
+    it('TESTE PELO NEGATIVO: nenhuma linha exibe porcentagem AO LADO DO VALOR', () => {
       const host = render();
       const linhas = [...host.querySelectorAll('.positions-list .row')];
 
       expect(linhas.length).toBe(2);
       for (const linha of linhas) {
-        expect(linha.textContent ?? '').not.toContain('%');
+        expect(linha.querySelector('.val')?.textContent ?? '').not.toContain('%');
+        // E o vocabulário do retorno não aparece em lugar nenhum da linha.
+        expect(linha.textContent ?? '').not.toMatch(/variação|rendeu|valorização|rentabilidade/i);
       }
     });
 
@@ -259,5 +299,165 @@ describe('PositionsComponent', () => {
       expect(conteudo).toContain('cadastre');
       expect(host.querySelector('.positions-list')).toBeNull();
     });
+  });
+});
+
+/**
+ * YIELD ON COST — quanto a posição PAGOU sobre o que custou.
+ *
+ * ⚠️ **ISTO NÃO É A VARIAÇÃO POR POSIÇÃO, QUE CONTINUA RECUSADA**, e a
+ * distinção tem entrada própria no CLAUDE.md com a tabela dos quatro eixos.
+ * O risco desta tela é de LEITURA: uma porcentagem numa fileira de colunas de
+ * dinheiro lê como rentabilidade. As três defesas estão testadas abaixo.
+ */
+describe('PositionsComponent — yield on cost', () => {
+  let fixture: ComponentFixture<PositionsComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(PositionsComponent);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  function desenha(positions: Position[]): HTMLElement {
+    fixture.detectChanges();
+    for (const request of http.match(() => true)) {
+      request.flush(request.request.url.includes('/portfolio/positions') ? positions : []);
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  const texto = (e: Element | null) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+  it('o recebido e a taxa saem na linha, formatados em pt-BR', () => {
+    const el = desenha([position()]);
+    const yoc = el.querySelector('td .yoc');
+
+    expect(texto(yoc)).toContain('R$ 240,00');
+    expect(texto(yoc)).toContain('4,8% do custo');
+    // Nunca o decimal cru do contrato.
+    expect(texto(yoc)).not.toContain('4.80');
+  });
+
+  /**
+   * ⚠️ **DEFESA 1 — DISTÂNCIA.** O número mora na coluna do CUSTO, que é o
+   * denominador dele. Numa coluna própria à direita, ou colado em "Valor
+   * hoje", ele leria como rentabilidade.
+   */
+  it('⚠️ mora na coluna do CUSTO, nunca na de "Valor hoje"', () => {
+    const el = desenha([position()]);
+    const celulas = [...el.querySelectorAll('tbody tr:first-child td')];
+    const cabecalhos = [...el.querySelectorAll('thead th')].map((th) => texto(th));
+
+    const indiceDoYoc = celulas.findIndex((td) => td.querySelector('.yoc'));
+    expect(cabecalhos[indiceDoYoc]).toBe('Custo total');
+    // E a coluna de mercado continua sem ele.
+    expect(el.querySelector('td.market .yoc')).toBeNull();
+  });
+
+  /**
+   * ⚠️ **DEFESA 2 — RÓTULO.** "do custo" nomeia o denominador dentro da
+   * própria frase, e o verbo é "recebeu". "rendeu", "variação" ou um "%" nu
+   * fariam dele um retorno.
+   */
+  it('⚠️ o rótulo nomeia o denominador e NÃO diz "rendeu"', () => {
+    const yoc = texto(desenha([position()]).querySelector('td .yoc'));
+
+    expect(yoc).toContain('recebeu');
+    expect(yoc).toContain('do custo');
+    expect(yoc).not.toMatch(/rendeu|variação|valorização|rentabilidade/i);
+  });
+
+  /**
+   * ⚠️ **DEFESA 3 — SEM SINAL E SEM COR.** `app-signed-value` faria dele um
+   * resultado, e a cor semântica marcaria positivo/negativo num número que
+   * não é nem um nem outro.
+   */
+  it('⚠️ TESTE PELO NEGATIVO: sem sinal, sem cor semântica, sem alerta', () => {
+    const el = desenha([position()]);
+    const celula = el.querySelector('td .yoc')!.closest('td')!;
+
+    expect(celula.querySelector('app-signed-value')).toBeNull();
+    expect(celula.querySelector('.ui-signed')).toBeNull();
+    expect(texto(celula)).not.toMatch(/[+−]\s*4,8/);
+  });
+
+  it('⚠️ SEM provento lançado a linha não escreve nada — nunca 0%', () => {
+    // Zero seria uma afirmação sobre o papel, e falsa: o app não sabe se a
+    // empresa não pagou ou se a pessoa não lançou.
+    const el = desenha([position({ yieldOnCost: null } as Partial<Position>)]);
+
+    expect(el.querySelector('td .yoc')).toBeNull();
+    expect(texto(el)).not.toContain('0% do custo');
+    expect(el.querySelector('.yoc-caveats')).toBeNull();
+  });
+
+  it('RECUSADA: o recebido continua, a taxa some, e a razão vai para o rodapé', () => {
+    const el = desenha([
+      position({
+        yieldOnCost: { ...YIELD, percent: null, refusedBecause: RECUSA_IDADE },
+      } as Partial<Position>),
+    ]);
+
+    expect(texto(el.querySelector('td .yoc'))).toContain('R$ 240,00');
+    expect(texto(el.querySelector('td .yoc'))).not.toContain('do custo');
+    // A frase de duzentas letras não desce para a linha.
+    expect(texto(el.querySelector('tbody'))).not.toContain('existe desde julho');
+    expect(texto(el.querySelector('.yoc-caveats'))).toContain('existe desde julho');
+  });
+
+  it('duas posições recusadas pela MESMA razão dão UMA linha no rodapé', () => {
+    const recusada = { ...YIELD, percent: null, refusedBecause: RECUSA_IDADE };
+    const el = desenha([
+      position({ yieldOnCost: recusada } as Partial<Position>),
+      position({ asset: SEGUNDA.asset, yieldOnCost: recusada } as Partial<Position>),
+    ]);
+
+    expect(el.querySelectorAll('.yoc-caveats li')).toHaveLength(1);
+  });
+
+  it('⚠️ a ressalva só entra quando há TAXA — senão repetiria a recusa', () => {
+    // Medido na rodada do CDI: com a recusa da base de custo, a ressalva e a
+    // recusa nomeiam os mesmos valores.
+    const el = desenha([
+      position({
+        yieldOnCost: { ...YIELD, percent: null, refusedBecause: RECUSA_BASE },
+      } as Partial<Position>),
+    ]);
+    const itens = [...el.querySelectorAll('.yoc-caveats li')].map((li) => texto(li));
+
+    expect(itens).toHaveLength(1);
+    expect(itens[0]).toContain('custava R$ 5.000,00');
+    expect(itens[0]).not.toContain('JCP');
+  });
+
+  it('⚠️ a JANELA vem da API e sai UMA vez, não por linha', () => {
+    const el = desenha([position(), position({ asset: SEGUNDA.asset } as Partial<Position>)]);
+    const pagina = texto(el);
+
+    expect(pagina).toContain('de setembro de 2025 a agosto de 2026');
+    expect((pagina.match(/setembro de 2025/g) ?? []).length).toBe(1);
+  });
+
+  it('o rodapé muda de título quando taxa nenhuma saiu', () => {
+    const el = desenha([
+      position({
+        yieldOnCost: { ...YIELD, percent: null, refusedBecause: RECUSA_IDADE },
+      } as Partial<Position>),
+    ]);
+
+    expect(texto(el.querySelector('.yoc-caveats'))).toContain('Por que não há taxa sobre o custo');
+  });
+
+  it('a taxa PASSA de 100 e não é travada', () => {
+    const el = desenha([
+      position({ yieldOnCost: { ...YIELD, percent: '150.00' } } as Partial<Position>),
+    ]);
+
+    expect(texto(el.querySelector('td .yoc'))).toContain('150% do custo');
   });
 });

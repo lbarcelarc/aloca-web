@@ -315,3 +315,52 @@
     height: 1.125rem;
   }
 }
+
+/*
+ * O YIELD ON COST, na coluna do CUSTO — que é o denominador dele.
+ *
+ * ⚠️ Sem cor semântica e SEM SINAL, e a recusa é a mesma da nota de evento
+ * corporativo: `--positive`/`--negative` marcam um número positivo ou
+ * negativo, e "recebeu 4,80% do custo" não é nem um nem outro. Com sinal e
+ * cor ele viraria um RESULTADO, que é a leitura que a recusa do "+9,2%"
+ * barrou — e a distância para a coluna "Valor hoje" deixaria de bastar.
+ */
+.yoc {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+/*
+ * ⚠️ NA TABELA ELE É ALINHADO À ESQUERDA, e a coluna é `.numeric`.
+ *
+ * Herdando o `text-align: right` da coluna, a frase terminava ENCOSTADA na
+ * divisa com "Valor hoje" — a defesa da distância virava zero pixel, e uma
+ * porcentagem colada no valor de mercado é justamente a leitura que a recusa
+ * do "+9,2%" barrou. À esquerda, ela recua a largura da própria célula.
+ */
+td .yoc {
+  text-align: left;
+}
+
+.caveats ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+}
+
+.yoc-window {
+  /* Teto em `ch`, porque o problema É contagem de caracteres — a varredura
+     acusou esta frase a 1680px. */
+  max-width: 70ch;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+}
+
+.yoc-caveats li {
+  max-width: 70ch;
+}

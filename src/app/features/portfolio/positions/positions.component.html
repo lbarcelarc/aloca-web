@@ -49,6 +49,24 @@
                   position.avgPrice | money: priceDigits(position.asset.class)
                 }}</span>
               </span>
+              <!-- ⚠️ O YIELD FICA NO LADO DESCRITIVO, na ponta OPOSTA à do
+                   valor de mercado — que é a defesa da distância nesta visão.
+                   O `.val` desta linha já tem comentário próprio recusando a
+                   variação percentual, e é exatamente o slot em que uma
+                   porcentagem ao lado do valor viraria rentabilidade.
+
+                   Linha PRÓPRIA e não emendada no `.meta`: aquele já enumera
+                   classe, quantidade e preço médio, e um quarto item faria a
+                   frase quebrar em duas no telefone com o yield no meio. -->
+              @if (position.yieldOnCost; as yoc) {
+                <span class="yoc muted">
+                  recebeu
+                  <span class="ui-figure-inline">{{ yoc.receivedTotal | money }}</span>
+                  @if (yoc.percent) {
+                    · <span class="ui-figure-inline">{{ yoc.percent | decimal: 2 }}%</span> do custo
+                  }
+                </span>
+              }
             </span>
 
             <span class="val">
@@ -113,7 +131,32 @@
               <td class="numeric">
                 {{ position.avgPrice | money: priceDigits(position.asset.class) }}
               </td>
-              <td class="numeric">{{ position.totalCost | money }}</td>
+              <!-- ⚠️ O YIELD MORA NA COLUNA DO CUSTO, e a posição é a defesa.
+                 Ele é `proventos / custo`, e o custo é o denominador dele: aqui
+                 o número fica COM o que ele divide. Ao lado de "Valor hoje" —
+                 na coluna seguinte ou numa própria à direita — uma porcentagem
+                 numa fileira de colunas de dinheiro lê como RENTABILIDADE, que
+                 é exatamente a leitura que a recusa do "+9,2%" barrou.
+
+                 A segunda defesa é o RÓTULO: "do custo" nomeia o denominador
+                 dentro da própria frase, e o verbo é "recebeu" — nunca
+                 "rendeu", nunca "variação". A terceira é a AUSÊNCIA de sinal e
+                 de cor semântica: `app-signed-value` aqui faria dele um
+                 resultado. Ver o CLAUDE.md, "Yield on cost NÃO é a variação
+                 por posição". -->
+              <td class="numeric">
+                {{ position.totalCost | money }}
+                @if (position.yieldOnCost; as yoc) {
+                  <span class="yoc muted">
+                    recebeu
+                    <span class="ui-figure-inline">{{ yoc.receivedTotal | money }}</span>
+                    @if (yoc.percent) {
+                      · <span class="ui-figure-inline">{{ yoc.percent | decimal: 2 }}%</span> do
+                      custo
+                    }
+                  </span>
+                }
+              </td>
               <td class="numeric market">
                 @if (position.valuation === 'MARKET') {
                   <strong>{{ position.marketValue | money }}</strong>
@@ -152,6 +195,28 @@
         </tbody>
       </table>
     </div>
+
+    <!-- O QUE O YIELD NÃO DIZ, e as recusas — uma vez cada, coladas à tabela.
+       Na linha elas se repetiriam em cinquenta cópias de duzentas letras. -->
+    @if (yieldNotes().length > 0) {
+      <div class="card-body">
+        <div class="note muted caveats yoc-caveats">
+          <span class="ui-stamp">{{
+            hasYieldRate()
+              ? 'O que o recebido por posição não diz'
+              : 'Por que não há taxa sobre o custo'
+          }}</span>
+          @if (yieldWindowLabel(); as janela) {
+            <p class="yoc-window">A conta olha {{ janela }}.</p>
+          }
+          <ul>
+            @for (nota of yieldNotes(); track nota) {
+              <li class="ui-figure-inline">{{ nota }}</li>
+            }
+          </ul>
+        </div>
+      </div>
+    }
 
     <!-- Rodapé integrado do cartão: controles e observações secundárias -->
     <div class="card-body positions-footer">

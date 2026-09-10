@@ -10,6 +10,8 @@ import { BadgeDirective } from '../../../shared/directives/badge.directive';
 import { ButtonDirective } from '../../../shared/directives/button.directive';
 import { DataTableDirective } from '../../../shared/directives/data-table.directive';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { DecimalPipe } from '../../../shared/pipes/decimal.pipe';
+import { frasesDistintas } from '../../../shared/format/api-notes';
 import { QuantityPipe } from '../../../shared/pipes/quantity.pipe';
 import { ASSET_CLASS_LABELS, assetClassTone } from '../../../shared/format/asset-class';
 import { AssetsService } from '../../../core/services/assets.service';
@@ -33,6 +35,7 @@ import { quoteAgeLabel } from '../../../shared/format/quote-age';
     TermComponent,
     RouterLink,
     MoneyPipe,
+    DecimalPipe,
     QuantityPipe,
     CardComponent,
     EmptyStateComponent,
@@ -48,6 +51,45 @@ import { quoteAgeLabel } from '../../../shared/format/quote-age';
 })
 export class PositionsComponent {
   private readonly service = inject(PositionsService);
+
+  /**
+   * A JANELA DO YIELD, uma vez para a tabela inteira.
+   *
+   * ⚠️ **Texto da API, e a tela não escreve o dela** — no dia em que a janela
+   * mudar, uma frase escrita aqui continuaria afirmando a antiga com o número
+   * seguindo igual. Mesma regra do `answers`. Sai UMA vez porque ela é da
+   * tabela, não da linha: repetida em cinquenta linhas viraria ruído, e é a
+   * mesma decisão que o rodapé do benchmark da série já tomou.
+   */
+  protected readonly yieldWindowLabel = computed(
+    () => this.positions().find((p) => p.yieldOnCost)?.yieldOnCost?.windowLabel ?? '',
+  );
+
+  /**
+   * O que o yield NÃO diz, e as recusas — uma vez cada.
+   *
+   * ⚠️ **A recusa NÃO desce para a linha**, e é a mesma razão do rodapé do
+   * benchmark: as frases têm duzentas letras e as razões se repetem entre
+   * papéis (a carteira toda comprada no mesmo mês, o mesmo aporte). Repetidas
+   * em cinquenta linhas viram o defeito que `gainCaveats` já corrigiu.
+   *
+   * ⚠️ **E a ressalva só entra quando há TAXA**, pelo mesmo motivo medido na
+   * rodada do CDI: sem número ela qualifica coisa nenhuma, e quando a recusa
+   * é da base de custo as duas nomeiam os mesmos valores.
+   */
+  protected readonly yieldNotes = computed(() =>
+    frasesDistintas(
+      this.positions().flatMap((p) => [
+        p.yieldOnCost?.percent ? p.yieldOnCost.doesNotAnswer : null,
+        p.yieldOnCost?.refusedBecause,
+      ]),
+    ),
+  );
+
+  /** Há pelo menos uma taxa desenhada na tabela. */
+  protected readonly hasYieldRate = computed(() =>
+    this.positions().some((p) => p.yieldOnCost?.percent),
+  );
   private readonly assets = inject(AssetsService);
   private readonly custodians = inject(CustodiansService);
 

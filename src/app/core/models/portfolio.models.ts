@@ -275,6 +275,12 @@ export interface Position {
    * em ruído.
    */
   corporateEventHint: CorporateEventHint | null;
+
+  /**
+   * Quanto a posição PAGOU nos últimos doze meses fechados, sobre o que ela
+   * custou. `null` quando nenhum provento foi lançado — ver `YieldOnCost`.
+   */
+  yieldOnCost: YieldOnCost | null;
 }
 
 /**
@@ -302,4 +308,39 @@ export interface OperationFilters {
   assetId?: number;
   custodianId?: number;
   type?: OperationType;
+}
+
+/**
+ * O QUE A POSIÇÃO PAGOU, sobre o que ela custou.
+ *
+ * ⚠️ **ISTO NÃO É A VARIAÇÃO POR POSIÇÃO, QUE CONTINUA RECUSADA.** Quem ler
+ * "RECUSADA POR EXTENSÃO" no CLAUDE.md vai achar que cobre este número, e não
+ * cobre: lá é `valor / custo − 1`, que precisa de COTAÇÃO e em que o provento
+ * CONTAMINA a razão; aqui é `proventos / custo`, com os dois termos sendo fato
+ * de ledger e o provento sendo o NUMERADOR. A tabela dos quatro eixos está no
+ * CLAUDE.md, em "Yield on cost NÃO é a variação por posição".
+ *
+ * ⚠️ **`null` quando nenhum provento foi lançado — a tela NÃO desenha 0%.**
+ * Zero seria uma afirmação sobre o papel ("este não paga nada"), e o app não
+ * sabe se a empresa não pagou ou se a pessoa não lançou.
+ *
+ * ⚠️ **`percent` passa de 100** quando a posição já pagou mais do que custou.
+ * Não é erro, e nada é travado.
+ */
+export interface YieldOnCost {
+  /** A janela, em texto pronto. Renderize; não escreva a sua. */
+  windowLabel: string;
+  /** O que a posição pagou na janela. Fato de ledger; sai sempre. */
+  receivedTotal: string;
+  /** O yield sobre o custo, em %. Nulo com a razão em `refusedBecause`. */
+  percent: string | null;
+  /** Frase pronta da API. Nula quando `percent` existe. */
+  refusedBecause: string | null;
+  /**
+   * O que o número NÃO responde. Presente SEMPRE, inclusive com taxa.
+   *
+   * ⚠️ O vazamento do provento é DIRETO aqui: ele É o numerador, então cada
+   * provento não lançado desconta na razão exata dele. E o JCP entra LÍQUIDO.
+   */
+  doesNotAnswer: string;
 }
