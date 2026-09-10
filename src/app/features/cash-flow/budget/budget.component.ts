@@ -19,7 +19,13 @@ import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { BudgetsService } from '../../../core/services/budgets.service';
 import { CardComponent } from '../../../shared/components/card.component';
 import { CategoriesService } from '../../../core/services/categories.service';
-import { monthLabel, safeMonth, shiftMonth, toApiMonth } from '../../../shared/format/month';
+import {
+  currentMonth,
+  monthLabel,
+  safeMonth,
+  shiftMonth,
+  toApiMonth,
+} from '../../../shared/format/month';
 import { describeTransactionError } from '../utils/transaction-errors';
 import { usageBarWidth, usageLabel, usageLevel, usageRatio } from '../utils/budget-usage';
 import { EmptyStateComponent } from '../../../shared/components/empty-state.component';
@@ -94,8 +100,10 @@ export class BudgetComponent {
   protected readonly formError = signal(parseApiError(null));
 
   /**
-   * A API aceita orçamento em categoria de receita, mas "limite de gasto" só
-   * tem sentido em despesa — a UI restringe de propósito.
+   * Só categoria de DESPESA. A tela já restringia por conta própria; desde
+   * 10/09/2026 a API RECUSA com 400, então a restrição deixou de ser
+   * convenção de UI e virou contrato — e o gasto de um orçamento de receita
+   * seria sempre zero, porque `spent` passou a somar só despesa.
    */
   protected readonly candidates = computed<Category[]>(() => {
     const used = new Set(this.budgets().map((budget) => budget.categoryId));
@@ -121,6 +129,37 @@ export class BudgetComponent {
       };
     }),
   );
+
+  /**
+   * ⚠️ EM MÊS FUTURO O GASTO É PREVISTO, e a tela precisa dizer isso.
+   *
+   * O número não mudou de conta: ele soma o que está LANÇADO naquela
+   * competência. O que mudou foi quanto futuro existe lançado — a regra de
+   * recorrência materializa as ocorrências até o horizonte, e o que antes era
+   * "só parcela" virou "o aluguel dos próximos doze meses".
+   *
+   * "R$ 1.500,00 de R$ 2.000,00" em março de 2027 lido como gasto ACONTECIDO
+   * é a leitura errada, e nada na tela a desmentia: mês futuro e mês corrente
+   * desenham igual.
+   *
+   * ⚠️ **E o aviso só aparece quando o mês É futuro.** Uma frase que aparece
+   * sempre deixa de ser lida — é a mesma razão pela qual o pendente do resumo
+   * some quando é zero, e pela qual o aviso de estouro do cartão só sai
+   * havendo estouro.
+   */
+  protected readonly isFuture = computed(() => this.month() > currentMonth());
+
+  /**
+   * O que o gasto NÃO responde, na frase da API — a MESMA do `byCategory`,
+   * porque os dois são a mesma conta desde 10/09/2026.
+   *
+   * Sai UMA vez abaixo da lista, e não em cada cartão: a frase é idêntica em
+   * todas as linhas, e repeti-la N vezes a transformaria em moldura. Lida do
+   * PAYLOAD e não escrita aqui, para que reescrevê-la na API não deixe a tela
+   * afirmando a versão antiga — foi assim que a classificação da recusa do
+   * snapshot quebrou uma vez.
+   */
+  protected readonly doesNotAnswer = computed(() => this.budgets()[0]?.doesNotAnswer ?? '');
 
   constructor() {
     effect(() => this.load(this.month()));

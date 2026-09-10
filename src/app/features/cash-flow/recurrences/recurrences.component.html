@@ -1,0 +1,368 @@
+<header class="ui-page-header">
+  <h1>Recorrentes</h1>
+  <div class="right">
+    <button type="button" appButton [disabled]="loading()" (click)="openCreate()">
+      Criar regra
+    </button>
+  </div>
+</header>
+
+<p class="muted intro">
+  Uma regra cria o lançamento sozinha, todo mês ou todo ano. Os lançamentos criados são comuns: dá
+  para pagar, corrigir o valor de um mês e excluir, sem mexer na regra.
+</p>
+
+@if (actionError()) {
+  <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
+}
+
+@if (suspendedCount() > 0) {
+  <!--
+    O AVISO SOBE PARA O TOPO DA TELA, não fica só no cartão.
+    Regra que parou de gerar não se anuncia: a falta de um lançamento não chama
+    atenção como a presença chamaria. Quem abrir esta tela precisa ver que algo
+    parou antes de rolar até o cartão.
+  -->
+  <p class="ui-alert is-warning paused-alert" role="status">
+    @if (suspendedCount() === 1) {
+      Uma regra parou de criar lançamentos.
+    } @else {
+      {{ suspendedCount() }} regras pararam de criar lançamentos.
+    }
+    O motivo está no cartão, e a retomada é feita por você.
+  </p>
+}
+
+@if (loading()) {
+  <p class="muted">Carregando…</p>
+} @else if (loadError()) {
+  <p class="ui-alert is-negative" role="alert">{{ loadError() }}</p>
+} @else if (rows().length === 0) {
+  <app-empty-state
+    title="Nenhuma regra criada"
+    description="Salário, aluguel, assinatura: o que se repete todo mês pode ser criado uma vez. A regra lança sozinha, e você corrige o valor do mês quando ele for diferente."
+  >
+    @if (selectableAccounts().length === 0) {
+      <p class="muted">
+        Toda regra precisa de uma conta.
+        <a routerLink="/ajustes/contas">Cadastre a primeira</a>
+        e volte aqui.
+      </p>
+    } @else {
+      <button type="button" appButton (click)="openCreate()">Criar regra</button>
+    }
+  </app-empty-state>
+} @else {
+  <ul class="rules">
+    @for (row of rows(); track row.rule.id) {
+      <li>
+        <app-card [class.is-suspended]="row.suspended">
+          <header class="rule-head">
+            <span class="name">
+              <span class="dot" [style.background]="row.color"></span>
+              {{ row.rule.description }}
+            </span>
+            <span class="amount ui-figure-inline" [class.is-income]="row.rule.type === 'INCOME'">
+              {{ row.rule.type === 'INCOME' ? '+' : '−' }} {{ row.rule.amount | money }}
+            </span>
+          </header>
+
+          @if (row.suspended) {
+            <!--
+              A RAZÃO VEM DA API E É RENDERIZADA COMO VEIO. Ela nomeia a conta
+              ou a categoria arquivada, e reescrevê-la aqui criaria uma segunda
+              fonte de verdade sobre por que a regra parou.
+            -->
+            <div class="suspended-note" role="status">
+              <p class="reason">{{ row.rule.suspendedReason }}</p>
+              <button
+                type="button"
+                appButton="secondary"
+                size="sm"
+                [disabled]="busy()"
+                (click)="resume(row.rule)"
+              >
+                Retomar regra
+              </button>
+            </div>
+          }
+
+          <dl class="facts">
+            <div>
+              <dt>Quando</dt>
+              <dd>{{ row.cadence }}</dd>
+            </div>
+            <div>
+              <dt>Até quando</dt>
+              <dd>{{ row.end }}</dd>
+            </div>
+            <div>
+              <dt>Categoria</dt>
+              <dd>{{ row.category?.name ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ row.account?.type === 'CREDIT_CARD' ? 'Cartão' : 'Conta' }}</dt>
+              <dd>{{ row.account?.name ?? '—' }}</dd>
+            </div>
+          </dl>
+
+          <!--
+            O HORIZONTE PRECISA SER DITO, e a frase vem do dado.
+            Sem ela, quem abrir Lançamentos de daqui a dois anos e não achar o
+            aluguel conclui que a regra acabou — quando ela só ainda não chegou
+            lá. O número de meses NÃO é escrito aqui: ele é provisório na API.
+          -->
+          @if (!row.suspended) {
+            <p class="horizon muted">{{ row.horizon }}</p>
+          }
+
+          <div class="actions">
+            <a
+              appButton="ghost"
+              size="sm"
+              [routerLink]="['/lancamentos']"
+              [queryParams]="{ categoryId: row.rule.categoryId }"
+            >
+              Ver lançamentos
+            </a>
+            <button type="button" appButton="ghost" size="sm" (click)="openEdit(row.rule)">
+              Editar
+            </button>
+            <button
+              type="button"
+              appButton="ghost"
+              size="sm"
+              class="is-danger-text"
+              (click)="confirming.set(row.rule)"
+            >
+              Encerrar
+            </button>
+          </div>
+        </app-card>
+      </li>
+    }
+  </ul>
+}
+
+@if (creating() || editing() !== null) {
+  <app-modal [title]="editing() ? 'Editar regra' : 'Criar regra'" (dismiss)="closeForm()">
+    <form [formGroup]="form" (ngSubmit)="save()">
+      @if (formError().general.length) {
+        <div class="ui-alert is-negative" role="alert">
+          @for (message of formError().general; track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      @if (editing()) {
+        <!--
+          O QUE NÃO SE EDITA É DITO, não escondido nem desabilitado.
+          A API recusa conta, tipo, passo e início com 400 e a razão escrita —
+          campo desabilitado convida a tentar, e some sem explicação esconde a
+          regra. Aqui eles aparecem como fato, com a saída.
+        -->
+        <p class="ui-alert" role="note">
+          Conta, tipo, passo e data de início não mudam numa regra que já criou lançamentos: os
+          meses que já nasceram continuariam do jeito antigo, e a série ficaria com dois ritmos.
+          Para mudar um deles, encerre esta regra e crie outra — o histórico fica.
+        </p>
+      }
+
+      @if (!editing()) {
+        <div class="ui-field">
+          <label for="rec-type">Tipo</label>
+          <select id="rec-type" formControlName="type">
+            <option value="EXPENSE">Saída — uma despesa que se repete</option>
+            <option value="INCOME">Entrada — uma receita que se repete</option>
+          </select>
+        </div>
+      }
+
+      <div class="ui-field">
+        <label for="rec-description">Descrição</label>
+        <input id="rec-description" type="text" formControlName="description" maxlength="160" />
+        @if (form.controls.description.touched && form.controls.description.invalid) {
+          <app-field-errors [messages]="['Informe uma descrição.']" />
+        }
+        <app-field-errors [messages]="formError().fields['description'] ?? []" />
+      </div>
+
+      <div class="ui-field">
+        <label for="rec-amount">Valor de cada mês</label>
+        <input id="rec-amount" type="text" appDecimalMask formControlName="amount" />
+        <!--
+          A ESTIMATIVA É DITA AQUI, e não numa ajuda escondida.
+          A recorrência é de valor FIXO: conta de luz se cadastra com o valor
+          esperado e se corrige mês a mês. Sem esta frase, quem tem conta
+          variável conclui que a feature não serve para ela.
+        -->
+        <span class="hint">
+          Se o valor muda todo mês, use o mais provável: cada lançamento pode ser corrigido antes de
+          você pagar.
+        </span>
+        @if (form.controls.amount.touched && form.controls.amount.errors; as errors) {
+          <app-field-errors
+            [messages]="[
+              errors['required']
+                ? 'Informe o valor.'
+                : 'Use apenas números, com vírgula ou ponto decimal.',
+            ]"
+          />
+        }
+        <app-field-errors [messages]="formError().fields['amount'] ?? []" />
+      </div>
+
+      @if (!editing()) {
+        <div class="ui-field">
+          <label for="rec-account">Conta ou cartão</label>
+          <select id="rec-account" formControlName="accountId">
+            <option value="">Selecione…</option>
+            @for (account of selectableAccounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </select>
+          @if (form.controls.accountId.touched && form.controls.accountId.invalid) {
+            <app-field-errors [messages]="['Escolha a conta.']" />
+          }
+          <app-field-errors [messages]="formError().fields['accountId'] ?? []" />
+        </div>
+      }
+
+      <div class="ui-field">
+        <label for="rec-category">Categoria</label>
+        <select id="rec-category" formControlName="categoryId">
+          <option value="">Selecione…</option>
+          @for (category of selectableCategories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+        @if (form.controls.categoryId.touched && form.controls.categoryId.invalid) {
+          <app-field-errors [messages]="['Escolha uma categoria.']" />
+        }
+        <app-field-errors [messages]="formError().fields['categoryId'] ?? []" />
+      </div>
+
+      @if (!editing()) {
+        <div class="ui-field">
+          <label for="rec-interval">Com que frequência</label>
+          <select id="rec-interval" formControlName="intervalMonths">
+            <option value="1">Todo mês</option>
+            <option value="12">Todo ano</option>
+          </select>
+          <span class="hint">Semanal e quinzenal ainda não existem.</span>
+        </div>
+
+        <div class="ui-field">
+          <label for="rec-start">Primeiro lançamento</label>
+          <input id="rec-start" type="date" formControlName="startDate" />
+          @if (isCard()) {
+            <span class="hint">
+              Em cartão, este é o dia da cobrança — a fatura de cada mês sai do fechamento do
+              cartão.
+            </span>
+          }
+          <!--
+            ⚠️ A RECUSA DA COLISÃO DE FATURA, ENQUANTO O FORMULÁRIO ESTÁ ABERTO.
+            É a única recusa deste bloco que acontece com a pessoa escolhendo —
+            e a razão vai junto, porque "escolha um dia até 28" sem o porquê
+            vira regra arbitrária.
+          -->
+          @if (cardStartDayError()) {
+            <app-field-errors [messages]="[cardStartDayError()]" />
+          }
+          @if (form.controls.startDate.touched && form.controls.startDate.invalid) {
+            <app-field-errors [messages]="['Informe a data do primeiro lançamento.']" />
+          }
+          <app-field-errors [messages]="formError().fields['startDate'] ?? []" />
+        </div>
+
+        @if (!isCard()) {
+          <div class="ui-field">
+            <label for="rec-due">Vencimento do primeiro</label>
+            <input id="rec-due" type="date" formControlName="firstDueDate" />
+            <span class="hint">Os próximos vencem no mesmo dia dos meses seguintes.</span>
+            <app-field-errors [messages]="formError().fields['firstDueDate'] ?? []" />
+          </div>
+        }
+      }
+
+      <div class="ui-field">
+        <label for="rec-end-mode">Até quando</label>
+        <select
+          id="rec-end-mode"
+          [value]="endMode()"
+          (change)="endMode.set($any($event.target).value)"
+        >
+          <option value="never">Sem data para acabar</option>
+          <option value="date">Até uma data</option>
+          <option value="count">Um número de vezes</option>
+        </select>
+      </div>
+
+      @if (endMode() === 'date') {
+        <div class="ui-field">
+          <label for="rec-end-date">Último lançamento até</label>
+          <input id="rec-end-date" type="date" formControlName="endDate" />
+          <app-field-errors [messages]="formError().fields['endDate'] ?? []" />
+        </div>
+      }
+
+      @if (endMode() === 'count') {
+        <div class="ui-field">
+          <label for="rec-count">Quantas vezes</label>
+          <input id="rec-count" type="number" min="1" max="600" formControlName="maxOccurrences" />
+          <app-field-errors [messages]="formError().fields['maxOccurrences'] ?? []" />
+        </div>
+      }
+
+      <div class="ui-field">
+        <label for="rec-notes">Observação</label>
+        <input id="rec-notes" type="text" formControlName="notes" maxlength="500" />
+      </div>
+
+      @if (editing()) {
+        <!--
+          O ALCANCE DA EDIÇÃO É DITO ANTES DE SALVAR, não depois.
+          A API muda a regra E os lançamentos futuros ainda pendentes, na mesma
+          transação. Sem esta frase, quem reajusta o aluguel não sabe se os
+          meses já criados vão junto — e a resposta é sim, menos os pagos.
+        -->
+        <p class="muted scope-note">
+          O valor novo vale para os lançamentos futuros que ainda não foram pagos e para os que
+          ainda vão nascer. Os já pagos não mudam.
+        </p>
+      }
+
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="closeForm()">Cancelar</button>
+        <button type="submit" appButton [disabled]="busy()">
+          {{ busy() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (confirming(); as target) {
+  <app-modal title="Encerrar regra" (dismiss)="confirming.set(null)">
+    <p>
+      Encerrar <strong>{{ target.description }}</strong
+      >?
+    </p>
+    <!--
+      O QUE SAI E O QUE FICA, antes de confirmar. Sem lixeira e sem desfazer,
+      o que a tela não disser aqui ninguém pergunta depois.
+    -->
+    <p class="muted">
+      Os lançamentos futuros que ainda não foram pagos saem da lista. O que já foi pago fica no
+      histórico, e continua marcado como vindo desta regra.
+    </p>
+    <div class="ui-form-actions">
+      <button type="button" appButton="secondary" (click)="confirming.set(null)">Voltar</button>
+      <button type="button" appButton="danger" [disabled]="busy()" (click)="remove(target)">
+        Encerrar
+      </button>
+    </div>
+  </app-modal>
+}

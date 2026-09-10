@@ -1,11 +1,17 @@
 import { Routes } from '@angular/router';
 
 /**
- * Telas irmãs sob /lancamentos: a lista e o orçamento do mês. O mês em que o
- * usuário está viaja na query string, compartilhado pelas duas — é o mesmo
- * recorte visto de dois ângulos, e trocar de aba não pode perder o período.
+ * Telas irmãs sob /lancamentos: a lista, as regras recorrentes e o orçamento
+ * do mês. O mês em que o usuário está viaja na query string — é o mesmo
+ * recorte visto de ângulos diferentes, e trocar de aba não pode perder o
+ * período.
  *
- * Categorias saiu daqui para Ajustes: é cadastro, não controle mensal.
+ * **Recorrentes NÃO é mensal**, e mesmo assim preserva o mês: a regra vale
+ * para sempre, mas quem vem de um mês específico volta para ele. Mesma
+ * escolha que Categorias fazia antes de sair para Ajustes.
+ *
+ * Por que ela mora aqui e não em Ajustes: a regra não é cadastro de apoio —
+ * ela PRODUZ lançamento, e quem a cria está no mesmo lugar em que lança.
  */
 export const CASH_FLOW_ROUTES: Routes = [
   {
@@ -18,6 +24,12 @@ export const CASH_FLOW_ROUTES: Routes = [
         title: 'Lançamentos · Aloca',
         loadComponent: () =>
           import('./transactions/transactions.component').then((m) => m.TransactionsComponent),
+      },
+      {
+        path: 'recorrentes',
+        title: 'Recorrentes · Aloca',
+        loadComponent: () =>
+          import('./recurrences/recurrences.component').then((m) => m.RecurrencesComponent),
       },
       {
         path: 'orcamento',

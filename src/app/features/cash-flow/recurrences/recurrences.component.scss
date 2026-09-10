@@ -1,0 +1,145 @@
+.intro {
+  max-width: 62ch;
+  margin: 0 0 var(--space-4);
+}
+
+/**
+ * ⚠️ TETO DE LINHA NO AVISO DE TOPO — achado pela varredura de largura do
+ * projeto, em janela larga e COM dado: ele media 176 caracteres por linha,
+ * contra o teto de ~78 que a base estabelece. O `.ui-alert` global não limita
+ * a linha (ele é usado em coluna estreita na maioria dos lugares), e aqui a
+ * tela é larga.
+ *
+ * Invisível para o spec: o jsdom não faz layout, e `getBoundingClientRect()`
+ * devolve zero para tudo. Só a passada com o navegador acha isto.
+ */
+.paused-alert {
+  max-width: 70ch;
+}
+
+.rules {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/**
+ * ⚠️ TETO DE 34rem NO CABEÇALHO — achado pela varredura de vão do projeto,
+ * que mediu 1.100px entre a descrição e o valor numa janela larga.
+ *
+ * `space-between` sem teto empurra o valor para a borda do cartão, e o olho
+ * deixa de associar "Aluguel" a "R$ 1.500,00": vira um nome de um lado e um
+ * número do outro. 34rem é o limite que a base já estabeleceu para
+ * rótulo-e-valor; o `space-between` continua, agora dentro de uma medida
+ * legível.
+ *
+ * Invisível para o spec, pela mesma razão do teto de linha: o jsdom não faz
+ * layout.
+ */
+.rule-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  max-width: 34rem;
+  margin-bottom: var(--space-3);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.amount {
+  color: var(--text-strong);
+  font-weight: 600;
+
+  &.is-income {
+    color: var(--positive);
+  }
+}
+
+/**
+ * A REGRA SUSPENSA É DIFERENTE DE UMA REGRA COM AVISO.
+ *
+ * A borda muda o cartão inteiro porque o estado é do cartão, não de uma linha
+ * dele: ela parou de produzir. Um aviso discreto aqui teria o mesmo peso de um
+ * detalhe, e o que se quer é que a pessoa não passe por ele rolando a lista.
+ */
+:host ::ng-deep app-card.is-suspended > * {
+  border-color: var(--warning);
+}
+
+/**
+ * A razão e o botão ficam JUNTOS, não nas duas bordas: aqui não há
+ * rótulo-e-valor a alinhar — há uma frase e a ação que ela pede, e afastá-las
+ * a meia tela faz a ação parecer não ter relação com o texto.
+ */
+.suspended-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+
+  .reason {
+    /* Mesmo teto do aviso de topo: a razão vem da API e é prosa. Medida em
+       151 caracteres por linha antes deste limite. */
+    flex: 1 1 26ch;
+    max-width: 70ch;
+    margin: 0;
+    color: var(--warning);
+    font-size: var(--text-sm);
+    line-height: var(--leading);
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+
+  dt {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--text-strong);
+  }
+}
+
+.horizon {
+  max-width: 62ch;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.scope-note {
+  max-width: 62ch;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+}

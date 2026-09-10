@@ -391,6 +391,21 @@
               <span class="cat-dot" [style.background]="cor" aria-hidden="true"></span>
             }
             <span>{{ item.categoryNameSnapshot }}</span>
+            @if (item.recurrence; as regra) {
+              <!--
+                A ORIGEM DA LINHA, e ela é DISCRETA de propósito: a ocorrência
+                é um lançamento comum, e um selo pesado sugeriria que ela é
+                especial ou que não se mexe nela — que é o oposto.
+
+                A regra ENCERRADA continua nomeada, no passado: a linha
+                sobrevive à exclusão da regra com o vínculo intacto, e "vinha
+                de" é a diferença entre um histórico legível e uma despesa
+                órfã.
+              -->
+              <span class="hint-inline" [title]="regra.description">
+                {{ regra.deletedAt ? 'vinha de' : 'de' }} {{ regra.description }}
+              </span>
+            }
           }
         </dd>
       </div>

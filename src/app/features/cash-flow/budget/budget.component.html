@@ -15,6 +15,20 @@
   Só categorias de despesa têm limite.
 </p>
 
+@if (isFuture()) {
+  <!--
+    O RECORTE NÃO RESPONDE SOZINHO. O seletor diz "março de 2027", e a barra
+    ao lado diz "R$ 1.500,00 de R$ 2.000,00" — que se lê como dinheiro já
+    gasto. O mês futuro tem lançamento porque a regra recorrente e o
+    parcelamento já criaram; é gasto PREVISTO, e a diferença precisa estar
+    escrita, não deduzida do seletor.
+  -->
+  <p class="ui-alert" role="note">
+    {{ label() }} ainda não chegou: o que aparece aqui é o gasto <strong>previsto</strong> — o que
+    já está agendado por regra recorrente e por parcela. Ele muda conforme o mês se aproxima.
+  </p>
+}
+
 @if (actionError()) {
   <p class="ui-alert is-negative" role="alert">{{ actionError() }}</p>
 }
@@ -82,10 +96,23 @@
             <div class="fill" [class]="row.level" [style.width.%]="row.width"></div>
           </div>
           <p class="percent muted">{{ row.percentLabel }} do limite</p>
+
+          @if (row.budget.unsupportedCategory) {
+            <!--
+              Orçamento HERDADO sobre categoria de receita: a API não cria mais,
+              e o gasto dele é sempre zero. Zero calado pareceria um orçamento
+              folgado, que é a leitura oposta.
+            -->
+            <p class="ui-alert is-warning" role="status">{{ row.budget.unsupportedCategory }}</p>
+          }
         </app-card>
       </li>
     }
   </ul>
+}
+
+@if (doesNotAnswer(); as ressalva) {
+  <p class="muted does-not-answer">{{ ressalva }}</p>
 }
 
 @if (candidates().length > 0 && rows().length > 0) {

@@ -10,6 +10,15 @@
       Lançamentos
     </a>
     <a
+      routerLink="/lancamentos/recorrentes"
+      [queryParams]="{ month: month() }"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="opcoesDeRamo"
+    >
+      Recorrentes
+    </a>
+    <a
       routerLink="/lancamentos/orcamento"
       [queryParams]="{ month: month() }"
       routerLinkActive="active"

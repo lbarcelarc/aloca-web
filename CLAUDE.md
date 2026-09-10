@@ -66,12 +66,12 @@ app diz que faz.
 | Destino       | Rota             | Conteúdo                                                                                                                 |
 | ------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Início        | `/inicio`        | Saldo em conta (tese), mês corrente, o que pede ação — **caixa, não patrimônio**                                         |
-| Lançamentos   | `/lancamentos`   | Abas: Lançamentos e Orçamento; transferência entre contas; recorte por conta                                             |
+| Lançamentos   | `/lancamentos`   | Abas: Lançamentos, Recorrentes e Orçamento; transferência entre contas; recorte por conta                                |
 | Investimentos | `/investimentos` | **Patrimônio total (tese, acima das abas)**; abas Variável e Renda fixa; blocos de evolução e projeção; importação da B3 |
 | Fiscal        | `/fiscal`        | Uma tela: alternador Mês/Ano, resultado, exportar                                                                        |
 | Ajustes       | `/ajustes`       | Perfil, **Contas**, Categorias, Corretoras, Ativos                                                                       |
 
-Sub-rotas: `/lancamentos/orcamento`, `/investimentos/renda-fixa`,
+Sub-rotas: `/lancamentos/recorrentes`, `/lancamentos/orcamento`, `/investimentos/renda-fixa`,
 `/investimentos/operacoes` (+ `/nova`), `/investimentos/novo` (porta única),
 `/investimentos/importar` (importação da B3),
 `/ajustes/{contas,categorias,corretoras,ativos}`.
@@ -3414,6 +3414,136 @@ Nenhum dos dois apareceu na suíte, e o segundo foi introduzido pelo conserto do
 **A lição, que é a mesma da segunda passada com dado real:** suíte verde não é tela
 conferida. Os dois defeitos estavam em texto que nenhum teste lia por inteiro, e os dois
 foram vistos abrindo a tela.
+
+## Lançamento recorrente — o front do Bloco 5 (10/09/2026)
+
+Terceira aba de Lançamentos: `/lancamentos/recorrentes`. A regra mora aqui e não em
+Ajustes porque ela **não é cadastro de apoio — ela PRODUZ lançamento**, e quem a cria está
+no mesmo lugar em que lança. Como Faturas, ela carrega o `?month` sem usá-lo: quem vem de
+julho volta para julho.
+
+### ⚠️ AS TRÊS COISAS QUE A API DEIXOU PARA A TELA DECIDIR
+
+#### 1. O resumo sem mês e o orçamento futuro — respostas DIFERENTES, e a medição decidiu
+
+A API avisou que dois números mudaram. Na tela, eles não são o mesmo problema:
+
+- **O salto de 1.500 para 19.500 NÃO CHEGA À TELA.** Medido em 10/09/2026: o único
+  consumidor de `summary()` sem mês é o `allTimeSummary` da Início, e ele é um
+  PREDICADO — serve ao cartão de primeiros passos para saber se a pessoa já lançou
+  alguma vez, via `isEmptySummary`, que olha CONTAGEM. O valor nunca é exibido. A Início
+  medida mostra "Para onde foi setembro de 2026 — R$ 1.620,00" e "Setembro: entradas e
+  saídas do mês": **o recorte já responde**, e uma frase nova ali seria explicação de um
+  número que não está na tela.
+- **O orçamento de mês futuro PRECISA declarar.** Ali o recorte NÃO responde: o seletor
+  diz "Março de 2027" e a barra ao lado diz "R$ 1.500,00 de R$ 2.000,00", que se lê como
+  dinheiro já gasto. Mês futuro e mês corrente desenhavam igual. A tela passa a dizer, ao
+  lado do seletor, que aquilo é gasto **previsto** — e **só quando o mês é futuro**, pela
+  regra de sempre: frase que aparece sempre deixa de ser lida.
+
+⚠️ **A ressalva da API (`doesNotAnswer`) NÃO fala do mês futuro, e o corte é deliberado.**
+Ela chegou a falar, e foi visto medindo a tela: no mês corrente afirmava algo que não valia
+para aquele mês, e no futuro repetia em nota de rodapé o aviso que já está em destaque.
+`doesNotAnswer` diz o que a SOMA deixa de fora (vale em qualquer mês); que o mês ainda não
+chegou é sobre o RECORTE, e quem sabe qual mês está na tela é a tela. A frase agora é
+literalmente a MESMA do `byCategory` — há teste de contrato na API exigindo isso, porque
+as duas cópias já divergiram em duas palavras na mesma sessão em que foram escritas.
+
+#### 2. A regra suspensa, e a retomada explícita
+
+Regra que parou de gerar em silêncio é o pior caso desta feature: **a falta de um
+lançamento não chama atenção como a presença chamaria**. Três defesas, cada uma com teste:
+
+- **um aviso no TOPO da tela**, antes de qualquer cartão, contando quantas pararam;
+- **a suspensa sobe para o primeiro lugar** da lista;
+- **a razão vem da API e é renderizada como veio** — ela nomeia a conta ou a categoria
+  arquivada, e reescrevê-la aqui criaria uma segunda fonte de verdade sobre por que parou.
+
+A retomada é um botão no cartão, nunca automática: voltar sozinha ao desarquivar faria
+meses de ocorrências aparecerem de uma vez sem ninguém ter pedido.
+
+⚠️ **A regra suspensa mostrava "Conta —" — defeito visto MEDINDO A TELA.** A conta que a
+suspendeu está ARQUIVADA, e a lista padrão não a traz: justamente a regra que mais precisa
+dizer de qual conta é ficava sem dizer. A tela passa a carregar conta e categoria com
+`includeArchived`. Não afrouxa nada — quem oferece cadastro em formulário filtra o
+arquivado por conta própria, aqui e nos serviços.
+
+#### 3. A colisão de fatura, dita ANTES do envio
+
+É a única recusa do bloco que acontece com o formulário aberto. A API responde 400 com a
+razão escrita, e o `parseApiError` a levaria para o balde geral do formulário — legível,
+mas longe do campo e só depois de apertar Salvar.
+
+`card-start-day.ts` diz a mesma coisa enquanto a pessoa escolhe a data, **com a razão
+junto**: "escolha um dia até 28" sem o porquê vira regra arbitrária, e regra arbitrária é a
+que se tenta contornar. **Não é duplicar regra de negócio** — o 400 continua sendo a
+garantia, e a frase dele é renderizada como veio se chegar. O que muda é o MOMENTO.
+
+O limite mora numa constante e os testes derivam os casos DELA, nunca escrevendo `28`.
+
+### O horizonte é dito na tela, e o NÚMERO vem do payload
+
+"Lançamentos já criados até setembro de 2027. Os meses seguintes aparecem conforme o tempo
+passa." Sem a segunda frase, quem não achar o aluguel daqui a dois anos conclui que a regra
+acabou — quando ela só ainda não chegou lá.
+
+⚠️ **A tela não escreve "12 meses".** O horizonte é PROVISÓRIO na API, com o critério
+declarado lá; escrevê-lo aqui faria recalibrar do outro lado exigir deploy deste. Há teste
+pelo negativo. Medido: a regra de conta diz "setembro de 2027" e a de CARTÃO diz "novembro
+de 2026" — o horizonte curto do cartão aparece sozinho, sem a tela saber por quê.
+
+### O que a edição diz antes de salvar
+
+Duas frases, porque nenhuma das duas é dedutível: **o valor novo alcança os lançamentos
+futuros ainda não pagos e os que vão nascer, e os pagos não mudam**; e **conta, tipo, passo
+e início não se editam**, com o motivo ("a série ficaria com dois ritmos") e a saída
+(encerrar e criar outra). Campo desabilitado convidaria a tentar; sumir sem dizer esconderia
+a regra.
+
+### O lançamento nascido de regra diz de onde veio
+
+No painel de detalhe, discreto: "Moradia · de Aluguel". Discreto de propósito — a ocorrência
+é um lançamento comum, e um selo pesado sugeriria que não se mexe nela, que é o oposto.
+
+⚠️ **Regra ENCERRADA continua nomeada, no passado ("vinha de").** A linha sobrevive à
+exclusão da regra com o vínculo intacto — a API carrega a regra com `withDeleted` para
+isso —, e "vinha de" é a diferença entre um histórico legível e uma despesa órfã.
+
+### A passada de medição (Chrome headless, contra a API local, 10/09/2026)
+
+Sem dependência nova: Chrome headless por CDP, com o `WebSocket` global do Node. **Três
+defeitos achados na tela, todos com a suíte verde** — o padrão que esta base já registrou
+quatro vezes:
+
+1. **"Conta —"** na regra suspensa (acima);
+2. **prosa a 176 e a 151 caracteres por linha**, contra o teto de ~78 da base — achado
+   pela varredura de largura do próprio projeto, que só funciona em janela larga e COM
+   dado. O `.ui-alert` global não limita a linha, porque na maioria dos lugares ele vive
+   em coluna estreita;
+3. **vão de 1.100px entre a descrição e o valor** no cabeçalho do cartão, contra o teto de
+   34rem que a base estabelece: `space-between` sem limite põe o nome de um lado e o número
+   do outro, e o olho deixa de associar os dois.
+
+Depois dos consertos, a varredura devolve **zero prosa** e um único vão — o
+`ui-page-header`, que é o falso positivo documentado do próprio instrumento. Larguras
+medidas: aviso 521px, cabeçalhos 544px, razão 521px.
+
+⚠️ **Um falso positivo do MEU instrumento, para o próximo não perseguir:** o `innerText`
+mostra "R$ 1.500,00de R$ 2.000,00" no orçamento. O espaço existe — é `margin-right` no
+`<strong>` —, e o `innerText` não representa margem. Confira o CSS antes de "consertar".
+
+**Verificado por mutação (6 delas, 6 quebras):** o aviso de suspensão sumir do topo derruba
+1; a razão virar texto fixo derruba 1; a suspensa deixar de subir derruba 1; a recusa da
+colisão sumir do formulário derruba 1; o aviso de mês futuro passar a aparecer sempre
+derruba 1; e o horizonte sumir do cartão derruba 1.
+
+### O que NÃO foi feito
+
+- **Filtrar Lançamentos por regra.** "Ver lançamentos" leva à lista filtrada pela
+  CATEGORIA, porque a API não tem `?recurrenceId=`. É aproximação, e está declarada.
+- **Semanal e quinzenal**, que a API não tem — o formulário diz isso.
+- **Marcar a origem na LINHA da lista**, e não só no detalhe: a linha já é densa, e o
+  ganho não justificava mais um selo nela.
 
 ## Varredura de decimal cru na tela (09/09/2026)
 

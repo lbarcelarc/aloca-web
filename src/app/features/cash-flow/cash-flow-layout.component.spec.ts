@@ -6,8 +6,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CashFlowLayoutComponent } from './cash-flow-layout.component';
 
 /**
- * O mês é estado da FEATURE, não da tela: Lançamentos, Faturas e Orçamento
- * são visões do mesmo período, e trocar de aba não pode perdê-lo.
+ * O mês é estado da FEATURE, não da tela: Lançamentos, Recorrentes e
+ * Orçamento são visões do mesmo período, e trocar de aba não pode perdê-lo.
+ *
+ * ⚠️ **Recorrentes não é mensal e mesmo assim carrega o mês** — pela mesma
+ * razão de Faturas: quem vem de julho tem que voltar para julho. Aba que
+ * nasce sem `queryParams` apaga o `?month` da URL, e a volta cai em outro
+ * período sem nada dito.
  *
  * Faturas não usa o mês, e é justamente por isso que ela o perdia: o link
  * nasceu sem `queryParams` e apagava o `?month` da URL. Quem revisava julho
@@ -34,9 +39,11 @@ describe('CashFlowLayoutComponent', () => {
     );
   }
 
-  it('as duas abas carregam o mês na URL', () => {
+  it('TODAS as abas carregam o mês na URL', () => {
     const lista = abas();
-    expect(lista.length).toBe(2);
+    // Contagem afirmada de propósito: aba nova que nasça sem o mês precisa
+    // derrubar este arquivo, e não passar despercebida entre as outras.
+    expect(lista.length).toBe(3);
     // Pelo negativo: nenhuma aba pode sair sem o mês. Basta uma para o
     // recorte se perder na primeira ida e volta.
     for (const aba of lista) {
@@ -44,8 +51,8 @@ describe('CashFlowLayoutComponent', () => {
     }
   });
 
-  it('Lançamentos e Orçamento dividem o mesmo mês', () => {
+  it('as três abas dividem o mesmo mês, na ordem do produto', () => {
     const nomes = abas().map((a) => a.texto);
-    expect(nomes).toEqual(['Lançamentos', 'Orçamento']);
+    expect(nomes).toEqual(['Lançamentos', 'Recorrentes', 'Orçamento']);
   });
 });

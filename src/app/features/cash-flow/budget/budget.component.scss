@@ -146,3 +146,14 @@ ul.budgets app-card {
     min-height: 2.75rem;
   }
 }
+
+/**
+ * A ressalva do que o gasto não responde: uma vez, abaixo da lista, com o
+ * peso de nota de rodapé. Ela é permanente — o que é permanente não pode
+ * competir com o número.
+ */
+.does-not-answer {
+  max-width: 68ch;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}

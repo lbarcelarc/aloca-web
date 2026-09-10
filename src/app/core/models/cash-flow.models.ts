@@ -99,6 +99,21 @@ export interface Transaction {
   categoryNameSnapshot: string | null;
 
   /**
+   * A regra de recorrência que criou esta linha, quando houver.
+   *
+   * ⚠️ **A linha NÃO pertence à regra**, e é aí que ela difere da linha de
+   * operação: a ocorrência é um lançamento comum em tudo — paga, edita,
+   * cancela e exclui por aqui mesmo, sem 409.
+   *
+   * ⚠️ **`deletedAt` preenchido é estado NORMAL, não erro.** Encerrar a regra
+   * apaga as ocorrências futuras pendentes e deixa as passadas em pé, com o
+   * vínculo preservado de propósito — nulá-lo perderia "esta despesa era o
+   * aluguel". A API carrega a regra com `withDeleted` justamente para que a
+   * linha não perca a origem, e a tela mostra a origem como histórica.
+   */
+  recurrence?: { id: number; description: string; deletedAt: string | null } | null;
+
+  /**
    * Conta de DESTINO, preenchida só em `TRANSFER` — nela, `accountId` é a
    * origem. A transferência é UM registro, não duas linhas: um evento, um
    * status, uma data de pagamento.
@@ -348,7 +363,29 @@ export interface Budget {
   category: Category;
   referenceMonth: string;
   limitAmount: string;
+  /**
+   * Gasto do mês nesta categoria. Desde 10/09/2026 soma SÓ despesa,
+   * selecionando o tipo — antes somava tudo que não fosse cancelado, e
+   * discordava do `byCategory` do resumo, que já selecionava.
+   *
+   * ⚠️ **Em mês FUTURO isto é gasto PREVISTO**, não gasto acontecido: a
+   * regra de recorrência materializa as ocorrências até o horizonte, e
+   * parcela futura sempre esteve lá. O número é o mesmo; a pergunta é
+   * outra, e a tela precisa dizer qual.
+   */
   spent: string;
+  /**
+   * O que o gasto NÃO responde, escrito pela API. Renderizar como veio —
+   * a frase é a MESMA do `byCategory`, de propósito: os dois são a mesma
+   * conta, e textos diferentes fariam a tela parecer ter duas.
+   */
+  doesNotAnswer: string;
+  /**
+   * Só em orçamento HERDADO sobre categoria de receita, que a API não
+   * cria mais. Ausente é o caso normal — o campo existe porque zerar
+   * calado pareceria orçamento folgado, que é a leitura oposta.
+   */
+  unsupportedCategory?: string;
 }
 
 export interface UpsertBudgetPayload {

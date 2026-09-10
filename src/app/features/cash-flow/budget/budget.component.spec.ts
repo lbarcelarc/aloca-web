@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
 import { Budget, Category } from '../../../core/models/cash-flow.models';
@@ -39,6 +40,7 @@ function budget(overrides: Partial<Budget> = {}): Budget {
     referenceMonth: '2026-08-01',
     limitAmount: '1200.00',
     spent: '480.00',
+    doesNotAnswer: 'Só despesa: um estorno lançado como receita não reduz a categoria.',
     ...overrides,
   } as Budget;
 }
@@ -101,5 +103,86 @@ describe('BudgetComponent', () => {
     const el = render([], []);
 
     expect(texto(el)).toContain('você ainda não tem nenhuma');
+  });
+
+  /**
+   * ⚠️ O MÊS FUTURO GANHOU GASTO — e o recorte não responde sozinho.
+   *
+   * O seletor diz "março de 2027" e a barra ao lado diz "R$ 480,00 de
+   * R$ 1.200,00", que se lê como dinheiro já gasto. Com a recorrência do
+   * Bloco 5, mês futuro passou a ter muito mais linha: o número está certo e
+   * a pergunta é outra.
+   *
+   * O relógio da suíte é 15/08/2026, então 2027-03 é futuro e 2026-08 não é.
+   */
+  describe('mês futuro', () => {
+    function renderNoMes(mes: string): HTMLElement {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          {
+            provide: ActivatedRoute,
+            useValue: { queryParamMap: of(convertToParamMap({ month: mes })) },
+          },
+        ],
+      });
+      const local = TestBed.createComponent(BudgetComponent);
+      const httpLocal = TestBed.inject(HttpTestingController);
+      local.detectChanges();
+      httpLocal
+        .match((r) => r.url === `${environment.apiUrl}/budgets`)
+        .forEach((r) => r.flush([budget()]));
+      httpLocal
+        .match((r) => r.url === `${environment.apiUrl}/categories`)
+        .forEach((r) => r.flush([categoria()]));
+      local.detectChanges();
+      return local.nativeElement as HTMLElement;
+    }
+
+    it('declara que o gasto é PREVISTO', () => {
+      const el = renderNoMes('2027-03');
+
+      expect(texto(el)).toContain('previsto');
+      expect(texto(el)).toContain('regra recorrente');
+    });
+
+    /**
+     * ⚠️ E NÃO DECLARA NO MÊS CORRENTE. Aviso que aparece sempre deixa de ser
+     * lido — a mesma razão do pendente que some quando é zero.
+     */
+    it('não declara nada no mês corrente', () => {
+      const el = renderNoMes('2026-08');
+
+      expect(texto(el)).not.toContain('previsto');
+    });
+  });
+
+  /**
+   * A ressalva da API sai UMA vez, abaixo da lista — a mesma frase do
+   * `byCategory`, porque desde 10/09/2026 os dois são a mesma conta.
+   */
+  it('mostra o que o gasto não responde, com a frase da API', () => {
+    const el = render([budget()]);
+
+    expect(texto(el)).toContain('estorno lançado como receita');
+    expect(el.querySelectorAll('.does-not-answer').length).toBe(1);
+  });
+
+  /**
+   * Orçamento HERDADO sobre categoria de receita: a API não cria mais, e o
+   * gasto dele é sempre zero. Zero calado pareceria orçamento folgado.
+   */
+  it('o orçamento herdado em categoria de receita diz por que zerou', () => {
+    const el = render([
+      budget({
+        spent: '0.00',
+        unsupportedCategory: '"Salário" é uma categoria de receita, e orçamento é de gasto.',
+      }),
+    ]);
+
+    expect(texto(el)).toContain('categoria de receita');
   });
 });
