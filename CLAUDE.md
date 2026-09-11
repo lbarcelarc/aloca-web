@@ -145,7 +145,10 @@ recarrega TODOS os caches registrados no `CacheRegistry`. Consequências:
 - **Não escreva `list()` na mão depois de gravar.** Vira uma segunda busca pela
   mesma resposta.
 - **A exceção é que precisa ser escrita**, em `SEM_EFEITO_EM_CACHE` — rota de
-  sessão, simulação, conferência de importação. Uma rota de escrita nova, de uma
+  sessão, simulação, conferência de importação e **o perfil** (`/users/me`:
+  `PATCH` aceita só o nome, e nome de usuário não entra em conta, categoria,
+  corretora nem ativo — sem a isenção, editar o próprio nome pagaria o cold
+  start para reconfirmar quatro listas que não mudaram). Uma rota de escrita nova, de uma
   feature que ainda não existe, já nasce coberta, e isso é a propriedade: o padrão
   é invalidar.
 - **`GET` sai antes de tudo**, e é o que impede o laço — a recarga é uma leitura.
@@ -3025,11 +3028,22 @@ borda.
 
 ### A conta no banco, em uma linha
 
-`DELETE /users/me` responde 404 (pendência de backend registrada), então toda
-passada contra a produção deixa um usuário órfão com as 17 categorias padrão
-que a API recusa excluir com 409: **quatro órfãos até 02/09/2026** (`id` 8, 9,
-10 e 11). A massa de cada passada foi apagada; o detalhe do que saiu em cada uma
-está no arquivo.
+Até 02/09/2026, `DELETE /users/me` respondia 404, e por isso toda passada
+contra a produção deixava um usuário órfão com as 17 categorias padrão que a
+API recusa excluir com 409: **quatro órfãos** (`id` 8, 9, 10 e 11). A massa de
+cada passada foi apagada; o detalhe do que saiu em cada uma está no arquivo.
+
+✅ **A ROTA PASSOU A EXISTIR, medida em 10/09/2026** — exige a senha atual e o
+e-mail da conta digitado, e devolve o inventário do que apagou. Passada nova
+contra a produção não precisa mais deixar órfão, e os quatro antigos passaram a
+ser apagáveis. **O que não existe é TELA para isso** (ver a lista de pendências
+de backend, onde a ausência virou pendência do front). Enquanto ela não vem, o
+caminho é a rota direta, com a senha da conta de teste em mãos.
+
+⚠️ **Isso não revoga a preferência por massa LOCAL.** As passadas de 03/09 e
+10/09 rodaram contra Postgres em container justamente porque o preço não era só
+o órfão: é medir contra um banco de produção. O que mudou é que o acidente
+deixou de ser permanente.
 
 ## A PASSADA DE 03/09/2026 — as seis telas com massa, e o que ela devolveu
 
@@ -3633,6 +3647,203 @@ Verificado por mutação (4 delas, 4 quebras): devolver o decimal cru ao templat
 devolver o `toFixed` do tamanho derruba 1; devolver um `mês(es)` derruba 1; e fazer o
 radical casar o caminho inteiro derruba 2.
 
+## Perfil e senha em Ajustes (10/09/2026)
+
+O card "Dados da conta" dizia, desde 18/08/2026, que _"editar o perfil e trocar
+a senha ainda não estão nesta tela"_. Era verdade quando foi escrito — as duas
+rotas respondiam 404 — e virou **dívida com o backend pronto**. As duas existem
+e agora têm tela. **O contrato foi medido rota a rota antes de qualquer linha
+de tela ser escrita**, contra a API sobre Postgres em container; a lista de
+recusas está em "Pendências de backend".
+
+### ⚠️ TRÊS CAMPOS NÃO ENTRARAM, e cada ausência tem razão diferente
+
+Alguém que abrir esta tela vai perguntar por eles, e a diferença entre as três
+razões é o que decide se algum dia entram:
+
+| campo          | por quê não                                                          |
+| -------------- | -------------------------------------------------------------------- |
+| `email`        | 400 `property email should not exist` — **a API recusa**             |
+| `baseCurrency` | 400 idem, e com razão escrita: não é formatação, é a moeda do ledger |
+| `timezone`     | ⚠️ **a API ACEITA — e nada no sistema o lê**                         |
+
+O `timezone` é o interessante, porque é o único que passaria. Varrida a API, ele
+não entra em competência, em fechamento de cartão nem em data nenhuma; no front
+só aparece no `<dl>` desta tela. **Campo editável promete efeito, e este não tem
+nenhum** — é a mesma régua que recusou o "3 sem uso" dos cadastros e o
+"pagamento não agendado" de Faturas. Ele continua na tela como REGISTRO, em
+leitura. Há teste pelo negativo, e o mutante que o oferece derruba 2.
+
+#### ⚠️ `timezone` É CAMPO DE CONTRATO SEM CONSUMIDOR — e isso é maior que esta tela
+
+A frase acima explica por que a tela não o oferece. Ela **não** é a coisa mais
+importante a saber sobre ele, e esta subseção existe porque o próximo a mexer
+nisso não vai ser alguém desenhando Ajustes: vai ser alguém implementando fuso.
+
+O campo existe na entidade, na migração, no DTO com validação IANA de verdade, e
+sai em toda resposta de `GET /users/me`. **Tudo isso é a aparência exata de um
+recurso pronto** — e não existe uma linha em lugar nenhum, dos dois lados, que
+LEIA o valor para decidir coisa alguma. A API formata e recorta data pelo que ela
+decide internamente; o front formata em `pt-BR` com o fuso do NAVEGADOR.
+
+O modo de falha é específico: quem for implementar fuso de verdade vai encontrar
+o campo gravado, com o valor certo, validado, e concluir que basta consumi-lo —
+quando a conta é o inverso. **Todo cálculo de data já foi decidido sem ele**, e
+passar a respeitá-lo muda retroativamente em que MÊS um lançamento cai: é
+competência, fechamento de cartão e apuração de IR mudando de resposta para
+histórico que já existe. Não é ligar um campo, é uma migração de significado.
+
+Duas consequências práticas enquanto isso não for decidido:
+
+- **Ninguém deve "só ler" o `timezone` numa feature nova.** A primeira tela que o
+  respeitar passa a divergir de todas as outras, que continuam no fuso do
+  navegador — e o defeito é mudo, porque as duas datas são plausíveis.
+- **O valor gravado não é confiável como intenção do usuário.** Ele nunca foi
+  editável por tela nenhuma: o que está lá é o default de cadastro, não uma
+  escolha. Tratá-lo como preferência seria afirmar uma decisão que ninguém tomou.
+
+⚠️ **Não confundir com `baseCurrency`.** Os dois são campos de perfil sem
+consumo real, e as ausências são de naturezas opostas: a moeda a API RECUSA
+editar, com a razão escrita; o fuso ela ACEITA, em silêncio. O primeiro é uma
+decisão tomada; o segundo é uma decisão que ninguém tomou ainda.
+
+A moeda base é a única das três que ganhou frase própria na tela, porque é a
+única cuja ausência parece esquecimento: o `<dl>` a exibe e não há como mudá-la.
+A frase é a razão da API, não "não dá" — trocá-la não converteria nada, só faria
+os mesmos números significarem outra coisa retroativamente.
+
+### ⚠️ O TERCEIRO CAMPO DO DIÁLOGO DE SENHA NÃO É DA API, e é o que mais importa
+
+`POST /auth/forgot-password` responde 404 e não há infraestrutura de e-mail no
+projeto. **Uma senha nova digitada errada não tem caminho de volta por rota
+nenhuma** — a conta fica inacessível. A confirmação ("Repita a senha nova") é
+validação de TELA, sem ida ao servidor, e existe só para isso; a frase que a
+justifica fica no diálogo, ANTES de salvar, porque depois já aconteceu.
+
+É a inversão do padrão desta base: quase todo campo daqui existe porque a API
+pede. Este existe porque a API **não** tem o que deveria.
+
+⚠️ **O CAMPO SOBREVIVE À CHEGADA DO `forgot-password`; O ARGUMENTO, NÃO.** Os
+dois não caem juntos, e a distinção é o ponto desta nota — quem ler só o campo
+vai encontrar uma repetição de senha igual à de qualquer cadastro e não vai
+entender por que ela está num diálogo que a API não pede.
+
+- **Hoje** ele previne uma PERDA DEFINITIVA. Errar a digitação custa a conta:
+  não há redefinição, não há suporte, não há caminho.
+- **No dia em que a recuperação por e-mail existir**, ele previne um TRANSTORNO:
+  errar a digitação custa um fluxo de redefinição. Continua valendo a pena — é o
+  padrão da web inteira, e barato —, mas deixa de ser a única defesa contra
+  perder tudo.
+
+Por isso o que precisa mudar naquele dia não é o campo, é a FRASE: "não existe
+recuperação de senha por e-mail neste app" passa a ser mentira, e é ela que
+carrega o peso. Enquanto ninguém reler este arquivo, a frase sobrevive à rota
+que ela descreve — a mesma classe de acoplamento por redação que já se realizou
+aqui quando a mensagem do backfill sumiu da API, agora com a tela afirmando uma
+ausência em vez de uma presença. **A varredura que pegaria isso é a sonda de
+rota**: `forgot-password` está na lista dos 404 medidos em "Pendências de
+backend", e é de lá que a mudança aparece primeiro.
+
+### A troca de senha É o "encerrar todas as sessões" — e a ressalva viaja junto
+
+Medido com duas sessões abertas: a troca revoga TODOS os refresh tokens, e a
+segunda passou a tomar 401 no refresh na hora. Como `GET /auth/sessions` e
+`POST /auth/logout-all` seguem 404, **é o único caminho que existe**, e é o que
+alguém procura ao desconfiar de acesso indevido. Por isso:
+
+- **A frase mora no card de Sessão**, que é onde se procura; **o botão continua
+  sendo um só**, em Dados da conta. Duas portas para a mesma ação seriam duas
+  affordances para uma coisa só, que é a recusa que o botão flutuante já
+  registrou.
+- ⚠️ **O CORTE NÃO É IMEDIATO, e a tela diz.** O access token já emitido é
+  stateless e não consulta o banco: medido, a outra sessão continuou
+  respondendo 200 em rota protegida depois da troca. Quem trocou a senha porque
+  desconfia precisa saber disso.
+- ⚠️ **O PRAZO NÃO VAI ESCRITO.** São 900s, lidos do `exp − iat` do próprio
+  token — mas isso é `JWT_ACCESS_EXPIRES_IN`, variável de ambiente do Render. A
+  tela que escrevesse "15 minutos" continuaria afirmando o valor antigo no dia
+  em que ele mudasse, exatamente como o horizonte das recorrentes. Há teste
+  pelo negativo, e o mutante que escreve o número derruba 1.
+
+### ⚠️ O PAR NOVO DE TOKENS PRECISA SER ADOTADO, senão quem troca a senha é deslogado
+
+A troca revoga todos os refresh tokens — **o desta sessão inclusive** — e
+devolve um par novo no corpo. Seguir com o antigo deixaria a tela funcionando
+até o access token expirar, e aí a renovação seria recusada: um logout alguns
+minutos depois, sem relação aparente com o que se fez. `adoptTokens` grava o par
+preservando o `user`, que a resposta não traz — a mesma forma e o mesmo cuidado
+de `/auth/refresh`, agora numa função só.
+
+**O nome também vai para o STORAGE, e não só para o estado.** É de lá que a
+casca lê o nome ao abrir o app: sem isso, o disco de iniciais voltaria ao nome
+antigo num F5 com Ajustes mostrando o novo. Há teste sobre a sessão gravada, e
+os dois mutantes (não adotar o par, não gravar o nome) derrubam um cada.
+
+### O 401 é do CAMPO, e quem decide é o STATUS
+
+`parseApiError` manda para o balde geral toda mensagem que não começa com nome
+de campo conhecido, e a da senha errada é uma frase em português — ela subiria
+para o alto do diálogo, longe do campo que a causou. Só o **401** é
+reclassificado para `currentPassword`, e a mensagem exibida é a que a API
+mandou: classificar pelo TEXTO seria o acoplamento por redação que esta base já
+viu se realizar quando a frase do backfill sumiu da API.
+
+Um 401 de token expirado não chega ali: o interceptor renova e repete antes, e
+só o segundo 401 propaga. O preço é uma rotação de refresh token gasta quando a
+senha atual está errada — medido, e **o interceptor não foi mexido de
+propósito**: distinguir "senha errada" de "sessão expirada" exigiria ler o texto
+da recusa, e o remédio seria pior.
+
+### O que a passada mediu (Chrome headless por CDP, contra a API local)
+
+Round trip completo pela TELA, não por payload: editar o nome gravou na API
+(`GET /users/me` confirma), atualizou o `<dl>`, o disco de iniciais e a sessão
+gravada; trocar a senha fechou o diálogo, manteve a rota em `/ajustes`, deixou
+esta sessão renovando (200) e a outra morta (401), e a senha antiga passou a dar
+401 no login.
+
+| medição (1440–1680px)              | escuro  | claro   |
+| ---------------------------------- | ------- | ------- |
+| contraste de "Editar nome"         | 13,61:1 | 16,17:1 |
+| contraste de "Trocar senha"        | 9,78:1  | 9,22:1  |
+| nota da moeda / nota das sessões   | 4,66:1  | 5,83:1  |
+| prosa acima de 78 caracteres/linha | **0**   | **0**   |
+| vão acima de 450px                 | **0**   | **0**   |
+
+⚠️ **A varredura achou DOIS defeitos PRÉ-EXISTENTES nesta tela, e os dois eram
+invisíveis para a suíte** — a oitava vez que "guarda verde quer dizer não achei
+o que sei procurar" se confirma aqui:
+
+1. **Os quatro `.note` corriam a 81 caracteres por linha** (604px). Dois deles
+   eram meus, dois estavam lá desde agosto. O teto é `70ch`, em `ch` porque o
+   problema É contagem de caractere.
+2. **`dl > div` punha o rótulo a 493px do valor**, acima do teto de 450 do
+   instrumento — o mesmo defeito que a lista de contas da Início já tinha pago.
+   Teto de `34rem`, que é o número que a base já usa para linha de duas pontas.
+
+No estreito (iframe de 390px, que é o método confiável desta base): coluna
+única, alvos de 44px nos dois botões, zero rolagem horizontal e nada mais largo
+que a viewport. Acessibilidade medida na tela: o submit inválido leva o foco ao
+primeiro campo com erro, `aria-invalid` e `is-invalid` entram, o
+`aria-describedby` resolve para a mensagem REAL (não para o bloco vazio da API)
+e o fundo fica `inert`.
+
+**As guardas foram ligadas sobre os diálogos ABERTOS**, que é superfície nova
+que spec nenhum renderizava, e o controle foi feito: um `<div>` com fundo, raio
+e acolchoamento dentro do diálogo é ACUSADO pelo `card-guard` — o verde é sobre
+algo, e não sobre nada.
+
+### O que NÃO foi feito
+
+- **Excluir a conta.** `DELETE /users/me` existe e foi medido; não tem tela. É a
+  ação mais destrutiva do app e merece rodada própria — o e-mail digitado como
+  confirmação, o recibo mostrado na tela, e o que fazer com a sessão depois.
+- **Editar o fuso horário**, pela razão da tabela acima.
+- **Encerrar uma sessão específica.** Não há `GET /auth/sessions`: não dá nem
+  para listar quais existem, então não há o que oferecer.
+- **Reagir ao `deletedAt`/`emailVerifiedAt`** do perfil: os dois vêm no payload
+  e nenhum tem fluxo por trás.
+
 ## Pendências de backend
 
 Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-api`.
@@ -3684,53 +3895,74 @@ dashboard consome.
   conserto é na API: um recorte por `paidAt`/janela de compra, ou um
   `purchaseMonth` no agregado.
 
-- **A conta tem escrita parcial; falta excluir e falta encerrar sessões.**
-  Conferido rota a rota em 18/08/2026, quando a superfície era só
-  register/login/refresh/logout e `GET /users/me` — tudo o mais respondia 404.
-  Reconferido na produção em 20/08/2026: dois endpoints passaram a existir
-  nesse intervalo. Nenhum dos dois está no Swagger.
+- **A conta tem escrita quase completa; falta só recuperar senha.** Conferido
+  rota a rota em 18/08/2026 (quando tudo respondia 404), de novo em 20/08/2026
+  e mais uma vez em **10/09/2026**, desta vez contra a API rodando sobre
+  Postgres em container — nenhum usuário órfão nesta medição. **Nada disso está
+  no Swagger**, que é o motivo de a sonda ser rota a rota e não leitura de doc.
 
-  **Existem hoje** (conferidos em 20/08/2026):
+  **Existem hoje** (medidos em 10/09/2026, com o corpo de cada recusa):
 
-  - `PATCH /users/me` → 200. Aceita **`name` e `timezone`**, e só. Corpo vazio
-    responde 400 `"Informe ao menos um campo para atualizar (name ou
-timezone)"`. Devolve o usuário inteiro.
-  - `POST /auth/change-password` → 200. Recebe `currentPassword` e
-    `newPassword` (8 a 72 caracteres) e devolve um **par novo de tokens** —
-    quem consumir precisa trocar a sessão pelo par devolvido, não seguir com o
-    antigo.
+  - `PATCH /users/me` → 200. Aceita **`name` e `timezone`**, e só. `name` é
+    2–120 com `trim`; `timezone` é validado contra a lista IANA do runtime
+    (`"Marte/Olympus"` → 400). Corpo vazio → 400 `"Informe ao menos um campo
+para atualizar (name ou timezone)"`. Devolve o usuário inteiro.
+  - `POST /auth/change-password` → 200. `currentPassword` + `newPassword` (8 a
+    72). Senha atual errada → 401 `"Senha atual incorreta"`; nova igual à atual
+    → 400. **Revoga TODOS os refresh tokens** e devolve um par novo.
+  - `DELETE /users/me` → **200 com recibo**, e não 204. Exige `currentPassword`
+    (identidade) e `confirmation` com o e-mail da conta digitado (intenção,
+    verificável no servidor — um booleano não seria). Confirmação errada → 400.
+    O corpo traz o inventário tabela por tabela, `totalRows` e o par
+    `answers`/`doesNotAnswer`. Medido: apagou uma conta de teste com 19 linhas,
+    17 delas as categorias padrão, e o login seguinte respondeu 401.
 
-  ⚠️ **`baseCurrency` continua não editável** — `PATCH /users/me` com esse
-  campo responde 400 `"property baseCurrency should not exist"`. Por isso o
-  front pode seguir formatando todo valor em `pt-BR` com `BRL` fixo
-  (`shared/format/decimal-format.ts`). **O alerta continua válido para o dia em
-  que a API aceitar `baseCurrency`:** a formatação precisa passar a respeitá-la
-  na mesma entrega — senão a tela exibe dólar com cifrão de real, e o erro não
-  aparece em teste nenhum, porque tudo continua "funcionando".
+  ⚠️ **`baseCurrency` continua não editável** — 400 `"property baseCurrency
+should not exist"` —, e agora com a razão escrita no DTO da API, que vale
+  mais que a ausência: ela não é campo de formatação, é a moeda em que o ledger
+  inteiro já está denominado, e não existe tabela de câmbio nem cotação
+  histórica em lugar nenhum do projeto. Trocá-la não converteria nada, só faria
+  os mesmos números significarem outra coisa retroativamente, inclusive na
+  apuração de IR, que é regra brasileira em reais. Por isso o front segue
+  formatando em `pt-BR` com `BRL` fixo. **O alerta continua válido para o dia
+  em que a API aceitar `baseCurrency`:** a formatação precisa passar a
+  respeitá-la na mesma entrega — senão a tela exibe dólar com cifrão de real, e
+  o erro não aparece em teste nenhum, porque tudo continua "funcionando".
 
-  **Continuam 404** (conferidos em 20/08/2026): `PUT /users/me`,
-  `DELETE /users/me`, `PATCH /auth/password`, `POST /auth/forgot-password`,
-  `GET /auth/sessions` e `POST /auth/logout-all`.
+  ⚠️ **`email` também é recusado** (400 `"property email should not exist"`), e
+  **não existe fluxo de verificação nenhum**: `emailVerifiedAt` está no schema
+  e na entidade e rota nenhuma o escreve — é coluna morta, não fluxo desligado.
+  Não há, portanto, o risco de trocar e-mail sem confirmar: não dá para trocar.
 
-  O que ainda é pendência de backend:
+  **Continuam 404** (medidos em 10/09/2026): `PUT /users/me`,
+  `PATCH /auth/password`, `POST /auth/forgot-password`, `GET /auth/sessions` e
+  `POST /auth/logout-all`.
 
-  1. **Excluir a conta** — nenhum endpoint (`DELETE /users/me`,
-     `/users/me/delete`, `/auth/delete-account` e `/account`, todos 404). Com a
-     remoção da auditoria caiu o impedimento de FK que a travava, mas continua
-     faltando a decisão sobre o ledger — e o endpoint. Consequência prática:
-     **conta de teste criada contra a produção não tem como ser apagada** —
-     toda validação de ponta a ponta deixa um usuário órfão no banco.
-  2. **Recuperar senha por e-mail** — `POST /auth/forgot-password` segue 404, e
+  O que ainda é pendência de backend, agora uma só:
+
+  1. **Recuperar senha por e-mail** — `POST /auth/forgot-password` segue 404, e
      depende de infraestrutura de e-mail que o `aloca-api` declaradamente não
-     tem (6f, fora de escopo). Deixou de bloquear a troca de senha, já que
-     `change-password` existe; hoje só falta para quem esqueceu a senha.
+     tem (6f, fora de escopo). ⚠️ **Isso deixou de ser só uma ausência e virou
+     RISCO DE PERDA DE CONTA no dia em que a troca de senha ganhou tela**: uma
+     senha nova digitada errada não tem caminho de volta por rota nenhuma. É o
+     que paga o terceiro campo do diálogo (a confirmação), que a API não pede —
+     ver "Perfil e senha em Ajustes".
 
-  Fora dessa lista de propósito: encerrar todas as sessões. O `logout` revoga
-  um refresh token e o access token segue válido até expirar — comportamento
-  normal de JWT stateless, e a tela explica isso em vez de prometer o que não
-  há.
+  ✅ **FECHADA — excluir a conta.** `DELETE /users/me` existe e foi medido de
+  ponta a ponta. Com ele cai também a consequência prática que esta lista
+  registrava desde agosto: conta de teste criada contra a produção agora tem
+  como ser apagada, e passada nova não precisa deixar órfão. **O que falta é
+  TELA, e isso é pendência do front, não do backend** — a ação mais destrutiva
+  do app merece rodada própria.
 
-  **A tela de Configurações consumir esses dois endpoints é feature nova, não
-  conserto** — está prevista para o **Bloco 2 do plano de mudanças**. A tela
-  hoje é só leitura, e isso deixou de ser contorno de limitação da API: é
-  trabalho ainda não feito.
+  ✅ **FECHADA — encerrar as outras sessões**, por um caminho que não era o
+  esperado. `GET /auth/sessions` e `POST /auth/logout-all` seguem 404, mas a
+  troca de senha revoga todos os refresh tokens: medido com duas sessões
+  abertas, a segunda passou a tomar 401 no refresh na hora. **É o único
+  caminho que existe hoje, e a tela de Ajustes diz isso** — é o que alguém
+  procura ao desconfiar de acesso indevido. A ressalva viaja junto: o access
+  token já emitido é stateless e não consulta o banco, então o outro aparelho
+  pode continuar respondendo até ele expirar.
+
+  ✅ **FECHADA — a tela.** `PATCH /users/me` e `POST /auth/change-password`
+  passaram a ser consumidos em 10/09/2026. Ver "Perfil e senha em Ajustes".

@@ -18,6 +18,11 @@ const SEM_EFEITO_EM_CACHE = [
   '/auth/refresh',
   '/auth/logout',
   '/auth/change-password',
+  // Perfil: `PATCH /users/me` aceita só o nome — medido em 10/09/2026 —, e
+  // nome de usuário não entra em conta, categoria, corretora nem ativo.
+  // Sem esta linha, editar o nome recarregaria as QUATRO listas de raiz e
+  // pagaria o cold start do Render para reconfirmar o que não mudou.
+  '/users/me',
   // Simulação de resgate não grava: é cálculo, apesar de ser POST.
   '/simulate-redemption',
   // A conferência da importação não grava — a confirmação, que grava, não

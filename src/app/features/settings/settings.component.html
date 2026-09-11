@@ -75,9 +75,36 @@
           }
         </dl>
 
+        <!--
+          AS DUAS AÇÕES DE CONTA, e o que elas NÃO oferecem.
+
+          A tela dizia "Editar o perfil e trocar a senha ainda não estão nesta
+          tela" desde 18/08/2026, quando `PATCH /users/me` e
+          `POST /auth/change-password` respondiam 404. As duas existem —
+          medido rota a rota contra a API em 10/09/2026 —, e a frase virou
+          dívida com o backend pronto.
+
+          ⚠️ **SÓ O NOME É EDITÁVEL, e as três ausências têm razão medida:**
+          `email` e `baseCurrency` no corpo respondem 400 `property … should
+          not exist`; `timezone` a API ACEITA e esta tela não oferece, porque
+          nada no sistema o lê — varrida a API, ele não entra em competência,
+          em fechamento de cartão nem em data nenhuma, e no front só aparece
+          no `<dl>` acima. Campo editável promete efeito, e este não tem: é a
+          mesma régua que recusou o "3 sem uso" dos cadastros.
+        -->
+        <div class="acoes">
+          <button type="button" appButton="secondary" size="sm" (click)="abrirPerfil()">
+            Editar nome
+          </button>
+          <button type="button" appButton="ghost" size="sm" (click)="abrirSenha()">
+            Trocar senha
+          </button>
+        </div>
+
         <p class="note muted">
-          Editar o perfil e trocar a senha ainda não estão nesta tela. Está na lista do que falta —
-          quando chegar, os campos passam a ser editáveis aqui mesmo.
+          O e-mail não muda por aqui. A moeda base também não, e não é campo esquecido: todo o
+          histórico já está denominado nela, e não existe conversão de câmbio no sistema — trocá-la
+          não converteria nada, só faria os mesmos números passarem a significar outra coisa.
         </p>
       } @else {
         <p class="muted">Carregando…</p>
@@ -153,12 +180,38 @@
 
     <app-card title="Sessão">
       <!-- O que o botão faz de fato: revoga o refresh token DESTA sessão.
-           O access token de outros dispositivos segue válido até expirar,
-           e não há endpoint para encerrar todas as sessões. -->
+           O access token de outros dispositivos segue válido até expirar. -->
       <p class="note">
         Sair encerra <strong>esta</strong> sessão neste navegador. Se você entrou em outro
-        dispositivo, ele continua conectado até o acesso dele expirar — ainda não dá para encerrar
-        todas as sessões de uma vez.
+        dispositivo, ele continua conectado até o acesso dele expirar.
+      </p>
+
+      <!--
+        ⚠️ **ESTA FRASE MUDOU PORQUE A MEDIÇÃO MUDOU.** Ela dizia "ainda não dá
+        para encerrar todas as sessões de uma vez", e isso deixou de ser
+        verdade: `POST /auth/change-password` revoga TODOS os refresh tokens do
+        usuário — medido em 10/09/2026 com duas sessões abertas, a segunda
+        passou a tomar 401 no refresh na hora.
+
+        `GET /auth/sessions` e `POST /auth/logout-all` continuam 404, então
+        trocar a senha é o ÚNICO caminho que existe hoje — e é o que alguém
+        procura ao desconfiar de acesso indevido. Por isso a frase fica no card
+        de Sessão, que é onde se procura, e o botão continua sendo um só, em
+        Dados da conta: duas portas para a mesma ação seriam duas affordances
+        para uma coisa só.
+
+        A ressalva não é detalhe: o access token já emitido é stateless e não
+        consulta o banco, então o outro aparelho pode continuar respondendo por
+        alguns minutos. Quem trocou a senha porque desconfia precisa saber que
+        o corte não é instantâneo. **O número de minutos não vai escrito aqui**
+        — é `JWT_ACCESS_EXPIRES_IN`, variável de ambiente do Render, e a tela
+        que o escrevesse continuaria afirmando o valor antigo no dia em que ele
+        mudasse, exatamente como o horizonte das recorrentes.
+      -->
+      <p class="note muted">
+        Para derrubar os outros dispositivos, troque a senha em <strong>Dados da conta</strong>: ela
+        encerra todas as outras sessões. Não é imediato — um aparelho com a tela aberta pode
+        continuar respondendo por alguns minutos, até o acesso curto dele expirar.
       </p>
       <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
     </app-card>
@@ -202,3 +255,129 @@
     </app-card>
   </div>
 </div>
+
+<!--
+  ---- EDITAR NOME ----
+
+  Um campo só. Ver o comentário das ações, no card de Dados da conta: os
+  outros três campos do perfil ou a API recusa (`email`, `baseCurrency`) ou
+  ninguém lê (`timezone`).
+-->
+@if (editandoPerfil()) {
+  <app-modal title="Editar nome" (dismiss)="fecharPerfil()">
+    <form [formGroup]="perfilForm" (ngSubmit)="salvarPerfil()">
+      @if (perfilError().general.length) {
+        <div class="ui-alert is-negative" role="alert">
+          @for (message of perfilError().general; track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      <div class="ui-field">
+        <label for="perfil-nome">Nome</label>
+        <input id="perfil-nome" type="text" formControlName="name" autocomplete="name" />
+        @if (perfilForm.controls.name.touched && perfilForm.controls.name.invalid) {
+          <app-field-errors [messages]="['Informe um nome com pelo menos 2 caracteres.']" />
+        }
+        <app-field-errors [messages]="perfilError().fields['name'] ?? []" />
+      </div>
+
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="fecharPerfil()">Cancelar</button>
+        <button type="submit" appButton [disabled]="salvando()">
+          {{ salvando() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!--
+  ---- TROCAR SENHA ----
+
+  ⚠️ **AS DUAS FRASES DE CIMA SÃO O QUE ESTA TELA TEM DE PRÓPRIO**, e as duas
+  saíram de medição contra a API, não de zelo:
+
+  1. **Não existe recuperação de senha.** `POST /auth/forgot-password` responde
+     404 — conferido em 10/09/2026, e a API declara que não tem infraestrutura
+     de e-mail. Uma senha nova digitada errada não tem volta por caminho
+     nenhum, e é isso que justifica o terceiro campo, que a API não pede: a
+     confirmação existe para o erro de digitação não custar a conta.
+  2. **A troca derruba as outras sessões.** É consequência, não ameaça — e é
+     justamente o que alguém que desconfia de acesso indevido veio buscar. Dita
+     ANTES de salvar, e não só no aviso depois: depois já aconteceu.
+-->
+@if (trocandoSenha()) {
+  <app-modal title="Trocar senha" (dismiss)="fecharSenha()">
+    <form [formGroup]="senhaForm" (ngSubmit)="salvarSenha()">
+      @if (senhaError().general.length) {
+        <div class="ui-alert is-negative" role="alert">
+          @for (message of senhaError().general; track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      <div class="ui-field">
+        <label for="senha-atual">Senha atual</label>
+        <input
+          id="senha-atual"
+          type="password"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+        @if (
+          senhaForm.controls.currentPassword.touched && senhaForm.controls.currentPassword.invalid
+        ) {
+          <app-field-errors [messages]="['Informe a senha atual.']" />
+        }
+        <app-field-errors [messages]="senhaError().fields['currentPassword'] ?? []" />
+      </div>
+
+      <div class="ui-field">
+        <label for="senha-nova">Senha nova</label>
+        <input
+          id="senha-nova"
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+        />
+        <span class="ui-field-hint">De 8 a 72 caracteres, e diferente da atual.</span>
+        @if (senhaForm.controls.newPassword.touched && senhaForm.controls.newPassword.invalid) {
+          <app-field-errors [messages]="['A senha nova precisa ter de 8 a 72 caracteres.']" />
+        }
+        <app-field-errors [messages]="senhaError().fields['newPassword'] ?? []" />
+      </div>
+
+      <div class="ui-field">
+        <label for="senha-repete">Repita a senha nova</label>
+        <input
+          id="senha-repete"
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+        />
+        @if (senhaForm.controls.confirmPassword.touched && naoConfere()) {
+          <app-field-errors [messages]="['As duas não são iguais.']" />
+        }
+      </div>
+
+      <p class="note">
+        <strong>Não existe recuperação de senha por e-mail neste app.</strong> Se você perder a
+        senha nova, não há como voltar — por isso ela é pedida duas vezes.
+      </p>
+      <p class="note muted">
+        Salvar encerra as outras sessões: os outros dispositivos precisam entrar de novo. Este
+        navegador continua conectado.
+      </p>
+
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="fecharSenha()">Cancelar</button>
+        <button type="submit" appButton [disabled]="salvando()">
+          {{ salvando() ? 'Salvando…' : 'Trocar senha' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}

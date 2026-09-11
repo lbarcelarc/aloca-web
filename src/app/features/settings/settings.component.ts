@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { parseApiError } from '../../core/http/api-errors';
 import { environment } from '../../../environments/environment';
 import { User } from '../../core/models/auth.models';
 import { AuthService } from '../../core/services/auth.service';
@@ -13,30 +16,62 @@ import { AssetsService } from '../../core/services/assets.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { CustodiansService } from '../../core/services/custodians.service';
 import { IconTileComponent } from '../../shared/components/icon-tile.component';
+import { FieldErrorsComponent } from '../../shared/components/field-errors.component';
+import { ModalComponent } from '../../shared/components/modal.component';
+import { ControlA11yDirective } from '../../shared/a11y/control-a11y.directive';
+import { FormA11yDirective } from '../../shared/a11y/form-a11y.directive';
+import { ToastService } from '../../core/services/toast.service';
 import type { IconName } from '../../shared/components/icon.component';
 import { accountTypeLabel, isCreditCard } from '../../core/models/account.models';
 
 /**
- * Perfil, dentro de Ajustes.
+ * Ajustes — a home do destino, com perfil, cadastros, contas, sessão e sobre.
  *
- * A tela é pequena porque a API é pequena aqui: a superfície de conta tem
- * cinco endpoints (register, login, refresh, logout e `GET /users/me`) e
- * nenhum de escrita sobre o usuário — conferido rota a rota em 18/08/2026,
- * inclusive as que não estão no Swagger (`PATCH /users/me`,
- * `/auth/change-password`, `/auth/sessions`, `DELETE /users/me`: todas 404).
+ * ⚠️ **O PERFIL DEIXOU DE SER SÓ LEITURA em 10/09/2026**, e o que mudou foi a
+ * API, não a decisão: em 18/08/2026 `PATCH /users/me` e
+ * `POST /auth/change-password` respondiam 404, e a tela dizia isso em vez de
+ * mostrar campo desabilitado. As duas existem — probadas rota a rota contra a
+ * API rodando sobre Postgres em container, não deduzidas do Swagger, que nem
+ * as documenta.
  *
- * Por isso o perfil é leitura, e a tela diz isso em vez de mostrar campos
- * desabilitados — campo cinza sugere que um dia habilita sozinho. As
- * pendências correspondentes estão no CLAUDE.md.
+ * O que a medição fixou, e que o desenho desta tela depende:
  *
- * `emailVerifiedAt` fica de fora de propósito: não existe fluxo de
- * verificação na API, então rotular "não verificado" criaria uma pendência
- * imaginária que o usuário não tem como resolver.
+ * - **`PATCH /users/me` aceita `name` e `timezone`, e mais nada.**
+ *   `baseCurrency` e `email` respondem 400 `property … should not exist`.
+ *   Corpo vazio responde 400. O fuso é aceito e NÃO é oferecido: nada no
+ *   sistema o lê.
+ * - **A troca de senha revoga TODOS os refresh tokens** e devolve um par
+ *   novo para quem chamou. Com duas sessões abertas, a segunda passou a tomar
+ *   401 no refresh na hora. É o único jeito de encerrar as outras sessões que
+ *   existe hoje: `GET /auth/sessions` e `POST /auth/logout-all` seguem 404.
+ * - **`POST /auth/forgot-password` segue 404**, e a API declara não ter
+ *   infraestrutura de e-mail. Senha perdida não tem caminho de volta — é isso
+ *   que paga o terceiro campo do diálogo, que a API não pede.
+ *
+ * `emailVerifiedAt` continua de fora de propósito: a coluna existe no schema e
+ * rota nenhuma a escreve — não é fluxo desligado, é coluna morta. Rotular
+ * "não verificado" criaria uma pendência que o usuário não tem como resolver.
+ *
+ * `DELETE /users/me` também passou a existir (exige a senha atual e o e-mail
+ * digitado, e devolve o inventário do que apagou) e NÃO tem tela: excluir a
+ * conta é a ação mais destrutiva do app e merece rodada própria. Está
+ * declarado no CLAUDE.md como pendência de tela, não mais de backend.
  */
 @Component({
   selector: 'app-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonDirective, CardComponent, IconTileComponent, MoneyComponent, RouterLink],
+  imports: [
+    ButtonDirective,
+    CardComponent,
+    ControlA11yDirective,
+    FieldErrorsComponent,
+    FormA11yDirective,
+    IconTileComponent,
+    ModalComponent,
+    MoneyComponent,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -157,6 +192,42 @@ export class SettingsComponent {
 
   protected readonly iniciais = computed(() => iniciaisDe(this.state.displayName()));
 
+  private readonly toast = inject(ToastService);
+  private readonly fb = inject(FormBuilder);
+
+  /**
+   * ⚠️ **UM CAMPO SÓ, e a limitação é da API, medida.** Ver o docblock da
+   * classe: `email` e `baseCurrency` são recusados com 400, e o `timezone`,
+   * que passaria, não é oferecido porque nada o lê.
+   *
+   * O mínimo de 2 é o do DTO — o mesmo número dos dois lados, para o 400 não
+   * ser a primeira notícia de uma regra que a tela já sabia.
+   */
+  protected readonly perfilForm = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
+  });
+
+  /**
+   * ⚠️ **O TERCEIRO CAMPO NÃO É DA API, e é o mais importante dos três.**
+   * `POST /auth/forgot-password` responde 404 e não há infraestrutura de
+   * e-mail no projeto: uma senha nova digitada errada não tem recuperação por
+   * caminho nenhum. A confirmação é o que impede um erro de digitação de
+   * custar a conta, e por isso ela é validação de TELA, sem ida ao servidor.
+   *
+   * 8 e 72 são os limites do DTO, medidos: 72 é o teto do bcrypt.
+   */
+  protected readonly senhaForm = this.fb.nonNullable.group({
+    currentPassword: ['', [Validators.required]],
+    newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+    confirmPassword: ['', [Validators.required]],
+  });
+
+  protected readonly editandoPerfil = signal(false);
+  protected readonly trocandoSenha = signal(false);
+  protected readonly salvando = signal(false);
+  protected readonly perfilError = signal(parseApiError(null));
+  protected readonly senhaError = signal(parseApiError(null));
+
   protected readonly ehCartao = isCreditCard;
   protected readonly tipoLabel = accountTypeLabel;
   protected readonly profileError = signal(false);
@@ -202,6 +273,98 @@ export class SettingsComponent {
 
   protected logout(): void {
     this.auth.logout();
+  }
+
+  protected abrirPerfil(): void {
+    this.perfilForm.reset({ name: this.state.user()?.name ?? '' });
+    this.perfilError.set(parseApiError(null));
+    this.editandoPerfil.set(true);
+  }
+
+  protected fecharPerfil(): void {
+    this.editandoPerfil.set(false);
+  }
+
+  protected salvarPerfil(): void {
+    this.perfilForm.markAllAsTouched();
+    if (this.perfilForm.invalid || this.salvando()) return;
+
+    const { name } = this.perfilForm.getRawValue();
+    this.salvando.set(true);
+    this.auth.updateProfile({ name: name.trim() }).subscribe({
+      next: () => {
+        this.salvando.set(false);
+        this.fecharPerfil();
+        this.toast.show('Nome atualizado.', 'positive');
+      },
+      error: (error: unknown) => {
+        this.salvando.set(false);
+        this.perfilError.set(parseApiError(error, ['name']));
+      },
+    });
+  }
+
+  protected abrirSenha(): void {
+    this.senhaForm.reset({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    this.senhaError.set(parseApiError(null));
+    this.trocandoSenha.set(true);
+  }
+
+  protected fecharSenha(): void {
+    this.trocandoSenha.set(false);
+  }
+
+  /**
+   * A conferência das duas digitações. Comparação direta e não um validador de
+   * grupo porque o erro precisa aparecer no SEGUNDO campo — num validador de
+   * grupo ele fica no formulário, longe de onde se digitou.
+   */
+  protected naoConfere(): boolean {
+    const { newPassword, confirmPassword } = this.senhaForm.getRawValue();
+    return confirmPassword.length > 0 && newPassword !== confirmPassword;
+  }
+
+  protected salvarSenha(): void {
+    this.senhaForm.markAllAsTouched();
+    if (this.senhaForm.invalid || this.naoConfere() || this.salvando()) return;
+
+    const { currentPassword, newPassword } = this.senhaForm.getRawValue();
+    this.salvando.set(true);
+    this.auth.changePassword({ currentPassword, newPassword }).subscribe({
+      next: () => {
+        this.salvando.set(false);
+        this.fecharSenha();
+        // O que a pessoa não tem como ver sozinha: o efeito nos OUTROS
+        // aparelhos. Que esta sessão continua de pé é visível — a tela não
+        // caiu no login.
+        this.toast.show('Senha alterada. As outras sessões foram encerradas.', 'positive');
+      },
+      error: (error: unknown) => {
+        this.salvando.set(false);
+        this.senhaError.set(this.descreveErroDeSenha(error));
+      },
+    });
+  }
+
+  /**
+   * ⚠️ **O 401 É DO CAMPO, não do formulário — e quem decide é o STATUS.**
+   *
+   * `parseApiError` manda para o balde geral toda mensagem que não começa com
+   * o nome de um campo conhecido, e a da senha errada é uma frase em português
+   * ("Senha atual incorreta"): ela cairia no alto do diálogo, longe do campo
+   * que a causou. Aqui só o 401 é reclassificado, e a mensagem exibida é a que
+   * a API mandou — classificar pelo TEXTO seria o acoplamento por redação que
+   * esta base já viu se realizar quando a frase do backfill sumiu da API.
+   *
+   * Um 401 de token expirado não chega aqui: o interceptor renova e repete
+   * antes, e só o segundo 401 propaga.
+   */
+  private descreveErroDeSenha(error: unknown) {
+    const parsed = parseApiError(error, ['currentPassword', 'newPassword']);
+    if (error instanceof HttpErrorResponse && error.status === 401 && parsed.general.length) {
+      return { fields: { currentPassword: parsed.general }, general: [] };
+    }
+    return parsed;
   }
 
   /** `createdAt` vem em ISO; a data sai sem reinterpretar fuso. */

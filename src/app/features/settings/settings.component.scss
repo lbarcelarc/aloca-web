@@ -125,9 +125,17 @@
 dl {
   margin: 0;
 }
+/*
+  ⚠️ **O TETO DE 34rem SAIU DA VARREDURA, em 10/09/2026.** `space-between` sem
+  limite punha "Moeda base" a 493px do "BRL" numa página de 1680 — acima do
+  teto de 450px do instrumento, e o mesmo defeito que a lista de contas da
+  Início já tinha pago: numa largura grande o olho deixa de associar o rótulo
+  ao valor. 34rem é o número que a base já usa para linha de duas pontas.
+*/
 dl > div {
   display: flex;
   justify-content: space-between;
+  max-width: 34rem;
   gap: 1rem;
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border-subtle);
@@ -146,8 +154,15 @@ dd {
 code {
   font-size: 0.875rem;
 }
+/*
+  ⚠️ **O TETO DE LINHA É EM `ch`, e ele faltava aqui.** Medido em 10/09/2026:
+  os quatro `.note` desta tela corriam a 81 caracteres por linha (604px), acima
+  do teto de ~78 da base. `ch` é a unidade do problema porque o problema É
+  contagem de caractere — `rem` não acompanha o corpo do texto.
+*/
 .note {
   margin: var(--space-3) 0 0;
+  max-width: 70ch;
   font-size: 0.8125rem;
   line-height: 1.5;
 }
@@ -195,4 +210,15 @@ dd .ui-button.is-ghost {
   margin-left: auto;
   font-size: var(--text-sm);
   text-align: right;
+}
+
+/*
+  As duas ações de conta. `wrap` porque no estreito elas não cabem lado a lado
+  com o acolchoamento do cartão, e o botão de senha é o que desce.
+*/
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }

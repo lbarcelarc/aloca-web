@@ -102,7 +102,19 @@ describe('SettingsComponent', () => {
     return (element.textContent ?? '').replace(/ /g, ' ');
   }
 
-  it('mostra o perfil como leitura e diz por que não dá para editar', () => {
+  /** Clica no botão cujo texto visível é este. Tudo aqui lê o DOM. */
+  function abrir(rotulo: string): void {
+    const botao = Array.from(element.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').trim() === rotulo,
+    );
+    expect(botao, `botão "${rotulo}" não está na tela`).toBeTruthy();
+    botao?.click();
+    fixture.detectChanges();
+  }
+
+  const campos = () => Array.from(element.querySelectorAll<HTMLInputElement>('form input'));
+
+  it('mostra o perfil e oferece as duas ações que a API sustenta', () => {
     const content = load();
 
     expect(content).toContain('Lucas');
@@ -110,9 +122,31 @@ describe('SettingsComponent', () => {
     expect(content).toContain('BRL');
     expect(content).toContain('America/Sao_Paulo');
     expect(content).toContain('18/08/2026');
-    expect(content).toContain('Editar o perfil e trocar a senha ainda não estão nesta tela');
-    // Campo desabilitado sugeriria que um dia habilita sozinho.
-    expect(element.querySelectorAll('input')).toHaveLength(0);
+    expect(content).toContain('Editar nome');
+    expect(content).toContain('Trocar senha');
+    // A frase de 18/08 dizia que as duas não existiam. A API mudou.
+    expect(content).not.toContain('ainda não estão nesta tela');
+  });
+
+  it('diz por que e-mail e moeda base não são editáveis', () => {
+    // Medido: as duas respondem 400 `property … should not exist`. Sem a
+    // frase, a ausência do campo lê como esquecimento.
+    const content = load();
+
+    expect(content).toContain('O e-mail não muda por aqui');
+    expect(content).toContain('não existe conversão de câmbio');
+  });
+
+  it('TESTE PELO NEGATIVO: o fuso horário não vira campo editável', () => {
+    // A API ACEITA `timezone` no PATCH — e nada no sistema o lê. Campo
+    // editável prometeria um efeito que ele não tem, que é a régua do
+    // "3 sem uso". Ele continua na tela como registro, em leitura.
+    const content = load();
+    abrir('Editar nome');
+
+    expect(content).toContain('America/Sao_Paulo');
+    expect(element.querySelector('#perfil-fuso')).toBeNull();
+    expect(campos().map((c) => c.getAttribute('formcontrolname'))).toEqual(['name']);
   });
 
   it('não rotula o e-mail como não verificado', () => {
@@ -124,12 +158,28 @@ describe('SettingsComponent', () => {
     expect(content).not.toContain('verificar e-mail');
   });
 
-  it('explica o alcance real do logout', () => {
+  it('explica o alcance real do logout, e onde fica o corte das outras sessões', () => {
     const content = load();
 
     expect(content).toContain('encerra esta sessão neste navegador');
     expect(content).toContain('continua conectado até o acesso dele expirar');
-    expect(content).toContain('ainda não dá para encerrar todas as sessões de uma vez');
+    // MEDIDO em 10/09/2026: a troca de senha revoga todos os refresh tokens,
+    // e é o único caminho que existe — /auth/sessions e /auth/logout-all
+    // seguem 404. A frase antiga dizia que não dava, e virou falsa.
+    expect(content).toContain('troque a senha');
+    expect(content).toContain('encerra todas as outras sessões');
+    expect(content).not.toContain('ainda não dá para encerrar todas as sessões');
+  });
+
+  it('TESTE PELO NEGATIVO: não escreve de quantos minutos é o acesso curto', () => {
+    // O prazo é `JWT_ACCESS_EXPIRES_IN`, variável de ambiente do Render. A
+    // tela que o escrevesse continuaria afirmando o valor antigo no dia em
+    // que ele mudasse — o mesmo motivo pelo qual o horizonte das recorrentes
+    // não é escrito aqui.
+    const content = load();
+
+    expect(content).toContain('alguns minutos');
+    expect(content).not.toMatch(/\d+\s*minutos/);
   });
 
   it('mostra para qual API a tela está apontando', () => {
@@ -403,5 +453,258 @@ describe('iniciaisDe', () => {
     expect(iniciaisDe('   ')).toBe('');
     expect(iniciaisDe(null)).toBe('');
     expect(iniciaisDe(undefined)).toBe('');
+  });
+});
+
+/**
+ * OS DOIS DIÁLOGOS DE CONTA — `PATCH /users/me` e `POST /auth/change-password`.
+ *
+ * Tudo aqui parte do DOM: abre pelo botão que está na tela, digita no input
+ * que está na tela e confere o que saiu no corpo da requisição. Método
+ * existir não prova que a tela usa — é a regra que nasceu do bloco de
+ * template que não chegou ao arquivo com build verde.
+ */
+describe('SettingsComponent · perfil e senha', () => {
+  let fixture: ComponentFixture<SettingsComponent>;
+  let http: HttpTestingController;
+  let element: HTMLElement;
+
+  /**
+   * O jsdom do runner não traz `localStorage` — mesmo dublê em memória de
+   * `token-storage.service.spec`. Aqui ele não é detalhe de ambiente: a
+   * sessão gravada é justamente o que estes dois fluxos precisam ATUALIZAR,
+   * e sem ela os testes provariam só que a requisição saiu.
+   */
+  function fakeStorage(): Storage {
+    const data = new Map<string, string>();
+    return {
+      get length() {
+        return data.size;
+      },
+      clear: () => data.clear(),
+      getItem: (k: string) => data.get(k) ?? null,
+      key: (i: number) => [...data.keys()][i] ?? null,
+      removeItem: (k: string) => data.delete(k) as unknown as void,
+      setItem: (k: string, v: string) => data.set(k, v) as unknown as void,
+    };
+  }
+
+  const sessao = () =>
+    JSON.parse(localStorage.getItem('aloca.auth') ?? '{}') as {
+      accessToken?: string;
+      refreshToken?: string;
+      user?: { name?: string };
+    };
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: fakeStorage(),
+      configurable: true,
+      writable: true,
+    });
+    localStorage.setItem(
+      'aloca.auth',
+      JSON.stringify({
+        accessToken: 'access-velho',
+        refreshToken: 'refresh-velho',
+        user: { id: 1, email: 'lucas@aloca.test', name: 'Lucas' },
+      }),
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    fixture = TestBed.createComponent(SettingsComponent);
+    http = TestBed.inject(HttpTestingController);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush(USER);
+    http.match((r) => r.url === `${environment.apiUrl}/accounts`).forEach((r) => r.flush(CONTAS));
+    http
+      .match((r) => r.url === `${environment.apiUrl}/health`)
+      .forEach((r) =>
+        r.flush({ status: 'ok', uptimeSeconds: 60, timestamp: '2026-08-15T12:00:00.000Z' }),
+      );
+    http.match(() => true).forEach((r) => r.flush([]));
+    fixture.detectChanges();
+  });
+
+  function abrir(rotulo: string): void {
+    const botao = Array.from(element.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').trim() === rotulo,
+    );
+    expect(botao, `botão "${rotulo}" não está na tela`).toBeTruthy();
+    botao?.click();
+    fixture.detectChanges();
+  }
+
+  function digitar(seletor: string, valor: string): void {
+    const campo = element.querySelector<HTMLInputElement>(seletor);
+    expect(campo, `campo ${seletor} não está na tela`).toBeTruthy();
+    if (!campo) return;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function enviar(): void {
+    element.querySelector('form')?.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+  }
+
+  const texto = () => (element.textContent ?? '').replace(/ /g, ' ');
+
+  /**
+   * ⚠️ **AS GUARDAS SOBRE O DIÁLOGO ABERTO, que é superfície nova.**
+   * "Guarda verde vale sobre os componentes que a LIGAM" — e um diálogo que
+   * nenhum spec renderiza é exatamente o ponto cego do levantamento das 44
+   * telas. O `<app-modal>` em si é isento por construção (mora em outro
+   * componente); o que estas guardas olham é o conteúdo PROJETADO daqui.
+   */
+  it('as três guardas passam com cada diálogo aberto', () => {
+    for (const rotulo of ['Editar nome', 'Trocar senha']) {
+      abrir(rotulo);
+      expect(superficiesForaDoCartao(element), rotulo).toEqual([]);
+      expect(figurasSemIdioma(element), rotulo).toEqual([]);
+      expect(figurasSobrescritas(element), rotulo).toEqual([]);
+      assertIconesDecorativos(element);
+      abrir('Cancelar');
+    }
+  });
+
+  it('o diálogo do nome abre preenchido com o nome de hoje', () => {
+    abrir('Editar nome');
+
+    expect(element.querySelector<HTMLInputElement>('#perfil-nome')?.value).toBe('Lucas');
+  });
+
+  it('salvar manda PATCH com o nome e mais nada', () => {
+    abrir('Editar nome');
+    digitar('#perfil-nome', 'Lucas Barcelar');
+    enviar();
+
+    const req = http.expectOne(`${environment.apiUrl}/users/me`);
+    expect(req.request.method).toBe('PATCH');
+    // A API recusa `email` e `baseCurrency` com 400, e o fuso não é oferecido:
+    // o corpo tem exatamente uma chave.
+    expect(Object.keys(req.request.body as object)).toEqual(['name']);
+    expect((req.request.body as { name: string }).name).toBe('Lucas Barcelar');
+
+    req.flush({ ...USER, name: 'Lucas Barcelar' });
+    fixture.detectChanges();
+
+    // O nome novo chega à tela sem recarregar o perfil.
+    expect(texto()).toContain('Lucas Barcelar');
+    expect(element.querySelector('#perfil-nome')).toBeNull();
+    // E vai para a SESSÃO GRAVADA: é dela que a casca lê o nome ao abrir o
+    // app. Sem isto, o disco de iniciais voltaria ao nome antigo num F5.
+    expect(sessao().user?.name).toBe('Lucas Barcelar');
+  });
+
+  it('o 400 da API aparece no campo, e não como falha genérica', () => {
+    abrir('Editar nome');
+    digitar('#perfil-nome', 'Lu');
+    enviar();
+
+    http
+      .expectOne(`${environment.apiUrl}/users/me`)
+      .flush(
+        { message: ['name must be longer than or equal to 2 characters'], statusCode: 400 },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    fixture.detectChanges();
+
+    expect(texto()).toContain('Deve ter no mínimo 2 caracteres.');
+    // O diálogo continua aberto: o campo é onde se corrige.
+    expect(element.querySelector('#perfil-nome')).not.toBeNull();
+  });
+
+  it('o diálogo da senha diz que não existe recuperação, antes de salvar', () => {
+    // MEDIDO: `POST /auth/forgot-password` responde 404 e a API declara não
+    // ter infraestrutura de e-mail. É o que paga o terceiro campo.
+    abrir('Trocar senha');
+
+    expect(texto()).toContain('Não existe recuperação de senha por e-mail');
+    expect(texto()).toContain('encerra as outras sessões');
+  });
+
+  it('as duas digitações precisam bater, e a API nem é chamada', () => {
+    abrir('Trocar senha');
+    digitar('#senha-atual', 'S3nhaAtual!23');
+    digitar('#senha-nova', 'S3nhaNova!456');
+    digitar('#senha-repete', 'S3nhaNova!45');
+    enviar();
+
+    expect(texto()).toContain('As duas não são iguais.');
+    http.expectNone(`${environment.apiUrl}/auth/change-password`);
+  });
+
+  it('salvar manda só o par que a API pede — a confirmação não sai daqui', () => {
+    abrir('Trocar senha');
+    digitar('#senha-atual', 'S3nhaAtual!23');
+    digitar('#senha-nova', 'S3nhaNova!456');
+    digitar('#senha-repete', 'S3nhaNova!456');
+    enviar();
+
+    const req = http.expectOne(`${environment.apiUrl}/auth/change-password`);
+    expect(req.request.method).toBe('POST');
+    expect(Object.keys(req.request.body as object).sort()).toEqual([
+      'currentPassword',
+      'newPassword',
+    ]);
+
+    req.flush({ accessToken: 'access-novo', refreshToken: 'refresh-novo' });
+    fixture.detectChanges();
+
+    expect(element.querySelector('#senha-nova')).toBeNull();
+    /**
+     * ⚠️ **O PAR NOVO PRECISA SER ADOTADO.** A troca revoga TODOS os refresh
+     * tokens, o desta sessão inclusive — medido contra a API. Seguir com o
+     * par antigo deslogaria quem trocou a senha alguns minutos depois, quando
+     * o access token expirasse e a renovação fosse recusada.
+     */
+    expect(sessao().accessToken).toBe('access-novo');
+    expect(sessao().refreshToken).toBe('refresh-novo');
+    // E o usuário sobrevive: a resposta da troca não traz `user`.
+    expect(sessao().user?.name).toBe('Lucas');
+  });
+
+  it('a senha atual errada (401) aparece NO CAMPO dela, com a frase da API', () => {
+    abrir('Trocar senha');
+    digitar('#senha-atual', 'chute');
+    digitar('#senha-nova', 'S3nhaNova!456');
+    digitar('#senha-repete', 'S3nhaNova!456');
+    enviar();
+
+    http
+      .expectOne(`${environment.apiUrl}/auth/change-password`)
+      .flush(
+        { message: 'Senha atual incorreta', error: 'Unauthorized', statusCode: 401 },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    fixture.detectChanges();
+
+    // No campo, não no alto do diálogo: é ali que se corrige.
+    const campo = element.querySelector('#senha-atual')?.closest('.ui-field');
+    expect(campo?.textContent ?? '').toContain('Senha atual incorreta');
+    expect(element.querySelector('.ui-alert')).toBeNull();
+  });
+
+  it('o 400 de "igual à atual" fica visível, com a frase da API', () => {
+    abrir('Trocar senha');
+    digitar('#senha-atual', 'S3nhaAtual!23');
+    digitar('#senha-nova', 'S3nhaAtual!23');
+    digitar('#senha-repete', 'S3nhaAtual!23');
+    enviar();
+
+    http
+      .expectOne(`${environment.apiUrl}/auth/change-password`)
+      .flush(
+        { message: 'A nova senha deve ser diferente da senha atual', statusCode: 400 },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    fixture.detectChanges();
+
+    expect(texto()).toContain('A nova senha deve ser diferente da senha atual');
   });
 });

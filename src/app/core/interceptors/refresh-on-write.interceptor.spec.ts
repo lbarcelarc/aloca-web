@@ -124,6 +124,28 @@ describe('recarga depois de escrever', () => {
     expect(accounts.accounts()[0].currentBalance).toBe('-50.00');
   });
 
+  /**
+   * ⚠️ **EDITAR O NOME NÃO PODE RECARREGAR AS QUATRO LISTAS DE RAIZ.**
+   * `PATCH /users/me` aceita só `name` — medido contra a API em 10/09/2026 —,
+   * e nome de usuário não entra em conta, categoria, corretora nem ativo. Sem
+   * a isenção, trocar o próprio nome pagaria o cold start do Render para
+   * reconfirmar quatro listas que não mudaram.
+   *
+   * A exceção é ESCRITA, como manda a regra do interceptor: o padrão continua
+   * sendo invalidar, e é por isso que o teste da rota que ainda não existe
+   * segue logo acima.
+   */
+  it('TESTE PELO NEGATIVO: editar o perfil não recarrega cache nenhum', () => {
+    carrega('0.00');
+
+    TestBed.inject(HttpClient)
+      .patch(`${environment.apiUrl}/users/me`, { name: 'Lucas Barcelar' })
+      .subscribe();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush({ id: 1, name: 'Lucas Barcelar' });
+
+    http.expectNone((r) => r.url === URL);
+  });
+
   it('TESTE PELO NEGATIVO: leitura não recarrega — senão seria laço infinito', () => {
     carrega('0.00');
 

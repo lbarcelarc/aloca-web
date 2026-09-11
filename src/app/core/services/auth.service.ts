@@ -9,7 +9,9 @@ import {
   AuthResponse,
   AuthTokens,
   LoginPayload,
+  ChangePasswordPayload,
   RegisterPayload,
+  UpdateProfilePayload,
   User,
 } from '../models/auth.models';
 import { TokenStorageService } from './token-storage.service';
@@ -77,6 +79,43 @@ export class AuthService {
     return this.http
       .get<User>(`${environment.apiUrl}/users/me`)
       .pipe(tap((user) => this.state.patchUser(user)));
+  }
+
+  /**
+   * Edita o perfil. Medido contra a API em 10/09/2026: só `name`.
+   *
+   * ⚠️ **O NOME TAMBÉM VAI PARA O STORAGE, e não só para o estado.** A sessão
+   * gravada carrega `user`, e é dela que a casca lê o nome ao abrir o app: sem
+   * esta linha, o disco de iniciais e a saudação voltariam ao nome ANTIGO no
+   * próximo carregamento, com a tela de Ajustes mostrando o novo. Duas fontes
+   * de verdade sobre a mesma coisa, divergindo num F5.
+   */
+  updateProfile(payload: UpdateProfilePayload): Observable<User> {
+    return this.http.patch<User>(`${environment.apiUrl}/users/me`, payload).pipe(
+      tap((user) => {
+        this.state.patchUser(user);
+        const session = this.storage.read();
+        if (session) {
+          this.storage.save({ ...session, user: { ...session.user, name: user.name } });
+        }
+      }),
+    );
+  }
+
+  /**
+   * Troca a senha e ADOTA o par novo de tokens que a API devolve.
+   *
+   * ⚠️ **A adoção não é conveniência, é o que impede o auto-logout.** Medido
+   * contra a API: a troca revoga TODOS os refresh tokens do usuário, o desta
+   * sessão inclusive. Seguir com o par antigo deixaria a tela funcionando até
+   * o access token expirar e cair num 401 que o interceptor não consegue
+   * renovar — quem trocou a senha seria deslogado alguns minutos depois, sem
+   * relação aparente com o que fez.
+   */
+  changePassword(payload: ChangePasswordPayload): Observable<AuthTokens> {
+    return this.http
+      .post<AuthTokens>(`${environment.apiUrl}/auth/change-password`, payload)
+      .pipe(tap((tokens) => this.adoptTokens(tokens)));
   }
 
   /** Revoga o refresh token na API e encerra a sessão local. */
@@ -162,15 +201,26 @@ export class AuthService {
       map((tokens) => {
         // A resposta de /auth/refresh traz só o par de tokens; o usuário
         // corrente é preservado.
-        const user = this.storage.read()?.user ?? this.state.user();
-        this.storage.save({
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-          user: user as User,
-        });
+        this.adoptTokens(tokens);
         return tokens.accessToken;
       }),
     );
+  }
+
+  /**
+   * Substitui o par de tokens preservando o usuário corrente — a resposta de
+   * `/auth/refresh` e a de `/auth/change-password` têm a mesma forma e o mesmo
+   * cuidado: nenhuma das duas devolve `user`, e sobrescrever a sessão sem ele
+   * apagaria o nome e o e-mail que a casca lê.
+   */
+  private adoptTokens(tokens: AuthTokens): void {
+    const user = this.storage.read()?.user ?? this.state.user();
+    if (!user) return;
+    this.storage.save({
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      user,
+    });
   }
 
   private startSession(response: AuthResponse): void {
