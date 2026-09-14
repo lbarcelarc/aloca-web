@@ -5,6 +5,28 @@ import { AUTH_ROUTES } from './features/auth/auth.routes';
 /** Uma feature por chunk: tudo entra por `loadChildren`/`loadComponent`. */
 export const routes: Routes = [
   ...AUTH_ROUTES.map((route) => ({ ...route, canActivate: [guestGuard] })),
+  /**
+   * O RECIBO DA CONTA EXCLUÍDA — fora da casca e SEM `authGuard`, de propósito.
+   *
+   * A sessão é encerrada no instante em que a exclusão responde (o que foi
+   * medido está em `AuthService.deleteAccount`), então exigir sessão aqui seria
+   * exigir exatamente o que acabou de deixar de existir: o recibo nunca
+   * apareceria. Também não leva `guestGuard`, que manda quem está logado para a
+   * Início — aqui ninguém está logado, e o guard só atrapalharia se um dia
+   * alguém abrisse a rota com sessão viva.
+   *
+   * Sem recibo em memória a tela não afirma nada: ela diz que não tem o que
+   * mostrar. Redirecionar para o login seria mais "limpo" e apagaria o recibo
+   * de quem chegou aqui por uma navegação a mais.
+   */
+  {
+    path: 'conta-excluida',
+    title: 'Conta excluída · Aloca',
+    loadComponent: () =>
+      import('./features/settings/account-deleted/account-deleted.component').then(
+        (m) => m.AccountDeletedComponent,
+      ),
+  },
   {
     path: '',
     canActivate: [authGuard],

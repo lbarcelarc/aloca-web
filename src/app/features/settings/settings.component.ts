@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { parseApiError } from '../../core/http/api-errors';
 import { environment } from '../../../environments/environment';
 import { User } from '../../core/models/auth.models';
@@ -23,6 +23,7 @@ import { FormA11yDirective } from '../../shared/a11y/form-a11y.directive';
 import { ToastService } from '../../core/services/toast.service';
 import type { IconName } from '../../shared/components/icon.component';
 import { accountTypeLabel, isCreditCard } from '../../core/models/account.models';
+import { TABELAS_DA_EXCLUSAO } from '../../core/models/account-deletion';
 
 /**
  * Ajustes — a home do destino, com perfil, cadastros, contas, sessão e sobre.
@@ -161,6 +162,7 @@ export class SettingsComponent {
     ];
   });
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly healthService = inject(HealthService);
 
   protected readonly apiUrl = environment.apiUrl;
@@ -222,10 +224,23 @@ export class SettingsComponent {
     confirmPassword: ['', [Validators.required]],
   });
 
+  /**
+   * ⚠️ **AS DUAS PROVAS SÃO DA API, e a de e-mail é conferida ANTES também.**
+   * A API recusa com 400 quando a confirmação não bate — essa continua sendo a
+   * garantia. A conferência local existe para o erro de digitação não gastar
+   * uma ida ao servidor num diálogo em que a próxima tentativa apaga tudo.
+   */
+  protected readonly exclusaoForm = this.fb.nonNullable.group({
+    currentPassword: ['', [Validators.required]],
+    confirmation: ['', [Validators.required]],
+  });
+
   protected readonly editandoPerfil = signal(false);
   protected readonly trocandoSenha = signal(false);
   protected readonly salvando = signal(false);
+  protected readonly excluindoConta = signal(false);
   protected readonly perfilError = signal(parseApiError(null));
+  protected readonly exclusaoError = signal(parseApiError(null));
   protected readonly senhaError = signal(parseApiError(null));
 
   protected readonly ehCartao = isCreditCard;
@@ -367,6 +382,109 @@ export class SettingsComponent {
     return parsed;
   }
 
+  protected readonly emailDaConta = computed(() => this.state.user()?.email ?? '');
+
+  /**
+   * A CONTAGEM QUE DÁ PARA AFIRMAR — as quatro listas de raiz, inteiras.
+   *
+   * ⚠️ **Conta ARQUIVADA entra.** A exclusão apaga tudo, e os signals destas
+   * listas são filtrados por `archivedAt` nas telas: usar `active()` aqui faria
+   * o número dizer MENOS do que vai sair, que é o erro mais caro possível numa
+   * confirmação irreversível. Por isso `abrirExclusao` recarrega as quatro com
+   * `includeArchived` antes de mostrar o diálogo.
+   *
+   * ⚠️ **E é só isto: não existe total.** As outras oito tabelas o front não
+   * consegue contar — `GET /budgets` exige mês, não há rota de lote de
+   * importação, e contar lançamentos e operações exigiria baixar listas
+   * inteiras que crescem sem limite. Somar o que se sabe e chamar de total
+   * seria o número parcial com cara de completo que esta base recusa em todo
+   * lugar; aqui ele subestimaria o estrago. O conserto certo é uma rota de
+   * preview na API — declarado no CLAUDE.md.
+   */
+  protected readonly contagemConhecida = computed(() => {
+    const linhas = [
+      { rotulo: 'contas e cartões', linhas: this.accounts.accounts().length },
+      { rotulo: 'categorias', linhas: this.categories.categories().length },
+      { rotulo: 'corretoras', linhas: this.custodians.custodians().length },
+      { rotulo: 'ativos', linhas: this.assets.assets().length },
+    ];
+    // ⚠️ O campo se chama `linhas`, e não `total`: a varredura de decimal cru
+    // acusou `{{ item.total }}` — com razão, porque "total" é radical de
+    // dinheiro nesta base. Isto é CONTAGEM de linhas, e o nome certo não
+    // precisa de isenção. Ver "Varredura de decimal cru na tela".
+    return linhas.filter((l) => l.linhas > 0);
+  });
+
+  /**
+   * O resto, pelo NOME e sem número, na ordem do mapa que o recibo usa.
+   *
+   * ⚠️ **`sessões abertas` fica de fora desta frase.** Ela está no recibo
+   * porque é uma linha de tabela que saiu, mas não é dado da pessoa — anunciar
+   * que a exclusão apaga sessões, ao lado de lançamentos e carteira, daria a
+   * uma consequência técnica o mesmo peso do que ela veio destruir.
+   */
+  protected readonly semContagem = computed(() => {
+    const contados = new Set(['accounts', 'categories', 'custodians', 'assets', 'refresh_tokens']);
+    const nomes = TABELAS_DA_EXCLUSAO.filter((t) => !contados.has(t.chave)).map((t) => t.rotulo);
+    return listaEmProsa(nomes);
+  });
+
+  protected emailNaoConfere(): boolean {
+    const digitado = this.exclusaoForm.getRawValue().confirmation.trim();
+    if (!digitado) return false;
+    // A API compara sem diferenciar maiúsculas — a tela faz igual, senão
+    // recusaria aqui o que o servidor aceitaria.
+    return digitado.toLowerCase() !== this.emailDaConta().toLowerCase();
+  }
+
+  protected abrirExclusao(): void {
+    this.exclusaoForm.reset({ currentPassword: '', confirmation: '' });
+    this.exclusaoError.set(parseApiError(null));
+    // Ver `contagemConhecida`: sem o arquivado, o número diria menos do que sai.
+    this.accounts.list(true).subscribe({ error: () => undefined });
+    this.categories.list(true).subscribe({ error: () => undefined });
+    this.excluindoConta.set(true);
+  }
+
+  protected fecharExclusao(): void {
+    this.excluindoConta.set(false);
+  }
+
+  protected excluirConta(): void {
+    this.exclusaoForm.markAllAsTouched();
+    if (this.exclusaoForm.invalid || this.emailNaoConfere() || this.salvando()) return;
+
+    const { currentPassword, confirmation } = this.exclusaoForm.getRawValue();
+    this.salvando.set(true);
+    this.auth.deleteAccount({ currentPassword, confirmation: confirmation.trim() }).subscribe({
+      next: () => {
+        // A sessão já morreu dentro do serviço. Nada de toast: o recibo é a
+        // tela seguinte, e é o único registro que sobra.
+        this.salvando.set(false);
+        this.excluindoConta.set(false);
+        void this.router.navigate(['/conta-excluida']);
+      },
+      error: (error: unknown) => {
+        this.salvando.set(false);
+        this.exclusaoError.set(this.descreveErroDeExclusao(error));
+      },
+    });
+  }
+
+  /**
+   * O 401 aqui é a senha, como na troca de senha, e pelo mesmo motivo: o
+   * interceptor já renovou e repetiu antes de o erro chegar, então um 401 que
+   * sobrou é recusa de credencial, não sessão expirada. O 400 da confirmação a
+   * API já manda com a frase inteira, e ela vai para o campo do e-mail.
+   */
+  private descreveErroDeExclusao(error: unknown) {
+    const parsed = parseApiError(error, ['currentPassword', 'confirmation']);
+    if (!(error instanceof HttpErrorResponse) || !parsed.general.length) return parsed;
+    if (error.status === 401) return { fields: { currentPassword: parsed.general }, general: [] };
+    if (error.status === 400) return { fields: { confirmation: parsed.general }, general: [] };
+    return parsed;
+  }
+
   /** `createdAt` vem em ISO; a data sai sem reinterpretar fuso. */
   protected memberSince(user: User): string {
     if (!user.createdAt) return '';
@@ -403,4 +521,18 @@ export function iniciaisDe(nome: string | null | undefined): string {
   const primeira = partes[0][0] ?? '';
   const ultima = partes.length > 1 ? (partes[partes.length - 1][0] ?? '') : '';
   return (primeira + ultima).toUpperCase();
+}
+
+/**
+ * Lista em prosa com "e" antes do último — "a, b e c".
+ *
+ * ⚠️ **Vírgula dentro do item quebraria a contagem de quem lê**, e é regra
+ * registrada desta base: numa lista escrita em prosa o separador não pode
+ * aparecer DENTRO do item. Nenhum rótulo de `TABELAS_DA_EXCLUSAO` tem vírgula,
+ * e há teste que exige que continue assim.
+ */
+export function listaEmProsa(itens: readonly string[]): string {
+  if (itens.length === 0) return '';
+  if (itens.length === 1) return itens[0];
+  return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }

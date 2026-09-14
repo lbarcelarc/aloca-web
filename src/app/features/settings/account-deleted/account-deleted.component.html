@@ -1,0 +1,81 @@
+<main class="auth-page">
+  <div class="recibo">
+    @if (recibo(); as r) {
+      <app-card title="Conta excluída">
+        <p class="sub">
+          {{ r.user.name }} · {{ r.user.email }} <span class="quando">· {{ quando() }}</span>
+        </p>
+
+        <!--
+          A FRASE DA API, renderizada como veio. Ela é quem diz o que este
+          documento é ("o único registro que sobra") — reescrevê-la aqui criaria
+          uma segunda fonte de verdade sobre a natureza da exclusão, que é
+          exatamente o que a regra do `answers` proíbe.
+        -->
+        <p class="answers">{{ r.answers }}</p>
+
+        <table class="inventario">
+          <caption class="visually-hidden">
+            O que foi apagado, linha a linha
+          </caption>
+          <tbody>
+            @for (linha of linhas(); track linha.chave) {
+              <tr [class.zero]="linha.linhas === 0">
+                <th scope="row">{{ linha.rotulo }}</th>
+                <td class="numeric">{{ linha.linhas }}</td>
+              </tr>
+            }
+            @if (fecha(); as resto) {
+              <tr>
+                <th scope="row">{{ resto.rotulo }}</th>
+                <td class="numeric">{{ resto.linhas }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="numeric">{{ r.totalRows }}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!--
+          ⚠️ A RESSALVA DA SESSÃO, com a frase da API. Ela explica por que o app
+          pode parecer conectado por alguns minutos — e é a pergunta que quem
+          acabou de apagar a conta faria primeiro se o app não tivesse
+          encerrado a sessão. O front encerra (ver `AuthService.deleteAccount`),
+          e mesmo assim a frase fica: ela descreve o token, não a tela.
+        -->
+        <p class="note muted">{{ r.doesNotAnswer }}</p>
+
+        <p class="note">
+          <strong>Este recibo aparece uma vez só.</strong> Ele não fica guardado em lugar nenhum —
+          não há mais conta onde guardá-lo.
+        </p>
+
+        <div class="acoes">
+          <button type="button" appButton="secondary" (click)="copiar()">
+            {{ copiado() ? 'Copiado' : 'Copiar recibo' }}
+          </button>
+          <a appButton="ghost" routerLink="/login">Ir para a entrada</a>
+        </div>
+      </app-card>
+    } @else {
+      <!--
+        Sem recibo em memória — alguém abriu a rota direto, ou recarregou a
+        página. A tela NÃO afirma que uma conta foi excluída: ela não sabe
+        disso. Diz o que dá para dizer e sai do caminho.
+      -->
+      <app-card title="Nada para mostrar aqui">
+        <p>
+          Esta página mostra o recibo de uma conta excluída, e ele aparece uma vez só, logo depois
+          da exclusão.
+        </p>
+        <div class="acoes">
+          <a appButton routerLink="/login">Ir para a entrada</a>
+        </div>
+      </app-card>
+    }
+  </div>
+</main>

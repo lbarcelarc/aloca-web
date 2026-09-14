@@ -216,6 +216,16 @@
       <button type="button" appButton="danger" (click)="logout()">Sair desta sessão</button>
     </app-card>
 
+    <!--
+      ⚠️ **A EXCLUSÃO TEM CARD PRÓPRIO, e a distância é a primeira defesa.**
+      Ela não entra no card de Sessão (sair e apagar não são vizinhos: um é
+      reversível entrando de novo, o outro não tem volta) e muito menos no de
+      Dados da conta, ao lado de "Editar nome". É o mesmo argumento de
+      DISTÂNCIA que separa o yield on cost do valor de mercado: o que impede a
+      leitura errada é onde a coisa mora, não o aviso escrito nela.
+
+      Fica por último na coluna, depois de Sobre, porque é o fim da conta.
+    -->
     <app-card title="Sobre">
       <dl>
         <div>
@@ -252,6 +262,15 @@
         resposta demorada costuma ser ele acordando, não uma falha — este teste ajuda a distinguir
         uma coisa da outra.
       </p>
+    </app-card>
+
+    <app-card title="Excluir a conta">
+      <p class="note">
+        Apaga a conta e <strong>tudo o que está nela</strong>: lançamentos, contas, carteira,
+        apurações e cadastros. É imediato e <strong>não tem desfazer</strong> — não existe lixeira
+        nem cópia.
+      </p>
+      <button type="button" appButton="danger" (click)="abrirExclusao()">Excluir a conta</button>
     </app-card>
   </div>
 </div>
@@ -376,6 +395,113 @@
         <button type="button" appButton="secondary" (click)="fecharSenha()">Cancelar</button>
         <button type="submit" appButton [disabled]="salvando()">
           {{ salvando() ? 'Salvando…' : 'Trocar senha' }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!--
+  ---- EXCLUIR A CONTA ----
+
+  ⚠️ **O QUE VAI SAIR É DITO ANTES, e não só no recibo.** Quem confirma precisa
+  saber o tamanho do que está confirmando, e o recibo chega tarde demais para
+  isso: quando ele aparece, já foi.
+
+  ⚠️ **E O QUE ESTÁ AQUI É O QUE DÁ PARA AFIRMAR — nunca um total.** Não existe
+  rota de preview: a contagem completa só existe depois de apagar, dentro da
+  resposta. As quatro listas de raiz o app já tem carregadas e sabe contar
+  INTEIRAS (recarregadas com `includeArchived` ao abrir este diálogo, senão a
+  conta arquivada ficaria de fora e o número diria MENOS do que vai sair); as
+  outras oito o front não consegue contar sem baixar listas que podem crescer
+  sem limite — e uma contagem parcial com cara de completa, numa confirmação
+  irreversível, subestima o estrago exatamente onde ele não pode ser
+  subestimado. Por isso elas aparecem pelo NOME, sem número, e a frase diz onde
+  o número exato vem.
+
+  Os nomes das duas listas saem do MESMO mapa que o recibo usa
+  (`core/models/account-deletion.ts`), então confirmação e recibo falam as
+  mesmas palavras.
+-->
+@if (excluindoConta()) {
+  <app-modal title="Excluir a conta" (dismiss)="fecharExclusao()">
+    <form [formGroup]="exclusaoForm" (ngSubmit)="excluirConta()">
+      @if (exclusaoError().general.length) {
+        <div class="ui-alert is-negative" role="alert">
+          @for (message of exclusaoError().general; track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      <p class="note">
+        <strong>Isto apaga a conta e tudo o que está nela, agora e para sempre.</strong> Não há
+        lixeira, não há cópia e não há como desfazer.
+      </p>
+
+      <div class="inventario">
+        <h3>O que vai ser apagado</h3>
+        <ul class="contados">
+          @for (item of contagemConhecida(); track item.rotulo) {
+            <li>
+              <span>{{ item.rotulo }}</span>
+              <strong class="numeric">{{ item.linhas }}</strong>
+            </li>
+          }
+        </ul>
+        <p class="resto">
+          Junto com eles saem {{ semContagem() }}. O recibo, logo depois, traz a contagem exata de
+          cada um.
+        </p>
+      </div>
+
+      <div class="ui-field">
+        <label for="excluir-senha">Sua senha</label>
+        <input
+          id="excluir-senha"
+          type="password"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+        @if (
+          exclusaoForm.controls.currentPassword.touched &&
+          exclusaoForm.controls.currentPassword.invalid
+        ) {
+          <app-field-errors [messages]="['Informe a senha para confirmar.']" />
+        }
+        <app-field-errors [messages]="exclusaoError().fields['currentPassword'] ?? []" />
+      </div>
+
+      <!--
+        O E-MAIL DIGITADO é exigência da API, e a razão dela está no DTO: um
+        booleano `confirmado: true` não é verificável no servidor — um front mal
+        ligado o manda sem tela nenhuma ter aparecido. Ninguém digita o próprio
+        endereço por engano. A tela mostra QUAL e-mail é esperado, porque o
+        objetivo é a pessoa ler, não adivinhar.
+      -->
+      <div class="ui-field">
+        <label for="excluir-email"
+          >Digite <strong>{{ emailDaConta() }}</strong> para confirmar</label
+        >
+        <input
+          id="excluir-email"
+          type="email"
+          formControlName="confirmation"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        @if (exclusaoForm.controls.confirmation.touched && emailNaoConfere()) {
+          <app-field-errors
+            [messages]="['Digite o e-mail da conta, exatamente como está acima.']"
+          />
+        }
+        <app-field-errors [messages]="exclusaoError().fields['confirmation'] ?? []" />
+      </div>
+
+      <div class="ui-form-actions">
+        <button type="button" appButton="secondary" (click)="fecharExclusao()">Cancelar</button>
+        <button type="submit" appButton="danger" [disabled]="salvando()">
+          {{ salvando() ? 'Excluindo…' : 'Excluir para sempre' }}
         </button>
       </div>
     </form>

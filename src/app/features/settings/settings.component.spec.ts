@@ -1,13 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../environments/environment';
 import { superficiesForaDoCartao } from '../../shared/testing/card-guard';
 import { figurasSemIdioma, figurasSobrescritas } from '../../shared/testing/figure-guard';
 import { assertIconesDecorativos } from '../../shared/testing/icon-guard';
-import { SettingsComponent, formatUptime, iniciaisDe } from './settings.component';
+import { SettingsComponent, formatUptime, iniciaisDe, listaEmProsa } from './settings.component';
+import { AccountDeletionState } from '../../state/account-deletion.state';
+import { AuthState } from '../../state/auth.state';
 
 const USER = {
   id: 1,
@@ -706,5 +708,308 @@ describe('SettingsComponent · perfil e senha', () => {
     fixture.detectChanges();
 
     expect(texto()).toContain('A nova senha deve ser diferente da senha atual');
+  });
+});
+
+/**
+ * EXCLUIR A CONTA — a ação mais destrutiva do app, e a que não tem desfazer.
+ *
+ * O que estes testes guardam não é o caminho feliz: é o que a tela DIZ antes de
+ * apagar e o que ela faz com a sessão depois. Os dois foram decididos por
+ * medição contra a API, e nenhum dos dois se enxerga lendo o payload.
+ */
+describe('SettingsComponent · excluir a conta', () => {
+  let fixture: ComponentFixture<SettingsComponent>;
+  let http: HttpTestingController;
+  let element: HTMLElement;
+  let router: Router;
+
+  const RECIBO = {
+    deletedAt: '2026-09-11T00:17:07.569Z',
+    user: { id: 1, email: 'lucas@aloca.test', name: 'Lucas' },
+    deleted: { transactions: 3, accounts: 1, categories: 17, refresh_tokens: 1 },
+    totalRows: 23,
+    answers: 'O que foi apagado desta conta, tabela por tabela.',
+    doesNotAnswer: 'Não diz que o acesso caiu na mesma hora.',
+  };
+
+  function fakeStorage(): Storage {
+    const data = new Map<string, string>();
+    return {
+      get length() {
+        return data.size;
+      },
+      clear: () => data.clear(),
+      getItem: (k: string) => data.get(k) ?? null,
+      key: (i: number) => [...data.keys()][i] ?? null,
+      removeItem: (k: string) => data.delete(k) as unknown as void,
+      setItem: (k: string, v: string) => data.set(k, v) as unknown as void,
+    };
+  }
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: fakeStorage(),
+      configurable: true,
+      writable: true,
+    });
+    localStorage.setItem(
+      'aloca.auth',
+      JSON.stringify({
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        user: { id: 1, email: 'lucas@aloca.test', name: 'Lucas' },
+      }),
+    );
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        // A rota do recibo precisa EXISTIR aqui: com a lista vazia a navegação
+        // falha em silêncio e o teste da sessão passaria a medir o router, não
+        // a tela.
+        provideRouter([{ path: 'conta-excluida', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(SettingsComponent);
+    http = TestBed.inject(HttpTestingController);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush(USER);
+    responderContas();
+    http
+      .match((r) => r.url === `${environment.apiUrl}/health`)
+      .forEach((r) =>
+        r.flush({ status: 'ok', uptimeSeconds: 60, timestamp: '2026-08-15T12:00:00.000Z' }),
+      );
+    http.match(() => true).forEach((r) => r.flush([]));
+    fixture.detectChanges();
+  });
+
+  /**
+   * ⚠️ **O DUBLÊ RESPONDE COMO A API, e isso é o que dá sentido ao teste da
+   * arquivada.** A primeira versão devolvia a MESMA lista para as duas
+   * chamadas: o teste passava com e sem `includeArchived`, que é a forma de
+   * teste vazio que este projeto cataloga — ele media o fixture, não a tela.
+   * Achado rodando o mutante que tira o `includeArchived`.
+   */
+  function responderContas(): void {
+    http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .forEach((r) =>
+        r.flush(
+          r.request.params.get('includeArchived') === 'true'
+            ? CONTAS
+            : CONTAS.filter((c) => !c.archivedAt),
+        ),
+      );
+  }
+
+  function abrir(rotulo: string): void {
+    const botao = Array.from(element.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').trim() === rotulo,
+    );
+    expect(botao, `botão "${rotulo}" não está na tela`).toBeTruthy();
+    botao?.click();
+    fixture.detectChanges();
+  }
+
+  /** Abre o diálogo e responde às recargas, como a API responderia. */
+  function abrirDialogo(): void {
+    abrir('Excluir a conta');
+    responderContas();
+    http
+      .match((r) => r.url === `${environment.apiUrl}/categories`)
+      .forEach((r) => r.flush([{ id: 1, name: 'Mercado', type: 'EXPENSE', archivedAt: null }]));
+    fixture.detectChanges();
+  }
+
+  function digitar(seletor: string, valor: string): void {
+    const campo = element.querySelector<HTMLInputElement>(seletor);
+    expect(campo, `campo ${seletor} não está na tela`).toBeTruthy();
+    if (!campo) return;
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function enviar(): void {
+    element.querySelector('app-modal form')?.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+  }
+
+  const texto = () => (element.textContent ?? '').replace(/ /g, ' ');
+
+  it('a exclusão não fica ao lado de editar o nome', () => {
+    // DISTÂNCIA é a primeira defesa: sair e apagar não são vizinhos, e apagar
+    // muito menos vizinho de renomear.
+    const cards = Array.from(element.querySelectorAll('app-card'));
+    const doPerfil = cards.find((c) => (c.textContent ?? '').includes('Editar nome'));
+    const daExclusao = cards.find((c) => (c.textContent ?? '').includes('Excluir a conta'));
+
+    expect(doPerfil).toBeTruthy();
+    expect(daExclusao).toBeTruthy();
+    expect(doPerfil).not.toBe(daExclusao);
+    expect(daExclusao?.textContent ?? '').not.toContain('Editar nome');
+  });
+
+  it('DIZ O QUE VAI SAIR ANTES DE APAGAR, com contagem no que dá para contar', () => {
+    abrirDialogo();
+
+    // Contado: as listas de raiz que o app tem inteiras.
+    //
+    // ⚠️ A asserção é por PARTE, e não pelo texto da linha inteira: rótulo e
+    // número são as duas pontas de um `space-between`, e o compilador do
+    // Angular come o espaço entre eles no `textContent` — o mesmo falso
+    // positivo que o CLAUDE.md já registra em "R$ 1.500,00de R$ 2.000,00".
+    const contados = Array.from(element.querySelectorAll('.contados li')).map((li) => ({
+      rotulo: li.querySelector('span')?.textContent?.trim(),
+      linhas: li.querySelector('strong')?.textContent?.trim(),
+    }));
+    expect(contados).toContainEqual({ rotulo: 'contas e cartões', linhas: '3' });
+    expect(contados).toContainEqual({ rotulo: 'categorias', linhas: '1' });
+
+    // Nomeado sem número: o que o front não consegue contar sem baixar lista.
+    expect(texto()).toContain('lançamentos');
+    expect(texto()).toContain('operações da carteira');
+    expect(texto()).toContain('aplicações de renda fixa');
+    expect(texto()).toContain('traz a contagem exata');
+  });
+
+  /**
+   * ⚠️ **O NÚMERO NÃO PODE DIZER MENOS DO QUE VAI SAIR.** O fixture tem três
+   * contas, uma delas ARQUIVADA — que a lista da tela esconde e a exclusão
+   * apaga do mesmo jeito. O dublê só devolve a arquivada quando a requisição
+   * manda `includeArchived=true`, então a contagem de 3 só aparece se o
+   * diálogo tiver mesmo recarregado com ela.
+   */
+  it('CONTA ARQUIVADA ENTRA NA CONTAGEM — senão o número diria menos do que sai', () => {
+    abrirDialogo();
+
+    const pedidos = http
+      .match((r) => r.url === `${environment.apiUrl}/accounts`)
+      .map((r) => r.request.params.get('includeArchived'));
+    pedidos.forEach(() => undefined);
+
+    const contas = Array.from(element.querySelectorAll('.contados li')).find((li) =>
+      (li.querySelector('span')?.textContent ?? '').includes('contas e cartões'),
+    );
+    expect(contas?.querySelector('strong')?.textContent?.trim()).toBe('3');
+    // TESTE PELO NEGATIVO — 2 é o que a tela mostraria sem a arquivada.
+    expect(contas?.querySelector('strong')?.textContent?.trim()).not.toBe('2');
+  });
+
+  it('TESTE PELO NEGATIVO: não existe TOTAL antes de apagar', () => {
+    // Somar o que se sabe e chamar de total seria o número parcial com cara de
+    // completo — aqui ele subestimaria o estrago. O total só existe no recibo.
+    abrirDialogo();
+
+    const inventario = element.querySelector('.inventario')?.textContent ?? '';
+    expect(inventario.toLowerCase()).not.toContain('total');
+  });
+
+  it('exige a senha e o e-mail digitado, e não chama a API sem eles', () => {
+    abrirDialogo();
+    digitar('#excluir-senha', 'S3nhaAtual!23');
+    digitar('#excluir-email', 'outro@aloca.test');
+    enviar();
+
+    expect(texto()).toContain('Digite o e-mail da conta');
+    http.expectNone(`${environment.apiUrl}/users/me`);
+  });
+
+  it('o e-mail confere sem diferenciar maiúsculas, como a API', () => {
+    abrirDialogo();
+    digitar('#excluir-senha', 'S3nhaAtual!23');
+    digitar('#excluir-email', 'LUCAS@Aloca.test');
+    enviar();
+
+    const req = http.expectOne(`${environment.apiUrl}/users/me`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toEqual({
+      currentPassword: 'S3nhaAtual!23',
+      confirmation: 'LUCAS@Aloca.test',
+    });
+    req.flush(RECIBO);
+  });
+
+  /**
+   * ⚠️ O TESTE QUE GUARDA O ESTADO MEDIDO. Depois da exclusão a API responde
+   * 200 com dados VAZIOS em toda leitura — não 401, não 404. Sem encerrar a
+   * sessão aqui, a pessoa ficaria navegando num app que parece novo em folha.
+   */
+  it('A SESSÃO MORRE NA HORA, e a tela vai para o recibo', async () => {
+    abrirDialogo();
+    digitar('#excluir-senha', 'S3nhaAtual!23');
+    digitar('#excluir-email', 'lucas@aloca.test');
+    enviar();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush(RECIBO);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(localStorage.getItem('aloca.auth')).toBeNull();
+    expect(TestBed.inject(AuthState).isAuthenticated()).toBe(false);
+    expect(router.url).toBe('/conta-excluida');
+  });
+
+  it('o recibo fica guardado para a tela seguinte, e não vira toast', () => {
+    abrirDialogo();
+    digitar('#excluir-senha', 'S3nhaAtual!23');
+    digitar('#excluir-email', 'lucas@aloca.test');
+    enviar();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush(RECIBO);
+    fixture.detectChanges();
+
+    expect(TestBed.inject(AccountDeletionState).receipt()).toEqual(RECIBO);
+  });
+
+  it('a senha errada (401) aparece no campo da senha, e a conta continua', () => {
+    abrirDialogo();
+    digitar('#excluir-senha', 'chute');
+    digitar('#excluir-email', 'lucas@aloca.test');
+    enviar();
+    http
+      .expectOne(`${environment.apiUrl}/users/me`)
+      .flush(
+        { message: 'Senha atual incorreta', error: 'Unauthorized', statusCode: 401 },
+        { status: 401, statusText: 'Unauthorized' },
+      );
+    fixture.detectChanges();
+
+    const campo = element.querySelector('#excluir-senha')?.closest('.ui-field');
+    expect(campo?.textContent ?? '').toContain('Senha atual incorreta');
+    // Nada foi apagado: a sessão continua de pé.
+    expect(localStorage.getItem('aloca.auth')).not.toBeNull();
+    expect(element.querySelector('#excluir-senha')).not.toBeNull();
+  });
+
+  it('o 400 da confirmação aparece no campo do e-mail, com a frase da API', () => {
+    abrirDialogo();
+    digitar('#excluir-senha', 'S3nhaAtual!23');
+    digitar('#excluir-email', 'lucas@aloca.test');
+    enviar();
+    http.expectOne(`${environment.apiUrl}/users/me`).flush(
+      {
+        message:
+          'A confirmação não bate com o e-mail desta conta. Para excluir, digite o e-mail cadastrado — a exclusão é imediata e não tem desfazer.',
+        statusCode: 400,
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    fixture.detectChanges();
+
+    const campo = element.querySelector('#excluir-email')?.closest('.ui-field');
+    expect(campo?.textContent ?? '').toContain('A confirmação não bate com o e-mail desta conta');
+  });
+
+  it('as três guardas passam com o diálogo de exclusão aberto', () => {
+    abrirDialogo();
+
+    expect(superficiesForaDoCartao(element)).toEqual([]);
+    expect(figurasSemIdioma(element)).toEqual([]);
+    expect(figurasSobrescritas(element)).toEqual([]);
+    assertIconesDecorativos(element);
   });
 });

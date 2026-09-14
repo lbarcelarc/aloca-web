@@ -48,6 +48,40 @@ export interface ChangePasswordPayload {
   newPassword: string;
 }
 
+/**
+ * Corpo de `DELETE /users/me`. As duas provas cobrem falhas DIFERENTES, e por
+ * isso uma não substitui a outra — a razão está no DTO da API:
+ * `currentPassword` prova IDENTIDADE (um access token vazado não pode virar
+ * destruição permanente) e `confirmation` prova INTENÇÃO, verificável no
+ * SERVIDOR. Um booleano `confirmado: true` seria a versão fraca disso: um
+ * front mal ligado o manda sem tela de confirmação nenhuma ter aparecido.
+ */
+export interface DeleteAccountPayload {
+  currentPassword: string;
+  /** O e-mail da própria conta, digitado. A API compara sem diferenciar caixa. */
+  confirmation: string;
+}
+
+/**
+ * O RECIBO de `DELETE /users/me`, e ele é o ÚNICO registro que sobra — não há
+ * lixeira, não há desfazer e o usuário já não existe para perguntar depois.
+ *
+ * ⚠️ **`deleted` é `Record<string, number>` de propósito, e não uma união de
+ * chaves conhecidas.** O tipo fechado seria mais bonito e faria a tela DESCARTAR
+ * em silêncio uma tabela que a API passasse a apagar — num documento que é o
+ * único registro do que saiu, perder uma linha é o pior defeito possível. A
+ * tela renderiza toda chave que vier, com rótulo quando conhece e com o nome
+ * cru quando não conhece.
+ */
+export interface AccountDeletionReceipt {
+  deletedAt: string;
+  user: { id: number; email: string; name: string };
+  deleted: Record<string, number>;
+  totalRows: number;
+  answers: string;
+  doesNotAnswer: string;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;

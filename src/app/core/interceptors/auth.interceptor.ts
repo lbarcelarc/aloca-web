@@ -24,8 +24,24 @@ function withToken<T>(req: HttpRequest<T>, token: string): HttpRequest<T> {
  * mesmo stream, então sai um único `POST /auth/refresh` — o que importa aqui
  * porque o refresh token da API é rotacionado e de uso único.
  *
- * Retentativa única: a requisição refeita fica fora deste `catchError`, então
- * um segundo 401 propaga em vez de realimentar o ciclo.
+ * ⚠️ **SÓ A FALHA DA RENOVAÇÃO ENCERRA A SESSÃO — e por um tempo não foi
+ * assim.** O `catchError` do logout vinha DEPOIS do `switchMap`, então ele
+ * cobria as duas coisas: a renovação e a requisição refeita. O docblock daqui
+ * afirmava o contrário ("a requisição refeita fica fora deste `catchError`"),
+ * e a afirmação sobreviveu desde o primeiro commit porque nada a exercitava.
+ *
+ * O defeito só aparece onde um 401 significa CREDENCIAL ERRADA em vez de
+ * sessão expirada — e é exatamente o caso das duas rotas que pedem a senha
+ * atual com o usuário já logado: `POST /auth/change-password` e
+ * `DELETE /users/me`. Medido no navegador em 11/09/2026: digitar a senha
+ * errada no diálogo de exclusão renovava a sessão (com sucesso), repetia a
+ * requisição, tomava o segundo 401 — e DESLOGAVA a pessoa, que tinha só errado
+ * de senha. Nenhum teste pegou: os specs de tela mockam o HTTP sem
+ * interceptor, e o e2e não exercitava credencial errada.
+ *
+ * Com o `catchError` ANTES do `switchMap`, ele vê só o erro da renovação. O
+ * erro da requisição refeita passa direto para quem chamou, que é quem sabe o
+ * que um 401 significa naquela rota.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -42,12 +58,16 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (!is401 || !auth.hasRefreshToken()) return throwError(() => error);
 
       return auth.refreshAccessToken(token).pipe(
-        switchMap((fresh) => next(withToken(req, fresh))),
         catchError((refreshError: unknown) => {
           // Refresh token inválido, expirado ou já revogado: fim da sessão.
+          // A ORDEM IMPORTA: este `catchError` vem antes do `switchMap` para
+          // ver só a renovação. Depois dele, ele veria também o 401 da
+          // requisição refeita — e derrubaria a sessão de quem apenas digitou
+          // a senha errada.
           auth.forceLogout(router.url);
           return throwError(() => refreshError);
         }),
+        switchMap((fresh) => next(withToken(req, fresh))),
       );
     }),
   );

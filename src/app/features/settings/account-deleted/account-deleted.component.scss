@@ -1,0 +1,78 @@
+/*
+  A página reusa o `.auth-page` global (só centraliza, não desenha superfície);
+  a caixa é o `<app-card>`, porque cartão nesta base é um só. Ver "A SUPERFÍCIE
+  É UMA SÓ" no CLAUDE.md — desenhar a própria caixa aqui seria o segundo cartão
+  que a `card-guard` existe para impedir.
+
+  Mais largo que o `.auth-card` (24rem) porque o conteúdo é uma TABELA de duas
+  colunas, e não um formulário de uma.
+*/
+.recibo {
+  width: min(34rem, 100%);
+}
+
+.sub {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+}
+.quando {
+  white-space: nowrap;
+}
+
+.answers,
+.note {
+  max-width: 70ch;
+  line-height: 1.5;
+}
+
+.answers {
+  margin: 0 0 var(--space-5);
+}
+
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.inventario {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.inventario th {
+  font-weight: 400;
+  text-align: left;
+  padding: var(--space-2) 0;
+}
+
+.inventario td {
+  text-align: right;
+  padding: var(--space-2) 0;
+}
+
+.inventario tbody tr {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/*
+  Zero fica APAGADO, e não escondido: "0 operações" é a prova de que não havia
+  nenhuma, que é informação diferente da linha ausente — esta se leria como
+  "não sei". Ver `linhasDoRecibo`.
+*/
+.inventario tr.zero th,
+.inventario tr.zero td {
+  color: var(--text-muted);
+}
+
+.inventario tfoot th,
+.inventario tfoot td {
+  padding-top: var(--space-3);
+  font-weight: 600;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}

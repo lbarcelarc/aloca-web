@@ -222,3 +222,49 @@ dd .ui-button.is-ghost {
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
+
+/*
+  O INVENTÁRIO DO QUE VAI SAIR, dentro do diálogo de exclusão.
+
+  ⚠️ **ELE ERA UMA CAIXA AFUNDADA, e a `card-guard` o acusou — com razão.** Eu
+  tinha dado a ele `padding` + raio + `--glass-sunken` porque a informação é a
+  mais importante do diálogo, e é exatamente o reflexo que a guarda existe para
+  pegar: peso não se expressa inventando superfície, senão todo bloco
+  importante do app vira um cartão. Sobrou o que dizia o mesmo sem caixa
+  nenhuma — um fio acima, o título e a lista.
+*/
+.inventario {
+  margin: var(--space-4) 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.inventario h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.contados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contados li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: 34rem;
+}
+
+.inventario .resto {
+  margin: var(--space-3) 0 0;
+  max-width: 70ch;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+}

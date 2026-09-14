@@ -4,10 +4,13 @@ import { Router } from '@angular/router';
 import { Observable, defer, firstValueFrom, from, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
+import { AccountDeletionState } from '../../state/account-deletion.state';
 import { AuthState } from '../../state/auth.state';
 import {
+  AccountDeletionReceipt,
   AuthResponse,
   AuthTokens,
+  DeleteAccountPayload,
   LoginPayload,
   ChangePasswordPayload,
   RegisterPayload,
@@ -25,6 +28,7 @@ export class AuthService {
   private readonly storage = inject(TokenStorageService);
   private readonly state = inject(AuthState);
   private readonly router = inject(Router);
+  private readonly deletionState = inject(AccountDeletionState);
 
   /**
    * Renovação em voo, compartilhada por todas as requisições que tomarem 401
@@ -116,6 +120,44 @@ export class AuthService {
     return this.http
       .post<AuthTokens>(`${environment.apiUrl}/auth/change-password`, payload)
       .pipe(tap((tokens) => this.adoptTokens(tokens)));
+  }
+
+  /**
+   * Exclui a conta, guarda o recibo e ENCERRA A SESSÃO NA MESMA HORA.
+   *
+   * ⚠️ **O encerramento imediato não é zelo: é o conserto de um estado que foi
+   * MEDIDO em 11/09/2026 e que contradiz o docblock da própria API.** Ela
+   * afirma que o token órfão "só encontra 404 em toda rota"; o que acontece de
+   * verdade é pior, porque não parece defeito nenhum:
+   *
+   *   GET /users/me       -> 200 com CORPO VAZIO
+   *   GET /accounts       -> 200 []
+   *   GET /transactions   -> 200 []
+   *   GET /dashboard/summary -> 200 com tudo zerado
+   *
+   * Ou seja: sem encerrar a sessão aqui, quem apagou a conta continuaria
+   * navegando num app que parece FUNCIONANDO e recém-criado — saldo R$ 0,00,
+   * nenhum lançamento —, indistinguível de uma conta nova. Nada estoura,
+   * nada redireciona, e não há 401 nenhum para o interceptor derrubar. A
+   * primeira ESCRITA é que responde 500, porque a FK aponta para um usuário
+   * que não existe mais.
+   *
+   * Por isso a sessão morre aqui, e não em reação a um erro que não vem.
+   *
+   * `endSession` não navega — quem navega é a tela, para o recibo. O efeito do
+   * construtor não atropela: ele só manda para o login quando o storage esvazia
+   * com o estado ainda autenticado, e `endSession` limpa os dois juntos. É o
+   * mesmo arranjo que o `logout()` já usa.
+   */
+  deleteAccount(payload: DeleteAccountPayload): Observable<AccountDeletionReceipt> {
+    return this.http
+      .delete<AccountDeletionReceipt>(`${environment.apiUrl}/users/me`, { body: payload })
+      .pipe(
+        tap((receipt) => {
+          this.deletionState.set(receipt);
+          this.endSession();
+        }),
+      );
   }
 
   /** Revoga o refresh token na API e encerra a sessão local. */

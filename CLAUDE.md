@@ -3036,9 +3036,8 @@ cada passada foi apagada; o detalhe do que saiu em cada uma está no arquivo.
 ✅ **A ROTA PASSOU A EXISTIR, medida em 10/09/2026** — exige a senha atual e o
 e-mail da conta digitado, e devolve o inventário do que apagou. Passada nova
 contra a produção não precisa mais deixar órfão, e os quatro antigos passaram a
-ser apagáveis. **O que não existe é TELA para isso** (ver a lista de pendências
-de backend, onde a ausência virou pendência do front). Enquanto ela não vem, o
-caminho é a rota direta, com a senha da conta de teste em mãos.
+ser apagáveis. **E desde 11/09/2026 dá para fazer isso pelo app**, em
+Ajustes › Excluir a conta — não é mais preciso montar a requisição à mão.
 
 ⚠️ **Isso não revoga a preferência por massa LOCAL.** As passadas de 03/09 e
 10/09 rodaram contra Postgres em container justamente porque o preço não era só
@@ -3844,6 +3843,168 @@ algo, e não sobre nada.
 - **Reagir ao `deletedAt`/`emailVerifiedAt`** do perfil: os dois vêm no payload
   e nenhum tem fluxo por trás.
 
+## Excluir a conta (11/09/2026)
+
+`DELETE /users/me` existia desde antes desta rodada e não tinha tela — era a
+metade que faltava da entrega do perfil. A rota exige a senha atual e o e-mail
+da conta digitado, e responde **200 com o inventário do que apagou**, tabela por
+tabela. Não há lixeira, não há desfazer e não há cópia.
+
+### ⚠️ O QUE ACONTECE COM A SESSÃO DEPOIS — medido, e é PIOR que o documentado
+
+O docblock da API afirma que o token órfão "só encontra 404 em toda rota". Medido
+em 11/09/2026, com o access token ainda válido logo depois da exclusão:
+
+| rota                     | resposta                     |
+| ------------------------ | ---------------------------- |
+| `GET /users/me`          | **200 com corpo VAZIO**      |
+| `GET /accounts`          | **200 `[]`**                 |
+| `GET /transactions`      | **200 `[]`**                 |
+| `GET /dashboard/summary` | **200, tudo zerado**         |
+| `POST /accounts`         | **500** (FK para quem sumiu) |
+
+Ou seja: nada de 404 e nada de 401. Sem intervenção do front, quem apagou a conta
+continuaria navegando num app que parece **funcionando e recém-criado** — saldo
+R$ 0,00, nenhum lançamento —, indistinguível de uma conta nova. Nada estoura,
+nada redireciona, e **não existe erro nenhum para o interceptor derrubar**; só a
+primeira ESCRITA responde 500.
+
+**Por isso a sessão morre no front, no instante da resposta**, e não em reação a
+um erro que não vem (`AuthService.deleteAccount`). É a diferença entre encerrar
+a sessão e esperar que ela caia sozinha.
+
+### O recibo é TELA, e vive fora da casca
+
+`/conta-excluida`, sem `authGuard` — exigir sessão ali seria exigir exatamente o
+que acabou de deixar de existir. O recibo é o único registro que sobra: entregá-lo
+num toast de cinco segundos poria o único documento da operação mais destrutiva do
+app no formato mais passageiro da base. Ele fica, e sai quando a pessoa decidir.
+
+O `AccountDeletionState` o guarda **em memória**, não em `localStorage`: gravar o
+inventário de uma conta apagada no navegador contradiz o que a pessoa acabou de
+pedir, e sobreviver a um F5 não é propriedade desejável — seria o recibo de uma
+conta que não existe reaparecendo dias depois. A tela diz que ele aparece uma vez
+só e oferece copiar. Sem recibo em memória, ela **não afirma que houve exclusão
+nenhuma**: diz que não tem o que mostrar.
+
+#### ⚠️ A COLUNA DO RECIBO NÃO FECHAVA, e errava por um
+
+Medido: `totalRows` veio **23** com as treze linhas de `deleted` somando **22**. A
+diferença é o registro do PRÓPRIO USUÁRIO, que a API apaga e conta no total sem
+listar — `DELETION_ORDER` cobre as tabelas do usuário, não a linha dele
+(`totalRows += 1` depois do `delete(User)`, no código de lá).
+
+Num documento sem segunda via, uma coluna que não soma é a mesma classe da fatura
+ao lado da dívida sem a explicação da diferença: dois números certos que parecem
+erro, e ninguém mais a quem perguntar. `linhaQueFecha` acrescenta a linha que
+falta — **com rótulo que se adapta**: com diferença de 1 ela nomeia o que é
+(medido); acima disso diz só "outros registros da conta", porque afirmar a
+composição do `+1` seria acoplar a tela a uma regra da API que ela não controla.
+
+#### ⚠️ Chave desconhecida NUNCA é descartada
+
+O tipo de `deleted` é `Record<string, number>` de propósito. Uma união de chaves
+conhecidas seria mais bonita e faria a tela sumir em silêncio com uma tabela que a
+API passasse a apagar — no único registro do que foi destruído, e sem nada
+denunciar, porque o total continua vindo pronto e bateria com a soma que ninguém
+confere. Chave que a tela não conhece sai com o nome cru. Há teste.
+
+### O que a confirmação diz ANTES, e o que ela se recusa a dizer
+
+Quem confirma precisa saber o tamanho do que está confirmando, e o recibo chega
+tarde para isso. **Não existe rota de preview**, então o diálogo mostra:
+
+- **contagem exata das quatro listas de raiz** — e elas são recarregadas com
+  `includeArchived` ao abrir, senão a conta arquivada ficaria de fora e o número
+  diria MENOS do que vai sair;
+- **as outras oito pelo NOME, sem número**, com a frase dizendo que a contagem
+  exata vem no recibo.
+
+⚠️ **NUNCA UM TOTAL.** Somar o que se sabe e chamar de total seria o número
+parcial com cara de completo que esta base recusa em todo lugar — e aqui ele
+subestimaria o estrago. Contar lançamentos e operações exigiria baixar listas que
+crescem sem limite, e uma contagem tirada de lista que um dia pode paginar viraria
+"contagem da primeira página" em silêncio. **O conserto certo é uma rota de
+preview na API**, e está declarado em "Pendências de backend".
+
+Os nomes das duas listas — a de antes e a do recibo — saem do **mesmo mapa**
+(`core/models/account-deletion.ts`). Em dois lugares eles divergiriam, e a
+divergência aqui tem forma cruel: confirmar "lançamentos e aplicações" e receber
+um recibo falando de "transações e renda fixa", sem saber se é a mesma coisa.
+
+### ⚠️ A DISTÂNCIA É A PRIMEIRA DEFESA
+
+Card próprio, por último na coluna. Não entra no card de Sessão (sair e apagar não
+são vizinhos: um se desfaz entrando de novo) e muito menos ao lado de "Editar
+nome". É o mesmo argumento que separa o yield on cost do valor de mercado: o que
+impede a leitura errada é onde a coisa mora, não o aviso escrito nela. Há teste, e
+o mutante que devolve o botão para Dados da conta derruba 1.
+
+### ⚠️ O DEFEITO QUE A TELA REVELOU NO INTERCEPTOR — senha errada DESLOGAVA
+
+Achado no navegador, com a suíte verde e com o defeito **desde o primeiro commit
+do projeto**. No `authInterceptor`, o `catchError` que chama `forceLogout` vinha
+DEPOIS do `switchMap`, então cobria duas coisas: a renovação e a requisição
+refeita. O docblock afirmava o contrário — _"a requisição refeita fica fora deste
+`catchError`"_ — e a afirmação sobreviveu porque nada a exercitava.
+
+O efeito só aparece onde **um 401 significa CREDENCIAL ERRADA, e não sessão
+expirada** — o que é exatamente o caso das duas rotas que pedem a senha atual com
+o usuário já logado: `POST /auth/change-password` e `DELETE /users/me`. Medido: a
+senha errada no diálogo de exclusão renovava a sessão (com sucesso), repetia a
+requisição, tomava o segundo 401 — e **deslogava quem só tinha errado a senha**.
+
+**Nenhum teste pegou, e o motivo é estrutural:** os specs de tela mockam o HTTP
+sem interceptor nenhum, e o e2e nunca exercitou credencial errada. É a nona
+ocorrência de "a suíte verde não é a tela conferida", e a primeira em que o
+defeito estava numa peça que TODA tela usa.
+
+O conserto é a ordem: `catchError` ANTES do `switchMap`, para ele ver só a
+renovação. Nasceu daí o `auth.interceptor.spec.ts`, que não existia — a peça mais
+central do app não tinha spec próprio —, e o mutante que devolve a ordem antiga
+derruba o teste da senha errada.
+
+⚠️ **Isto também consertou o diálogo de senha entregue no dia anterior**, que
+tinha o mesmo defeito e onde ele nunca foi exercitado: só o caminho feliz fora
+medido.
+
+### O que a passada mediu (Chrome headless por CDP, contra a API local)
+
+Fluxo inteiro pela TELA, com massa real: senha errada → erro no campo **e sessão
+viva**; e-mail errado → recusado sem ida à API; exclusão de verdade →
+`/conta-excluida`, `localStorage` limpo, recibo com as 13 tabelas mais a linha que
+fecha, **soma 40 = total 40**.
+
+| medição                          | escuro | claro  |
+| -------------------------------- | ------ | ------ |
+| linha com valor                  | 7,74:1 | 9,07:1 |
+| linha zerada (apagada)           | 5,84:1 | 5,63:1 |
+| ressalva da API                  | 5,84:1 | 5,63:1 |
+| prosa acima de 78 cpl · vão >450 | 0 · 0  | 0 · 0  |
+
+Face do número em Plex, rótulo em Archivo. No estreito (390px): zero rolagem
+horizontal, nada mais largo que a viewport, alvos de 44px.
+
+⚠️ **A `card-guard` pegou um reflexo meu no caminho**: eu tinha dado ao inventário
+do diálogo `padding` + raio + `--glass-sunken` porque era a informação mais
+importante da tela. É exatamente o que ela existe para impedir — peso não se
+expressa inventando superfície. Virou fio, título e lista.
+
+⚠️ **E um teste meu passava pelo motivo errado:** o dublê de HTTP devolvia a MESMA
+lista de contas com e sem `includeArchived`, então o teste da conta arquivada
+media o fixture, não a tela. Achado rodando o mutante. Hoje o dublê responde como
+a API responde, e o mutante morre.
+
+### O que NÃO foi feito
+
+- **Preview da exclusão** — depende da API (ver "Pendências de backend").
+- **Exportar os dados antes de apagar.** Seria a saída honesta para quem quer sair
+  levando o histórico, e não existe rota de exportação completa: o CSV do Fiscal é
+  de apuração, não de ledger. Fica declarado, não feito.
+- **Desfazer com prazo** (soft delete com purga). A API decidiu contra, com razão
+  escrita: a purga dependeria de um CRON que não existe e viraria "nunca apagado"
+  com aparência de apagado.
+
 ## Pendências de backend
 
 Limitações da API que a UI hoje contorna. A correção adequada é no `aloca-api`.
@@ -3948,12 +4109,29 @@ should not exist"` —, e agora com a razão escrita no DTO da API, que vale
      que paga o terceiro campo do diálogo (a confirmação), que a API não pede —
      ver "Perfil e senha em Ajustes".
 
-  ✅ **FECHADA — excluir a conta.** `DELETE /users/me` existe e foi medido de
-  ponta a ponta. Com ele cai também a consequência prática que esta lista
-  registrava desde agosto: conta de teste criada contra a produção agora tem
-  como ser apagada, e passada nova não precisa deixar órfão. **O que falta é
-  TELA, e isso é pendência do front, não do backend** — a ação mais destrutiva
-  do app merece rodada própria.
+  ✅ **FECHADA — excluir a conta**, dos dois lados. `DELETE /users/me` existe,
+  foi medido de ponta a ponta, e ganhou tela em 11/09/2026 (ver "Excluir a
+  conta"). Com ele cai também a consequência prática que esta lista registrava
+  desde agosto: conta de teste criada contra a produção tem como ser apagada,
+  agora pelo próprio app, e passada nova não precisa deixar órfão.
+
+  ⚠️ **O QUE SOBROU É UMA PENDÊNCIA NOVA, e ela é da API: o token órfão não é
+  recusado.** O docblock de lá afirma que ele "só encontra 404 em toda rota";
+  medido em 11/09/2026, toda LEITURA responde **200 com dados vazios** —
+  `GET /users/me` devolve corpo vazio, `/accounts` e `/transactions` devolvem
+  `[]`, `/dashboard/summary` devolve tudo zerado — e só a ESCRITA responde 500,
+  por violação de FK. O front encerra a sessão por conta própria e por isso a
+  tela não fica nesse estado, mas **qualquer outro cliente da API fica**, e o
+  modo de falha é o pior: parece uma conta nova funcionando. O conserto certo é
+  do lado da API — a validação do JWT conferir a existência do usuário, ou um
+  401 quando ele não existe.
+
+  ⚠️ **Falta um PREVIEW da exclusão.** Hoje a contagem completa só existe
+  DEPOIS de apagar, dentro do recibo, e o diálogo de confirmação consegue
+  afirmar número só das quatro listas de raiz — as outras oito ele nomeia sem
+  contar (ver "O que a confirmação diz ANTES"). Um `GET /users/me/deletion-preview`
+  com o mesmo `DeletionTally` do recibo fecharia isso, e é a diferença entre
+  confirmar sabendo o tamanho e confirmar no escuro.
 
   ✅ **FECHADA — encerrar as outras sessões**, por um caminho que não era o
   esperado. `GET /auth/sessions` e `POST /auth/logout-all` seguem 404, mas a
